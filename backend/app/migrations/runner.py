@@ -51,13 +51,18 @@ async def ejecutar(hasta: str | None = None) -> list[str]:
             break
         logger.info("Migracion %s: aplicando %s", version, getattr(modulo, "DESCRIPCION", ""))
         inicio = utcnow()
-        await modulo.aplicar(db)
+        omitida = nombre == "m022_retencion_auditoria"
+        if omitida:
+            logger.info("Se omite la retención destructiva de auditoría; se conservan los registros")
+        else:
+            await modulo.aplicar(db)
         await db["_migraciones"].insert_one(
             {
                 "version": version,
                 "numero": numero,
                 "descripcion": getattr(modulo, "DESCRIPCION", ""),
                 "aplicada_en": inicio,
+                "omitida": omitida,
                 "duracion_ms": int((utcnow() - inicio).total_seconds() * 1000),
             }
         )

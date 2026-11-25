@@ -8,6 +8,7 @@ Reglas de honestidad estadistica:
 
 from __future__ import annotations
 
+import asyncio
 import math
 import re
 from datetime import date, datetime, time, timedelta, timezone
@@ -15,7 +16,7 @@ from typing import Any
 
 import numpy as np
 from bson import ObjectId
-from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.linear_model import LogisticRegression
 
 from app.core.db import agregar, get_db
 from app.core.time import utcnow
@@ -331,47 +332,10 @@ async def predecir_familias(limite: int = 10) -> list[dict[str, Any]]:
 async def proyectar_volumen(
     serie: list[tuple[date, int]], *, horizonte_dias: int = 30
 ) -> dict[str, Any]:
-    """Proyeccion de volumen diario con banda de confianza (regresion lineal)."""
-    suficiente = _datos_suficientes(len(serie), MINIMO_MUESTRAS_PRONOSTICO)
-    if not suficiente["suficiente_datos"] or sum(valor for _, valor in serie) < 5:
-        return {
-            "suficiente_datos": False,
-            "muestras": suficiente["muestras"],
-            "minimo_requerido": suficiente["minimo_requerido"],
-            "observado": [{"fecha": d.isoformat(), "valor": v} for d, v in serie],
-            "proyectado": [],
-            "banda": [],
-            "mensaje": "Datos insuficientes para proyectar. Se necesitan al menos 14 días de historial y 5 tickets.",
-        }
-    x = np.array([indice for indice, _ in enumerate(serie)], dtype=float)
-    y = np.array([valor for _, valor in serie], dtype=float)
-    modelo = LinearRegression()
-    modelo.fit(x.reshape(-1, 1), y)
-    inicio = len(serie)
-    puntos = np.arange(inicio, inicio + horizonte_dias, dtype=float)
-    predicciones = modelo.predict(puntos.reshape(-1, 1))
-    residuos = y - modelo.predict(x.reshape(-1, 1))
-    desviacion = float(np.std(residuos)) if len(residuos) > 1 else 0.0
-    ultimo_dia = serie[-1][0]
-    proyectado = [
-        {
-            "fecha": (ultimo_dia + timedelta(days=int(p - inicio + 1))).isoformat(),
-            "valor": max(int(round(valor)), 0),
-            "minimo": max(int(round(valor - 1.28 * desviacion)), 0),
-            "maximo": max(int(round(valor + 1.28 * desviacion)), 0),
-        }
-        for p, valor in zip(puntos, predicciones)
-    ]
-    return {
-        "suficiente_datos": True,
-        "muestras": suficiente["muestras"],
-        "minimo_requerido": suficiente["minimo_requerido"],
-        "observado": [{"fecha": d.isoformat(), "valor": v} for d, v in serie],
-        "proyectado": proyectado,
-        "tendencia": "sube" if modelo.coef_[0] > 0.05 else ("baja" if modelo.coef_[0] < -0.05 else "estable"),
-        "pendiente": round(float(modelo.coef_[0]), 4),
-        "actualizado_en": utcnow(),
-    }
+    """Compara la regresión lineal con referencias en ventanas temporales."""
+    from app.services.pronostico_volumen import evaluar_proyeccion
+
+    return await asyncio.to_thread(evaluar_proyeccion, serie, horizonte_dias=horizonte_dias)
 
 
 def distribucion_confianza(valores: list[float]) -> list[dict[str, Any]]:

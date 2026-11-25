@@ -36,6 +36,7 @@ from app.schemas.admin import (
     RenombrarConversacionIA,
     RegenerarRespuestaIA,
     ExportarSolicitud,
+    ExplorarConsultaIA,
     Feriado,
     HorarioSemanal,
     ImportarCampana,
@@ -661,6 +662,18 @@ async def preguntar(datos: PreguntaIA, sesion: DependeUsuarioCsrf, _: DependeAna
         filtros=filtros, conversacion_id=datos.conversacion_id, version=datos.version, solicitud_id=datos.solicitud_id)
 
 
+
+
+@ia_router.post('/ia/asistente/explorar')
+async def explorar_consulta(datos: ExplorarConsultaIA, sesion: DependeUsuarioCsrf, _: DependeAnalitica):
+    from app.services import analisis_exploracion
+    sesion.exigir_tecnico()
+    cuerpo = datos.model_dump(exclude_none=True)
+    if cuerpo.get('fecha'):
+        cuerpo['fecha'] = cuerpo['fecha'].isoformat()
+    return await analisis_exploracion.explorar(cuerpo, sesion.usuario)
+
+
 @ia_router.get("/ia/asistente/conversaciones")
 async def conversaciones(sesion: DependeUsuario, _: DependeAnalitica):
     sesion.exigir_tecnico()
@@ -773,13 +786,6 @@ async def limpiar_reportes(sesion: DependeUsuarioCsrf, _: DependeExportar):
 @export_router.delete('/exportaciones/{exportacion_id}')
 async def eliminar_reporte(exportacion_id: str, sesion: DependeUsuarioCsrf, _: DependeExportar):
     return await export_service.eliminar_archivos(sesion.usuario, id_requerido(exportacion_id, 'reporte'))
-
-
-@auditoria_router.delete('/auditoria')
-async def vaciar_auditoria(sesion: DependeUsuarioCsrf, _: DependeReportes):
-    sesion.exigir_admin()
-    resultado = await get_db()['auditoria'].delete_many({})
-    return {'eliminados': resultado.deleted_count}
 
 
 @export_router.get("/exportaciones/{exportacion_id}/descargar")

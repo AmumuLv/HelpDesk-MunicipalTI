@@ -135,9 +135,11 @@ export function Analisis() {
               unidad="tickets"
               datos={lineaDelPanel(panel.data)}
             /></BloqueLectura>
+            <ProyeccionVolumen proyeccion={panel.data?.tendencia?.proyeccion} />
             <RankingAnalisis
               titulo="Oficinas con más tickets"
               destino="oficinas"
+              periodo={kpis?.periodo}
               datos={(panel.data?.ranking_oficinas?.items ?? []).map((fila) => ({
                 id: fila.id || undefined,
                 etiqueta: fila.oficina ?? 'Sin oficina',
@@ -148,6 +150,7 @@ export function Analisis() {
             <RankingAnalisis
               titulo="Zonas con más tickets"
               destino="zonas"
+              periodo={kpis?.periodo}
               datos={(panel.data?.ranking_zonas?.items ?? []).map((fila) => ({
                 id: fila.id || undefined,
                 etiqueta: fila.zona,
@@ -195,6 +198,24 @@ export function Analisis() {
 
 
 /** Serie diaria, manteniendo la fecha completa en los datos accesibles. */
+function ProyeccionVolumen({ proyeccion }: { proyeccion?: import('../../api/tipos').ProyeccionTickets }) {
+  if (!proyeccion) return null
+  const metodos: Record<string, string> = {
+    ultimo_valor: 'Último valor', promedio_historico: 'Promedio histórico',
+    promedio_movil_28d: 'Promedio móvil de 28 días', tendencia_lineal: 'Regresión lineal',
+    estacional_365d: 'Mismo periodo del año anterior',
+  }
+  const metodo = proyeccion.metodo
+  const puntos = proyeccion.proyectado ?? []
+  if (!proyeccion.suficiente_datos || !metodo || !puntos.length) {
+    return <Panel titulo="Pronóstico de tickets"><p className="text-sm">Datos insuficientes</p><p className="text-sm text-muted-foreground">{proyeccion.mensaje}</p></Panel>
+  }
+  const error = proyeccion.mae?.[metodo]
+  const detalle = error == null ? '' : ' · Error medio histórico: ' + new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(error) + ' tickets por día'
+  return <GraficoLinea titulo="Pronóstico de tickets" descripcion={`Estimación de ${puntos.length} días · ${metodos[metodo] ?? metodo}${detalle}`}
+    unidad="tickets estimados" datos={puntos.map(p => ({ etiqueta: p.fecha, valor: p.valor }))} />
+}
+
 function lineaDelPanel(panel: { tendencia?: { serie?: { fecha?: string; valor?: number }[] } } | undefined) {
   return (panel?.tendencia?.serie ?? []).map((punto) => ({ etiqueta: punto.fecha ?? '', valor: Number(punto.valor ?? 0) }))
 }
@@ -207,9 +228,17 @@ function etiquetaCausa(categoria: string, problema: string | null) {
   return !problema || clave(categoria) === clave(problema) ? categoria : `${categoria} · ${problema}`
 }
 
-function RankingAnalisis({ titulo, destino, datos }: { titulo: string; destino: 'oficinas' | 'zonas'; datos: { id?: string; etiqueta: string; valor: number; detalle?: string }[] }) {
+function RankingAnalisis({ titulo, destino, datos, periodo }: { titulo: string; destino: 'oficinas' | 'zonas'; periodo?: { desde: string; hasta: string }; datos: { id?: string; etiqueta: string; valor: number; detalle?: string }[] }) {
   const navegar = useNavigate()
-  return <BloqueLectura significado={`Compara cuántos tickets se registraron en cada ${destino === 'oficinas' ? 'oficina' : 'zona'}.`} calculo="Agrupa por ubicación los tickets creados dentro del intervalo. Las barras muestran hasta ocho resultados; la tabla conserva el listado completo." limite="El tamaño de cada ubicación puede ser distinto. Más tickets no demuestra por sí solo peor desempeño."><ChartCard titulo={titulo} descripcion="Abre una barra para revisar su detalle. La tabla contiene el listado completo." tabla={datos} sufijo="tickets">
-    <BarrasCampos datos={datos.slice(0, 8)} unidad="tickets" anchoEtiqueta="w-2/5" descripcionSeleccion="Abrir detalle." alSeleccionar={(fila) => navegar(`/panel/${destino}/${fila.id}`)} pie={`${numero(datos.reduce((suma, fila) => suma + fila.valor, 0))} tickets en total en este periodo.`} />
+  return <BloqueLectura significado={`Compara cuántos tickets se registraron en cada ${destino === 'oficinas' ? 'oficina' : 'zona'}.`} calculo="Agrupa por ubicación los tickets creados dentro del intervalo. Las barras muestran hasta ocho resultados; la tabla conserva el listado completo." limite="El tamaño de cada ubicación puede ser distinto. Más tickets no demuestra por sí solo peor desempeño."><ChartCard titulo={titulo} descripcion="Abre una barra para ver los tickets abiertos y cerrados de ese periodo." tabla={datos} sufijo="tickets">
+    <BarrasCampos datos={datos.slice(0, 8)} unidad="tickets" anchoEtiqueta="w-2/5" descripcionSeleccion="Ver tickets del periodo." alSeleccionar={(fila) => {
+      if (!fila.id) return
+      const filtros = new URLSearchParams({ vista: 'todos_estados', [destino === 'oficinas' ? 'oficina_id' : 'zona_id']: fila.id })
+      if (periodo) {
+        filtros.set('fecha_desde', periodo.desde)
+        filtros.set('fecha_hasta', periodo.hasta)
+      }
+      navegar(`/panel/tickets?${filtros}`)
+    }} pie={`${numero(datos.reduce((suma, fila) => suma + fila.valor, 0))} tickets en total en este periodo.`} />
   </ChartCard></BloqueLectura>
 }

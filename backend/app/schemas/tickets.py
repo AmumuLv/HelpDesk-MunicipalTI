@@ -267,17 +267,20 @@ class FiltrosTicket(Base):
     zona_id: Id | None = None
     oficina_id: Id | None = None
     tecnico_id: Id | None = None
+    sin_asignar: bool = False
     activo_id: Id | None = None
     origen: list[str] | None = None
     sla: str | None = None
     texto: str | None = None
     fecha_desde: date | None = None
     fecha_hasta: date | None = None
+    fecha_por: Literal["creacion", "cierre"] = "creacion"
     vista: str | None = None
     solo_mios: bool = False
-    pagina: int = 1
-    por_pagina: int = 25
-    orden: str = "antiguedad"
+    pagina: int = Field(default=1, ge=1)
+    por_pagina: int = Field(default=25, ge=1, le=100)
+    orden: Literal["antiguedad", "actualizacion", "sla", "urgencia"] = "antiguedad"
+    direccion: Literal["asc", "desc"] = "desc"
     solo_abiertos: bool = False
 
 

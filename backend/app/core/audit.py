@@ -105,9 +105,9 @@ def consulta_movimientos(*, desde: date | None = None, hasta: date | None = None
     for campo, valor in (("accion", accion), ("entidad", entidad), ("usuario_id", usuario_id), ("resultado", resultado)):
         if valor:
             consulta[campo] = valor
-    rango = {'$gte': utcnow() - timedelta(days=15)}
+    rango = {}
     if desde:
-        rango['$gte'] = max(rango['$gte'], business_start_of_day(desde))
+        rango['$gte'] = business_start_of_day(desde)
     if hasta:
         rango['$lt'] = business_start_of_day(hasta + timedelta(days=1))
     if rango:

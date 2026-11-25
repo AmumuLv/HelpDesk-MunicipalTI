@@ -50,6 +50,7 @@ async def listar_conjuntos(
     zona_id: str | None = None,
     oficina_id: str | None = None,
     texto: str | None = None,
+    resumen: bool = False,
 ):
     return {
         "items": normalizar(
@@ -57,6 +58,7 @@ async def listar_conjuntos(
                 zona_id=id_opcional(zona_id, "zona"),
                 oficina_id=id_opcional(oficina_id, "oficina"),
                 texto=texto,
+                con_detalle=not resumen,
             )
         )
     }

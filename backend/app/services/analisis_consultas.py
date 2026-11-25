@@ -40,31 +40,21 @@ async def plazos(filtros, argumentos):
 
 
 async def evolucion(filtros, argumentos):
-    datos = await analitica_service.tendencia({**filtros, **(argumentos or {})})
+    datos = await analitica_service.tendencia({**filtros, **(argumentos or {})}, proyectar=False)
     # Se expone solo la serie observada; la proyección no es un hecho.
     return {'serie': datos['serie'], 'total_periodo': datos['total_periodo']}
 
 
+async def pronostico(filtros, argumentos):
+    datos = await analitica_service.tendencia(filtros)
+    return datos['proyeccion']
+
+
 async def inventario(filtros, argumentos):
-    if any(filtros.get(campo) for campo in ('categoria', 'tecnico_id')):
-        raise Validacion('El inventario actual no admite filtros por categoría de ticket ni por técnico. Puedes filtrar por oficina, zona, tipo de equipo o equipo específico.')
-    consulta = {'activo': {'$ne': False}}
-    for campo in ('oficina_id', 'zona_id'):
-        if filtros.get(campo):
-            consulta[campo] = filtros[campo]
-    if filtros.get('tipo_activo'):
-        consulta['tipo'] = filtros['tipo_activo']
-    if filtros.get('equipo_id'):
-        consulta['_id'] = filtros['equipo_id']
-    filas = await agregar('activos', [
-        {'$match': consulta},
-        {'$group': {'_id': '$tipo', 'total': {'$sum': 1}}},
-        {'$sort': {'total': -1, '_id': 1}},
-    ])
-    total = sum(f['total'] for f in filas)
-    sin_responsable = await get_db()['activos'].count_documents({**consulta, 'responsable_id': None})
-    return {'total': total, 'sin_responsable': sin_responsable,
-            'items': [{'tipo': f['_id'] or 'Sin tipo', 'total': f['total']} for f in filas]}
+    from app.services.analisis_exploracion import resumen_inventario
+    return await resumen_inventario(filtros)
+
+
 
 
 CONSULTAS = {
@@ -73,6 +63,7 @@ CONSULTAS = {
     'estados_tickets': (estados, 'Tickets creados en el periodo agrupados por su estado actual.'),
     'plazos_atencion': (plazos, 'Tickets abiertos creados en el periodo, vencidos y sin plazo registrado, agrupados por oficina.'),
     'evolucion_tickets': (evolucion, 'Recuento diario observado de tickets creados, sin pronósticos.'),
+    'pronostico_tickets': (pronostico, 'Estima los tickets nuevos en los siguientes 30 días desde el último día completo del periodo; usa validación histórica.'),
     'resumen_inventario': (inventario, 'Equipos activos actuales por tipo; distingue dispositivos físicos de conjuntos.'),
 }
 
@@ -125,6 +116,10 @@ def detectar(pregunta: str):
     texto = clave(pregunta).lower()
     if re.search(r'que (?:es|significa)|explicame (?:el|la)|como se calcula', texto):
         return None
+    if re.search(r'ticket|incidencia', texto) and (
+        re.search(r'pronostic|proyec|estim|preve', texto) or re.search(r'esper|habra', texto) and 'proxim' in texto
+    ):
+        return 'pronostico_tickets'
     if re.search(r'compar|mas o menos|(?:mas|menos).*anterior|subieron|bajaron|aumentaron|disminuyeron', texto) and re.search(r'ticket|incidencia|periodo|mes|semana', texto):
         return 'comparacion_periodos'
     if re.search(r'cumplimiento|porcentaje.*sla|sla.*porcentaje', texto):
@@ -272,7 +267,21 @@ def formatear(nombre: str, datos: dict[str, Any]):
         else:
             texto += ' No hay actividad registrada para comparar días.'
         return texto, tabla([('fecha', 'Fecha'), ('valor', 'Tickets creados')], serie)
+    if nombre == 'pronostico_tickets':
+        if not datos['suficiente_datos']:
+            return f"Datos insuficientes para estimar los tickets de los siguientes 30 días. {datos['mensaje']}", None
+        metodos = {'ultimo_valor': 'último valor', 'promedio_historico': 'promedio histórico',
+                   'promedio_movil_28d': 'promedio móvil de 28 días', 'tendencia_lineal': 'regresión lineal',
+                   'estacional_365d': 'mismo periodo del año anterior'}
+        rango = f"del {fecha(datos['desde_proyeccion'])} al {fecha(datos['hasta_proyeccion'])}"
+        total = round(sum(f['valor'] for f in datos['proyectado']), 1)
+        metodo = datos['metodo']
+        error = datos['mae'][metodo]
+        texto = f"Estimación de {total:g} tickets nuevos {rango} con {metodos[metodo]}. El método tuvo un error medio histórico de {error:.2f} tickets por día, medido en cuatro tramos."
+        return texto + ' ' + datos['limitacion'], tabla([('fecha', 'Día proyectado'), ('valor', 'Tickets estimados')], datos['proyectado'])
     if nombre == 'resumen_inventario':
+        if datos.get('tabla'):
+            return datos['texto'], datos['tabla']
         texto = f"El inventario actual tiene {datos['total']} dispositivos físicos activos registrados."
         texto += f"\n\n{datos['sin_responsable']} no tienen una persona responsable vinculada. Esto puede incluir equipos compartidos de oficina; no significa que estén sin uso o abandonados."
         texto += '\n\nUn conjunto de escritorio puede incluir varios dispositivos. Una laptop sigue siendo un equipo individual.'
@@ -285,6 +294,7 @@ LECTURAS = {
     'comparacion_periodos': ('Compara dos intervalos consecutivos con el mismo número de días.', 'Revisa las causas y la distribución por oficina para entender la diferencia.', 'Más tickets no demuestra por sí solo peor atención. Si el periodo anterior tuvo cero, no existe un porcentaje de variación calculable.'),
     'estados_tickets': ('Agrupa por estado actual los tickets creados en las fechas consultadas.', 'Revisa los abiertos y en espera en la lista de tickets.', 'Describe cómo están ahora; no reconstruye el estado que tenían en una fecha pasada.'),
     'plazos_atencion': ('Cuenta abiertos cuya fecha límite ya pasó al momento de consultar.', 'Revisa los vencidos con el equipo TI y verifica los casos sin plazo.', 'Solo incluye tickets creados en el periodo. Los casos sin fecha límite se muestran aparte.'),
+    'pronostico_tickets': ('Estima el volumen de tickets nuevos a partir del historial disponible.', 'Compara la estimación con el volumen observado antes de planificar.', 'El error se mide en periodos pasados y no constituye un intervalo para el futuro.'),
     'evolucion_tickets': ('Cada fila cuenta los tickets creados ese día, con horario de la institución.', 'Revisa las fechas con mayor volumen y sus causas antes de planificar recursos.', 'Es un historial observado. Un pico no demuestra una causa ni predice lo que ocurrirá después.'),
     'resumen_inventario': ('Cuenta dispositivos físicos activos por tipo, no personas ni computadoras completas.', 'Verifica responsables y equipos compartidos en Inventario.', 'Es el inventario actual; el filtro de fechas de tickets no reconstruye el inventario pasado.'),
     'ranking_oficinas': ('Cuenta los tickets de cada oficina en las fechas consultadas.', 'Abre la oficina para revisar sus incidencias y causas.', 'Una oficina más grande puede generar más tickets. El volumen no mide por sí solo la gravedad ni el desempeño.'),

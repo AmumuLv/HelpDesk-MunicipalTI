@@ -77,13 +77,6 @@ async def archivar_cuentas(ctx: dict[str, Any]) -> dict[str, int]:
     return await archivar_desactivados()
 
 
-async def limpiar_auditoria(ctx: dict[str, Any]) -> dict[str, Any]:
-    from datetime import timedelta
-    from app.core.time import utcnow
-    resultado = await get_db()['auditoria'].delete_many({'fecha': {'$lt': utcnow() - timedelta(days=15)}})
-    return {'eliminados': resultado.deleted_count}
-
-
 from arq import cron  # noqa: E402
 from arq.connections import RedisSettings  # noqa: E402
 
@@ -100,7 +93,6 @@ class WorkerSettings:
         refrescar_modelos,
         limpiar_exportaciones,
         limpiar_sesiones,
-        limpiar_auditoria,
     ]
     cron_jobs = [
         # SLA cada 5 minutos
@@ -112,7 +104,6 @@ class WorkerSettings:
         cron(limpiar_exportaciones, hour={4}, minute=0),
         cron(archivar_cuentas, minute=15),
         cron(limpiar_sesiones, hour={4}, minute=30),
-        cron(limpiar_auditoria, hour={4}, minute=45),
     ]
     redis_settings = redis_settings_from_url(settings.redis_url)
     max_jobs = 10

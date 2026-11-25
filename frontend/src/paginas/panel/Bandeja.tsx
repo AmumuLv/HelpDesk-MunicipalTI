@@ -10,13 +10,13 @@
  * compartir la vista.
  */
 
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bookmark, Check, Filter, Inbox, Plus, RotateCw, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { api } from '../../api/cliente'
-import { useOficinas, useTecnicos, useTickets, useVistasGuardadas, useZonas } from '../../api/hooks'
+import { useConjuntos, useOficinas, useTecnicos, useTickets, useVistasGuardadas, useZonas } from '../../api/hooks'
 import type { FiltrosTicket, TicketResumen, VistaGuardada } from '../../api/tipos'
 import { EstadoBadge, PrioridadBadge, SlaBadge } from '../../componentes/dominio/Badge'
 import { BarraProgreso } from '../../componentes/dominio/BarraProgreso'
@@ -25,7 +25,9 @@ import { Button } from '../../componentes/base/Button'
 import { SearchInput, Select, Input } from '../../componentes/base/Campo'
 import { ConfirmDialog, DialogModal } from '../../componentes/base/Sobreposiciones'
 import { EmptyState, ErrorState, PageHeader, Panel } from '../../componentes/base/Estructura'
-import { desdeHace, fechaCorta } from '../../dominio/formato'
+import { AvatarTecnico } from '../../componentes/dominio/AvatarTecnico'
+import { FechasTicket } from '../../componentes/dominio/FechasTicket'
+import { desdeHace, fechaCorta, fechaHora } from '../../dominio/formato'
 import { ESTADOS, PRIORIDADES, estadoDe, tonoUrgenciaTicket } from '../../dominio/estados'
 import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
@@ -52,6 +54,7 @@ const VISTAS_RAPIDAS: { clave: string; texto: string; filtros: Partial<FiltrosTi
   { clave: 'sla_riesgo', texto: 'SLA en riesgo', filtros: { sla: 'riesgo' } },
   { clave: 'criticos', texto: 'Críticos', filtros: { vista: 'criticos' } },
   { clave: 'cerrados', texto: 'Cerrados', filtros: { vista: 'cerrados', estado: ['cerrado'] } },
+  { clave: 'todos_estados', texto: 'Todos los tickets', filtros: {} },
 ]
 
 /** `todos` era la clave antigua de la vista por defecto; sigue significando lo mismo. */
@@ -81,6 +84,10 @@ const FILTROS_URL: Record<string, FiltroUrl> = {
   oficina_id: { lectura: (p) => p.get('oficina_id') },
   tecnico_id: { lectura: (p) => p.get('tecnico_id') },
   activo_id: { lectura: (p) => p.get('activo_id') },
+  conjunto_id: { lectura: (p) => p.get('conjunto_id') },
+  fecha_por: { lectura: (p) => p.get('fecha_por') === 'cierre' ? 'cierre' : null },
+  direccion: { lectura: (p) => p.get('direccion') === 'asc' ? 'asc' : null },
+  sin_asignar: { forma: (valor) => valor ? '1' : '', lectura: (p) => p.get('sin_asignar') === '1' ? true : null },
   categoria: { lectura: (p) => p.get('categoria') },
   sla: { lectura: (p) => p.get('sla') },
   fecha_desde: { lectura: (p) => p.get('fecha_desde') },
@@ -178,8 +185,11 @@ const ETIQUETAS_FILTRO: [string, string][] = [
   ['tecnico_id', 'Técnico'],
   ['sla', 'SLA'],
   ['categoria', 'Categoría'],
-  ['fecha_desde', 'Creado desde'],
-  ['fecha_hasta', 'Creado hasta'],
+  ['fecha_desde', 'Desde'],
+  ['fecha_hasta', 'Hasta'],
+  ['fecha_por', 'Fecha del ticket'],
+  ['conjunto_id', 'Conjunto'],
+  ['sin_asignar', 'Sin asignar'],
   ['activo_id', 'Equipo'],
 ]
 
@@ -267,6 +277,9 @@ function etiquetaDeFiltro(
   clave: string,
   valor: string,  listas: { zonas: { id: string; nombre: string }[]; oficinas: { id: string; nombre: string }[]; tecnicos: { id: string; nombre: string }[] },
 ): string {
+  if (clave === 'fecha_por') return valor === 'cierre' ? 'Cierre' : 'Creación'
+  if (clave === 'sin_asignar') return 'Sí'
+  if (clave === 'categoria' && valor === '__sin_categoria__') return 'Sin clasificar'
   if (clave === 'prioridad') return PRIORIDADES[valor]?.texto ?? valor
   if (clave === 'estado') return estadoDe(valor).texto
   if (clave === 'sla') return OPCIONES_SLA.find((item) => item.valor === valor)?.etiqueta ?? valor
@@ -321,7 +334,7 @@ export function Bandeja({
   )
 
   const [texto, setTexto] = useState(parametros.get('texto') ?? '')
-  const [mostrarFiltros, setMostrarFiltros] = useState(false)
+  const [mostrarFiltros, setMostrarFiltros] = useState(true)
   const [guardandoVista, setGuardandoVista] = useState(false)
   const [vistaGuardada, setVistaGuardada] = useState(false)
   const [nombreVista, setNombreVista] = useState('')
@@ -347,7 +360,6 @@ export function Bandeja({
 
   const filtrosGuardados = useMemo(() => {
     // Un filtro fijo tiene prioridad sobre la URL: es la definición de la vista
-    if (soloTecnico) return { tecnico_id: soloTecnico, solo_abiertos: true } as Partial<FiltrosTicket>
 
     // Antes esta función ignoraba `?vista=`, así que las pestañas y los enlaces
     // del resumen cambiaban la URL sin cambiar una sola fila de la tabla.
@@ -364,6 +376,7 @@ export function Bandeja({
     return {
       ...deVista,
       ...sueltos,
+      ...(soloTecnico ? { tecnico_id: soloTecnico, solo_abiertos: true, sin_asignar: undefined } : {}),
     }
   }, [vistaActiva, parametros, soloTecnico])
 
@@ -379,7 +392,7 @@ export function Bandeja({
       pagina: Number(parametros.get('pagina') ?? 1),
       por_pagina: 20,
       orden: 'antiguedad',
-      direccion: 'desc',
+      direccion: parametros.get('direccion') === 'asc' ? 'asc' : 'desc',
     }
     setFiltros(nuevos)
   }, [texto, filtrosGuardados, parametros])
@@ -388,6 +401,8 @@ export function Bandeja({
   const zonas = useZonas()
   const oficinas = useOficinas(filtros.zona_id ? { zona_id: filtros.zona_id } : {})
   const tecnicos = useTecnicos()
+  const conjuntos = useConjuntos({ resumen: true, zona_id: filtros.zona_id, oficina_id: filtros.oficina_id })
+  const categorias = useQuery({ queryKey: ['tickets', 'categorias-filtro'], queryFn: () => api.obtener<{ items: string[] }>('/tickets/categorias-filtro') })
   const guardadas = useVistasGuardadas()
 
   useEffect(() => {
@@ -398,6 +413,8 @@ export function Bandeja({
     const nuevos = new URLSearchParams(parametros)
     if (!valor) nuevos.delete(clave)
     else nuevos.set(clave, String(valor))
+    if (clave === 'zona_id') nuevos.delete('oficina_id')
+    if (clave === 'zona_id' || clave === 'oficina_id') nuevos.delete('conjunto_id')
     nuevos.set('pagina', '1')
     setParametros(nuevos)
     // A partir de aquí ya no es la vista guardada la que manda: sus columnas
@@ -440,7 +457,10 @@ export function Bandeja({
         meta: { celdaLibre: true, ancho: '12%' },
         cell: ({ row }) => (
           <span className="block min-w-0">
-            <span className="block truncate" title={row.original.reporte_para === 'oficina' ? 'Equipo compartido de la oficina' : row.original.afectado_nombre}>{row.original.reporte_para === 'oficina' ? 'Reporte de oficina' : row.original.afectado_nombre}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              {row.original.reporte_para !== 'oficina' && row.original.afectado_id ? <AvatarTecnico id={row.original.afectado_id} nombre={row.original.afectado_nombre || 'Persona'} tieneFoto={row.original.afectado_tiene_foto} tamano="sm" /> : null}
+              <span className="truncate">{row.original.reporte_para === 'oficina' ? 'Reporte de oficina' : row.original.afectado_nombre}</span>
+            </span>
             {/* Oficina con su raya y debajo la pastilla de zona, siempre en ese
                 orden y siempre en dos líneas. Antes el reparto dependía del hueco
                 que dejaba la columna de estado, y la misma celda se leía de una
@@ -526,10 +546,25 @@ export function Bandeja({
         meta: { celdaLibre: true, ancho: '11%' },
         cell: ({ row }) =>
           row.original.tecnico_nombre ? (
-            <span className="line-clamp-1 break-words">{row.original.tecnico_nombre}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              {row.original.tecnico_id ? <AvatarTecnico id={row.original.tecnico_id} nombre={row.original.tecnico_nombre} tieneFoto={row.original.tecnico_tiene_foto} tamano="sm" /> : null}
+              <span className="truncate">{row.original.tecnico_nombre}</span>
+            </span>
           ) : (
             <span className="text-sm font-semibold text-warning-strong">Sin asignar</span>
           ),
+      },
+      {
+        accessorKey: 'creado_en',
+        header: 'Creado',
+        enableSorting: false,
+        cell: ({ row }) => <span className="text-sm">{fechaHora(row.original.creado_en)}</span>,
+      },
+      {
+        accessorKey: 'cerrado_en',
+        header: 'Cierre y tiempo',
+        enableSorting: false,
+        cell: ({ row }) => <FechasTicket ticket={row.original} soloCierre />,
       },
       {
         accessorKey: 'actualizado_en',
@@ -674,7 +709,7 @@ export function Bandeja({
   const hayFiltros = Boolean(
     texto ||
       vistaActiva !== 'abiertos' ||
-      ['estado', 'prioridad', 'zona_id', 'oficina_id', 'tecnico_id', 'sla', 'activo_id', 'categoria', 'fecha_desde', 'fecha_hasta']
+      ['estado', 'prioridad', 'zona_id', 'oficina_id', 'tecnico_id', 'sin_asignar', 'sla', 'activo_id', 'conjunto_id', 'categoria', 'fecha_desde', 'fecha_hasta', 'fecha_por', 'direccion']
         .some((clave) => parametros.get(clave)),
   )
 
@@ -860,10 +895,19 @@ export function Bandeja({
             />
             <Select
               etiqueta="Técnico"
-              value={parametros.get('tecnico_id') ?? ''}
-              onChange={(evento) => cambiarFiltro('tecnico_id', evento.target.value)}
+              disabled={Boolean(soloTecnico)}
+              value={soloTecnico ?? (parametros.get('sin_asignar') === '1' ? 'sin_asignar' : parametros.get('tecnico_id') ?? '')}
+              onChange={(evento) => {
+                const nuevos = new URLSearchParams(parametros)
+                nuevos.delete('tecnico_id')
+                nuevos.delete('sin_asignar')
+                if (evento.target.value === 'sin_asignar') nuevos.set('sin_asignar', '1')
+                else if (evento.target.value) nuevos.set('tecnico_id', evento.target.value)
+                nuevos.set('pagina', '1')
+                setParametros(nuevos)
+              }}
               placeholder="Todos"
-              opciones={(tecnicos.data?.items ?? []).map((tecnico) => ({ valor: tecnico.id, etiqueta: tecnico.nombre }))}
+              opciones={[{ valor: 'sin_asignar', etiqueta: 'Sin asignar' }, ...(tecnicos.data?.items ?? []).map((tecnico) => ({ valor: tecnico.id, etiqueta: tecnico.nombre }))]}
             />
             <Select
               etiqueta="SLA"
@@ -877,16 +921,22 @@ export function Bandeja({
               value={parametros.get('categoria') ?? ''}
               onChange={(evento) => cambiarFiltro('categoria', evento.target.value)}
               placeholder="Todas"
-              opciones={['Hardware', 'Software', 'Red', 'Accesos', 'Correo'].map((valor) => ({ valor, etiqueta: valor }))}
+              opciones={[...new Set([...(categorias.data?.items ?? []), '__sin_categoria__', parametros.get('categoria') ?? ''].filter(Boolean))].map((valor) => ({ valor, etiqueta: valor === '__sin_categoria__' ? 'Sin clasificar' : valor }))}
             />
+            <Select etiqueta="Conjunto" value={parametros.get('conjunto_id') ?? ''} placeholder="Todos"
+              onChange={evento => cambiarFiltro('conjunto_id', evento.target.value)}
+              opciones={(conjuntos.data?.items ?? []).map(c => ({ valor: c.id, etiqueta: [c.nombre, c.responsable_nombre, c.oficina_nombre].filter(Boolean).join(' · ') }))} />
           </div>
 
           {/* El rango de fechas filtra por día de creación, en la zona horaria de
               negocio: la API convierte el límite al día laborable correspondiente. */}
           <div className="mt-3 grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Select etiqueta="Fecha del ticket" value={parametros.get('fecha_por') ?? 'creacion'}
+              opciones={[{ valor: 'creacion', etiqueta: 'Creación' }, { valor: 'cierre', etiqueta: 'Cierre' }]}
+              onChange={evento => cambiarFiltro('fecha_por', evento.target.value === 'cierre' ? 'cierre' : '')} />
             <Input
               type="date"
-              etiqueta="Creado desde"
+              etiqueta="Desde"
               ayuda="Incluye todo el día."
               value={parametros.get('fecha_desde') ?? ''}
               max={parametros.get('fecha_hasta') || undefined}
@@ -894,7 +944,7 @@ export function Bandeja({
             />
             <Input
               type="date"
-              etiqueta="Creado hasta"
+              etiqueta="Hasta"
               ayuda="Incluye todo el día."
               value={parametros.get('fecha_hasta') ?? ''}
               min={parametros.get('fecha_desde') || undefined}
@@ -904,6 +954,11 @@ export function Bandeja({
         </Panel>
       ) : null}
 
+      <div className="mt-3 max-w-52">
+        <Select etiqueta="Orden de creación" value={parametros.get('direccion') ?? 'desc'}
+          opciones={[{ valor: 'desc', etiqueta: 'Más recientes primero' }, { valor: 'asc', etiqueta: 'Más antiguos primero' }]}
+          onChange={evento => cambiarFiltro('direccion', evento.target.value === 'asc' ? 'asc' : '')} />
+      </div>
       {/* Las vistas rápidas no tienen sentido cuando el filtro ya viene fijo */}
       {!soloTecnico && !vistaFija ? (
         <div className="no-imprimir mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Vistas rápidas">
@@ -1019,14 +1074,17 @@ export function Bandeja({
                   <span className="min-w-0 max-w-[45%] truncate" title={ticket.reporte_para === 'oficina' ? 'Equipo compartido de la oficina' : ticket.afectado_nombre}>{ticket.reporte_para === 'oficina' ? 'Reporte de oficina' : ticket.afectado_nombre}</span>
                   <span aria-hidden="true">·</span>
                   <span className="min-w-0 flex-1 truncate" title={ticket.oficina_nombre ?? 'Sin oficina'}>{ticket.oficina_nombre ?? 'Sin oficina'}</span>
-                  <span className="shrink-0">· {desdeHace(ticket.actualizado_en)}</span>
                 </p>
+                <div className="mt-2"><FechasTicket ticket={ticket} /></div>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <EstadoBadge estado={ticket.estado} tamano="sm" />
                   <PrioridadBadge prioridad={ticket.prioridad} tamano="sm" />
                   {ticket.sla ? <SlaBadge estado={ticket.sla.estado} minutos={ticket.sla.minutos_restantes} minutosTranscurridos={ticket.sla.minutos_transcurridos} activo={ticket.sla.activo} modo={ticket.sla.modo} tamano="sm" /> : null}
                   {ticket.tecnico_nombre ? (
-                    <span className="text-2xs text-muted-foreground">{ticket.tecnico_nombre}</span>
+                    <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
+                      {ticket.tecnico_id ? <AvatarTecnico id={ticket.tecnico_id} nombre={ticket.tecnico_nombre} tieneFoto={ticket.tecnico_tiene_foto} tamano="sm" /> : null}
+                      {ticket.tecnico_nombre}
+                    </span>
                   ) : (
                     <span className="text-2xs font-semibold text-warning-strong">Sin asignar</span>
                   )}

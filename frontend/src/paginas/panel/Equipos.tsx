@@ -16,7 +16,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { cn } from '../../lib/cn'
 import { disponibilidadDe, type TonoUrgencia } from '../../dominio/estados'
-import { useActivos, useBuscarEquipos, useCatalogoEquipos, useOficinas, useZonas } from '../../api/hooks'
+import { useActivos, useBuscarEquipos, useCatalogoEquipos, useConjuntos, useOficinas, useZonas } from '../../api/hooks'
 import { consulta } from '../../api/cliente'
 import { descargarDeLaApi, nombreDeArchivo } from '../../api/descarga'
 import { useAvisos } from '../../estado/useAvisos'
@@ -192,9 +192,12 @@ export function Equipos() {
   const catalogos = useCatalogoEquipos()
   const oficinas = useOficinas(oficinaId || zonaId ? { zona_id: zonaId } : {})
   const avisos = useAvisos()
+  const conjuntoId = parametros.get('conjunto_id') ?? ''
+  const conjuntos = useConjuntos({ resumen: true, zona_id: zonaId || undefined, oficina_id: oficinaId || undefined })
 
   const filtros: FiltrosActivos = {
     ...(soloUsoComun ? { solo_uso_comun: 'true' } : {}),
+    ...(conjuntoId && !soloUsoComun ? { conjunto_id: conjuntoId } : {}),
     ...(responsablesPendientes ? { responsables_pendientes: true } : {}),
     ...(soloFaltantes ? { solo_faltantes: true } : {}),
     ...(texto.trim() ? { texto: texto.trim() } : {}),
@@ -436,6 +439,7 @@ export function Equipos() {
           onChange={(evento) => {
             setZonaId(evento.target.value)
             setOficinaId('')
+            if (conjuntoId) { const nuevos = new URLSearchParams(parametros); nuevos.delete('conjunto_id'); cambiarParametros(nuevos) }
             setPagina(1)
           }}
           placeholder="Todas"
@@ -446,6 +450,7 @@ export function Equipos() {
           value={oficinaId}
           onChange={(evento) => {
             setOficinaId(evento.target.value)
+            if (conjuntoId) { const nuevos = new URLSearchParams(parametros); nuevos.delete('conjunto_id'); cambiarParametros(nuevos) }
             setPagina(1)
           }}
           placeholder="Todas"
@@ -465,7 +470,17 @@ export function Equipos() {
           placeholder="Todos"
           opciones={tipos.map((valor) => ({ valor, etiqueta: valor }))}
         />
-        <Select etiqueta="Asignación" value={soloUsoComun ? 'comun' : 'todos'} onChange={evento => { const nuevos = new URLSearchParams(parametros); if (evento.target.value === 'comun') nuevos.set('solo_uso_comun', '1'); else nuevos.delete('solo_uso_comun'); cambiarParametros(nuevos); setPagina(1) }} opciones={[{ valor: 'todos', etiqueta: 'Todos los equipos' }, { valor: 'comun', etiqueta: 'Compartidos de la oficina' }]} />
+        <Select etiqueta="Asignación" value={soloUsoComun ? 'comun' : 'todos'} onChange={evento => { const nuevos = new URLSearchParams(parametros); if (evento.target.value === 'comun') { nuevos.set('solo_uso_comun', '1'); nuevos.delete('conjunto_id') } else nuevos.delete('solo_uso_comun'); cambiarParametros(nuevos); setPagina(1) }} opciones={[{ valor: 'todos', etiqueta: 'Todos los equipos' }, { valor: 'comun', etiqueta: 'Compartidos de la oficina' }]} />
+        <Select etiqueta="Conjunto" value={conjuntoId} placeholder="Todos los conjuntos" disabled={soloUsoComun}
+          opciones={(conjuntos.data?.items ?? []).map(c => ({ valor: c.id, etiqueta: [c.nombre, c.responsable_nombre, c.oficina_nombre].filter(Boolean).join(' · ') }))}
+          onChange={evento => {
+            const nuevos = new URLSearchParams(parametros)
+            if (evento.target.value) nuevos.set('conjunto_id', evento.target.value)
+            else nuevos.delete('conjunto_id')
+            cambiarParametros(nuevos)
+            setPagina(1)
+          }}
+        />
         <Select
           etiqueta="Agrupar por"
           value={agruparPor}

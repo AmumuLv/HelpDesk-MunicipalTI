@@ -254,9 +254,12 @@ async def mapa_calor(filtros: dict[str, Any], *, eje: str = "categoria") -> dict
 
 
 # ── Bloque 4: tendencia y proyeccion ──────────────────────────
-async def tendencia(filtros: dict[str, Any], *, horizonte: int = 30) -> dict[str, Any]:
+async def tendencia(filtros: dict[str, Any], *, horizonte: int = 30, proyectar: bool = True) -> dict[str, Any]:
     desde, hasta, _, _ = resolver_periodo(filtros)
-    consulta = _match(filtros, desde, hasta)
+    ultimo_completo = min(hasta, local_date() - timedelta(days=1))
+    longitud_historia = 550
+    inicio_historia = ultimo_completo - timedelta(days=longitud_historia - 1)
+    consulta = _match(filtros, min(desde, inicio_historia) if proyectar else desde, hasta)
     pipeline = [
         {"$match": consulta},
         {
@@ -274,8 +277,12 @@ async def tendencia(filtros: dict[str, Any], *, horizonte: int = 30) -> dict[str
     for indice in range(max(dias, 1)):
         dia = desde + timedelta(days=indice)
         serie.append((dia, mapa.get(dia.isoformat(), 0)))
-    primer_registro = next((i for i, (_, valor) in enumerate(serie) if valor > 0), len(serie))
-    proyeccion = await ml_service.proyectar_volumen(serie[primer_registro:], horizonte_dias=horizonte)
+    proyeccion = None
+    if proyectar:
+        dias_historia = [inicio_historia + timedelta(days=i) for i in range(longitud_historia)]
+        historia = [(dia, mapa.get(dia.isoformat(), 0)) for dia in dias_historia]
+        primer_registro = next((i for i, (_, valor) in enumerate(historia) if valor > 0), len(historia))
+        proyeccion = await ml_service.proyectar_volumen(historia[primer_registro:], horizonte_dias=horizonte)
     return {
         "serie": [{"fecha": d.isoformat(), "valor": v} for d, v in serie],
         "proyeccion": proyeccion,

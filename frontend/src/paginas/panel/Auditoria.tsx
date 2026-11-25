@@ -1,4 +1,3 @@
-import { LimpiarRegistros } from '../../componentes/dominio/LimpiarRegistros'
 /**
  * Auditoría: qué hizo cada persona y cuándo.
  *
@@ -87,9 +86,8 @@ export function Auditoria() {
     <>
       <PageHeader
         titulo="Auditoría"
-        descripcion="Movimientos importantes de administradores y técnicos. Se conservan durante 15 días y se eliminan automáticamente."
+        descripcion="Movimientos importantes de administradores y técnicos. Los registros se conservan sin borrado automático."
         acciones={<>
-          <LimpiarRegistros ruta="/auditoria" titulo="Vaciar auditoría" descripcion="Se eliminarán permanentemente los movimientos de auditoría. Los tickets, equipos y cuentas se conservan." alLimpiar={() => auditoria.refetch()} />
           <Button variante="secundario" asChild>
             <Link to={`/panel/reportes?tipo=auditoria&desde=${filtros.desde || ''}&hasta=${filtros.hasta || ''}${filtros.accion ? `&accion=${encodeURIComponent(filtros.accion)}` : ''}`} className="flex min-w-0 items-center gap-2">
               <ShieldCheck size={16} className="shrink-0" aria-hidden="true" />
