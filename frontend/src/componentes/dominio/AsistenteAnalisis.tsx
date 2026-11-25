@@ -29,6 +29,9 @@ const FUENTES: Record<string, string> = {
   responsables_inventario: 'Vínculos y uso compartido', conjuntos_incompletos: 'Componentes de PC de escritorio', inventarios_disponibles: 'Inventarios anuales guardados', comparar_inventarios: 'Comparación entre inventarios anuales',
   tickets_pendientes_detalle: 'Listado de tickets', resumen_equipo_ti: 'Carga, tiempos y valoraciones de TI', horarios_manana: 'Horarios y ausencias registrados',
   guias_consultadas: 'Lecturas de guías', guias_valoradas: 'Valoraciones de guías', brechas_guias: 'Categorías de tickets y guías visibles',
+  riesgo_equipo: 'Historial y modelo de tickets por equipo', modelo_tickets: 'Validación del modelo publicado',
+  proyeccion_tickets: 'Volumen observado y evaluación retrospectiva', equipos_revision: 'Regla de incidencias repetidas',
+  equipos_oficina: 'Inventario por oficina', oficinas_en_aumento: 'Comparación de periodos por oficina',
   auditoria_cambios: 'Registro de auditoría', auditoria_responsables: 'Cambios de responsable registrados',
 }
 const PERIODOS: Record<string, string> = { '7d': 'Últimos 7 días', '30d': 'Últimos 30 días', '90d': 'Últimos 90 días', '365d': 'Último año', mes: 'Este mes', mes_anterior: 'Mes anterior', anio: 'Este año' }

@@ -1,0 +1,1828 @@
+﻿Fecha (Lima): 2026-11-19T17:28:08.7929551-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: docker run --rm -v "${PWD}:/fuente:ro" --workdir /fuente python:3.12-slim sh -ec "pip -q install ruff==0.15.7; ruff check --no-cache backend tools"
+docker : WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the 
+system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment 
+instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want 
+to suppress this warning.
+En línea: 5 Carácter: 5
++ & { docker run --rm -v "${PWD}:/fuente:ro" --workdir /fuente python:3 ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: Runnin...s this warning.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+F401 [*] `app.core.ids.normalizar_texto` imported but unused
+  --> backend/app/api/routes/admin.py:15:40
+   |
+13 | from app.core.db import get_db
+14 | from app.core.errors import Prohibido, Validacion
+15 | from app.core.ids import id_requerido, normalizar_texto
+   |                                        ^^^^^^^^^^^^^^^^
+16 | from app.core.time import local_date, utcnow
+17 | from app.domain.constants import ROL_TECNICO
+   |
+help: Remove unused import: `app.core.ids.normalizar_texto`
+
+F841 Local variable `db` is assigned to but never used
+   --> backend/app/api/routes/admin.py:228:5
+    |
+226 | async def tecnicos(sesion: DependeUsuario):
+227 |     sesion.exigir_tecnico()
+228 |     db = get_db()
+    |     ^^
+229 |     usuarios = await horario_service.tecnicos_activos()
+230 |     return {"items": [usuario_service.publico(u, con_preferencias=True) for u in usuarios]}
+    |
+help: Remove assignment to unused variable `db`
+
+F401 [*] `app.api.deps.obtener_sesion` imported but unused
+  --> backend/app/api/routes/auth.py:14:5
+   |
+12 |     exigir_csrf,
+13 |     limite_estricto,
+14 |     obtener_sesion,
+   |     ^^^^^^^^^^^^^^
+15 | )
+16 | from app.core.config import settings
+   |
+help: Remove unused import: `app.api.deps.obtener_sesion`
+
+F841 Local variable `admin` is assigned to but never used
+  --> backend/app/api/routes/auth.py:59:5
+   |
+57 |     datos: AdministradorInicial, request: Request, response: Response
+58 | ):
+59 |     admin = await auth_service.crear_admin_inicial(datos.model_dump(), ip=_ip(request))
+   |     ^^^^^
+60 |     sesion = await auth_service.ingresar(
+61 |         correo=datos.email, password=datos.password, ip=_ip(request), user_agent=request.headers.get("user-agent")
+   |
+help: Remove assignment to unused variable `admin`
+
+F401 [*] `typing.Any` imported but unused
+ --> backend/app/api/routes/inventario.py:5:31
+  |
+3 | from __future__ import annotations
+4 |
+5 | from typing import Annotated, Any
+  |                               ^^^
+6 |
+7 | from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
+  |
+help: Remove unused import: `typing.Any`
+
+F401 [*] `fastapi.File` imported but unused
+ --> backend/app/api/routes/inventario.py:7:41
+  |
+5 | from typing import Annotated, Any
+6 |
+7 | from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
+  |                                         ^^^^
+8 | from fastapi.responses import JSONResponse
+  |
+help: Remove unused import
+
+F401 [*] `fastapi.UploadFile` imported but unused
+ --> backend/app/api/routes/inventario.py:7:64
+  |
+5 | from typing import Annotated, Any
+6 |
+7 | from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
+  |                                                                ^^^^^^^^^^
+8 | from fastapi.responses import JSONResponse
+  |
+help: Remove unused import
+
+F401 [*] `fastapi.responses.JSONResponse` imported but unused
+  --> backend/app/api/routes/inventario.py:8:31
+   |
+ 7 | from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
+ 8 | from fastapi.responses import JSONResponse
+   |                               ^^^^^^^^^^^^
+ 9 |
+10 | from app.api.deps import DependeUsuario, DependeUsuarioCsrf, id_opcional, requiere
+   |
+help: Remove unused import: `fastapi.responses.JSONResponse`
+
+F401 [*] `app.core.errors.Prohibido` imported but unused
+  --> backend/app/api/routes/inventario.py:11:29
+   |
+10 | from app.api.deps import DependeUsuario, DependeUsuarioCsrf, id_opcional, requiere
+11 | from app.core.errors import Prohibido, Validacion
+   |                             ^^^^^^^^^
+12 | from app.core.ids import id_requerido
+13 | from app.core.serializacion import normalizar
+   |
+help: Remove unused import: `app.core.errors.Prohibido`
+
+F401 [*] `app.api.deps.requiere_admin` imported but unused
+  --> backend/app/api/routes/org.py:15:5
+   |
+13 |     id_opcional,
+14 |     requiere,
+15 |     requiere_admin,
+   |     ^^^^^^^^^^^^^^
+16 |     requiere_tecnico,
+17 | )
+   |
+help: Remove unused import
+
+F401 [*] `app.api.deps.requiere_tecnico` imported but unused
+  --> backend/app/api/routes/org.py:16:5
+   |
+14 |     requiere,
+15 |     requiere_admin,
+16 |     requiere_tecnico,
+   |     ^^^^^^^^^^^^^^^^
+17 | )
+18 | from app.core.db import agregar, get_db
+   |
+help: Remove unused import
+
+F401 [*] `fastapi.responses.JSONResponse` imported but unused
+  --> backend/app/api/routes/tickets.py:9:31
+   |
+ 8 | from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
+ 9 | from fastapi.responses import JSONResponse
+   |                               ^^^^^^^^^^^^
+10 |
+11 | from app.api.deps import DependeUsuario, DependeUsuarioCsrf, id_opcional, requiere
+   |
+help: Remove unused import: `fastapi.responses.JSONResponse`
+
+F401 [*] `app.api.deps.id_opcional` imported but unused
+  --> backend/app/api/routes/tickets.py:11:62
+   |
+ 9 | from fastapi.responses import JSONResponse
+10 |
+11 | from app.api.deps import DependeUsuario, DependeUsuarioCsrf, id_opcional, requiere
+   |                                                              ^^^^^^^^^^^
+12 | from app.core.config import settings
+13 | from app.core.errors import Prohibido, Validacion
+   |
+help: Remove unused import: `app.api.deps.id_opcional`
+
+F401 [*] `app.services.inventario_service` imported but unused
+  --> backend/app/api/routes/tickets.py:41:5
+   |
+39 |     catalogo_service,
+40 |     ia_service,
+41 |     inventario_service,
+   |     ^^^^^^^^^^^^^^^^^^
+42 |     ticket_service,
+43 |     usuario_service,
+   |
+help: Remove unused import
+
+F401 [*] `app.services.usuario_service` imported but unused
+  --> backend/app/api/routes/tickets.py:43:5
+   |
+41 |     inventario_service,
+42 |     ticket_service,
+43 |     usuario_service,
+   |     ^^^^^^^^^^^^^^^
+44 | )
+   |
+help: Remove unused import
+
+F401 [*] `app.core.time.utcnow` imported but unused
+   --> backend/app/api/routes/tickets.py:314:35
+    |
+312 |     momento = None
+313 |     if desde:
+314 |         from app.core.time import utcnow
+    |                                   ^^^^^^
+315 |         from datetime import datetime
+    |
+help: Remove unused import: `app.core.time.utcnow`
+
+F401 [*] `bson.ObjectId` imported but unused
+  --> backend/app/core/serializacion.py:12:18
+   |
+10 | from typing import Any
+11 |
+12 | from bson import ObjectId
+   |                  ^^^^^^^^
+   |
+help: Remove unused import: `bson.ObjectId`
+
+F401 [*] `app.core.db.get_db` imported but unused
+  --> backend/app/main.py:21:44
+   |
+19 | from app.api.router import api
+20 | from app.core.config import settings
+21 | from app.core.db import close_connections, get_db, ping_mongo, ping_redis
+   |                                            ^^^^^^
+22 | from app.core.errors import registrar_handlers
+23 | from app.core.logging_config import configurar_logging
+   |
+help: Remove unused import: `app.core.db.get_db`
+
+E402 Module level import not at top of file
+ --> backend/app/migrations/m001_infraestructura.py:5:1
+  |
+3 | DESCRIPCION = "Creacion de colecciones, validadores de esquema e indices"
+4 |
+5 | from app.domain.schemas_db import asegurar_estructura
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+
+E402 Module level import not at top of file
+  --> backend/app/migrations/m002_catalogos.py:5:1
+   |
+ 3 |   DESCRIPCION = "Catalogos iniciales, esquemas por tipo y categorias de ticket"
+ 4 |
+ 5 | / from app.domain.constants import (
+ 6 | |     CAMPOS_BASE,
+ 7 | |     COMPONENTES_CONJUNTO_POR_DEFECTO,
+ 8 | |     ESQUEMAS_POR_TIPO,
+ 9 | |     ESQUEMA_GENERICO,
+10 | |     ESTADOS_ACTIVO_INICIALES,
+11 | |     OPCIONES_AVANZADAS_POR_TIPO,
+12 | |     PROPIEDADES_INICIALES,
+13 | |     SINONIMOS_DISPOSITIVO,
+14 | |     TIPOS_DISPOSITIVO_INICIALES,
+15 | |     VALORES_SIN_DATO,
+16 | | )
+   | |_^
+17 |   from app.core.time import utcnow
+   |
+
+E402 Module level import not at top of file
+  --> backend/app/migrations/m002_catalogos.py:17:1
+   |
+15 |     VALORES_SIN_DATO,
+16 | )
+17 | from app.core.time import utcnow
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+18 |
+19 | CATALOGOS = {
+   |
+
+E402 Module level import not at top of file
+ --> backend/app/migrations/m003_configuracion.py:5:1
+  |
+3 | DESCRIPCION = "Configuracion inicial de SLA, calendario laboral, IA y notificaciones"
+4 |
+5 | from app.core.config import settings
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+6 | from app.core.time import utcnow
+  |
+
+E402 Module level import not at top of file
+ --> backend/app/migrations/m003_configuracion.py:6:1
+  |
+5 | from app.core.config import settings
+6 | from app.core.time import utcnow
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+7 |
+8 | # Reglas base en horas laborables (el reloj se pausa fuera de horario y feriados)
+  |
+
+E402 Module level import not at top of file
+ --> backend/app/migrations/m004_validadores_null.py:9:1
+  |
+7 | DESCRIPCION = "Validadores que admiten null en campos opcionales (codigo, zona, oficina)"
+8 |
+9 | from app.domain.schemas_db import VALIDADORES
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+
+E402 Module level import not at top of file
+  --> backend/app/migrations/m005_indice_codigo_activo.py:11:1
+   |
+ 9 | DESCRIPCION = "Indice parcial de codigo patrimonial solo para valores de texto"
+10 |
+11 | from app.domain.schemas_db import INDICE_CODIGO_ACTIVO
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+12 |
+13 | NOMBRE_INDICE = "uq_activos_codigo"
+   |
+
+E402 Module level import not at top of file
+  --> backend/app/migrations/m010_esquemas_tipos_nuevos.py:12:1
+   |
+10 | DESCRIPCION = "Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros"
+11 |
+12 | from app.core.time import utcnow
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+13 | from app.domain.constants import ESQUEMAS_POR_TIPO, OPCIONES_AVANZADAS_POR_TIPO
+   |
+
+E402 Module level import not at top of file
+  --> backend/app/migrations/m010_esquemas_tipos_nuevos.py:13:1
+   |
+12 | from app.core.time import utcnow
+13 | from app.domain.constants import ESQUEMAS_POR_TIPO, OPCIONES_AVANZADAS_POR_TIPO
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+
+E402 Module level import not at top of file
+  --> backend/app/migrations/m011_esquema_impresora_sin_pantalla.py:17:1
+   |
+15 | DESCRIPCION = "Quita el tamaño de pantalla del esquema de la impresora"
+16 |
+17 | from app.core.time import utcnow
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+18 |
+19 | # tipo -> campos que no aplican a ese tipo
+   |
+
+E402 Module level import not at top of file
+  --> backend/app/migrations/m012_un_solo_estado_final.py:24:1
+   |
+22 | DESCRIPCION = "Los tickets en estado resuelto pasan a cerrado"
+23 |
+24 | from app.core.time import utcnow
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+25 | from app.domain.constants import ESTADO_CERRADO, ESTADO_RESUELTO_LEGADO
+   |
+
+E402 Module level import not at top of file
+  --> backend/app/migrations/m012_un_solo_estado_final.py:25:1
+   |
+24 | from app.core.time import utcnow
+25 | from app.domain.constants import ESTADO_CERRADO, ESTADO_RESUELTO_LEGADO
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+26 |
+27 | # Los tickets devueltos a la cola tienen trabajo real pendiente: su estado se
+   |
+
+E402 Module level import not at top of file
+  --> backend/app/migrations/m013_asignar_es_trabajar.py:31:1
+   |
+29 |   DESCRIPCION = "Los tickets en estado asignado pasan a en progreso"
+30 |
+31 | / from app.domain.constants import (
+32 | |     ESTADO_ASIGNADO_LEGADO,
+33 | |     ESTADO_EN_PROGRESO,
+34 | |     ESTADO_NUEVO,
+35 | | )
+   | |_^
+   |
+
+E402 Module level import not at top of file
+  --> backend/app/migrations/m014_sla_dos_dias.py:33:1
+   |
+31 | DESCRIPCION = "El SLA baja a un maximo de 2 dias laborables"
+32 |
+33 | from app.services.config_service import DEFAULTS
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+34 |
+35 | NUEVAS_REGLAS = {regla["prioridad"]: regla for regla in DEFAULTS["sla"]["reglas"]}
+   |
+
+F401 [*] `app.schemas.common.IdOpcional` imported but unused
+  --> backend/app/schemas/admin.py:12:42
+   |
+11 | from app.domain.constants import ROLES
+12 | from app.schemas.common import Base, Id, IdOpcional
+   |                                          ^^^^^^^^^^
+   |
+help: Remove unused import: `app.schemas.common.IdOpcional`
+
+F401 [*] `typing.Annotated` imported but unused
+ --> backend/app/schemas/common.py:6:20
+  |
+5 | from datetime import date, datetime
+6 | from typing import Annotated, Any, Generic, TypeVar
+  |                    ^^^^^^^^^
+7 |
+8 | from bson import ObjectId
+  |
+help: Remove unused import: `typing.Annotated`
+
+F401 [*] `pydantic.model_validator` imported but unused
+  --> backend/app/schemas/inventario.py:8:46
+   |
+ 6 | from typing import Any, Literal
+ 7 |
+ 8 | from pydantic import Field, field_validator, model_validator
+   |                                              ^^^^^^^^^^^^^^^
+ 9 |
+10 | from app.core.ids import normalizar_texto
+   |
+help: Remove unused import: `pydantic.model_validator`
+
+F401 [*] `app.domain.constants.CAMPO_NO_APLICA` imported but unused
+  --> backend/app/schemas/inventario.py:13:5
+   |
+11 | from app.domain.constants import (
+12 |     CAMPOS_CON_ESTADO,
+13 |     CAMPO_NO_APLICA,
+   |     ^^^^^^^^^^^^^^^
+14 |     CAMPO_NO_DISPONIBLE,
+15 |     CAMPO_PENDIENTE,
+   |
+help: Remove unused import
+
+F401 [*] `app.domain.constants.CAMPO_NO_DISPONIBLE` imported but unused
+  --> backend/app/schemas/inventario.py:14:5
+   |
+12 |     CAMPOS_CON_ESTADO,
+13 |     CAMPO_NO_APLICA,
+14 |     CAMPO_NO_DISPONIBLE,
+   |     ^^^^^^^^^^^^^^^^^^^
+15 |     CAMPO_PENDIENTE,
+16 |     ESTADOS_CAMPO,
+   |
+help: Remove unused import
+
+F401 [*] `json` imported but unused
+  --> backend/app/scripts/humo.py:12:8
+   |
+11 | import asyncio
+12 | import json
+   |        ^^^^
+13 | import sys
+14 | import os
+   |
+help: Remove unused import: `json`
+
+F401 [*] `sys` imported but unused
+  --> backend/app/scripts/humo.py:13:8
+   |
+11 | import asyncio
+12 | import json
+13 | import sys
+   |        ^^^
+14 | import os
+   |
+help: Remove unused import: `sys`
+
+F401 [*] `json` imported but unused
+  --> backend/app/scripts/migraciones.py:13:8
+   |
+12 | import asyncio
+13 | import json
+   |        ^^^^
+14 | import sys
+   |
+help: Remove unused import: `json`
+
+F401 [*] `sys` imported but unused
+  --> backend/app/scripts/migraciones.py:14:8
+   |
+12 | import asyncio
+13 | import json
+14 | import sys
+   |        ^^^
+15 |
+16 | from app.core.config import settings
+   |
+help: Remove unused import: `sys`
+
+F401 [*] `app.core.db.ping_mongo` imported but unused
+  --> backend/app/scripts/migraciones.py:17:44
+   |
+16 | from app.core.config import settings
+17 | from app.core.db import close_connections, ping_mongo, ping_redis
+   |                                            ^^^^^^^^^^
+18 | from app.core.logging_config import configurar_logging
+   |
+help: Remove unused import
+
+F401 [*] `app.core.db.ping_redis` imported but unused
+  --> backend/app/scripts/migraciones.py:17:56
+   |
+16 | from app.core.config import settings
+17 | from app.core.db import close_connections, ping_mongo, ping_redis
+   |                                                        ^^^^^^^^^^
+18 | from app.core.logging_config import configurar_logging
+   |
+help: Remove unused import
+
+F401 [*] `json` imported but unused
+  --> backend/app/scripts/salud.py:9:8
+   |
+ 8 | import asyncio
+ 9 | import json
+   |        ^^^^
+10 |
+11 | from app.core.config import settings
+   |
+help: Remove unused import: `json`
+
+F401 [*] `json` imported but unused
+ --> backend/app/scripts/verificar_contratos.py:6:8
+  |
+5 | import asyncio
+6 | import json
+  |        ^^^^
+7 | import os
+  |
+help: Remove unused import: `json`
+
+F401 [*] `json` imported but unused
+  --> backend/app/scripts/verificar_web.py:11:8
+   |
+10 | import asyncio
+11 | import json
+   |        ^^^^
+12 |
+13 | import httpx
+   |
+help: Remove unused import: `json`
+
+F402 Import `clave` from line 5 shadowed by loop variable
+  --> backend/app/services/analisis_catalogo.py:33:9
+   |
+31 |     if set(esquema.get('required') or []) - set(argumentos):
+32 |         raise Validacion('Faltan datos para consultar. Indica los valores solicitados.')
+33 |     for clave, valor in argumentos.items():
+   |         ^^^^^
+34 |         regla = propiedades[clave]
+35 |         tipo = regla.get('type')
+   |
+
+F401 [*] `bson.ObjectId` imported but unused
+  --> backend/app/services/analisis_conocimiento.py:11:18
+   |
+ 9 | from typing import Any
+10 |
+11 | from bson import ObjectId
+   |                  ^^^^^^^^
+12 |
+13 | from app.core.audit import ACCIONES, accion_legible, consulta_movimientos
+   |
+help: Remove unused import: `bson.ObjectId`
+
+F401 [*] `typing.Any` imported but unused
+  --> backend/app/services/analisis_operacion.py:10:20
+   |
+ 8 | import re
+ 9 | from datetime import date, datetime, timedelta
+10 | from typing import Any
+   |                    ^^^
+11 |
+12 | from app.core.db import agregar, get_db
+   |
+help: Remove unused import: `typing.Any`
+
+F841 Local variable `db` is assigned to but never used
+   --> backend/app/services/analitica_chat.py:603:5
+    |
+601 |     else:
+602 |         ambito = 'Todas las oficinas'
+603 |     db = get_db()
+    |     ^^
+604 |     proveedor = ia_provider.obtener_proveedor()
+605 |     # Las preguntas reconocidas se resuelven directamente: no necesitan tokens
+    |
+help: Remove assignment to unused variable `db`
+
+F401 [*] `bson.ObjectId` imported but unused
+  --> backend/app/services/analitica_service.py:12:18
+   |
+10 | from typing import Any
+11 |
+12 | from bson import ObjectId
+   |                  ^^^^^^^^
+13 |
+14 | from app.core.db import agregar, get_db
+   |
+help: Remove unused import: `bson.ObjectId`
+
+F401 [*] `app.domain.constants.PESO_PRIORIDAD` imported but unused
+  --> backend/app/services/analitica_service.py:18:52
+   |
+16 | from app.core.errors import Validacion
+17 | from app.core.time import business_tz, local_date, utcnow
+18 | from app.domain.constants import ESTADOS_CERRADOS, PESO_PRIORIDAD
+   |                                                    ^^^^^^^^^^^^^^
+19 | from app.services import horario_service, ml_service, sla_service
+   |
+help: Remove unused import: `app.domain.constants.PESO_PRIORIDAD`
+
+F401 [*] `app.services.sla_service` imported but unused
+  --> backend/app/services/analitica_service.py:19:55
+   |
+17 | from app.core.time import business_tz, local_date, utcnow
+18 | from app.domain.constants import ESTADOS_CERRADOS, PESO_PRIORIDAD
+19 | from app.services import horario_service, ml_service, sla_service
+   |                                                       ^^^^^^^^^^^
+20 |
+21 | CAMPOS_ESTADO = list(ESTADOS_CERRADOS)
+   |
+help: Remove unused import: `app.services.sla_service`
+
+F841 Local variable `db` is assigned to but never used
+  --> backend/app/services/analitica_service.py:82:5
+   |
+80 | async def ranking_oficinas(filtros: dict[str, Any]) -> dict[str, Any]:
+81 |     desde, hasta, _, _ = resolver_periodo(filtros)
+82 |     db = get_db()
+   |     ^^
+83 |     consulta = _match(filtros, desde, hasta)
+84 |     pipeline = [
+   |
+help: Remove assignment to unused variable `db`
+
+F841 Local variable `zonas_ids` is assigned to but never used
+   --> backend/app/services/analitica_service.py:99:5
+    |
+ 97 |     filas = await agregar('tickets', pipeline)
+ 98 |     offices_ids = [f["_id"].get("oficina_id") for f in filas if f["_id"].get("oficina_id")]
+ 99 |     zonas_ids = [f["_id"].get("zona") for f in filas]
+    |     ^^^^^^^^^
+100 |     equipos_por_oficina = {}
+101 |     if offices_ids:
+    |
+help: Remove assignment to unused variable `zonas_ids`
+
+F841 Local variable `db` is assigned to but never used
+   --> backend/app/services/analitica_service.py:152:5
+    |
+150 | async def ranking_zonas(filtros: dict[str, Any]) -> dict[str, Any]:
+151 |     desde, hasta, _, _ = resolver_periodo(filtros)
+152 |     db = get_db()
+    |     ^^
+153 |     consulta = _match(filtros, desde, hasta)
+154 |     pipeline = [
+    |
+help: Remove assignment to unused variable `db`
+
+F841 Local variable `payload` is assigned to but never used
+   --> backend/app/services/auth_service.py:159:5
+    |
+157 |     """Rota el refresh token: el anterior queda invalidado de inmediato."""
+158 |     db = get_db()
+159 |     payload = decodificar_token(refresh_token, tipo="refresh")
+    |     ^^^^^^^
+160 |     hash_enviado = hash_token(refresh_token)
+161 |     sesion = await db["sesiones"].find_one({"refresh_hash": hash_enviado, "revocado": False})
+    |
+help: Remove assignment to unused variable `payload`
+
+F401 [*] `datetime.timedelta` imported but unused
+ --> backend/app/services/campana_service.py:6:38
+  |
+4 | from __future__ import annotations
+5 |
+6 | from datetime import date, datetime, timedelta, timezone
+  |                                      ^^^^^^^^^
+7 | from typing import Any
+  |
+help: Remove unused import: `datetime.timedelta`
+
+F401 [*] `app.domain.constants.CAMPO_PENDIENTE` imported but unused
+  --> backend/app/services/campana_service.py:18:34
+   |
+16 | from app.core.ids import a_id, codigo_campana, clave, id_requerido, normalizar_texto
+17 | from app.core.time import a_fecha, business_tz, fecha_iso, utcnow
+18 | from app.domain.constants import CAMPO_PENDIENTE, CAMPOS_BASE
+   |                                  ^^^^^^^^^^^^^^^
+19 | from app.domain.schemas_db import CONTADOR_CAMPANAS
+20 | from app.services import excel_service, import_service, inventario_service, org_service
+   |
+help: Remove unused import: `app.domain.constants.CAMPO_PENDIENTE`
+
+F841 Local variable `mapa_columna` is assigned to but never used
+    --> backend/app/services/campana_service.py:1432:5
+     |
+1430 |     from app.services.excel_service import COLUMNAS_OFICIALES, CAMPOS_A_COLUMNAS
+1431 |
+1432 |     mapa_columna = {campo: columna for campo, columna in CAMPOS_A_COLUMNAS.items()}
+     |     ^^^^^^^^^^^^
+1433 |     for item in sorted(items, key=lambda i: (i.get("zona_nombre") or "", i.get("oficina_nombre") or "", i.get("activo_nombre") or ""…
+1434 |         fila = {
+     |
+help: Remove assignment to unused variable `mapa_columna`
+
+F401 [*] `app.core.time.local_date` imported but unused
+  --> backend/app/services/dashboard_service.py:8:27
+   |
+ 7 | from app.core.db import agregar, get_db
+ 8 | from app.core.time import local_date, utcnow
+   |                           ^^^^^^^^^^
+ 9 | from app.domain.constants import ESTADOS_CERRADOS, ROL_ADMIN, ROL_TECNICO
+10 | from app.services import calidad_service, horario_service, ticket_service
+   |
+help: Remove unused import: `app.core.time.local_date`
+
+F401 [*] `app.domain.constants.ROL_ADMIN` imported but unused
+  --> backend/app/services/dashboard_service.py:9:52
+   |
+ 7 | from app.core.db import agregar, get_db
+ 8 | from app.core.time import local_date, utcnow
+ 9 | from app.domain.constants import ESTADOS_CERRADOS, ROL_ADMIN, ROL_TECNICO
+   |                                                    ^^^^^^^^^
+10 | from app.services import calidad_service, horario_service, ticket_service
+   |
+help: Remove unused import
+
+F401 [*] `app.domain.constants.ROL_TECNICO` imported but unused
+  --> backend/app/services/dashboard_service.py:9:63
+   |
+ 7 | from app.core.db import agregar, get_db
+ 8 | from app.core.time import local_date, utcnow
+ 9 | from app.domain.constants import ESTADOS_CERRADOS, ROL_ADMIN, ROL_TECNICO
+   |                                                               ^^^^^^^^^^^
+10 | from app.services import calidad_service, horario_service, ticket_service
+   |
+help: Remove unused import
+
+F401 [*] `app.services.ticket_service` imported but unused
+  --> backend/app/services/demo_service.py:36:5
+   |
+34 |     kb_service,
+35 |     org_service,
+36 |     ticket_service,
+   |     ^^^^^^^^^^^^^^
+37 |     usuario_service,
+38 | )
+   |
+help: Remove unused import: `app.services.ticket_service`
+
+F841 Local variable `hoy` is assigned to but never used
+   --> backend/app/services/demo_service.py:473:5
+    |
+471 |     ids: list[ObjectId] = []
+472 |     anio = local_date().year
+473 |     hoy = local_date()
+    |     ^^^
+474 |     for indice in range(46):
+475 |         dias_atras = (indice * 3) % 75
+    |
+help: Remove assignment to unused variable `hoy`
+
+F841 Local variable `pendientes` is assigned to but never used
+   --> backend/app/services/demo_service.py:656:5
+    |
+654 |     await db["campanas_inventario"].update_one({"_id": campana_id}, {"$set": {"demo": True, "estado": "abierta"}})
+655 |
+656 |     pendientes = await campana_service.asegurar_pendientes(campana_id)
+    |     ^^^^^^^^^^
+657 |     await db["campana_items"].update_many({"campana_id": campana_id}, {"$set": {"demo": True}})
+    |
+help: Remove assignment to unused variable `pendientes`
+
+F401 [*] `uuid` imported but unused
+  --> backend/app/services/export_service.py:11:8
+   |
+10 | import logging
+11 | import uuid
+   |        ^^^^
+12 | from datetime import date, datetime, timedelta
+13 | from decimal import Decimal, ROUND_HALF_UP
+   |
+help: Remove unused import: `uuid`
+
+F401 [*] `app.core.ids.normalizar_texto` imported but unused
+  --> backend/app/services/export_service.py:23:40
+   |
+21 | from app.core.db import get_db
+22 | from app.core.errors import NoEncontrado, Prohibido, Validacion
+23 | from app.core.ids import id_requerido, normalizar_texto
+   |                                        ^^^^^^^^^^^^^^^^
+24 | from app.core.time import business_tz, local_date, utcnow
+25 | from app.domain.constants import ESTADOS_CERRADOS
+   |
+help: Remove unused import: `app.core.ids.normalizar_texto`
+
+F401 [*] `app.core.time.local_date` imported but unused
+  --> backend/app/services/export_service.py:24:40
+   |
+22 | from app.core.errors import NoEncontrado, Prohibido, Validacion
+23 | from app.core.ids import id_requerido, normalizar_texto
+24 | from app.core.time import business_tz, local_date, utcnow
+   |                                        ^^^^^^^^^^
+25 | from app.domain.constants import ESTADOS_CERRADOS
+26 | from app.domain.permissions import tiene_permiso
+   |
+help: Remove unused import: `app.core.time.local_date`
+
+F401 [*] `app.domain.constants.ESTADOS_CERRADOS` imported but unused
+  --> backend/app/services/export_service.py:25:34
+   |
+23 | from app.core.ids import id_requerido, normalizar_texto
+24 | from app.core.time import business_tz, local_date, utcnow
+25 | from app.domain.constants import ESTADOS_CERRADOS
+   |                                  ^^^^^^^^^^^^^^^^
+26 | from app.domain.permissions import tiene_permiso
+27 | from app.services import (
+   |
+help: Remove unused import: `app.domain.constants.ESTADOS_CERRADOS`
+
+F841 Local variable `db` is assigned to but never used
+   --> backend/app/services/horario_service.py:581:5
+    |
+580 | async def obtener_tecnico(tecnico_id: ObjectId) -> dict[str, Any]:
+581 |     db = get_db()
+    |     ^^
+582 |     usuario = await exigir_tecnico(tecnico_id)
+583 |     perfil = await obtener_perfil(tecnico_id)
+    |
+help: Remove assignment to unused variable `db`
+
+F841 Local variable `area_columna` is assigned to but never used
+   --> backend/app/services/import_service.py:599:9
+    |
+597 |         mapeo = dict(documento.get("mapeo", {}).get(nombre_hoja) or {})
+598 |         mapeo.update(ajustes.get("mapeo") or {})
+599 |         area_columna = (mapeo.get("area") or {}).get("columna")
+    |         ^^^^^^^^^^^^
+600 |
+601 |         oficina_anterior = ""
+    |
+help: Remove assignment to unused variable `area_columna`
+
+F841 Local variable `es_individual` is assigned to but never used
+   --> backend/app/services/import_service.py:646:13
+    |
+645 |             conjunto_nombre, conjunto_numero = _resolver_conjunto(grupo)
+646 |             es_individual = not grupo or (dispositivo and grupo and _patron_conjunto(grupo) is None)
+    |             ^^^^^^^^^^^^^
+647 |             if grupo and _patron_conjunto(grupo) is not None:
+648 |                 indice_tipo += 1
+    |
+help: Remove assignment to unused variable `es_individual`
+
+F401 [*] `typing.Any` imported but unused
+ --> backend/app/services/inventario_anual_service.py:6:20
+  |
+4 | import hashlib
+5 | import re
+6 | from typing import Any
+  |                    ^^^
+7 | from bson import ObjectId, BSON
+8 | from pymongo.errors import DuplicateKeyError
+  |
+help: Remove unused import: `typing.Any`
+
+F841 Local variable `campos_estado` is assigned to but never used
+   --> backend/app/services/inventario_service.py:103:5
+    |
+101 |     esquema = await catalogo_service.esquema(activo.get("tipo", ""))
+102 |     esperados = list(esquema["esperados"])
+103 |     campos_estado = activo.get("campos_estado") or {}
+    |     ^^^^^^^^^^^^^
+104 |     detalle: dict[str, Any] = {}
+105 |     completos = 0
+    |
+help: Remove assignment to unused variable `campos_estado`
+
+F401 [*] `app.core.errors.Validacion` imported but unused
+  --> backend/app/services/kb_service.py:15:43
+   |
+13 | from app.core.audit import registrar
+14 | from app.core.db import agregar, get_db
+15 | from app.core.errors import NoEncontrado, Validacion, Prohibido
+   |                                           ^^^^^^^^^^
+16 | from app.core.ids import a_id, normalizar_texto
+17 | from app.core.time import utcnow
+   |
+help: Remove unused import: `app.core.errors.Validacion`
+
+F841 Local variable `db` is assigned to but never used
+  --> backend/app/services/kb_service.py:62:5
+   |
+60 |     visibilidad: str | None = None,
+61 | ) -> dict[str, Any]:
+62 |     db = get_db()
+   |     ^^
+63 |     consulta: dict[str, Any] = _filtro_acceso(usuario)
+64 |     if visibilidad in {'todos', 'equipo_ti'}:
+   |
+help: Remove assignment to unused variable `db`
+
+F841 Local variable `db` is assigned to but never used
+   --> backend/app/services/ml_service.py:120:5
+    |
+118 | async def _datos_entrenamiento() -> dict[str, Any]:
+119 |     """Arma el conjunto de datos con informacion real del historial."""
+120 |     db = get_db()
+    |     ^^
+121 |     fecha_corte = utcnow().date() - timedelta(days=365)
+122 |     desde = _a_utc(fecha_corte)
+    |
+help: Remove assignment to unused variable `db`
+
+F841 Local variable `db` is assigned to but never used
+   --> backend/app/services/ml_service.py:281:5
+    |
+279 | async def predecir_familias(limite: int = 10) -> list[dict[str, Any]]:
+280 |     """Familias de equipos con mayor tasa de falla y su prediccion."""
+281 |     db = get_db()
+    |     ^^
+282 |     desde_utc = _a_utc(utcnow().date() - timedelta(days=365))
+283 |     pipeline = [
+    |
+help: Remove assignment to unused variable `db`
+
+F401 [*] `app.core.config.settings` imported but unused
+  --> backend/app/services/pdf_service.py:13:29
+   |
+11 | from typing import Any
+12 |
+13 | from app.core.config import settings
+   |                             ^^^^^^^^
+14 | from app.core.time import business_tz, local_date
+15 | from app.domain.constants import (
+   |
+help: Remove unused import: `app.core.config.settings`
+
+F401 [*] `datetime.timedelta` imported but unused
+ --> backend/app/services/reportes_service.py:5:38
+  |
+4 | from collections import defaultdict
+5 | from datetime import date, datetime, timedelta
+  |                                      ^^^^^^^^^
+6 | from typing import Any
+  |
+help: Remove unused import: `datetime.timedelta`
+
+E702 Multiple statements on one line (semicolon)
+  --> backend/app/services/sincronizacion_service.py:90:41
+   |
+88 | …     await asyncio.sleep(0.2)
+89 | …     payload = {'tipo': 'datos_actualizados', 'dominios': sorted(dominios), 'fotos': sorted(fotos), 'fotos_todas': fotos_todas}
+90 | …     dominios.clear(); fotos.clear(); fotos_todas = False; pendiente.clear()
+   |                       ^
+91 | …     await get_redis().publish(CANAL, json.dumps(payload))
+   |
+
+E702 Multiple statements on one line (semicolon)
+  --> backend/app/services/sincronizacion_service.py:90:56
+   |
+88 | …     await asyncio.sleep(0.2)
+89 | …     payload = {'tipo': 'datos_actualizados', 'dominios': sorted(dominios), 'fotos': sorted(fotos), 'fotos_todas': fotos_todas}
+90 | …     dominios.clear(); fotos.clear(); fotos_todas = False; pendiente.clear()
+   |                                      ^
+91 | …     await get_redis().publish(CANAL, json.dumps(payload))
+   |
+
+E702 Multiple statements on one line (semicolon)
+  --> backend/app/services/sincronizacion_service.py:90:77
+   |
+88 | …     await asyncio.sleep(0.2)
+89 | …     payload = {'tipo': 'datos_actualizados', 'dominios': sorted(dominios), 'fotos': sorted(fotos), 'fotos_todas': fotos_todas}
+90 | …     dominios.clear(); fotos.clear(); fotos_todas = False; pendiente.clear()
+   |                                                           ^
+91 | …     await get_redis().publish(CANAL, json.dumps(payload))
+   |
+
+F401 [*] `app.core.time.business_tz` imported but unused
+  --> backend/app/services/ticket_service.py:30:27
+   |
+28 | from app.core.errors import Conflicto, NoEncontrado, Prohibido, Validacion
+29 | from app.core.ids import a_id, codigo_ticket, id_requerido, normalizar_texto, nuevo_id
+30 | from app.core.time import business_tz, local_date, utcnow
+   |                           ^^^^^^^^^^^
+31 | from app.domain.constants import (
+32 |     ESTADO_ASIGNADO_LEGADO,
+   |
+help: Remove unused import: `app.core.time.business_tz`
+
+F401 [*] `app.services.config_service` imported but unused
+  --> backend/app/services/ticket_service.py:51:26
+   |
+49 | from app.domain.permissions import tiene_permiso
+50 | from app.domain.schemas_db import CONTADOR_TICKETS
+51 | from app.services import config_service, inventario_service, notificaciones_service, sla_service
+   |                          ^^^^^^^^^^^^^^
+52 |
+53 | CAMPOS_VISIBLES_USUARIO = {
+   |
+help: Remove unused import: `app.services.config_service`
+
+F401 [*] `app.core.ids.clave` imported but unused
+  --> backend/app/services/usuario_service.py:20:26
+   |
+18 | from app.core.db import agregar, get_db
+19 | from app.core.errors import Conflicto, NoEncontrado, Prohibido, Validacion
+20 | from app.core.ids import clave, clave_oscura, id_requerido, normalizar_texto
+   |                          ^^^^^
+21 | from app.core.security import hash_password, necesita_rehash, verify_password
+22 | from app.core.time import utcnow
+   |
+help: Remove unused import: `app.core.ids.clave`
+
+F401 [*] `app.services.campana_service` imported but unused
+  --> backend/app/worker/main.py:11:26
+   |
+ 9 | from app.core.db import close_connections, get_db
+10 | from app.core.logging_config import configurar_logging
+11 | from app.services import campana_service, catalogo_service, export_service, horario_service, inventario_service, ml_service, sla_servi…
+   |                          ^^^^^^^^^^^^^^^
+12 |
+13 | logger = logging.getLogger(__name__)
+   |
+help: Remove unused import
+
+F401 [*] `app.services.horario_service` imported but unused
+  --> backend/app/worker/main.py:11:77
+   |
+ 9 | from app.core.db import close_connections, get_db
+10 | from app.core.logging_config import configurar_logging
+11 | from app.services import campana_service, catalogo_service, export_service, horario_service, inventario_service, ml_service, sla_servi…
+   |                                                                             ^^^^^^^^^^^^^^^
+12 |
+13 | logger = logging.getLogger(__name__)
+   |
+help: Remove unused import
+
+F401 [*] `app.services.inventario_service` imported but unused
+  --> backend/app/worker/main.py:11:94
+   |
+ 9 | from app.core.db import close_connections, get_db
+10 | from app.core.logging_config import configurar_logging
+11 | from app.services import campana_service, catalogo_service, export_service, horario_service, inventario_service, ml_service, sla_servi…
+   |                                                                                              ^^^^^^^^^^^^^^^^^^
+12 |
+13 | logger = logging.getLogger(__name__)
+   |
+help: Remove unused import
+
+F401 [*] `asyncio` imported but unused
+  --> backend/tests/conftest.py:10:8
+   |
+ 8 | from __future__ import annotations
+ 9 |
+10 | import asyncio
+   |        ^^^^^^^
+11 | import os
+12 | import uuid
+   |
+help: Remove unused import: `asyncio`
+
+E701 Multiple statements on one line (colon)
+   --> backend/tests/test_adjuntos_seguridad.py:99:29
+    |
+ 97 |     monkeypatch.setattr(usuario_service.settings, 'clamav_enabled', True)
+ 98 |     async def rechazar(contenido):
+ 99 |         if estado == 'caido': raise DependenciaNoDisponible('Antivirus temporalmente no disponible')
+    |                             ^
+100 |         raise Prohibido('Archivo bloqueado')
+101 |     monkeypatch.setattr(adjuntos_service, '_escanear_con_clamav', rechazar)
+    |
+
+F401 [*] `app.services.analitica_chat` imported but unused
+ --> backend/tests/test_analisis_consultas_ampliadas.py:6:26
+  |
+5 | from app.core.time import local_date, utcnow
+6 | from app.services import analitica_chat, analitica_service, ia_provider
+  |                          ^^^^^^^^^^^^^^
+7 | from tests.test_gobernanza_y_reportes import _mundo
+8 | from tests.test_analisis_flujos import _tickets
+  |
+help: Remove unused import: `app.services.analitica_chat`
+
+F401 [*] `datetime.datetime` imported but unused
+ --> backend/tests/test_analisis_flujos.py:2:22
+  |
+1 | """Regresiones del panel analítico y del asistente con datos reales de MongoDB."""
+2 | from datetime import datetime, timedelta, timezone
+  |                      ^^^^^^^^
+3 |
+4 | from bson import ObjectId
+  |
+help: Remove unused import
+
+F401 [*] `datetime.timezone` imported but unused
+ --> backend/tests/test_analisis_flujos.py:2:43
+  |
+1 | """Regresiones del panel analítico y del asistente con datos reales de MongoDB."""
+2 | from datetime import datetime, timedelta, timezone
+  |                                           ^^^^^^^^
+3 |
+4 | from bson import ObjectId
+  |
+help: Remove unused import
+
+E701 Multiple statements on one line (colon)
+   --> backend/tests/test_archivo_anual_revision.py:104:23
+    |
+102 | async def test_archivos_invalidos_no_crean_version_parcial(api, db, admin_anual, caso):
+103 |     contenido, anio = excel([fila()]), 2030
+104 |     if caso == 'vacio': contenido = b''
+    |                       ^
+105 |     elif caso == 'corrupto': contenido = b'Esto no es un Excel'
+106 |     elif caso == 'sin_equipos': contenido = excel([])
+    |
+
+E701 Multiple statements on one line (colon)
+   --> backend/tests/test_archivo_anual_revision.py:105:28
+    |
+103 |     contenido, anio = excel([fila()]), 2030
+104 |     if caso == 'vacio': contenido = b''
+105 |     elif caso == 'corrupto': contenido = b'Esto no es un Excel'
+    |                            ^
+106 |     elif caso == 'sin_equipos': contenido = excel([])
+107 |     elif caso == 'sin_area': contenido = excel([fila(oficina='')])
+    |
+
+E701 Multiple statements on one line (colon)
+   --> backend/tests/test_archivo_anual_revision.py:106:31
+    |
+104 |     if caso == 'vacio': contenido = b''
+105 |     elif caso == 'corrupto': contenido = b'Esto no es un Excel'
+106 |     elif caso == 'sin_equipos': contenido = excel([])
+    |                               ^
+107 |     elif caso == 'sin_area': contenido = excel([fila(oficina='')])
+108 |     elif caso == 'duplicado': contenido = excel([fila(), fila(nombre='Otro equipo')])
+    |
+
+E701 Multiple statements on one line (colon)
+   --> backend/tests/test_archivo_anual_revision.py:107:28
+    |
+105 |     elif caso == 'corrupto': contenido = b'Esto no es un Excel'
+106 |     elif caso == 'sin_equipos': contenido = excel([])
+107 |     elif caso == 'sin_area': contenido = excel([fila(oficina='')])
+    |                            ^
+108 |     elif caso == 'duplicado': contenido = excel([fila(), fila(nombre='Otro equipo')])
+109 |     elif caso == 'ip_invalida': contenido = excel([fila(ip='999.999.1.1')])
+    |
+
+E701 Multiple statements on one line (colon)
+   --> backend/tests/test_archivo_anual_revision.py:108:29
+    |
+106 |     elif caso == 'sin_equipos': contenido = excel([])
+107 |     elif caso == 'sin_area': contenido = excel([fila(oficina='')])
+108 |     elif caso == 'duplicado': contenido = excel([fila(), fila(nombre='Otro equipo')])
+    |                             ^
+109 |     elif caso == 'ip_invalida': contenido = excel([fila(ip='999.999.1.1')])
+110 |     elif caso == 'ip_repetida': contenido = excel([fila(ip='192.168.1.2'), fila('AN-002', ip='192.168.1.2')])
+    |
+
+E701 Multiple statements on one line (colon)
+   --> backend/tests/test_archivo_anual_revision.py:109:31
+    |
+107 |     elif caso == 'sin_area': contenido = excel([fila(oficina='')])
+108 |     elif caso == 'duplicado': contenido = excel([fila(), fila(nombre='Otro equipo')])
+109 |     elif caso == 'ip_invalida': contenido = excel([fila(ip='999.999.1.1')])
+    |                               ^
+110 |     elif caso == 'ip_repetida': contenido = excel([fila(ip='192.168.1.2'), fila('AN-002', ip='192.168.1.2')])
+111 |     elif caso == 'mac_invalida': contenido = excel([fila(mac='esto no es una MAC')])
+    |
+
+E701 Multiple statements on one line (colon)
+   --> backend/tests/test_archivo_anual_revision.py:110:31
+    |
+108 |     elif caso == 'duplicado': contenido = excel([fila(), fila(nombre='Otro equipo')])
+109 |     elif caso == 'ip_invalida': contenido = excel([fila(ip='999.999.1.1')])
+110 |     elif caso == 'ip_repetida': contenido = excel([fila(ip='192.168.1.2'), fila('AN-002', ip='192.168.1.2')])
+    |                               ^
+111 |     elif caso == 'mac_invalida': contenido = excel([fila(mac='esto no es una MAC')])
+112 |     elif caso == 'anio_menor': anio = 1999
+    |
+
+E701 Multiple statements on one line (colon)
+   --> backend/tests/test_archivo_anual_revision.py:111:32
+    |
+109 |     elif caso == 'ip_invalida': contenido = excel([fila(ip='999.999.1.1')])
+110 |     elif caso == 'ip_repetida': contenido = excel([fila(ip='192.168.1.2'), fila('AN-002', ip='192.168.1.2')])
+111 |     elif caso == 'mac_invalida': contenido = excel([fila(mac='esto no es una MAC')])
+    |                                ^
+112 |     elif caso == 'anio_menor': anio = 1999
+113 |     elif caso == 'anio_mayor': anio = 2101
+    |
+
+E701 Multiple statements on one line (colon)
+   --> backend/tests/test_archivo_anual_revision.py:112:30
+    |
+110 |     elif caso == 'ip_repetida': contenido = excel([fila(ip='192.168.1.2'), fila('AN-002', ip='192.168.1.2')])
+111 |     elif caso == 'mac_invalida': contenido = excel([fila(mac='esto no es una MAC')])
+112 |     elif caso == 'anio_menor': anio = 1999
+    |                              ^
+113 |     elif caso == 'anio_mayor': anio = 2101
+114 |     respuesta = await subir(api, admin_anual, contenido, anio)
+    |
+
+E701 Multiple statements on one line (colon)
+   --> backend/tests/test_archivo_anual_revision.py:113:30
+    |
+111 |     elif caso == 'mac_invalida': contenido = excel([fila(mac='esto no es una MAC')])
+112 |     elif caso == 'anio_menor': anio = 1999
+113 |     elif caso == 'anio_mayor': anio = 2101
+    |                              ^
+114 |     respuesta = await subir(api, admin_anual, contenido, anio)
+115 |     assert respuesta.status_code == 422, respuesta.text
+    |
+
+F401 [*] `types.SimpleNamespace` imported but unused
+ --> backend/tests/test_consultas_chatbot.py:4:19
+  |
+2 | import unittest
+3 | from datetime import date, datetime, timezone
+4 | from types import SimpleNamespace
+  |                   ^^^^^^^^^^^^^^^
+5 | from unittest.mock import AsyncMock, MagicMock, patch
+  |
+help: Remove unused import: `types.SimpleNamespace`
+
+F401 [*] `app.core.config.settings` imported but unused
+  --> backend/tests/test_correcciones_pdf.py:59:33
+   |
+57 | async def test_limpiezas_respetan_equipos_propietario_y_tareas_en_curso(db, api, monkeypatch, tmp_path):
+58 |     from app.services import export_service
+59 |     from app.core.config import settings
+   |                                 ^^^^^^^^
+60 |     mundo = await _mundo(api, 'pdf-limpieza')
+61 |     monkeypatch.setattr(export_service.settings, 'export_dir', str(tmp_path))
+   |
+help: Remove unused import: `app.core.config.settings`
+
+E702 Multiple statements on one line (semicolon)
+  --> backend/tests/test_correcciones_pdf.py:72:49
+   |
+70 |     propietarios = [ObjectId(mundo['tecnico_id']), ObjectId(mundo['usuario_id'])]
+71 |     for i, usuario in enumerate(propietarios):
+72 |         archivo = tmp_path / f'archivo-{i}.xlsx'; archivo.write_bytes(b'datos')
+   |                                                 ^
+73 |         await db['exportaciones'].insert_one({'tipo': 'tickets', 'formato': 'excel', 'estado': 'listo', 'usuario_id': usuario, 'ruta':…
+74 |     await db['exportaciones'].insert_one({'tipo': 'tickets', 'formato': 'excel', 'estado': 'en_proceso', 'usuario_id': propietarios[0]…
+   |
+
+F841 Local variable `mundo` is assigned to but never used
+   --> backend/tests/test_correcciones_pdf.py:101:5
+    |
+ 99 | async def test_resumen_ejecutivo_excel_etiquetas_unidades_y_ceros(db, api, monkeypatch):
+100 |     from app.services import analitica_service, export_service
+101 |     mundo = await _mundo(api, 'pdf-ejecutivo')
+    |     ^^^^^
+102 |     panel = await analitica_service.panel_completo({})
+103 |     panel['kpis'].update({'tiempo_medio_resolucion_min': 735.9, 'confianza_media_modelo': 0.715, 'satisfaccion_promedio': 0})
+    |
+help: Remove assignment to unused variable `mundo`
+
+F401 [*] `datetime.timedelta` imported but unused
+ --> backend/tests/test_equipo_ti_flujos.py:1:38
+  |
+1 | from datetime import date, datetime, timedelta, timezone
+  |                                      ^^^^^^^^^
+2 |
+3 | from bson import ObjectId
+  |
+help: Remove unused import: `datetime.timedelta`
+
+F841 Local variable `ticket` is assigned to but never used
+   --> backend/tests/test_gobernanza_y_reportes.py:187:5
+    |
+185 |         headers=mundo["tecnico"],
+186 |     )
+187 |     ticket = creado.json()["ticket"]
+    |     ^^^^^^
+188 |     sugerencia = (
+189 |         await api.get(
+    |
+help: Remove assignment to unused variable `ticket`
+
+F841 Local variable `ticket` is assigned to but never used
+   --> backend/tests/test_gobernanza_y_reportes.py:577:5
+    |
+575 |     mundo = await _mundo(api, "pdf")
+576 |     equipo_id = await equipo_para_persona(api, mundo["admin"], mundo["tecnico_id"])
+577 |     ticket = (
+    |     ^^^^^^
+578 |         await api.post(
+579 |             "/api/tickets",
+    |
+help: Remove assignment to unused variable `ticket`
+
+F401 [*] `pytest` imported but unused
+ --> backend/tests/test_importacion_excel.py:7:8
+  |
+5 | from pathlib import Path
+6 |
+7 | import pytest
+  |        ^^^^^^
+8 |
+9 | from app.core.db import get_db
+  |
+help: Remove unused import: `pytest`
+
+F401 [*] `app.services.org_service` imported but unused
+  --> backend/tests/test_importacion_excel.py:14:30
+   |
+13 | async def test_importacion_crea_dos_zonas_y_sus_oficinas(db, api, archivo_muestra):
+14 |     from app.services import org_service, usuario_service
+   |                              ^^^^^^^^^^^
+15 |
+16 |     admin = await usuario_service.crear(
+   |
+help: Remove unused import: `app.services.org_service`
+
+F841 Local variable `admin` is assigned to but never used
+  --> backend/tests/test_importacion_excel.py:16:5
+   |
+14 |     from app.services import org_service, usuario_service
+15 |
+16 |     admin = await usuario_service.crear(
+   |     ^^^^^
+17 |         {"nombre": "Admin Importacion", "email": "admin@imp.local", "password": PASSWORD, "rol": "administrador"},
+18 |         usuario={"nombre": "Test", "rol": "sistema"},
+   |
+help: Remove assignment to unused variable `admin`
+
+F401 [*] `app.services.excel_service` imported but unused
+ --> backend/tests/test_importacion_y_perfiles.py:5:26
+  |
+3 | from openpyxl import Workbook
+4 |
+5 | from app.services import excel_service, import_service, usuario_service
+  |                          ^^^^^^^^^^^^^
+  |
+help: Remove unused import: `app.services.excel_service`
+
+F841 Local variable `zona_id` is assigned to but never used
+  --> backend/tests/test_organizacion_desactivar.py:18:5
+   |
+16 | async def test_lo_desactivado_se_ve_y_se_puede_reactivar(db, api):
+17 |     mundo = await _mundo(api, "org-desactivar")
+18 |     zona_id = mundo["zona"]["id"]
+   |     ^^^^^^^
+19 |     oficina_id = mundo["oficina"]["id"]
+   |
+help: Remove assignment to unused variable `zona_id`
+
+F841 Local variable `principal` is assigned to but never used
+  --> backend/tests/test_organizacion_desactivar.py:64:5
+   |
+62 |     mundo = await _mundo(api, "org-contador")
+63 |     zona_id = mundo["zona"]["id"]
+64 |     principal = mundo["oficina"]["id"]
+   |     ^^^^^^^^^
+65 |     secundaria = (
+66 |         await api.post(
+   |
+help: Remove assignment to unused variable `principal`
+
+F401 [*] `pytest` imported but unused
+ --> backend/tests/test_organizacion_inventario.py:5:8
+  |
+3 | from __future__ import annotations
+4 |
+5 | import pytest
+  |        ^^^^^^
+6 |
+7 | from tests.conftest import PASSWORD
+  |
+help: Remove unused import: `pytest`
+
+F401 [*] `app.services.org_service` imported but unused
+  --> backend/tests/test_organizacion_inventario.py:18:30
+   |
+17 | async def test_jerarquia_zona_oficina_usuario(db, api):
+18 |     from app.services import org_service, usuario_service
+   |                              ^^^^^^^^^^^
+19 |
+20 |     cab_admin = await _sesion_admin(api, "jerarquia@prueba.local")
+   |
+help: Remove unused import
+
+F401 [*] `app.services.usuario_service` imported but unused
+  --> backend/tests/test_organizacion_inventario.py:18:43
+   |
+17 | async def test_jerarquia_zona_oficina_usuario(db, api):
+18 |     from app.services import org_service, usuario_service
+   |                                           ^^^^^^^^^^^^^^^
+19 |
+20 |     cab_admin = await _sesion_admin(api, "jerarquia@prueba.local")
+   |
+help: Remove unused import
+
+F401 [*] `app.services.org_service` imported but unused
+   --> backend/tests/test_organizacion_inventario.py:121:30
+    |
+120 | async def test_activo_se_guarda_con_datos_faltantes(db, api):
+121 |     from app.services import org_service
+    |                              ^^^^^^^^^^^
+122 |
+123 |     cab_admin = await _sesion_admin(api, "inventario@prueba.local")
+    |
+help: Remove unused import: `app.services.org_service`
+
+F401 [*] `app.services.export_service` imported but unused
+  --> backend/tests/test_reportes_flujos.py:13:41
+   |
+11 | from app.core.config import settings
+12 | from app.core.time import business_start_of_day, local_date, utcnow
+13 | from app.services import excel_service, export_service
+   |                                         ^^^^^^^^^^^^^^
+14 | from tests.test_gobernanza_y_reportes import _mundo
+15 | from tests.conftest import equipo_para_persona
+   |
+help: Remove unused import: `app.services.export_service`
+
+E702 Multiple statements on one line (semicolon)
+  --> backend/tests/test_sincronizacion.py:53:51
+   |
+51 |                 assert set(datos) == {'tipo', 'dominios', 'fotos', 'fotos_todas'}
+52 |                 assert 'privado' not in str(datos) and 'Nombre actualizado' not in str(datos)
+53 |                 dominios.update(datos['dominios']); fotos.update(datos['fotos'])
+   |                                                   ^
+54 |     finally:
+55 |         tarea.cancel()
+   |
+
+F401 [*] `datetime.date` imported but unused
+ --> backend/tests/test_tickets_horarios.py:5:22
+  |
+3 | from __future__ import annotations
+4 |
+5 | from datetime import date, timedelta
+  |                      ^^^^
+6 |
+7 | from tests.conftest import PASSWORD, equipo_para_persona
+  |
+help: Remove unused import: `datetime.date`
+
+F401 [*] `bson.ObjectId` imported but unused
+  --> backend/tests/test_usuarios_permisos.py:45:22
+   |
+43 |     # Se le quita la oficina: el backend tiene una guarda para ese caso, pero la
+44 |     # pantalla debe estar cerrada igualmente y no por suerte de un dato.
+45 |     from bson import ObjectId
+   |                      ^^^^^^^^
+46 |
+47 |     await db["usuarios"].update_one(
+   |
+help: Remove unused import: `bson.ObjectId`
+
+F541 [*] f-string without any placeholders
+  --> backend/tests/test_usuarios_permisos.py:48:19
+   |
+47 |     await db["usuarios"].update_one(
+48 |         {"email": f"usuario-permisos-directorio-sin-oficina@prueba.local"}, {"$set": {"oficina_id": None}}
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+49 |     )
+50 |     respuesta = await api.get("/api/usuarios", headers=mundo["usuario"])
+   |
+help: Remove extraneous `f` prefix
+
+F401 [*] `datetime.date` imported but unused
+ --> tools/generar_informe_presentacion.py:6:22
+  |
+4 | """
+5 | from pathlib import Path
+6 | from datetime import date
+  |                      ^^^^
+7 | import ast
+8 | import zipfile
+  |
+help: Remove unused import: `datetime.date`
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:193:29
+    |
+191 | def sombrear(celda, color):
+192 |     pr = celda._tc.get_or_add_tcPr()
+193 |     e = OxmlElement('w:shd'); e.set(qn('w:fill'), color); pr.append(e)
+    |                             ^
+194 |
+195 | doc = Document()
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:193:57
+    |
+191 | def sombrear(celda, color):
+192 |     pr = celda._tc.get_or_add_tcPr()
+193 |     e = OxmlElement('w:shd'); e.set(qn('w:fill'), color); pr.append(e)
+    |                                                         ^
+194 |
+195 | doc = Document()
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:200:30
+    |
+198 | sec.left_margin = sec.right_margin = DI(.8)
+199 | sec.header.paragraphs[0].text = 'HELPDESK MUNICIPAL TI  |  MUNICIPALIDAD PROVINCIAL DE CASMA'
+200 | normal = doc.styles['Normal']; normal.font.name = 'Calibri'; normal.font.size = DP(11)
+    |                              ^
+201 | normal.paragraph_format.space_after = DP(8)
+202 | normal.paragraph_format.line_spacing = 1.14
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:200:60
+    |
+198 | sec.left_margin = sec.right_margin = DI(.8)
+199 | sec.header.paragraphs[0].text = 'HELPDESK MUNICIPAL TI  |  MUNICIPALIDAD PROVINCIAL DE CASMA'
+200 | normal = doc.styles['Normal']; normal.font.name = 'Calibri'; normal.font.size = DP(11)
+    |                                                            ^
+201 | normal.paragraph_format.space_after = DP(8)
+202 | normal.paragraph_format.line_spacing = 1.14
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:208:35
+    |
+206 | footer = sec.footer.paragraphs[0]
+207 | footer.text = 'Informe funcional • 02/11/2026                                      Página '
+208 | field = OxmlElement('w:fldSimple'); field.set(qn('w:instr'), 'PAGE'); footer._p.append(field)
+    |                                   ^
+209 | doc.add_paragraph('DOCUMENTO DE PRESENTACIÓN', 'Subtitle')
+210 | doc.add_heading('HelpDesk Municipal TI', 0)
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:208:69
+    |
+206 | footer = sec.footer.paragraphs[0]
+207 | footer.text = 'Informe funcional • 02/11/2026                                      Página '
+208 | field = OxmlElement('w:fldSimple'); field.set(qn('w:instr'), 'PAGE'); footer._p.append(field)
+    |                                                                     ^
+209 | doc.add_paragraph('DOCUMENTO DE PRESENTACIÓN', 'Subtitle')
+210 | doc.add_heading('HelpDesk Municipal TI', 0)
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:228:38
+    |
+226 | doc.add_heading('Anexo A. Matriz comparativa de autoridad', 1)
+227 | doc.add_paragraph('Los permisos delegables no sustituyen las restricciones sobre la cuenta objetivo. «Sí» no elimina las validaciones…
+228 | tabla = doc.add_table(rows=0, cols=5); tabla.style = 'Light Shading Accent 1'
+    |                                      ^
+229 | for n, fila in enumerate(MATRIZ):
+230 |     celdas = tabla.add_row().cells
+    |
+
+E701 Multiple statements on one line (colon)
+   --> tools/generar_informe_presentacion.py:233:18
+    |
+231 |     for c, texto in zip(celdas, fila):
+232 |         c.text = texto
+233 |         if n == 0: sombrear(c, 'DCEAF6')
+    |                  ^
+234 |
+235 | doc.add_heading('Anexo B. Catálogo completo de permisos delegables', 1)
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:241:31
+    |
+239 | for clave, datos in permisos.items():
+240 |     if datos['grupo'] != grupo:
+241 |         grupo = datos['grupo']; doc.add_heading(grupo, 2)
+    |                               ^
+242 |     p = doc.add_paragraph()
+243 |     p.add_run(datos['etiqueta'] + ' — ').bold = True
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:259:31
+    |
+257 | ]
+258 | for titulo, texto in casos:
+259 |     doc.add_heading(titulo, 2); doc.add_paragraph(texto)
+    |                               ^
+260 |
+261 | doc.add_heading('Anexo D. Fuentes internas revisadas', 1)
+    |
+
+E701 Multiple statements on one line (colon)
+   --> tools/generar_informe_presentacion.py:274:21
+    |
+272 |  'backend/tests/test_jerarquia_cuentas.py y test_archivo_usuarios.py: pruebas específicas de esta política.',
+273 | ]
+274 | for texto in fuentes: doc.add_paragraph(texto, 'List Bullet')
+    |                     ^
+275 | doc.add_paragraph('Los datos comerciales de proveedores y la validez de normas externas no se verificaron para este documento. Los re…
+276 | docx = OUT/'Informe_jerarquias_y_proyecto_HelpDesk_MunicipalTI.docx'
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:280:21
+    |
+279 | # Presentación panorámica: azul nocturno, tarjetas de alto contraste y acentos cian.
+280 | prs = Presentation(); prs.slide_width = PI(13.333); prs.slide_height = PI(7.5)
+    |                     ^
+281 | NAVY='091729'; PANEL='122A43'; WHITE='F3F8FF'; MUTED='B9CBDF'; CYAN='48D8ED'; GOLD='EBC16B'
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:280:51
+    |
+279 | # Presentación panorámica: azul nocturno, tarjetas de alto contraste y acentos cian.
+280 | prs = Presentation(); prs.slide_width = PI(13.333); prs.slide_height = PI(7.5)
+    |                                                   ^
+281 | NAVY='091729'; PANEL='122A43'; WHITE='F3F8FF'; MUTED='B9CBDF'; CYAN='48D8ED'; GOLD='EBC16B'
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:281:14
+    |
+279 | # Presentación panorámica: azul nocturno, tarjetas de alto contraste y acentos cian.
+280 | prs = Presentation(); prs.slide_width = PI(13.333); prs.slide_height = PI(7.5)
+281 | NAVY='091729'; PANEL='122A43'; WHITE='F3F8FF'; MUTED='B9CBDF'; CYAN='48D8ED'; GOLD='EBC16B'
+    |              ^
+282 |
+283 | def cuadro(slide, x, y, w, h, color, round=False):
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:281:30
+    |
+279 | # Presentación panorámica: azul nocturno, tarjetas de alto contraste y acentos cian.
+280 | prs = Presentation(); prs.slide_width = PI(13.333); prs.slide_height = PI(7.5)
+281 | NAVY='091729'; PANEL='122A43'; WHITE='F3F8FF'; MUTED='B9CBDF'; CYAN='48D8ED'; GOLD='EBC16B'
+    |                              ^
+282 |
+283 | def cuadro(slide, x, y, w, h, color, round=False):
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:281:46
+    |
+279 | # Presentación panorámica: azul nocturno, tarjetas de alto contraste y acentos cian.
+280 | prs = Presentation(); prs.slide_width = PI(13.333); prs.slide_height = PI(7.5)
+281 | NAVY='091729'; PANEL='122A43'; WHITE='F3F8FF'; MUTED='B9CBDF'; CYAN='48D8ED'; GOLD='EBC16B'
+    |                                              ^
+282 |
+283 | def cuadro(slide, x, y, w, h, color, round=False):
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:281:62
+    |
+279 | # Presentación panorámica: azul nocturno, tarjetas de alto contraste y acentos cian.
+280 | prs = Presentation(); prs.slide_width = PI(13.333); prs.slide_height = PI(7.5)
+281 | NAVY='091729'; PANEL='122A43'; WHITE='F3F8FF'; MUTED='B9CBDF'; CYAN='48D8ED'; GOLD='EBC16B'
+    |                                                              ^
+282 |
+283 | def cuadro(slide, x, y, w, h, color, round=False):
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:281:77
+    |
+279 | # Presentación panorámica: azul nocturno, tarjetas de alto contraste y acentos cian.
+280 | prs = Presentation(); prs.slide_width = PI(13.333); prs.slide_height = PI(7.5)
+281 | NAVY='091729'; PANEL='122A43'; WHITE='F3F8FF'; MUTED='B9CBDF'; CYAN='48D8ED'; GOLD='EBC16B'
+    |                                                                             ^
+282 |
+283 | def cuadro(slide, x, y, w, h, color, round=False):
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:285:20
+    |
+283 | def cuadro(slide, x, y, w, h, color, round=False):
+284 |     sh=slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE if round else MSO_SHAPE.RECTANGLE, PI(x),PI(y),PI(w),PI(h))
+285 |     sh.fill.solid(); sh.fill.fore_color.rgb=PC.from_string(color); sh.line.fill.background()
+    |                    ^
+286 |     return sh
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:285:66
+    |
+283 | def cuadro(slide, x, y, w, h, color, round=False):
+284 |     sh=slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE if round else MSO_SHAPE.RECTANGLE, PI(x),PI(y),PI(w),PI(h))
+285 |     sh.fill.solid(); sh.fill.fore_color.rgb=PC.from_string(color); sh.line.fill.background()
+    |                                                                  ^
+286 |     return sh
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:290:21
+    |
+288 | def texto(slide, x,y,w,h, content, size=22, color=WHITE, bold=False):
+289 |     sh=slide.shapes.add_textbox(PI(x),PI(y),PI(w),PI(h))
+290 |     tf=sh.text_frame; tf.word_wrap=True
+    |                     ^
+291 |     tf.margin_left=tf.margin_right=PI(.01); tf.margin_top=PI(.01); tf.margin_bottom=0
+292 |     for i, line in enumerate(content.split('\n')):
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:291:43
+    |
+289 |     sh=slide.shapes.add_textbox(PI(x),PI(y),PI(w),PI(h))
+290 |     tf=sh.text_frame; tf.word_wrap=True
+291 |     tf.margin_left=tf.margin_right=PI(.01); tf.margin_top=PI(.01); tf.margin_bottom=0
+    |                                           ^
+292 |     for i, line in enumerate(content.split('\n')):
+293 |         p=tf.paragraphs[0] if i==0 else tf.add_paragraph()
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:291:66
+    |
+289 |     sh=slide.shapes.add_textbox(PI(x),PI(y),PI(w),PI(h))
+290 |     tf=sh.text_frame; tf.word_wrap=True
+291 |     tf.margin_left=tf.margin_right=PI(.01); tf.margin_top=PI(.01); tf.margin_bottom=0
+    |                                                                  ^
+292 |     for i, line in enumerate(content.split('\n')):
+293 |         p=tf.paragraphs[0] if i==0 else tf.add_paragraph()
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:294:20
+    |
+292 |     for i, line in enumerate(content.split('\n')):
+293 |         p=tf.paragraphs[0] if i==0 else tf.add_paragraph()
+294 |         p.text=line; p.font.name='Aptos'; p.font.size=PP(size); p.font.bold=bold; p.font.color.rgb=PC.from_string(color)
+    |                    ^
+295 |         p.space_after=PP(6)
+296 |     return sh
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:294:41
+    |
+292 |     for i, line in enumerate(content.split('\n')):
+293 |         p=tf.paragraphs[0] if i==0 else tf.add_paragraph()
+294 |         p.text=line; p.font.name='Aptos'; p.font.size=PP(size); p.font.bold=bold; p.font.color.rgb=PC.from_string(color)
+    |                                         ^
+295 |         p.space_after=PP(6)
+296 |     return sh
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:294:63
+    |
+292 |     for i, line in enumerate(content.split('\n')):
+293 |         p=tf.paragraphs[0] if i==0 else tf.add_paragraph()
+294 |         p.text=line; p.font.name='Aptos'; p.font.size=PP(size); p.font.bold=bold; p.font.color.rgb=PC.from_string(color)
+    |                                                               ^
+295 |         p.space_after=PP(6)
+296 |     return sh
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:294:81
+    |
+292 |     for i, line in enumerate(content.split('\n')):
+293 |         p=tf.paragraphs[0] if i==0 else tf.add_paragraph()
+294 |         p.text=line; p.font.name='Aptos'; p.font.size=PP(size); p.font.bold=bold; p.font.color.rgb=PC.from_string(color)
+    |                                                                                 ^
+295 |         p.space_after=PP(6)
+296 |     return sh
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:300:31
+    |
+298 | for idx, (titulo, subtitulo, puntos, guion) in enumerate(SLIDES,1):
+299 |     sl=prs.slides.add_slide(prs.slide_layouts[6])
+300 |     sl.background.fill.solid(); sl.background.fill.fore_color.rgb=PC.from_string(NAVY)
+    |                               ^
+301 |     cuadro(sl,0,0,13.333,.075,CYAN)
+302 |     texto(sl,.65,.33,11.9,.35,'MUNICIPALIDAD PROVINCIAL DE CASMA  /  SOPORTE TI',11,CYAN,True)
+    |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/generar_informe_presentacion.py:307:25
+    |
+305 |     # Dos columnas: lectura breve, sin listas largas proyectadas.
+306 |     for n,punto in enumerate(puntos):
+307 |         x=.65+(n%2)*6.13; y=3.05+(n//2)*1.5
+    |                         ^
+308 |         cuadro(sl,x,y,5.9,1.27,PANEL,True)
+309 |         texto(sl,x+.22,y+.15,.45,.45,f'{n+1:02}',16,CYAN,True)
+    |
+
+E741 Ambiguous variable name: `l`
+   --> tools/generar_manuales.py:117:38
+    |
+115 | def agregar_markdown(doc, ruta: Path, numero: int) -> None:
+116 |     lineas = ruta.read_text(encoding='utf-8-sig').splitlines()
+117 |     titulo = next((l[2:].strip() for l in lineas if l.startswith('# ')), ruta.stem)
+    |                                      ^
+118 |     doc.add_heading(f'{numero}. {titulo}', 1)
+119 |     origen = doc.add_paragraph(f'Fuente mantenida: {ruta.relative_to(RAIZ).as_posix()}')
+    |
+
+E741 Ambiguous variable name: `l`
+   --> tools/generar_manuales.py:228:33
+    |
+226 |     for n, fuente in enumerate(FUENTES, 1):
+227 |         contenido = (RAIZ / fuente).read_text(encoding='utf-8-sig')
+228 |         titulo = next(l[2:] for l in contenido.splitlines() if l.startswith('# '))
+    |                                 ^
+229 |         doc.add_paragraph(f'{n}. {titulo}')
+230 |     doc.add_paragraph('Utiliza el panel de navegación de Word para ir a cada capítulo. Las guías Markdown mantienen los diagramas edi…
+    |
+
+E741 Ambiguous variable name: `l`
+  --> tools/trasladar.py:26:103
+   |
+24 |     if not entorno.exists():
+25 |         texto = (RAIZ / '.env.example').read_text(encoding='utf-8-sig')
+26 |         lineas = [f'SECRET_KEY={secrets.token_urlsafe(48)}' if l.startswith('SECRET_KEY=') else l for l in texto.splitlines()]
+   |                                                                                                       ^
+27 |         with entorno.open('x', encoding='utf-8', newline='\n') as archivo:
+28 |             archivo.write('\n'.join(lineas) + '\n')
+   |
+
+E702 Multiple statements on one line (semicolon)
+   --> tools/verificar_traslado.py:131:28
+    |
+129 |                 assert (archivo.parent / '.env').is_file()
+130 |             origen, destino = CuentaPrueba(18220), CuentaPrueba(18221)
+131 |             esperar(origen); esperar(destino)
+    |                            ^
+132 |             for cliente in (origen, destino):
+133 |                 estado, vacio, _ = cliente.pedir('/instalacion')
+    |
+
+Found 161 errors.
+[*] 74 fixable with the `--fix` option (23 hidden fixes can be enabled with the `--unsafe-fixes` option).
+Codigo de salida: 1

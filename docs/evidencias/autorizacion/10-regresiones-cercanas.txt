@@ -1,0 +1,12 @@
+Inicio (Lima): 2026-11-19T01:16:56.047522-05:00
+Commit: dcd194258553e44e31414956dc33d1da55f3331a
+Comando: docker compose -p helpdesk-autorizacion-ficticia -f compose.pruebas.yml run --no-deps --rm -e TEST_REDIS_URL=redis://redis:6379/5 tests python -m pytest tests/test_politica_autorizacion.py tests/test_diagnostico.py tests/test_jerarquia_cuentas.py tests/test_gobernanza_y_reportes.py::test_instalacion_guia_el_primer_arranque tests/test_adjuntos_seguridad.py tests/test_destinos_reales_ticket.py tests/test_reportes_flujos.py -ra --tb=no --show-capture=no -p no:cacheprovider
+
+ Container helpdesk-autorizacion-ficticia-tests-run-3238bd84760f Creating 
+ Container helpdesk-autorizacion-ficticia-tests-run-3238bd84760f Created 
+.................................................................. [ 95%]
+...                                                                      [100%]
+69 passed, 6 subtests passed in 1301.78s (0:21:41)
+
+Fin (Lima): 2026-11-19T01:39:07.782007-05:00
+Codigo de salida: 0

@@ -1,0 +1,16 @@
+Inicio (Lima): 2026-11-18T23:53:55.418159-05:00
+Commit: 057e89771eb12b8c1de458faf633918a95a3ca65
+Directorio: .
+Comando: docker compose -p helpdesk-sesiones-ficticias -f compose.pruebas.yml run --no-deps --rm -e TEST_REDIS_URL=redis://redis:6379/5 tests python -m pytest tests/test_sesiones_gracia.py -ra --tb=no --show-capture=no -p no:cacheprovider
+
+ Container helpdesk-sesiones-ficticias-tests-run-6421bc8015e2 Creating 
+ Container helpdesk-sesiones-ficticias-tests-run-6421bc8015e2 Created 
+FF                                                                       [100%]
+=========================== short test summary info ============================
+FAILED tests/test_sesiones_gracia.py::test_gracia_compartida_una_vez_y_revocacion_para_trabajador
+FAILED tests/test_sesiones_gracia.py::test_logout_requiere_csrf - assert 200 ...
+2 failed in 55.44s
+
+
+Fin (Lima): 2026-11-18T23:55:10.945489-05:00
+Codigo de salida: 1

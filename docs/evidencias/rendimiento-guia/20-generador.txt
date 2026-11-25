@@ -1,0 +1,5 @@
+Fecha: 2026-11-20T08:49:12.1131446-05:00 Commit: 30be6a137b96d810d5669b64f81ee6adb7235944
+Comandos: copiar .env.example a un directorio temporal nuevo, ejecutar preparar_laboratorio.py y comprobar longitud, formato y unicidad de los secretos sin imprimir valores.
+Laboratorio local configurado con credenciales generadas. Proyecto: helpdesk-rendimiento-ficticio.
+Cinco archivos distintos, LF sin CR, claves de aplicacion e instalacion nuevas.
+Salida: 0

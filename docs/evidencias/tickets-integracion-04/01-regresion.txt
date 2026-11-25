@@ -1,0 +1,37 @@
+Fecha 2026-11-22, America/Lima.
+Rama integracion/tickets-ia. Referencia e4b4a05.
+
+Antes, worktree separado en e4b4a05 con las dos pruebas de regresión.
+$ python -m pytest -q -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_auditoria_integracion.py
+
+$ docker logs helpdesk-ti-c4-antes
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+__________________ test_auditoria_no_ofrece_borrado_ni_purga ___________________
+tests/test_auditoria_integracion.py:6: in test_auditoria_no_ofrece_borrado_ni_purga
+    assert "delete" not in app.openapi()["paths"]["/api/auditoria"]
+E   AssertionError: assert 'delete' not in {'get': {'tags': ['auditoria'], 'summary': 'Auditoria', 'operationId': 'auditoria_api_auditoria_get', 'security': [{'H...y': 'Vaciar Auditoria', 'operationId': 'vaciar_auditoria_api_auditoria_delete', 'security': [{'HTTPBearer': []}], ...}}
+__________________ test_instalacion_nueva_no_caduca_auditoria __________________
+tests/test_auditoria_integracion.py:13: in test_instalacion_nueva_no_caduca_auditoria
+    assert not any("expireAfterSeconds" in indice for indice in indices.values())
+E   assert not True
+E    +  where True = any(<generator object test_instalacion_nueva_no_caduca_auditoria.<locals>.<genexpr> at 0x768a5c76fed0>)
+=========================== short test summary info ============================
+FAILED tests/test_auditoria_integracion.py::test_auditoria_no_ofrece_borrado_ni_purga
+FAILED tests/test_auditoria_integracion.py::test_instalacion_nueva_no_caduca_auditoria
+
+Salida de pytest: 1 (dos fallos esperados).
+
+Después, candidato sobre e4b4a05.
+$ python -m pytest -q -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_auditoria_integracion.py tests/test_auditoria_conservacion.py tests/test_worker_auditoria.py tests/test_conteos_tickets.py
+
+$ docker logs helpdesk-ti-c4-despues
+.................                                                        [100%]
+=============================== warnings summary ===============================
+tests/test_auditoria_conservacion.py::test_worker_real_ejecuta_tarea_vigente_y_conserva_ambas_edades
+  /usr/local/lib/python3.12/site-packages/arq/worker.py:877: DeprecationWarning: Call to deprecated close. (Use aclose() instead) -- Deprecated since version 5.0.1.
+    await self.pool.close(close_connection_pool=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+Salida de pytest: 0 (17 aprobadas).

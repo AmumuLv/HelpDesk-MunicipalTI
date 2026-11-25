@@ -452,7 +452,8 @@ export function PerfilOficina() {
       </TabsPanel>
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-      <Panel titulo="Historial de tickets" descripcion="Reportes de esta oficina y de sus trabajadores, del más reciente al más antiguo.">
+      <Panel titulo="Historial de tickets" descripcion="Reportes registrados en la oficina, del más reciente al más antiguo."
+        acciones={<Button asChild variante="secundario"><Link to={`/panel/tickets?vista=todos_estados&oficina_id=${oficina.id}`}>Abrir en la bandeja</Link></Button>}>
         <div className="mb-4"><Select etiqueta="Mostrar tickets" value={estadoTickets} onChange={evento => { setEstadoTickets(evento.target.value); setPaginaTickets(1) }} opciones={[{ valor: 'todos', etiqueta: 'Abiertos y cerrados' }, { valor: 'abiertos', etiqueta: 'Solo abiertos' }, { valor: 'cerrados', etiqueta: 'Solo cerrados' }]} /></div>
         {ticketsOficina.isPending ? <SkeletonPanel filas={4} /> : ticketsOficina.isError ? <ErrorState compacto mensaje="No pudimos cargar los tickets de la oficina." alReintentar={() => void ticketsOficina.refetch()} /> : <><TicketsAtencion tickets={ticketsOficina.data?.items ?? []} /><Paginacion pagina={paginaTickets} totalPaginas={ticketsOficina.data?.total_paginas ?? 1} total={ticketsOficina.data?.total ?? 0} porPagina={25} alCambiar={setPaginaTickets} /></>}
       </Panel>

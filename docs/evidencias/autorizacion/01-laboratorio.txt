@@ -1,0 +1,33 @@
+Inicio (Lima): 2026-11-19T01:05:19.121535-05:00
+Commit: dcd194258553e44e31414956dc33d1da55f3331a
+Comando: docker compose -p helpdesk-autorizacion-ficticia -f compose.pruebas.yml up -d mongo-init redis
+
+ Volume helpdesk-autorizacion-ficticia_mongo-pruebas Creating 
+ Volume helpdesk-autorizacion-ficticia_config-mongo-pruebas Creating 
+ Network helpdesk-autorizacion-ficticia_default Creating 
+ Volume helpdesk-autorizacion-ficticia_mongo-pruebas Creating 
+ Volume helpdesk-autorizacion-ficticia_config-mongo-pruebas Creating 
+ Network helpdesk-autorizacion-ficticia_default Creating 
+ Volume helpdesk-autorizacion-ficticia_config-mongo-pruebas Created 
+ Volume helpdesk-autorizacion-ficticia_config-mongo-pruebas Created 
+ Volume helpdesk-autorizacion-ficticia_mongo-pruebas Created 
+ Volume helpdesk-autorizacion-ficticia_mongo-pruebas Created 
+ Network helpdesk-autorizacion-ficticia_default Created 
+ Network helpdesk-autorizacion-ficticia_default Created 
+ Container helpdesk-autorizacion-ficticia-redis-1 Creating 
+ Container helpdesk-autorizacion-ficticia-mongo-1 Creating 
+ Container helpdesk-autorizacion-ficticia-mongo-1 Created 
+ Container helpdesk-autorizacion-ficticia-mongo-init-1 Creating 
+ Container helpdesk-autorizacion-ficticia-redis-1 Created 
+ Container helpdesk-autorizacion-ficticia-mongo-init-1 Created 
+ Container helpdesk-autorizacion-ficticia-redis-1 Starting 
+ Container helpdesk-autorizacion-ficticia-mongo-1 Starting 
+ Container helpdesk-autorizacion-ficticia-redis-1 Started 
+ Container helpdesk-autorizacion-ficticia-mongo-1 Started 
+ Container helpdesk-autorizacion-ficticia-mongo-1 Waiting 
+ Container helpdesk-autorizacion-ficticia-mongo-1 Healthy 
+ Container helpdesk-autorizacion-ficticia-mongo-init-1 Starting 
+ Container helpdesk-autorizacion-ficticia-mongo-init-1 Started 
+
+Fin (Lima): 2026-11-19T01:05:52.318066-05:00
+Codigo de salida: 0

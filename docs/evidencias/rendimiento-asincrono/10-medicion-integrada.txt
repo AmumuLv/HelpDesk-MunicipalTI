@@ -1,0 +1,73 @@
+﻿[2026-11-19T11:05:13.4420215-05:00] Commit 1c5b45a16991df6a4922b0d349afc1573ce857d9 | git status --short --branch
+## seguridad/rendimiento-asincrono
+?? docs/evidencias/rendimiento-asincrono/09-linea-base-integrada.txt
+?? docs/evidencias/rendimiento-asincrono/10-medicion-integrada.txt
+?? docs/evidencias/rendimiento-asincrono/compose.medicion.yml
+?? docs/evidencias/rendimiento-asincrono/medir.py
+Codigo de salida: 0
+[2026-11-19T11:05:13.9409572-05:00] Commit 1c5b45a16991df6a4922b0d349afc1573ce857d9 | Get-CimInstance Win32_Processor; docker info; docker image inspect
+11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz
+CPU=8 RAM_BYTES=8221065216
+sha256:1634bdec1a67a0990e5a3eade065ffda7771a7f15700d8319296e2f2f7139481
+Codigo de salida: 0
+[2026-11-19T11:05:18.3927794-05:00] Commit 1c5b45a16991df6a4922b0d349afc1573ce857d9 | docker compose -p helpdesk-rendimiento-candidato -f compose.pruebas.yml -f docs/evidencias/rendimiento-asincrono/compose.medicion.yml --profile navegador up -d --no-build --wait api
+ Volume helpdesk-rendimiento-candidato_config-mongo-pruebas Creating 
+ Network helpdesk-rendimiento-candidato_default Creating 
+ Volume helpdesk-rendimiento-candidato_mongo-pruebas Creating 
+ Network helpdesk-rendimiento-candidato_default Creating 
+ Volume helpdesk-rendimiento-candidato_datos-api Creating 
+ Volume helpdesk-rendimiento-candidato_config-mongo-pruebas Creating 
+ Volume helpdesk-rendimiento-candidato_datos-api Creating 
+ Volume helpdesk-rendimiento-candidato_mongo-pruebas Creating 
+ Volume helpdesk-rendimiento-candidato_mongo-pruebas Created 
+ Volume helpdesk-rendimiento-candidato_mongo-pruebas Created 
+ Volume helpdesk-rendimiento-candidato_config-mongo-pruebas Created 
+ Volume helpdesk-rendimiento-candidato_config-mongo-pruebas Created 
+ Volume helpdesk-rendimiento-candidato_datos-api Created 
+ Volume helpdesk-rendimiento-candidato_datos-api Created 
+ Network helpdesk-rendimiento-candidato_default Created 
+ Network helpdesk-rendimiento-candidato_default Created 
+ Container helpdesk-rendimiento-candidato-mongo-1 Creating 
+ Container helpdesk-rendimiento-candidato-redis-1 Creating 
+ Container helpdesk-rendimiento-candidato-mongo-1 Created 
+ Container helpdesk-rendimiento-candidato-mongo-init-1 Creating 
+ Container helpdesk-rendimiento-candidato-redis-1 Created 
+ Container helpdesk-rendimiento-candidato-mongo-init-1 Created 
+ Container helpdesk-rendimiento-candidato-api-1 Creating 
+ Container helpdesk-rendimiento-candidato-api-1 Created 
+ Container helpdesk-rendimiento-candidato-mongo-1 Starting 
+ Container helpdesk-rendimiento-candidato-redis-1 Starting 
+ Container helpdesk-rendimiento-candidato-mongo-1 Started 
+ Container helpdesk-rendimiento-candidato-mongo-1 Waiting 
+ Container helpdesk-rendimiento-candidato-redis-1 Started 
+ Container helpdesk-rendimiento-candidato-mongo-1 Healthy 
+ Container helpdesk-rendimiento-candidato-mongo-init-1 Starting 
+ Container helpdesk-rendimiento-candidato-mongo-init-1 Started 
+ Container helpdesk-rendimiento-candidato-redis-1 Waiting 
+ Container helpdesk-rendimiento-candidato-mongo-init-1 Waiting 
+ Container helpdesk-rendimiento-candidato-redis-1 Healthy 
+ Container helpdesk-rendimiento-candidato-mongo-init-1 Exited 
+ Container helpdesk-rendimiento-candidato-api-1 Starting 
+ Container helpdesk-rendimiento-candidato-api-1 Started 
+ Container helpdesk-rendimiento-candidato-mongo-init-1 Waiting 
+ Container helpdesk-rendimiento-candidato-redis-1 Waiting 
+ Container helpdesk-rendimiento-candidato-mongo-1 Waiting 
+ Container helpdesk-rendimiento-candidato-api-1 Waiting 
+ Container helpdesk-rendimiento-candidato-mongo-1 Healthy 
+ Container helpdesk-rendimiento-candidato-redis-1 Healthy 
+ Container helpdesk-rendimiento-candidato-mongo-init-1 Exited 
+ Container helpdesk-rendimiento-candidato-api-1 Healthy 
+Codigo de salida: 0
+[2026-11-19T11:06:52.7276000-05:00] Commit 1c5b45a16991df6a4922b0d349afc1573ce857d9 | docker compose -p helpdesk-rendimiento-candidato -f compose.pruebas.yml -f docs/evidencias/rendimiento-asincrono/compose.medicion.yml run --rm --no-deps -e MEDICION_LIMITE_RAM_BYTES=402653184 -e MEDICION_PASSWORD tests python /medicion/medir.py
+ Container helpdesk-rendimiento-candidato-tests-run-22a922a505ee Creating 
+ Container helpdesk-rendimiento-candidato-tests-run-22a922a505ee Created 
+login HTTP exitosos: 20/20
+{"carga": "20 logins", "duracion_s": 5.814, "muestras": 139, "p50_s": 0.0773, "p95_s": 0.1689, "max_s": 0.9037, "ram_api_antes": {"memory.current": 148393984, "memory.peak": 152707072}, "ram_api_despues": {"memory.current": 149815296, "memory.peak": 288784384}}
+{"carga": "Excel 12000 filas", "duracion_s": 6.968, "muestras": 212, "p50_s": 0.0576, "p95_s": 0.1973, "max_s": 0.4221, "ram_api_antes": {"memory.current": 149553152, "memory.peak": 288784384}, "ram_api_despues": {"memory.current": 166592512, "memory.peak": 288784384}}
+{"carga": "PDF 3000 filas", "duracion_s": 52.912, "muestras": 2226, "p50_s": 0.0313, "p95_s": 0.0963, "max_s": 0.242, "ram_api_antes": {"memory.current": 317239296, "memory.peak": 321429504}, "ram_api_despues": {"memory.current": 636723200, "memory.peak": 645271552}}
+Planillas invalida/vacia (vacia primero), codigos HTTP: [422, 422]
+Codigo de salida: 0
+[2026-11-19T11:08:18.8904831-05:00] Commit 1c5b45a16991df6a4922b0d349afc1573ce857d9 | docker compose -p helpdesk-rendimiento-candidato -f compose.pruebas.yml -f docs/evidencias/rendimiento-asincrono/compose.medicion.yml --profile navegador stop api
+ Container helpdesk-rendimiento-candidato-api-1 Stopping 
+ Container helpdesk-rendimiento-candidato-api-1 Stopped 
+Codigo de salida: 0

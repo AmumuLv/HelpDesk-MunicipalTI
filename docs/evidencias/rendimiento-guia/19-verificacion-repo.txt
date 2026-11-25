@@ -1,0 +1,8 @@
+﻿Fecha: 2026-11-20T08:46:48.9131101-05:00 Commit: 741f50ebb87394a050ad3cc13402dc69661b9b1b
+Comandos: py -m py_compile para las utilidades, git diff --check, git check-ignore .env
+Salida Python: 0
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+Salida Git: 0
+.env
+Salida Git ignorados: 0
+Salida Compose: 0

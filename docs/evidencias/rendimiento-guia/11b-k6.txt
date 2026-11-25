@@ -1,0 +1,33 @@
+Fecha: 2026-11-20T08:38:48.9053824-05:00 Commit: fac222719326363cbe43e9e4138b8d2e05fbcfb7
+Comando: py tools/laboratorio_rendimiento.py stats <evidencia>/stats-reposo.csv 20 reposo
+Salida reposo: 0
+Comando: py tools/medir_rendimiento.py <secretos> <evidencia>
+Imagen k6: sha256:2072ea9eafa596532d9aee0cc0e0a50cfb0e7fb703981a46179af5f4f22c5ea4
+2026-11-20T13:39:11.910777+00:00 k6 tickets-5
+{"operacion":"tickets","concurrencia":5,"unidad":"ms","latencia":{"max":613.917501,"count":10,"med":399.5492315,"p(95)":583.9251251999999,"p(99)":607.91902584},"errores":{"fails":10,"rate":0,"passes":0},"iteraciones":10}
+Salida: 0
+2026-11-20T13:39:18.333418+00:00 k6 tickets-15
+{"operacion":"tickets","concurrencia":15,"unidad":"ms","latencia":{"max":931.008066,"count":30,"med":792.0849165,"p(95)":901.8667031499999,"p(99)":923.18011862},"errores":{"rate":0,"passes":0,"fails":30},"iteraciones":30}
+Salida: 0
+2026-11-20T13:39:24.878757+00:00 k6 tickets-30
+{"operacion":"tickets","concurrencia":30,"unidad":"ms","latencia":{"p(99)":2671.85862079,"max":2709.411542,"count":60,"med":1767.6044985,"p(95)":2611.1592803000003},"errores":{"rate":0,"passes":0,"fails":60},"iteraciones":60}
+Salida: 0
+2026-11-20T13:39:35.284702+00:00 k6 excel-5
+{"operacion":"excel","concurrencia":5,"unidad":"ms","latencia":{"med":6669.72587,"p(95)":6779.58220275,"p(99)":6781.18006455,"max":6781.57953,"count":10},"errores":{"rate":0,"passes":0,"fails":10},"iteraciones":10}
+Salida: 0
+2026-11-20T13:39:55.052463+00:00 k6 excel-15
+{"operacion":"excel","concurrencia":15,"unidad":"ms","latencia":{"med":19821.5124985,"p(95)":21256.4146407,"p(99)":21433.81944498,"max":21502.721832,"count":30},"errores":{"rate":0,"passes":0,"fails":30},"iteraciones":30}
+Salida: 0
+2026-11-20T13:40:43.250095+00:00 k6 excel-30
+{"operacion":"excel","concurrencia":30,"unidad":"ms","latencia":{"count":60,"med":48366.937118,"p(95)":57879.00629195,"p(99)":58284.84846324,"max":58295.867754},"errores":{"fails":60,"rate":0,"passes":0},"iteraciones":60}
+Salida: 0
+2026-11-20T13:42:38.353581+00:00 k6 pdf-5
+{"operacion":"pdf","concurrencia":5,"unidad":"ms","latencia":{"count":10,"med":2415.3672855,"p(95)":5967.375011799995,"p(99)":7299.0178039600005,"max":7631.928502},"errores":{"rate":0,"passes":0,"fails":10},"iteraciones":10}
+Salida: 0
+2026-11-20T13:42:57.981821+00:00 k6 pdf-15
+{"operacion":"pdf","concurrencia":15,"unidad":"ms","latencia":{"p(99)":6985.69026275,"max":7143.641612,"count":30,"med":4341.89053,"p(95)":6538.402750099999},"errores":{"rate":0,"passes":0,"fails":30},"iteraciones":30}
+Salida: 0
+2026-11-20T13:43:13.209160+00:00 k6 pdf-30
+{"operacion":"pdf","concurrencia":30,"unidad":"ms","latencia":{"med":6953.729147,"p(95)":8717.9413051,"p(99)":9409.28948971,"max":9468.41742,"count":60},"errores":{"rate":0,"passes":0,"fails":60},"iteraciones":60}
+Salida: 0
+Salida compuesta: 0

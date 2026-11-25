@@ -592,6 +592,7 @@ def _filtros_analitica(
     tipo_activo: str | None = None,
     tecnico_id: str | None = None,
     equipo_id: str | None = None,
+    conjunto_id: str | None = None,
 ) -> dict[str, Any]:
     return {
         "periodo": periodo,
@@ -603,12 +604,19 @@ def _filtros_analitica(
         "tipo_activo": tipo_activo,
         "tecnico_id": id_opcional(tecnico_id, "tecnico"),
         "equipo_id": id_opcional(equipo_id, "activo"),
+        "conjunto_id": id_opcional(conjunto_id, "conjunto"),
     }
 
 
 @analitica_router.get("/analitica/panel")
-async def panel_analitica(sesion: DependeUsuario, _: DependeAnalitica, periodo: str = "30d", desde: date | None = None, hasta: date | None = None, zona_id: str | None = None, oficina_id: str | None = None, categoria: str | None = None, tecnico_id: str | None = None, tipo_activo: str | None = None):
-    filtros = _filtros_analitica(periodo, desde, hasta, zona_id, oficina_id, categoria, tipo_activo, tecnico_id)
+async def panel_analitica(
+    sesion: DependeUsuario, _: DependeAnalitica, periodo: str = "30d",
+    desde: date | None = None, hasta: date | None = None, zona_id: str | None = None,
+    oficina_id: str | None = None, categoria: str | None = None, tecnico_id: str | None = None,
+    tipo_activo: str | None = None, conjunto_id: str | None = None,
+):
+    filtros = _filtros_analitica(periodo, desde, hasta, zona_id, oficina_id, categoria,
+                                tipo_activo, tecnico_id, conjunto_id=conjunto_id)
     panel = await analitica_service.panel_completo(filtros)
     panel["minimos"] = await analitica_service.minimo_para_pronostico()
     return panel
@@ -625,13 +633,16 @@ async def resumen_panel(sesion: DependeUsuario):
 @analitica_router.get("/analitica/equipos-prediccion")
 async def prediccion_equipos(sesion: DependeUsuario, _: DependeAnalitica):
     familias = await ml_service.predecir_familias()
-    metodo = familias[0]["metodo"] if familias else "regla_heuristica"
+    from app.services.versiones_predictivas import estado_publicacion
+
     return {
+        **await estado_publicacion(),
         "familias": familias,
-        # La prediccion declara siempre como se calculo y con que confianza
-        "metodo": metodo,
-        "explicacion": familias[0]["metodo_explicacion"] if familias else "Sin datos suficientes: se usa la regla de tickets por equipo.",
-        "suficiente_datos": all(f.get("suficiente_datos") for f in familias) if familias else False,
+        "metodo": "historial_observado",
+        "explicacion": "Incidencias registradas por familia. La estimación validada se consulta en cada ficha de equipo.",
+        "probabilidad_estimada": None,
+        "confianza": None,
+        "suficiente_datos": any(f["suficiente_datos"] for f in familias),
         "minimo_requerido": ml_service.MINIMO_MUESTRAS_MODELO,
         "actualizado_en": utcnow(),
     }
@@ -640,9 +651,8 @@ async def prediccion_equipos(sesion: DependeUsuario, _: DependeAnalitica):
 @analitica_router.post("/analitica/modelo/refrescar")
 async def refrescar_modelo(sesion: DependeUsuarioCsrf):
     sesion.exigir_admin()
-    await ml_service.invalidar_cache()
     await ml_service.predecir_familias()
-    return {"mensaje": "Modelo recalculado con los datos actuales."}
+    return {"mensaje": "Estadísticas históricas recalculadas."}
 
 
 # ══ Asistente conversacional ════════════════════════════════
@@ -724,28 +734,42 @@ async def auditoria(
     hasta: date | None = None,
     pagina: int = Query(1, ge=1),
     por_pagina: int = Query(50, ge=1, le=200),
+    cursor: str | None = Query(None, max_length=180),
 ):
     sesion.exigir_admin()
-    db = get_db()
-    from app.core.audit import accion_legible, consulta_movimientos
+    from app.core import audit
+    from app.core.config import settings
 
-    consulta = consulta_movimientos(desde=desde, hasta=hasta, accion=accion, entidad=entidad,
-                                    usuario_id=id_opcional(usuario_id, "usuario"), resultado=resultado)
-    total = await db["auditoria"].count_documents(consulta)
-    documentos = await (
-        db["auditoria"].find(consulta).sort([("fecha", -1), ("_id", -1)]).skip((pagina - 1) * por_pagina).limit(por_pagina).to_list(None)
+    if pagina > 1 and not cursor:
+        raise Validacion("Para continuar la auditoría indica el cursor de la página anterior.")
+    consulta = audit.consulta_movimientos(
+        desde=desde, hasta=hasta, accion=accion, entidad=entidad,
+        usuario_id=id_opcional(usuario_id, "usuario"), resultado=resultado,
     )
-    for documento in documentos:
-        documento["id"] = documento.pop("_id")
-        documento["accion_texto"] = accion_legible(documento.get("accion", ""), documento.get("entidad", ""))
-    from app.core.audit import ACCIONES, ACCIONES_COTIDIANAS
-
+    db = get_db()["auditoria"]
+    documentos = await (
+        db.find(audit.despues_de_cursor(consulta, cursor), {campo: 1 for campo in audit.CAMPOS_VISIBLES})
+        .sort(audit.ORDEN_AUDITORIA).limit(por_pagina + 1).to_list(por_pagina + 1)
+    )
+    visibles = documentos[:por_pagina]
+    plazo = settings.auditoria_plazo_revision_dias
+    corte = utcnow() - timedelta(days=plazo) if plazo else None
+    items = []
+    for documento in visibles:
+        item = audit.movimiento_visible(documento)
+        item["id"] = documento["_id"]
+        item["accion_texto"] = audit.accion_legible(item.get("accion", ""), item.get("entidad", ""))
+        item["fuera_plazo_revision"] = bool(corte and documento.get("fecha") and documento["fecha"] < corte)
+        items.append(item)
     return {
-        "items": documentos,
-        "total": total,
+        "items": items,
+        "total": await db.count_documents(consulta) if cursor is None else None,
         "pagina": pagina,
         "por_pagina": por_pagina,
-        "acciones": [{"clave": clave_accion, "texto": texto} for clave_accion, texto in ACCIONES.items() if clave_accion not in ACCIONES_COTIDIANAS],
+        "siguiente_cursor": audit.codificar_cursor(visibles[-1]) if len(documentos) > por_pagina else None,
+        "plazo_revision_dias": plazo or None,
+        "acciones": [{"clave": clave, "texto": texto} for clave, texto in audit.ACCIONES.items()
+                     if clave not in audit.ACCIONES_COTIDIANAS - audit.SESIONES],
         "importable": True,
     }
 
@@ -773,13 +797,6 @@ async def limpiar_reportes(sesion: DependeUsuarioCsrf, _: DependeExportar):
 @export_router.delete('/exportaciones/{exportacion_id}')
 async def eliminar_reporte(exportacion_id: str, sesion: DependeUsuarioCsrf, _: DependeExportar):
     return await export_service.eliminar_archivos(sesion.usuario, id_requerido(exportacion_id, 'reporte'))
-
-
-@auditoria_router.delete('/auditoria')
-async def vaciar_auditoria(sesion: DependeUsuarioCsrf, _: DependeReportes):
-    sesion.exigir_admin()
-    resultado = await get_db()['auditoria'].delete_many({})
-    return {'eliminados': resultado.deleted_count}
 
 
 @export_router.get("/exportaciones/{exportacion_id}/descargar")

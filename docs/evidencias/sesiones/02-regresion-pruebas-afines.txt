@@ -1,0 +1,28 @@
+ Container helpdesk-verificacion-redis-1 Running 
+ Container helpdesk-verificacion-mongo-1 Running 
+ Container helpdesk-verificacion-mongo-1 Waiting 
+ Container helpdesk-verificacion-mongo-1 Healthy 
+ Container helpdesk-verificacion-mongo-init-1 Starting 
+ Container helpdesk-verificacion-mongo-init-1 Started 
+ Container helpdesk-verificacion-redis-1 Waiting 
+ Container helpdesk-verificacion-mongo-init-1 Waiting 
+ Container helpdesk-verificacion-redis-1 Healthy 
+ Container helpdesk-verificacion-mongo-init-1 Exited 
+ Container helpdesk-verificacion-tests-run-dfb211c63706 Creating 
+ Container helpdesk-verificacion-tests-run-dfb211c63706 Created 
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.7.0
+rootdir: /app
+configfile: pytest.ini
+plugins: asyncio-1.4.0, anyio-4.15.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 57 items
+
+tests/test_seguridad_publicacion.py ............                         [ 21%]
+tests/test_portal_accesos.py .............                               [ 43%]
+tests/test_resiliencia_concurrencia.py ...........                       [ 63%]
+tests/test_puesta_en_marcha.py ...                                       [ 68%]
+tests/test_usuarios_flujos.py ....                                       [ 75%]
+tests/test_jerarquia_cuentas.py ..............                           [100%]
+
+======================== 57 passed in 319.20s (0:05:19) ========================

@@ -31,7 +31,9 @@ import { Timeline } from '../../componentes/dominio/Timeline'
 import { Button } from '../../componentes/base/Button'
 import { Input, Select, Textarea } from '../../componentes/base/Campo'
 import { ConfirmDialog, DialogModal } from '../../componentes/base/Sobreposiciones'
-import { Avatar, ErrorState, PageHeader, Panel, SkeletonPanel } from '../../componentes/base/Estructura'
+import { ErrorState, PageHeader, Panel, SkeletonPanel } from '../../componentes/base/Estructura'
+import { AvatarTecnico } from '../../componentes/dominio/AvatarTecnico'
+import { FechasTicket } from '../../componentes/dominio/FechasTicket'
 import { fechaHora } from '../../dominio/formato'
 import { cn } from '../../lib/cn'
 import { ESTADOS, origenDe, TRANSICIONES_TICKET } from '../../dominio/estados'
@@ -241,7 +243,7 @@ export function TicketDetalle() {
     <>
       <PageHeader
         titulo={datos.codigo}
-        descripcion={`Detalle de la incidencia · registrado el ${fechaHora(datos.creado_en)}`}
+        descripcion="Detalle de la incidencia"
         migas={[
           { texto: 'Panel', enlace: '/panel' },
           { texto: 'Tickets', enlace: '/panel/tickets' },
@@ -267,7 +269,8 @@ export function TicketDetalle() {
         con separadores, para que se escanee de izquierda a derecha sin adivinar
         a qué corresponde cada trozo.
       */}
-      <div className="grid grid-cols-2 gap-4 rounded-[var(--radius-panel)] border border-border bg-surface p-4 shadow-sm lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 rounded-[var(--radius-panel)] border border-border bg-surface p-4 shadow-sm lg:grid-cols-5">
+        <DatoCabecera etiqueta="Fechas y tiempo"><FechasTicket ticket={datos} /></DatoCabecera>
         <DatoCabecera etiqueta="Estado"><EstadoBadge estado={datos.estado} /></DatoCabecera>
         <DatoCabecera etiqueta="Prioridad"><PrioridadBadge prioridad={datos.prioridad} /></DatoCabecera>
         {datos.sla ? (
@@ -346,11 +349,13 @@ export function TicketDetalle() {
               <Campo
                 etiqueta="Reportó"
                 valor={datos.reportante_nombre}
+                avatar={datos.reportante_id ? <AvatarTecnico id={datos.reportante_id} nombre={datos.reportante_nombre} tieneFoto={datos.reportante_tiene_foto} tamano="sm" /> : null}
                 enlace={sesion.puede('usuarios.ver') && datos.reportante_id ? `/panel/usuarios/${datos.reportante_id}` : undefined}
               />
               {datos.reporte_para === 'oficina' ? <Campo etiqueta="Afecta a" valor="La oficina · equipo compartido" /> : datos.reportante_id && datos.reportante_id === datos.afectado_id ? <Campo etiqueta="Solicitud" valor="Para sí mismo" /> : <Campo
                 etiqueta="Afecta a"
                 valor={datos.afectado_nombre}
+                avatar={datos.afectado_id ? <AvatarTecnico id={datos.afectado_id} nombre={datos.afectado_nombre} tieneFoto={datos.afectado_tiene_foto} tamano="sm" /> : null}
                 enlace={sesion.puede('usuarios.ver') && datos.afectado_id ? `/panel/usuarios/${datos.afectado_id}` : undefined}
               />}
               <Campo etiqueta="Zona">
@@ -495,12 +500,12 @@ export function TicketDetalle() {
                     <dd className="mt-1">
                       {datos.tecnico_id && sesion.puede('horarios.ver') ? (
                         <Link to={`/panel/equipo-ti/${datos.tecnico_id}`} className="inline-flex items-center gap-2 font-medium text-primary-strong hover:underline">
-                          <Avatar nombre={datos.tecnico_nombre} tamano="sm" />
+                          {datos.tecnico_id ? <AvatarTecnico id={datos.tecnico_id} nombre={datos.tecnico_nombre} tieneFoto={datos.tecnico_tiene_foto} tamano="sm" /> : null}
                           {datos.tecnico_nombre}
                         </Link>
                       ) : (
                         <span className="inline-flex items-center gap-2 font-medium">
-                          <Avatar nombre={datos.tecnico_nombre} tamano="sm" />
+                          {datos.tecnico_id ? <AvatarTecnico id={datos.tecnico_id} nombre={datos.tecnico_nombre} tieneFoto={datos.tecnico_tiene_foto} tamano="sm" /> : null}
                           {datos.tecnico_nombre}
                         </span>
                       )}
@@ -763,25 +768,28 @@ function Campo({
   etiqueta,
   valor,
   enlace,
+  avatar,
   children,
 }: {
   etiqueta: string
   valor?: string
   enlace?: string
+  avatar?: ReactNode
   children?: ReactNode
 }) {
   return (
     <div className="min-w-0">
       <dt className="text-2xs font-semibold tracking-wide text-muted-foreground uppercase">{etiqueta}</dt>
-      <dd className="mt-1 min-w-0 truncate font-medium" title={valor}>
-        {children ??
-          (enlace ? (
+      <dd className="mt-1 flex min-w-0 items-center gap-2 font-medium" title={valor}>
+        {avatar}
+        {children ?? <span className="min-w-0 truncate">
+          {enlace ? (
             <Link to={enlace} className="text-primary-strong hover:underline">
               {valor}
             </Link>
           ) : (
             valor
-          ))}
+          )}</span>}
       </dd>
     </div>
   )

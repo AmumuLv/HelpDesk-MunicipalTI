@@ -1,0 +1,56 @@
+Inicio (Lima): 2026-11-18T21:21:08.445462-05:00
+Commit: 227da78025320a7a1521ca8ac924087e883b108c
+Directorio: .
+Comando: rg -n historial|ruta_foto|sha256|conversaciones_ia|/data backend/app/services/adjuntos_service.py backend/app/services/usuario_service.py backend/app/services/ml_service.py backend/app/services/analitica_chat.py
+
+backend/app/services/adjuntos_service.py:203:    huella = hashlib.sha256(contenido).hexdigest()
+backend/app/services/adjuntos_service.py:211:        "sha256": huella,
+backend/app/services/ml_service.py:119:    """Arma el conjunto de datos con informacion real del historial."""
+backend/app/services/ml_service.py:139:                "as": "historial",
+backend/app/services/ml_service.py:144:                "tickets_12m": {"$ifNull": [{"$arrayElemAt": ["$historial.total", 0]}, 0]},
+backend/app/services/ml_service.py:145:                "fallos_12m": {"$ifNull": [{"$arrayElemAt": ["$historial.hardware", 0]}, 0]},
+backend/app/services/ml_service.py:148:        {"$project": {"_id": 1, "historial": 0}},
+backend/app/services/ml_service.py:275:        "aviso": "Indicador orientativo basado en el historial. No es una probabilidad de falla futura validada; requiere evaluación de TI.",
+backend/app/services/ml_service.py:293:                "as": "historial",
+backend/app/services/ml_service.py:296:        {"$addFields": {"tickets_12m": {"$ifNull": [{"$arrayElemAt": ["$historial.total", 0]}, 0]}}},
+backend/app/services/ml_service.py:344:            "mensaje": "Datos insuficientes para proyectar. Se necesitan al menos 14 días de historial y 5 tickets.",
+backend/app/services/usuario_service.py:507:    salida["historial_responsabilidad"] = await db["historial_responsables"].find(
+backend/app/services/usuario_service.py:557:    from app.services.historial_inventario_service import inventario_persona, consulta_conjunto
+backend/app/services/usuario_service.py:596:async def opciones_historial(usuario_id):
+backend/app/services/usuario_service.py:598:    from app.services.historial_inventario_service import inventario_persona, consulta_conjunto
+backend/app/services/usuario_service.py:814:def ruta_foto(usuario_id: ObjectId, mime: str) -> Path:
+backend/app/services/usuario_service.py:856:    destino = ruta_foto(usuario_id, mime)
+backend/app/services/analitica_chat.py:145:        "tickets_historial": tickets,
+backend/app/services/analitica_chat.py:446:        lineas.append(f"- Tickets en su historial: {datos.get('tickets_historial', 0)}")
+backend/app/services/analitica_chat.py:451:            return "No hay historial de fallas por tipo de equipo todavia.", [], None
+backend/app/services/analitica_chat.py:460:                linea += f". El modelo necesita {familia.get('minimo_requerido', 30)} equipos con historial; hoy hay datos parciales."
+backend/app/services/analitica_chat.py:561:    historial: list[dict[str, Any]] | None = None,
+backend/app/services/analitica_chat.py:566:    contexto_previo = analisis_consultas.contexto_completo(historial)
+backend/app/services/analitica_chat.py:567:    previa, argumentos_previos = analisis_consultas.contexto_anterior(historial)
+backend/app/services/analitica_chat.py:596:    contexto_ubicacion = analisis_consultas.ubicacion_anterior(historial) if continuacion else None
+backend/app/services/analitica_chat.py:633:        for item in (historial or [])[-6:]:
+backend/app/services/analitica_chat.py:801:        existente = await db["conversaciones_ia"].find_one({"_id": conversacion_id, "usuario_id": usuario["_id"]})
+backend/app/services/analitica_chat.py:815:    resultado = await db["conversaciones_ia"].insert_one(documento)
+backend/app/services/analitica_chat.py:857:    documento = await get_db()['conversaciones_ia'].find_one({'_id': conversacion_id, 'usuario_id': usuario['_id']})
+backend/app/services/analitica_chat.py:869:    identificador = ObjectId(hashlib.sha256(f'analisis-interno-v1:{propietario}:{nonce}'.encode()).digest()[:12])
+backend/app/services/analitica_chat.py:871:    firma = hashlib.sha256(contenido.encode()).hexdigest()
+backend/app/services/analitica_chat.py:901:    historial = list((documento or {}).get('mensajes') or [])
+backend/app/services/analitica_chat.py:903:        if len(historial) < 2 or historial[-1].get('rol') != 'assistant' or historial[-2].get('rol') != 'user':
+backend/app/services/analitica_chat.py:905:        indice = len(historial) - 2
+backend/app/services/analitica_chat.py:906:        pregunta = historial[indice]['texto']
+backend/app/services/analitica_chat.py:908:        if indice >= len(historial) or indice < 0 or historial[indice].get('rol') != 'user':
+backend/app/services/analitica_chat.py:910:        historial = historial[:indice]
+backend/app/services/analitica_chat.py:916:        existente = await get_db()['conversaciones_ia'].find_one({'_id': identidad[0]})
+backend/app/services/analitica_chat.py:920:        conversacion_id=conversacion_id, historial=historial)
+backend/app/services/analitica_chat.py:923:    mensajes = [*historial, _mensaje('user', pregunta), _mensaje('assistant', respuesta['texto'], respuesta)]
+backend/app/services/analitica_chat.py:927:        resultado = await get_db()['conversaciones_ia'].update_one(_filtro_version(documento, usuario),
+backend/app/services/analitica_chat.py:938:            creado = await get_db()['conversaciones_ia'].insert_one(documento)
+backend/app/services/analitica_chat.py:942:            existente = await get_db()['conversaciones_ia'].find_one({'_id': identidad[0]})
+backend/app/services/analitica_chat.py:956:    resultado = await get_db()['conversaciones_ia'].update_one(_filtro_version(documento, usuario),
+backend/app/services/analitica_chat.py:967:    await db["conversaciones_ia"].update_one(
+backend/app/services/analitica_chat.py:975:        get_db()["conversaciones_ia"]
+backend/app/services/analitica_chat.py:990:    documento = await get_db()["conversaciones_ia"].find_one({"_id": conversacion_id, "usuario_id": usuario["_id"]})
+backend/app/services/analitica_chat.py:998:    await get_db()["conversaciones_ia"].delete_one({"_id": conversacion_id, "usuario_id": usuario["_id"]})
+
+Fin (Lima): 2026-11-18T21:21:08.550223-05:00
+Codigo de salida: 0

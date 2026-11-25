@@ -1,0 +1,111 @@
+﻿Fecha (Lima): 2026-11-19T17:32:17.5991746-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: python -u "$env:TEMP/helpdesk-copia-volumen.py"
+docker ps --filter label=com.docker.compose.project=helpdesk-respaldo-destino-dd6d0182189e -q
+docker ps --filter label=com.docker.compose.project=helpdesk-produccion-copia -q
+docker volume inspect helpdesk-respaldo-destino-dd6d0182189e_mongo-pruebas
+docker volume inspect helpdesk-produccion-copia_mongo-data
+docker run --rm --network none --read-only --mount type=volume,src=helpdesk-respaldo-destino-dd6d0182189e_mongo-pruebas,dst=/origen,readonly --mount type=volume,src=helpdesk-produccion-copia_mongo-data,dst=/destino --entrypoint sh python:3.12-slim -ec "test -z \"$(ls -A /destino)\" || test ! -e /destino/WiredTiger; cp -a /origen/. /destino/"
+docker volume inspect helpdesk-respaldo-destino-dd6d0182189e_config-mongo-pruebas
+docker volume inspect helpdesk-produccion-copia_mongo-config
+docker run --rm --network none --read-only --mount type=volume,src=helpdesk-respaldo-destino-dd6d0182189e_config-mongo-pruebas,dst=/origen,readonly --mount type=volume,src=helpdesk-produccion-copia_mongo-config,dst=/destino --entrypoint sh python:3.12-slim -ec "test -z \"$(ls -A /destino)\" || test ! -e /destino/WiredTiger; cp -a /origen/. /destino/"
+docker volume inspect helpdesk-respaldo-destino-dd6d0182189e_datos-restauracion
+docker volume inspect helpdesk-produccion-copia_api-data
+docker run --rm --network none --read-only --mount type=volume,src=helpdesk-respaldo-destino-dd6d0182189e_datos-restauracion,dst=/origen,readonly --mount type=volume,src=helpdesk-produccion-copia_api-data,dst=/destino --entrypoint sh python:3.12-slim -ec "test -z \"$(ls -A /destino)\" || test ! -e /destino/WiredTiger; cp -a /origen/. /destino/"
+docker compose -p helpdesk-produccion-copia -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-produccion-ficticio-1119\copia.yml up -d --wait --no-build --wait-timeout 240
+python :  Container helpdesk-produccion-copia-redis-1 Starting 
+En línea: 5 Carácter: 5
++ & { python -u "$env:TEMP/helpdesk-copia-volumen.py" } 2>&1 | Out-File ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...dis-1 Starting :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-produccion-copia-mongo-1 Starting 
+ Container helpdesk-produccion-copia-clamav-1 Starting 
+ Container helpdesk-produccion-copia-redis-1 Started 
+ Container helpdesk-produccion-copia-mongo-1 Started 
+ Container helpdesk-produccion-copia-mongo-init-1 Starting 
+ Container helpdesk-produccion-copia-clamav-1 Started 
+ Container helpdesk-produccion-copia-mongo-init-1 Started 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Starting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Started 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-clamav-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-redis-1 Healthy 
+ Container helpdesk-produccion-copia-redis-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-copia-worker-1 Starting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-copia-worker-1 Started 
+ Container helpdesk-produccion-copia-clamav-1 Healthy 
+ Container helpdesk-produccion-copia-api-1 Starting 
+ Container helpdesk-produccion-copia-api-1 Started 
+ Container helpdesk-produccion-copia-api-1 Waiting 
+ Container helpdesk-produccion-copia-api-1 Healthy 
+ Container helpdesk-produccion-copia-web-1 Starting 
+ Container helpdesk-produccion-copia-web-1 Started 
+ Container helpdesk-produccion-copia-api-1 Waiting 
+ Container helpdesk-produccion-copia-web-1 Waiting 
+ Container helpdesk-produccion-copia-api-1 Healthy 
+ Container helpdesk-produccion-copia-web-1 Healthy 
+ Container helpdesk-produccion-copia-proxy-1 Starting 
+ Container helpdesk-produccion-copia-proxy-1 Started 
+ Container helpdesk-produccion-copia-web-1 Waiting 
+ Container helpdesk-produccion-copia-clamav-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-api-1 Waiting 
+ Container helpdesk-produccion-copia-worker-1 Waiting 
+ Container helpdesk-produccion-copia-proxy-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-redis-1 Healthy 
+ Container helpdesk-produccion-copia-clamav-1 Healthy 
+ Container helpdesk-produccion-copia-worker-1 Healthy 
+ Container helpdesk-produccion-copia-web-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-api-1 Healthy 
+ Container helpdesk-produccion-copia-proxy-1 Healthy 
+docker exec helpdesk-produccion-copia-api-1 python -c "
+from pathlib import Path
+from pymongo import MongoClient
+from app.core.config import settings
+from hashlib import sha256
+with MongoClient(settings.mongo_uri) as mongo:
+    db = mongo[settings.mongo_db]
+    datos = {n: db[n].count_documents({}) for n in db.list_collection_names()}
+    for n in ('usuarios', 'tickets', 'ticket_eventos', 'activos', 'adjuntos'):
+        assert datos[n] > 0, n
+    print(dict(sorted(datos.items())))
+    for adjunto in db.adjuntos.find():
+        ruta = Path(adjunto['ruta'])
+        assert ruta.is_file() and sha256(ruta.read_bytes()).hexdigest() == adjunto['sha256']
+        print('Adjunto', sha256(ruta.read_bytes()).hexdigest())
+    for usuario in db.usuarios.find({'foto.nombre': {'$exists': True}}):
+        ruta = Path(settings.upload_dir) / 'fotos' / usuario['foto']['nombre']
+        assert ruta.is_file()
+        print('Foto', sha256(ruta.read_bytes()).hexdigest())
+    print('Base y archivos recuperados en la instalación autenticada.')
+"
+{'_migraciones': 27, 'activos': 1, 'activos_cambios_componentes': 0, 'adjuntos': 1, 'articulos_kb': 0, 'articulos_kb_valoraciones': 0, 'auditoria': 4, 'ausencias': 0, 'campana_items': 0, 'campanas_inventario': 0, 'catalogos': 11, 'chatbot_conversaciones': 0, 'configuracion': 1, 'conjuntos': 0, 'contadores': 5, 'conversaciones_ia': 1, 'esquemas_tipos': 17, 'exportaciones': 0, 'feriados': 0, 'historial_responsables': 1, 'ia_eventos': 2, 'importaciones': 0, 'inventario_versiones': 0, 'notas_internas': 0, 'notificaciones': 2, 'oficinas': 1, 'respuestas_rapidas': 0, 'sesiones': 7, 'tecnicos_perfil': 1, 'ticket_eventos': 2, 'ticket_mensajes': 1, 'tickets': 1, 'usuarios': 2, 'valores_inventario': 2, 'vistas_guardadas': 0, 'zonas': 1}
+Adjunto b5b339e8bf7b1fb6905128027075c5c6e856a9b0f240a07a7fef3e98d4f88b17
+Foto 31c9595a8b5d0d1c26cb810fe388bb1f2cda748f5f99b51534895a709609ff84
+Base y archivos recuperados en la instalación autenticada.
+Codigo de salida: 0

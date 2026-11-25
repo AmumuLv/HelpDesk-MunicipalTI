@@ -1,0 +1,26 @@
+Inicio (Lima): 2026-11-18T23:58:51.571545-05:00
+Commit: 057e89771eb12b8c1de458faf633918a95a3ca65
+Directorio: .
+Comando: docker compose -p helpdesk-sesiones-ficticias -f compose.pruebas.yml run --no-deps --rm -e TEST_REDIS_URL=redis://redis:6379/7 tests python -m pytest tests/test_sesiones_gracia.py::test_gracia_compartida_una_vez_y_revocacion -ra --tb=short --show-capture=no -p no:cacheprovider
+
+ Container helpdesk-sesiones-ficticias-tests-run-8a931e2e740b Creating 
+ Container helpdesk-sesiones-ficticias-tests-run-8a931e2e740b Created 
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________________ test_gracia_compartida_una_vez_y_revocacion __________________
+tests/test_sesiones_gracia.py:29: in test_gracia_compartida_una_vez_y_revocacion
+    AsyncClient(transport=transport, base_url="http://test", cookies=cookies) as repeticion,
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/httpx/_models.py:1214: in __getitem__
+    value = self.get(name)
+            ^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/httpx/_models.py:1161: in get
+    raise CookieConflict(message)
+E   httpx.CookieConflict: Multiple cookies exist with name=ma_refresh
+=========================== short test summary info ============================
+FAILED tests/test_sesiones_gracia.py::test_gracia_compartida_una_vez_y_revocacion
+1 failed in 292.69s (0:04:52)
+
+
+Fin (Lima): 2026-11-19T00:04:41.429630-05:00
+Codigo de salida: 1

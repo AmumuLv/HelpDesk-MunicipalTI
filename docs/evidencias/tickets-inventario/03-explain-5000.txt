@@ -1,0 +1,26 @@
+Fecha (Lima): 2026-11-19T15:36:07.4921615-05:00
+Commit: 1b0772712de41f734a4f60ab5dbe662c076e0dca
+Comando: docker compose -p helpdesk-tickets-inventario-ficticios -f compose.pruebas.yml run --no-deps --rm -e TEST_REDIS_URL=redis://redis:6379/7 tests python -m pytest -rP --tb=short -p no:cacheprovider tests/test_explain_tickets_inventario.py
+ Container helpdesk-tickets-inventario-ficticios-tests-run-f26b139f91cd Creating 
+ Container helpdesk-tickets-inventario-ficticios-tests-run-f26b139f91cd Created 
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________________ test_explain_listados_reales_con_5000_equipos _________________
+tests/test_explain_tickets_inventario.py:18: in test_explain_listados_reales_con_5000_equipos
+    await db.activos.insert_many([
+/usr/local/lib/python3.12/site-packages/pymongo/_csot.py:116: in csot_wrapper
+    return await func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/collection.py:959: in insert_many
+    await blk.execute(write_concern, session, _Op.INSERT)
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/bulk.py:451: in execute
+    return await self.execute_command(generator, write_concern, session, operation)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/bulk.py:320: in execute_command
+    _raise_bulk_write_error(full_result)
+/usr/local/lib/python3.12/site-packages/pymongo/bulk_shared.py:142: in _raise_bulk_write_error
+    raise BulkWriteError(full_result)
+E   pymongo.errors.BulkWriteError: batch op errors occurred, full error: {'writeErrors': [{'index': 0, 'code': 121, 'errmsg': 'Document failed validation', 'errInfo': {'failingDocumentId': ObjectId('6aff5dc16deda4567c2ef60e'), 'details': {'operatorName': '$jsonSchema', 'schemaRulesNotSatisfied': [{'operatorName': 'required', 'specifiedAs': {'required': ['tipo', 'oficina_id', 'campos_estado']}, 'missingProperties': ['campos_estado']}]}}, 'op': {'tipo': 'Monitor', 'tipo_normalizado': 'MONITOR', 'nombre_equipo': 'Equipo ficticio 00000', 'codigo_patrimonial': 'FICTICIO-00000', 'oficina_id': ObjectId('6aff5dc16deda4567c2ef47e'), 'oficina_nombre': 'Oficina 0', 'zona_id': ObjectId('6aff5dc16deda4567c2ef479'), 'zona_nombre': 'Zona 0', 'conjunto_id': ObjectId('6aff5dc16deda4567c2ef4b0'), 'conjunto_nombre': 'Computadora 0', 'responsable_id': ObjectId('6aff5dc16deda4567c2ef5aa'), 'faltantes_count': 0, 'activo': False, 'estado': 'Operativo', 'creado_en': datetime.datetime(2026, 11, 19, 20, 36, 17, 425790, tzinfo=zoneinfo.ZoneInfo(key='UTC')), 'actualizado_en': datetime.datetime(2026, 11, 19, 20, 36, 17, 425790, tzinfo=zoneinfo.ZoneInfo(key='UTC')), 'clave_natural': 'explica-0', '_id': ObjectId('6aff5dc16deda4567c2ef60e')}}], 'writeConcernErrors': [], 'nInserted': 0, 'nUpserted': 0, 'nMatched': 0, 'nModified': 0, 'nRemoved': 0, 'upserted': []}
+1 failed in 6.15s
+System.Management.Automation.RemoteException
+Codigo de salida: 1

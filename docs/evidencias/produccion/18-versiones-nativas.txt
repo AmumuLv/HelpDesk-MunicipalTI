@@ -1,0 +1,39 @@
+﻿Fecha (Lima): 2026-11-19T17:31:11.9748299-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: ver salida y descripción en 00-informe.md
+docker : Traceback (most recent call last):
+En línea: 5 Carácter: 5
++ & { docker run --rm --entrypoint python helpdesk-produccion-ficticio- ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'lxml'
+libexpat1:amd64	2.9.0-1~deb13u1
+libstdc++6:amd64	14.2.0-19
+libxml2:amd64	2.12.7+dfsg+really2.9.14-2.1+deb13u3
+zlib1g:amd64	1:1.3.dfsg+really1.3.1-1+deb13u1
+apt	2.8.4ubuntu0.1
+libxml2: XML parsing library, version 2
+libxml2: https://gitlab.gnome.org/GNOME/libxml2
+libxml2: 1046 KiB
+musl: the musl c library (libc) implementation
+musl: https://musl.libc.org/
+musl: 654 KiB
+zlib: A compression/decompression Library
+zlib: https://zlib.net/
+zlib: 105 KiB
+musl: the musl c library (libc) implementation
+musl: https://musl.libc.org/
+musl: 654 KiB
+zlib: A compression/decompression Library
+zlib: https://zlib.net/
+zlib: 105 KiB
+musl: the musl c library (libc) implementation
+musl: https://musl.libc.org/
+musl: 654 KiB
+zlib: A compression/decompression Library
+zlib: https://zlib.net/
+zlib: 105 KiB
+Codigo de salida: 0

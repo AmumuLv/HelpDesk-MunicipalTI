@@ -1,0 +1,33 @@
+﻿Comando: docker compose -f compose.pruebas.yml run --rm tests python -m pytest tests/test_campana_claves_duplicadas.py tests/test_importacion_omitidos.py -ra --tb=short   (DESPUÉS de corregir)
+Fecha: 2026-11-14 21:23:33 -05:00
+Commit: 328e12d001f80ec82c9b0bbc52e3518b86dfcf60 (arbol de trabajo con las dos correcciones sin confirmar)
+Rama: estabilizacion/linea-base
+===== SALIDA COMPLETA =====
+docker :  Container helpdesk-verificacion-mongo-1 Running 
+En línea: 1 Carácter: 582
++ ... oding utf8; docker compose -f compose.pruebas.yml run --rm tests pyth ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...ongo-1 Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-verificacion-redis-1 Running 
+ Container helpdesk-verificacion-mongo-1 Waiting 
+ Container helpdesk-verificacion-mongo-1 Healthy 
+ Container helpdesk-verificacion-mongo-init-1 Starting 
+ Container helpdesk-verificacion-mongo-init-1 Started 
+ Container helpdesk-verificacion-mongo-init-1 Waiting 
+ Container helpdesk-verificacion-redis-1 Waiting 
+ Container helpdesk-verificacion-redis-1 Healthy 
+ Container helpdesk-verificacion-mongo-init-1 Exited 
+ Container helpdesk-verificacion-tests-run-98807d75a46c Creating 
+ Container helpdesk-verificacion-tests-run-98807d75a46c Created 
+..                                                                       [100%]
+=============================== warnings summary ===============================
+../home/appuser/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:469
+  /home/appuser/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:469: PytestCacheWarning: could not create cache path /app/.pytest_cache/v/cache/nodeids: [Errno 30] Read-only file system: '/app/pytest-cache-files-cfk2e_rc'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 1 warning in 9.69s
+
+CÓDIGO DE SALIDA: 0

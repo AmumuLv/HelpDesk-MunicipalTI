@@ -16,7 +16,7 @@ from app.core.ids import rango_fechas
 from app.core.errors import Validacion
 from app.core.time import business_tz, local_date, utcnow
 from app.domain.constants import ESTADOS_CERRADOS, PESO_PRIORIDAD
-from app.services import horario_service, ml_service, sla_service
+from app.services import horario_service, ml_service, sla_service, ticket_service
 
 CAMPOS_ESTADO = list(ESTADOS_CERRADOS)
 
@@ -50,22 +50,17 @@ def resolver_periodo(filtros: dict[str, Any]) -> tuple[date, date, date, date]:
     return desde, hasta, desde_anterior, hasta_anterior
 
 
-def _match(filtros: dict[str, Any], desde: date, hasta: date) -> dict[str, Any]:
-    consulta: dict[str, Any] = {"eliminado": {"$ne": True}, "creado_en": {"$gte": _a_utc(desde), "$lt": _a_utc(hasta + timedelta(days=1))}}
-    if filtros.get("zona_id"):
-        consulta["zona_id"] = filtros["zona_id"]
-    if filtros.get("oficina_id"):
-        consulta["oficina_id"] = filtros["oficina_id"]
-    if filtros.get("categoria"):
-        consulta["categoria"] = filtros["categoria"]
-    if filtros.get("tecnico_id"):
-        consulta["tecnico_id"] = filtros["tecnico_id"]
-    if filtros.get("equipo_id"):
-        consulta["activo_id"] = filtros["equipo_id"]
-    if filtros.get("tipo_activo"):
-        consulta["activo_tipo"] = filtros["tipo_activo"]
-    return consulta
-
+async def _match(
+    filtros: dict[str, Any], desde: date | None, hasta: date | None, *, usuario=None, momento=None,
+) -> dict[str, Any]:
+    """Alcance común. Sin cuenta solo para agregados de rutas ya autorizadas."""
+    filtros = dict(filtros)
+    if filtros.get("estado") == "abierto":
+        filtros.pop("estado")
+        filtros["solo_abiertos"] = True
+    return await ticket_service.consulta_lectura(
+        {**filtros, "fecha_desde": desde, "fecha_hasta": hasta}, usuario=usuario, momento=momento,
+    )
 
 async def _conteo_por(consulta: dict[str, Any], campo: str) -> list[dict[str, Any]]:
     pipeline = [
@@ -80,23 +75,33 @@ async def _conteo_por(consulta: dict[str, Any], campo: str) -> list[dict[str, An
 async def ranking_oficinas(filtros: dict[str, Any]) -> dict[str, Any]:
     desde, hasta, _, _ = resolver_periodo(filtros)
     db = get_db()
-    consulta = _match(filtros, desde, hasta)
+    ahora = utcnow()
+    consulta = await _match(filtros, desde, hasta, momento=ahora)
     pipeline = [
         {"$match": consulta},
+        {"$set": {"plazo_vigente": sla_service.expresion_plazo_activo()}},
         {
             "$group": {
-                "_id": {"oficina_id": "$oficina_id", "nombre": "$oficina_nombre", "zona": "$zona_nombre"},
+                "_id": {"oficina_id": "$oficina_id",
+                        "nombre": {"$cond": ["$oficina_id", None, "$oficina_nombre"]},
+                        "zona": {"$cond": ["$oficina_id", None, "$zona_nombre"]}},
+                "nombre_registrado": {"$max": "$oficina_nombre"},
+                "zona_registrada": {"$max": "$zona_nombre"},
                 "total": {"$sum": 1},
                 "criticas": {"$sum": {"$cond": [{"$eq": ["$prioridad", "critica"]}, 1, 0]}},
-                "abiertos": {"$sum": {"$cond": [{"$in": ["$estado", ["nuevo", "en_progreso", "en_espera"]]}, 1, 0]}},
-                "vencidos": {"$sum": {"$cond": [{"$eq": ["$sla_incumplido", True]}, 1, 0]}},
+                "abiertos": {"$sum": {"$cond": [{"$in": ["$estado", CAMPOS_ESTADO]}, 0, 1]}},
+                "vencidos": {"$sum": {"$cond": [{"$and": [
+                    {"$ne": ["$plazo_vigente", None]}, {"$lte": ["$plazo_vigente", ahora]},
+                ]}, 1, 0]}},
             }
         },
-        {"$sort": {"total": -1}},
+        {"$sort": {"total": -1, "_id": 1}},
     ]
     filas = await agregar('tickets', pipeline)
     offices_ids = [f["_id"].get("oficina_id") for f in filas if f["_id"].get("oficina_id")]
-    zonas_ids = [f["_id"].get("zona") for f in filas]
+    nombres = {o["_id"]: o["nombre"] for o in await db.oficinas.find(
+        {"_id": {"$in": offices_ids}}, {"nombre": 1},
+    ).to_list(None)}
     equipos_por_oficina = {}
     if offices_ids:
         for fila in await agregar(
@@ -127,8 +132,8 @@ async def ranking_oficinas(filtros: dict[str, Any]) -> dict[str, Any]:
         items.append(
             {
                 "id": clave_oficina or None,
-                "oficina": fila["_id"].get("nombre") or "Sin oficina",
-                "zona": fila["_id"].get("zona") or "Sin zona",
+                "oficina": nombres.get(id_oficina) or fila.get("nombre_registrado") or "Sin oficina",
+                "zona": fila.get("zona_registrada") or "Sin zona",
                 "total": fila["total"],
                 "criticas": fila.get("criticas", 0),
                 "abiertos": fila.get("abiertos", 0),
@@ -150,14 +155,15 @@ async def ranking_oficinas(filtros: dict[str, Any]) -> dict[str, Any]:
 async def ranking_zonas(filtros: dict[str, Any]) -> dict[str, Any]:
     desde, hasta, _, _ = resolver_periodo(filtros)
     db = get_db()
-    consulta = _match(filtros, desde, hasta)
+    consulta = await _match(filtros, desde, hasta)
     pipeline = [
         {"$match": consulta},
         {
             "$group": {
-                "_id": {"zona_id": "$zona_id", "nombre": "$zona_nombre"},
+                "_id": {"zona_id": "$zona_id", "nombre": {"$cond": ["$zona_id", None, "$zona_nombre"]}},
+                "nombre_registrado": {"$max": "$zona_nombre"},
                 "total": {"$sum": 1},
-                "abiertos": {"$sum": {"$cond": [{"$in": ["$estado", ["nuevo", "en_progreso", "en_espera"]]}, 1, 0]}},
+                "abiertos": {"$sum": {"$cond": [{"$in": ["$estado", CAMPOS_ESTADO]}, 0, 1]}},
                 "criticas": {"$sum": {"$cond": [{"$eq": ["$prioridad", "critica"]}, 1, 0]}},
             }
         },
@@ -166,7 +172,11 @@ async def ranking_zonas(filtros: dict[str, Any]) -> dict[str, Any]:
     zonas = await agregar('tickets', pipeline)
     items: list[dict[str, Any]] = []
     for zona in zonas:
-        sub = {**consulta, "zona_id": zona["_id"].get("zona_id")}
+        zona_id = zona["_id"].get("zona_id")
+        subzona = {"zona_id": zona_id}
+        if zona_id is None:
+            subzona["zona_nombre"] = zona["_id"].get("nombre")
+        sub = {"$and": [consulta, subzona]}
         oficinas = await agregar("tickets", [
                 {"$match": sub},
                 {"$group": {"_id": {"oficina_id": "$oficina_id", "nombre": "$oficina_nombre"}, "total": {"$sum": 1}}},
@@ -192,7 +202,7 @@ async def ranking_zonas(filtros: dict[str, Any]) -> dict[str, Any]:
         items.append(
             {
                 "id": str(zona["_id"].get("zona_id")) if zona["_id"].get("zona_id") else None,
-                "zona": zona["_id"].get("nombre") or "Sin zona",
+                "zona": zona.get("nombre_registrado") or "Sin zona",
                 "total": zona["total"],
                 "abiertos": zona.get("abiertos", 0),
                 "criticas": zona.get("criticas", 0),
@@ -217,7 +227,7 @@ async def ranking_zonas(filtros: dict[str, Any]) -> dict[str, Any]:
 # ── Bloque 3: mapa de calor ───────────────────────────────────
 async def mapa_calor(filtros: dict[str, Any], *, eje: str = "categoria") -> dict[str, Any]:
     desde, hasta, desde_anterior, hasta_anterior = resolver_periodo(filtros)
-    consulta = _match(filtros, desde, hasta)
+    consulta = await _match(filtros, desde, hasta)
     campo_valor = "$prioridad" if eje == "prioridad" else "$categoria"
     filas = await agregar(
         "tickets",
@@ -229,7 +239,7 @@ async def mapa_calor(filtros: dict[str, Any], *, eje: str = "categoria") -> dict
     filas_anteriores = await agregar(
         "tickets",
         [
-            {"$match": _match(filtros, desde_anterior, hasta_anterior)},
+            {"$match": await _match(filtros, desde_anterior, hasta_anterior)},
             {"$group": {"_id": {"zona": "$zona_nombre", "oficina": "$oficina_nombre", "valor": campo_valor}, "total": {"$sum": 1}}},
         ],
     )
@@ -256,7 +266,9 @@ async def mapa_calor(filtros: dict[str, Any], *, eje: str = "categoria") -> dict
 # ── Bloque 4: tendencia y proyeccion ──────────────────────────
 async def tendencia(filtros: dict[str, Any], *, horizonte: int = 30) -> dict[str, Any]:
     desde, hasta, _, _ = resolver_periodo(filtros)
-    consulta = _match(filtros, desde, hasta)
+    fin_historia = min(hasta, local_date() - timedelta(days=1))
+    inicio_historia = fin_historia - timedelta(days=365 + 4 * horizonte - 1)
+    consulta = await _match(filtros, min(desde, inicio_historia), hasta)
     pipeline = [
         {"$match": consulta},
         {
@@ -274,8 +286,14 @@ async def tendencia(filtros: dict[str, Any], *, horizonte: int = 30) -> dict[str
     for indice in range(max(dias, 1)):
         dia = desde + timedelta(days=indice)
         serie.append((dia, mapa.get(dia.isoformat(), 0)))
-    primer_registro = next((i for i, (_, valor) in enumerate(serie) if valor > 0), len(serie))
-    proyeccion = await ml_service.proyectar_volumen(serie[primer_registro:], horizonte_dias=horizonte)
+    dias_historia = (fin_historia - inicio_historia).days + 1
+    historia = [
+        (dia, mapa.get(dia.isoformat(), 0))
+        for i in range(dias_historia)
+        for dia in (inicio_historia + timedelta(days=i),)
+    ]
+    primer_registro = next((i for i, (_, valor) in enumerate(historia) if valor > 0), len(historia))
+    proyeccion = await ml_service.proyectar_volumen(historia[primer_registro:], horizonte_dias=horizonte)
     return {
         "serie": [{"fecha": d.isoformat(), "valor": v} for d, v in serie],
         "proyeccion": proyeccion,
@@ -286,7 +304,7 @@ async def tendencia(filtros: dict[str, Any], *, horizonte: int = 30) -> dict[str
 # ── Bloque 5: riesgo de SLA ──────────────────────────────────
 async def riesgo_sla(filtros: dict[str, Any], *, agrupar_por: str = "categoria") -> dict[str, Any]:
     desde, hasta, _, _ = resolver_periodo(filtros)
-    consulta = {**_match(filtros, desde, hasta), "estado": {"$nin": CAMPOS_ESTADO}}
+    consulta = await _match({**filtros, "solo_abiertos": True}, desde, hasta)
     if agrupar_por == "oficina":
         campo = "$oficina_nombre"
     elif agrupar_por == "tecnico":
@@ -308,23 +326,19 @@ async def riesgo_sla(filtros: dict[str, Any], *, agrupar_por: str = "categoria")
     ahora = utcnow()
     detalle: list[dict[str, Any]] = []
     for fila in filas:
-        sub = dict(consulta)
-        if agrupar_por == "oficina":
-            sub["oficina_nombre"] = fila["_id"]
-        elif agrupar_por == "tecnico":
-            sub["tecnico_nombre"] = fila["_id"]
-        else:
-            sub["categoria"] = fila["_id"]
+        sub = {"$and": [consulta, {campo.removeprefix("$"): fila["_id"]}]}
         tickets = await get_db()["tickets"].find(
-            sub, {"sla_resolver_en": 1, "sla_horas_resolver": 1, "estado": 1}
+            sub, {"sla_responder_en": 1, "sla_resolver_en": 1, "sla_horas_responder": 1,
+                  "sla_horas_resolver": 1, "estado": 1},
         ).to_list(None)
         safe = attention = critical = vencidos = sin_plazo = 0
         for ticket in tickets:
-            if not ticket.get("sla_resolver_en"):
+            plazo, horas = sla_service.plazo_activo(ticket)
+            if plazo is None:
                 sin_plazo += 1
                 continue
-            restante = (ticket["sla_resolver_en"] - ahora).total_seconds() / 60
-            total = float(ticket.get("sla_horas_resolver") or 1) * 60
+            restante = (plazo - ahora).total_seconds() / 60
+            total = horas * 60
             if restante <= 0:
                 critical += 1
                 vencidos += 1
@@ -354,7 +368,7 @@ async def riesgo_sla(filtros: dict[str, Any], *, agrupar_por: str = "categoria")
 # ── Bloque 6: causas recurrentes ─────────────────────────────
 async def causas_recurrentes(filtros: dict[str, Any], *, limite: int = 12) -> dict[str, Any]:
     desde, hasta, desde_anterior, hasta_anterior = resolver_periodo(filtros)
-    consulta = _match(filtros, desde, hasta)
+    consulta = await _match(filtros, desde, hasta)
     actual = await agregar("tickets", [
             {"$match": consulta},
             {
@@ -370,7 +384,7 @@ async def causas_recurrentes(filtros: dict[str, Any], *, limite: int = 12) -> di
             {"$limit": limite},
         ]
     )
-    consulta_anterior = {**_match(filtros, desde_anterior, hasta_anterior)}
+    consulta_anterior = await _match(filtros, desde_anterior, hasta_anterior)
     previos = await agregar("tickets", [
             {"$match": consulta_anterior},
             {
@@ -407,7 +421,7 @@ async def causas_recurrentes(filtros: dict[str, Any], *, limite: int = 12) -> di
 # ── Bloque 8 y 9: confianza y calidad de recomendaciones ─────
 async def distribucion_confianza(filtros: dict[str, Any]) -> dict[str, Any]:
     desde, hasta, _, _ = resolver_periodo(filtros)
-    consulta = _match(filtros, desde, hasta)
+    consulta = await _match(filtros, desde, hasta)
     valores = [
         float(t["confianza_ia"])
         for t in await get_db()["tickets"].find(
@@ -460,7 +474,7 @@ async def calidad_recomendaciones(filtros: dict[str, Any]) -> dict[str, Any]:
 async def carga_tecnicos(filtros: dict[str, Any]) -> dict[str, Any]:
     desde, hasta, _, _ = resolver_periodo(filtros)
     db = get_db()
-    consulta = _match(filtros, desde, hasta)
+    consulta = await _match(filtros, desde, hasta)
     consulta_asignados = {**consulta, "tecnico_id": consulta.get("tecnico_id", {"$ne": None})}
     filas = await agregar("tickets", [
             {"$match": consulta_asignados},
@@ -522,9 +536,9 @@ async def carga_tecnicos(filtros: dict[str, Any]) -> dict[str, Any]:
 async def kpis(filtros: dict[str, Any]) -> dict[str, Any]:
     desde, hasta, desde_anterior, hasta_anterior = resolver_periodo(filtros)
     db = get_db()
-    consulta = _match(filtros, desde, hasta)
+    consulta = await _match(filtros, desde, hasta)
     total = await db["tickets"].count_documents(consulta)
-    total_anterior = await db["tickets"].count_documents(_match(filtros, desde_anterior, hasta_anterior))
+    total_anterior = await db["tickets"].count_documents(await _match(filtros, desde_anterior, hasta_anterior))
     resueltos = await agregar("tickets", [
             {"$match": consulta},
             {
@@ -612,30 +626,30 @@ async def panel_completo(filtros: dict[str, Any]) -> dict[str, Any]:
 
 
 async def ranking_conjuntos(filtros: dict[str, Any]) -> dict[str, Any]:
-    """Un caso se cuenta una vez: componente actual o vínculo directo a la PC."""
+    """Cuenta cada caso una vez y respeta el conjunto registrado en el ticket."""
+    from app.services.historial_inventario_service import expresion_conjunto_historico
     desde, hasta, _, _ = resolver_periodo(filtros)
     filas = await agregar('tickets', [
-        {'$match': _match(filtros, desde, hasta)},
-        {'$lookup': {'from': 'activos', 'localField': 'activo_id', 'foreignField': '_id', 'as': 'equipo_actual'}},
-        {'$set': {'pc_id': {'$ifNull': [{'$arrayElemAt': ['$equipo_actual.conjunto_id', 0]}, '$conjunto_id']}}},
+        {'$match': await _match(filtros, desde, hasta)},
+        {'$set': {'pc_id': await expresion_conjunto_historico()}},
         {'$match': {'pc_id': {'$ne': None}}},
-        {'$group': {'_id': '$pc_id', 'total': {'$sum': 1},
+        {'$group': {'_id': '$pc_id', 'total': {'$sum': 1}, 'nombre_registrado': {'$max': '$conjunto_nombre'},
                     'programas': {'$sum': {'$cond': [{'$eq': ['$alcance_incidencia', 'programa']}, 1, 0]}},
                     'abiertos': {'$sum': {'$cond': [{'$in': ['$estado', list(ESTADOS_CERRADOS)]}, 0, 1]}}}},
         {'$sort': {'total': -1, '_id': 1}},
         {'$lookup': {'from': 'conjuntos', 'localField': '_id', 'foreignField': '_id', 'as': 'pc'}},
-        {'$unwind': '$pc'},
+        {'$unwind': {'path': '$pc', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': 'activos', 'localField': '_id', 'foreignField': 'conjunto_id', 'as': 'componentes'}},
     ])
     items = []
     db = get_db()
     for fila in filas:
-        pc = fila['pc']
+        pc = fila.get('pc') or {}
         responsables = {a.get('responsable_id') for a in fila['componentes'] if a.get('responsable_id') and a.get('activo', True)}
         responsable_id = pc.get('responsable_id') or (next(iter(responsables)) if len(responsables) == 1 else None)
         responsable = await db.usuarios.find_one({'_id': responsable_id}, {'nombre': 1}) if responsable_id else None
         oficina = await db.oficinas.find_one({'_id': pc.get('oficina_id')}, {'nombre': 1})
-        items.append({'id': str(fila['_id']), 'nombre': pc.get('nombre'), 'oficina_id': str(pc['oficina_id']) if pc.get('oficina_id') else None,
+        items.append({'id': str(fila['_id']), 'nombre': pc.get('nombre') or fila.get('nombre_registrado') or 'Conjunto histórico', 'oficina_id': str(pc['oficina_id']) if pc.get('oficina_id') else None,
                       'oficina': (oficina or {}).get('nombre') or pc.get('oficina_nombre') or 'Sin oficina',
                       'responsable_id': str(responsable_id) if responsable_id else None,
                       'responsable': (responsable or {}).get('nombre') or ('Varios responsables' if len(responsables) > 1 else 'Uso compartido'),

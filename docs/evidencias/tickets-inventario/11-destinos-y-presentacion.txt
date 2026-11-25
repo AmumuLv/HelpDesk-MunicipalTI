@@ -1,0 +1,8 @@
+Fecha (Lima): 2026-11-19T15:47:48.0723617-05:00
+Commit: 2f38c0aefd1f2792a2a62c87480817c8b4eb84aa
+Comando: docker compose -p helpdesk-tickets-inventario-ficticios -f compose.pruebas.yml run --no-deps --rm -e TEST_REDIS_URL=redis://redis:6379/8 tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_destinos_reales_ticket.py tests/test_presentacion_ticket.py
+ Container helpdesk-tickets-inventario-ficticios-tests-run-ea653400839b Creating 
+ Container helpdesk-tickets-inventario-ficticios-tests-run-ea653400839b Created 
+.............                                          [100%]
+13 passed, 18 subtests passed in 47.87s
+Codigo de salida: 0

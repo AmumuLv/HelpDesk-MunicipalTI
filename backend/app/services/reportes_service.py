@@ -5,12 +5,14 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from app.core.audit import accion_legible, consulta_movimientos
+from app.core.audit import accion_legible, consulta_movimientos, movimiento_visible
 from app.core.db import get_db
 from app.core.errors import Validacion
 from app.core.ids import id_requerido
 from app.core.time import business_tz, local_date
+from app.domain.constants import ESTADOS_CERRADOS
 from app.services import analitica_service, excel_service, inventario_service, pdf_service, ticket_service
+from starlette.concurrency import run_in_threadpool
 
 
 async def preparar_filtros(tipo: str, originales: dict[str, Any]) -> dict[str, Any]:
@@ -26,10 +28,19 @@ async def preparar_filtros(tipo: str, originales: dict[str, Any]) -> dict[str, A
     hasta = filtros.get('fecha_hasta') or filtros.get('hasta')
     if desde and hasta and hasta < desde:
         raise Validacion('La fecha final debe ser igual o posterior a la inicial.')
-    for campo in ('zona_id', 'oficina_id', 'tecnico_id', 'activo_id', 'responsable_id', 'usuario_id', 'campana_id', 'equipo_id'):
+    for campo in ('zona_id', 'oficina_id', 'tecnico_id', 'activo_id', 'responsable_id', 'usuario_id', 'campana_id', 'equipo_id', 'conjunto_id'):
         if campo in filtros:
             filtros[campo] = id_requerido(filtros[campo], campo.removesuffix('_id'))
+    if tipo in {'tickets', 'analitica', 'carga_equipo'}:
+        for campo in ('estado', 'prioridad', 'categoria', 'origen'):
+            valor = filtros.get(campo)
+            if valor is not None and not (isinstance(valor, str) or (
+                isinstance(valor, list) and all(isinstance(item, str) for item in valor)
+            )):
+                raise Validacion(f'El filtro de {campo} debe ser texto o una lista de textos.')
     if tipo == 'tickets':
+        if filtros.get('fecha_por', 'creacion') not in ('creacion', 'cierre'):
+            raise Validacion('Elige fecha de creación o de cierre para los tickets.')
         filtros['fecha_desde'], filtros['fecha_hasta'] = desde, hasta
         for campo in ('estado', 'prioridad', 'categoria', 'origen'):
             if isinstance(filtros.get(campo), str):
@@ -72,10 +83,17 @@ def texto_filtros(filtros: dict[str, Any], *, inventario: bool = False) -> str:
         partes.append('Todo el historial' if not filtros.get('periodo') else f"Periodo: {filtros['periodo']}")
     partes.append(f"Zona: {filtros.get('_zona_nombre') or 'todas'}")
     partes.append(f"Oficina: {filtros.get('_oficina_nombre') or 'todas'}")
-    for campo, etiqueta in (('estado', 'Estado'), ('tipo', 'Tipo'), ('accion', 'Acción')):
+    if filtros.get('fecha_por') == 'cierre':
+        partes.append('Fecha de cierre')
+    if filtros.get('solo_abiertos'):
+        partes.append('Solo abiertos')
+    for campo, etiqueta in (('estado', 'Estado'), ('categoria', 'Categoría'), ('tipo', 'Tipo'), ('accion', 'Acción')):
         if filtros.get(campo):
             valor = filtros[campo]
-            partes.append(f"{etiqueta}: {', '.join(valor) if isinstance(valor, list) else valor}")
+            texto = ', '.join(valor) if isinstance(valor, list) else valor
+            if campo == 'categoria':
+                texto = texto.replace('__sin_categoria__', 'Sin clasificar')
+            partes.append(f"{etiqueta}: {texto}")
     return ' · '.join(partes)
 
 
@@ -88,7 +106,7 @@ def archivo_tabular(filas: list[dict[str, Any]], columnas: list[str], formato: s
 
 async def tickets(filtros: dict[str, Any], formato: str, usuario: dict[str, Any], *, incluir_notas: bool = False) -> bytes:
     db = get_db()
-    consulta = ticket_service.consulta_listado(filtros, usuario=usuario)
+    consulta = await ticket_service.consulta_lectura(filtros, usuario=usuario)
     items = await db['tickets'].find(consulta).sort([('creado_en', 1), ('_id', 1)]).to_list(None)
     ids = list({i['activo_id'] for i in items if i.get('activo_id')})
     equipos = {e['_id']: e for e in await db['activos'].find({'_id': {'$in': ids}}, {'tipo': 1, 'nombre_equipo': 1, 'codigo_patrimonial': 1, 'marca': 1, 'modelo': 1}).to_list(None)} if ids else {}
@@ -110,7 +128,8 @@ async def tickets(filtros: dict[str, Any], formato: str, usuario: dict[str, Any]
             'Categoría': i.get('categoria'), 'Problema': i.get('tipo_problema'),
             'Persona afectada': i.get('afectado_nombre'), 'Reportado por': i.get('reportante_nombre'),
             'Técnico': i.get('tecnico_nombre') or 'Sin asignar',
-            'Creado': valor_excel(i.get('creado_en')), 'Cerrado': valor_excel(i.get('cerrado_en') or i.get('resuelto_en')),
+            'Creado': valor_excel(i.get('creado_en')),
+            'Cerrado': valor_excel(i.get('cerrado_en') or i.get('resuelto_en')) if i.get('estado') in ESTADOS_CERRADOS else None,
             'Resolución': pdf_service._formatear_minutos(i.get('tiempo_resolucion_min')),
             'Resolución (min)': i.get('tiempo_resolucion_min'),
             'Incumplió SLA': 'Sí' if i.get('sla_incumplido') else 'No', 'Satisfacción (1–5)': i.get('satisfaccion'),
@@ -122,7 +141,7 @@ async def tickets(filtros: dict[str, Any], formato: str, usuario: dict[str, Any]
     if incluir_notas:
         columnas.append('Notas internas')
     if formato != 'pdf':
-        return archivo_tabular(filas, columnas, formato, 'Tickets')
+        return await run_in_threadpool(archivo_tabular, filas, columnas, formato, 'Tickets')
     tablas = [{
         'titulo': 'Detalle completo de tickets',
         'cabeceras': ['Ticket / asunto', 'Equipo', 'Zona / oficina', 'Persona / técnico', 'Estado / prioridad', 'Fechas', 'Tiempo'],
@@ -133,8 +152,8 @@ async def tickets(filtros: dict[str, Any], formato: str, usuario: dict[str, Any]
     if incluir_notas:
         tablas.append({'titulo': 'Notas internas · uso exclusivo del equipo TI', 'cabeceras': ['Ticket', 'Notas'], 'anchos': [20, 80],
                        'filas': [[f['Ticket'], f['Notas internas']] for f in filas if f['Notas internas']]})
-    return await pdf_service.informe_consolidado(titulo='Informe de tickets', subtitulo='Casos creados en el periodo indicado',
-        kpis=[('Total', len(items)), ('Cerrados', sum(i.get('estado') == 'cerrado' for i in items)), ('Abiertos', sum(i.get('estado') != 'cerrado' for i in items))],
+    return await pdf_service.informe_consolidado(titulo='Informe de tickets', subtitulo=('Casos cerrados en el periodo indicado' if filtros.get('fecha_por') == 'cierre' else 'Casos creados en el periodo indicado'),
+        kpis=[('Total', len(items)), ('Cerrados', sum(i.get('estado') in ESTADOS_CERRADOS for i in items)), ('Abiertos', sum(i.get('estado') not in ESTADOS_CERRADOS for i in items))],
         tablas=tablas, filtros_texto=texto_filtros(filtros), generado_por=usuario.get('nombre', ''))
 
 
@@ -156,13 +175,13 @@ async def inventario(filtros: dict[str, Any], formato: str, usuario: dict[str, A
         f['Oficina'] = f['Oficina'] or 'Sin oficina'
         f['Responsable'] = f['Responsable'] or 'Uso común'
     if formato == 'csv':
-        return archivo_tabular(filas, columnas, formato, 'Inventario')
+        return await run_in_threadpool(archivo_tabular, filas, columnas, formato, 'Inventario')
     hojas: dict[str, list[dict[str, Any]]] = {}
     for fila in filas:
         hojas.setdefault(fila['Zona'], []).append(fila)
     if not hojas:
         hojas['Inventario'] = []
-    return excel_service.escribir_tablas(hojas, {nombre: columnas for nombre in hojas})
+    return await run_in_threadpool(excel_service.escribir_tablas, hojas, {nombre: columnas for nombre in hojas})
 
 
 async def carga_equipo(filtros: dict[str, Any], formato: str, usuario: dict[str, Any]) -> bytes:
@@ -177,7 +196,7 @@ async def carga_equipo(filtros: dict[str, Any], formato: str, usuario: dict[str,
     } for t in datos['items'] if t['asignados'] or t['carga_actual']]
     columnas = ['Técnico', 'Casos del periodo', 'Finalizados de esos casos', 'Pendientes actuales', 'Disponibilidad actual', 'Resolución media', 'Resolución media (min)', 'Horas laborables', 'Cerrados por hora']
     if formato != 'pdf':
-        return archivo_tabular(filas, columnas, formato, 'Equipo TI')
+        return await run_in_threadpool(archivo_tabular, filas, columnas, formato, 'Equipo TI')
     columnas_pdf = ['Técnico', 'Casos del periodo', 'Finalizados de esos casos', 'Pendientes actuales', 'Disponibilidad actual', 'Resolución media']
     return await pdf_service.informe_consolidado(titulo='Informe del equipo TI', subtitulo='Casos creados en el periodo y carga actual al generar el informe',
         kpis=[('Técnicos con casos del periodo', sum(t['tecnico_id'] is not None and bool(t['asignados']) for t in datos['items'])), ('Casos del periodo', sum(t['asignados'] for t in datos['items']))],
@@ -190,10 +209,11 @@ async def auditoria(filtros: dict[str, Any], formato: str, usuario: dict[str, An
     entradas = await get_db()['auditoria'].find(consulta).sort([('fecha', 1), ('_id', 1)]).to_list(None)
     filas = [{'Fecha': valor_excel(e.get('fecha')), 'Persona': e.get('usuario_nombre') or 'Sistema', 'Rol': e.get('rol'),
               'Acción': accion_legible(e.get('accion', ''), e.get('entidad', '')), 'Entidad': e.get('entidad'), 'Identificador': e.get('entidad_id'),
-              'Resultado': e.get('resultado'), 'Detalle': e.get('resumen') or 'Sin detalle registrado'} for e in entradas]
+              'Resultado': e.get('resultado'), 'Detalle': e.get('resumen') or 'Sin detalle registrado'}
+             for e in map(movimiento_visible, entradas)]
     columnas = ['Fecha', 'Persona', 'Rol', 'Acción', 'Entidad', 'Identificador', 'Resultado', 'Detalle']
     if formato != 'pdf':
-        return archivo_tabular(filas, columnas, formato, 'Auditoría')
+        return await run_in_threadpool(archivo_tabular, filas, columnas, formato, 'Auditoría')
     return await pdf_service.informe_consolidado(titulo='Informe de movimientos importantes', subtitulo='Cambios en cuentas, permisos, inventario, tickets y seguridad',
         kpis=[('Movimientos', len(filas))], tablas=[{'titulo': 'Registro cronológico', 'cabeceras': ['Fecha', 'Persona', 'Acción', 'Entidad', 'Detalle'], 'anchos': [13, 17, 20, 12, 38],
         'filas': [[pdf_service._formatear_fecha(f['Fecha']), f['Persona'], f['Acción'], f['Entidad'], f['Detalle']] for f in filas]}],

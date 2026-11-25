@@ -1,0 +1,25 @@
+Fecha de ejecución 2026-11-21, America/Lima
+Proyecto Docker aislado helpdesk-integracion-tickets
+Base 0a7d3e2, candidato integracion/tickets-ia antes de confirmar.
+Regresión idéntica en ambos árboles.
+
+helpdesk-ti-c1-verificado-base
+Comando ejecutado dentro del contenedor ["python","-m","pytest","-q","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_bandeja_fechas_roles.py"]
+Estado, código de salida y término UTC exited 1 2026-11-22T03:39:57.897959955Z
+$ docker logs helpdesk-ti-c1-verificado-base
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____ test_bandejas_por_rol_conservan_categoria_historica_y_fecha_de_cierre _____
+tests/test_bandeja_fechas_roles.py:44: in test_bandejas_por_rol_conservan_categoria_historica_y_fecha_de_cierre
+    assert categorias.status_code == 200, categorias.text
+E   AssertionError: {"codigo":"validacion","mensaje":"El identificador de ticket no es valido.","detalles":{"campo":"ticket"}}
+E   assert 422 == 200
+E    +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_bandeja_fechas_roles.py::test_bandejas_por_rol_conservan_categoria_historica_y_fecha_de_cierre
+
+helpdesk-ti-c1-verificado-integrada
+Comando ejecutado dentro del contenedor ["python","-m","pytest","-q","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_bandeja_fechas_roles.py","tests/test_destinos_reales_ticket.py::test_perfil_tecnico_solo_desde_ticket_autorizado_y_datos_acotados"]
+Estado, código de salida y término UTC exited 0 2026-11-22T03:40:07.85307549Z
+$ docker logs helpdesk-ti-c1-verificado-integrada
+..                                                                       [100%]

@@ -25,7 +25,7 @@ Haz doble clic en **`iniciar.cmd`**. Se abrirá una ventana que prepara el progr
 
 - Deja Docker abierto.
 - Espera sin cerrar esa ventana. La primera vez tarda más porque descarga y construye las piezas del sistema y prepara el antivirus.
-- El archivo **`.env` se crea solo**. También se genera sola la clave interna del sistema.
+- El archivo **`.env` se crea solo**. También se generan la clave interna y el token de instalación.
 - Si aparece un error, la ventana queda abierta para que puedas leerlo.
 
 No tienes que «subir» la carpeta a Docker. **Este archivo hace la preparación por ti.**
@@ -46,7 +46,9 @@ En una instalación vacía aparecerá la preparación inicial. Si necesitas abri
 
 Si abriste la web con el puerto 8080, usa **http://localhost:8080/instalacion**.
 
-Escribe el nombre, correo y contraseña de la persona responsable. **Esa será la cuenta de administrador principal.** No hay una contraseña de fábrica ni una cuenta anterior que debas usar.
+Abre el archivo `.env` de esa misma carpeta. Copia solo el valor de `INSTALACION_TOKEN` en el campo **Token de instalación**. Escribe el nombre, correo y contraseña de la persona responsable. **Esa será la cuenta de administrador principal.** No hay una contraseña de fábrica ni una cuenta anterior que debas usar.
+
+Guarda ese token en privado. Si tu `.env` ya existía y el valor está vacío, el equipo TI debe generar un valor aleatorio de al menos 32 caracteres y recrear la API. Una vez creada la primera cuenta, el acceso habitual usa correo y contraseña.
 
 Después podrás crear oficinas, trabajadores, técnicos e importar tu inventario.
 

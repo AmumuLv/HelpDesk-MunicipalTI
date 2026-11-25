@@ -69,6 +69,11 @@ services:
       MONGO_DB: helpdesk_test_navegador
       REDIS_URL: redis://redis:6379/2
     ports: ["127.0.0.1:18100:8000"]
+    healthcheck:
+      test: [CMD, curl, -fsS, http://localhost:8000/api/health]
+      interval: 5s
+      timeout: 5s
+      retries: 30
     volumes: [./backend:/app:ro, datos-api:/data]
     command: [sh, -c, "python -m app.scripts.preparar_pruebas && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
   api-restauracion:

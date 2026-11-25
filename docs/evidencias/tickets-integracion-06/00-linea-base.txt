@@ -1,0 +1,14 @@
+Fecha 2026-11-25, America/Lima.
+$ git status -sb
+## integracion/tickets-ia
+
+$ git log -1 --oneline
+991dc91 Integra regresiones predictivas con evaluacion temporal
+
+$ git worktree add --detach <TEMP>/helpdesk-tickets-ia-referencia-c6 991dc91
+HEAD is now at 991dc91 Integra regresiones predictivas con evaluacion temporal
+
+Se integraron los cambios de código y pruebas de a304fd1..5f93a27. Se mantuvo
+la consulta asíncrona compartida de tickets, el vínculo histórico de conjuntos
+y los plazos activos que usa la bandeja. MongoDB en réplica y Redis corresponden
+al proyecto Docker de pruebas helpdesk-integracion-tickets. Datos ficticios.

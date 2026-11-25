@@ -1,0 +1,16 @@
+﻿Fecha (Lima): 2026-11-19T18:12:02.1047924-05:00
+Commit: 33b1ac84a0674eb5e83dbb1877344be515215c84
+Comando: docker compose -p helpdesk-produccion-suite -f compose.pruebas.yml stop mongo redis
+docker :  Container helpdesk-produccion-suite-mongo-1 Stopping 
+En línea: 18 Carácter: 1
++ docker compose -p helpdesk-produccion-suite -f compose.pruebas.yml st ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...ngo-1 Stopping :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-produccion-suite-redis-1 Stopping 
+ Container helpdesk-produccion-suite-redis-1 Stopped 
+ Container helpdesk-produccion-suite-mongo-1 Stopped 
+Codigo de salida: 0
+Comando: docker ps --format {{.Names}} | Select-String ^helpdesk-produccion-
+Contenedores del laboratorio activos: 0. Los volúmenes se conservaron.

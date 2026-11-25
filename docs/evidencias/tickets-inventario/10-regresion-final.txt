@@ -1,0 +1,9 @@
+Fecha (Lima): 2026-11-19T15:47:04.3160981-05:00
+Commit: 2f38c0aefd1f2792a2a62c87480817c8b4eb84aa
+Comando: docker compose -p helpdesk-tickets-inventario-ficticios -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_integridad_tickets_inventario.py tests/test_comprobador_integridad.py tests/test_tickets_horarios.py tests/test_adjuntos_seguridad.py tests/test_importacion_atomicidad.py tests/test_importacion_relevo.py tests/test_flujos_combinados_roles.py
+ Container helpdesk-tickets-inventario-ficticios-tests-run-7419a4e51a0e Creating 
+ Container helpdesk-tickets-inventario-ficticios-tests-run-7419a4e51a0e Created 
+........................................................................ [ 77%]
+.....................                                                    [100%]
+93 passed in 224.24s (0:03:44)
+Codigo de salida: 0

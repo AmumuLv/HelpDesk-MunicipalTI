@@ -1,0 +1,9 @@
+Inicio (Lima): 2026-11-18T19:19:50.348767-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: docker run --rm --network none helpdesk-pruebas-api python --version
+
+Python 3.12.16
+
+Fin (Lima): 2026-11-18T19:19:52.634003-05:00
+Codigo de salida: 0

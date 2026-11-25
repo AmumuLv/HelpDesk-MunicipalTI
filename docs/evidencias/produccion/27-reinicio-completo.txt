@@ -1,0 +1,82 @@
+﻿Fecha (Lima): 2026-11-19T17:47:34.1813181-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: python -u helpdesk-reinicio-produccion.py
+docker exec helpdesk-produccion-copia-api-1 python -c "from app.core.config import settings; from redis import Redis; assert Redis.from_url(settings.redis_url).set('verificacion:redis:reinicio', 'persistente')"
+docker compose -p helpdesk-produccion-copia -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-produccion-ficticio-1119\copia.yml stop
+python :  Container helpdesk-produccion-copia-proxy-1 Stopping 
+En línea: 43 Carácter: 1
++ python -u "$env:TEMP/helpdesk-reinicio-produccion.py" 2>&1 | Out-File ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...oxy-1 Stopping :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-produccion-copia-worker-1 Stopping 
+ Container helpdesk-produccion-copia-proxy-1 Stopped 
+ Container helpdesk-produccion-copia-web-1 Stopping 
+ Container helpdesk-produccion-copia-web-1 Stopped 
+ Container helpdesk-produccion-copia-api-1 Stopping 
+ Container helpdesk-produccion-copia-worker-1 Stopped 
+ Container helpdesk-produccion-copia-api-1 Stopped 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Stopping 
+ Container helpdesk-produccion-copia-clamav-1 Stopping 
+ Container helpdesk-produccion-copia-redis-1 Stopping 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Stopped 
+ Container helpdesk-produccion-copia-mongo-init-1 Stopping 
+ Container helpdesk-produccion-copia-mongo-init-1 Stopped 
+ Container helpdesk-produccion-copia-mongo-1 Stopping 
+ Container helpdesk-produccion-copia-redis-1 Stopped 
+ Container helpdesk-produccion-copia-mongo-1 Stopped 
+ Container helpdesk-produccion-copia-clamav-1 Stopped 
+docker compose -p helpdesk-produccion-copia -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-produccion-ficticio-1119\copia.yml up -d --no-build --wait --wait-timeout 240
+ Container helpdesk-produccion-copia-worker-1 Recreate 
+ Container helpdesk-produccion-copia-api-1 Recreate 
+ Container helpdesk-produccion-copia-api-1 Recreated 
+ Container helpdesk-produccion-copia-worker-1 Recreated 
+ Container helpdesk-produccion-copia-redis-1 Starting 
+ Container helpdesk-produccion-copia-mongo-1 Starting 
+ Container helpdesk-produccion-copia-clamav-1 Starting 
+ Container helpdesk-produccion-copia-redis-1 Started 
+ Container helpdesk-produccion-copia-mongo-1 Started 
+ Container helpdesk-produccion-copia-mongo-init-1 Starting 
+ Container helpdesk-produccion-copia-mongo-init-1 Started 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-clamav-1 Started 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Starting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Started 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-clamav-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-clamav-1 Error dependency clamav failed to start
+ Container helpdesk-produccion-copia-redis-1 Error dependency redis failed to start
+ Container helpdesk-produccion-copia-redis-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-mongo-1 Error dependency mongo failed to start
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-copia-worker-1 Starting 
+ Container helpdesk-produccion-copia-worker-1 Started 
+dependency failed to start: container helpdesk-produccion-copia-clamav-1 is unhealthy
+Traceback (most recent call last):
+  File "C:\Users\LEYVAC~1\AppData\Local\Temp/helpdesk-reinicio-produccion.py", line 20, in <module>
+    run(*dc, "up", "-d", "--no-build", "--wait", "--wait-timeout", "240")
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\LEYVAC~1\AppData\Local\Temp/helpdesk-reinicio-produccion.py", line 11, in run
+    return subprocess.run(args, check=True, text=True, capture_output=capture).stdout
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '('docker', 'compose', '-p', 'helpdesk-produccion-copia', '-f', 
+'docker-compose.yml', '-f', 'compose.produccion.yml', '-f', 'compose.publico.yml', '-f', 
+'C:\\Users\\LEYVAC~1\\AppData\\Local\\Temp\\helpdesk-produccion-ficticio-1119\\copia.yml', 'up', '-d', '--no-build', 
+'--wait', '--wait-timeout', '240')' returned non-zero exit status 1.
+Codigo de salida: 1

@@ -1,0 +1,300 @@
+Inicio (Lima): 2026-11-19T01:15:09.247999-05:00
+Commit: dcd194258553e44e31414956dc33d1da55f3331a
+Comando: docker compose -p helpdesk-autorizacion-ficticia -f compose.pruebas.yml run --no-deps --rm -e TEST_REDIS_URL=redis://redis:6379/4 tests python -m pytest tests/test_autorizacion_matriz.py -ra -s --tb=no --show-capture=no -p no:cacheprovider
+
+ Container helpdesk-autorizacion-ficticia-tests-run-f5a7b60a8bb6 Creating 
+ Container helpdesk-autorizacion-ficticia-tests-run-f5a7b60a8bb6 Created 
+2026-11-19T06:15:59+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:16:00+0000 INFO    httpx :: HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+2026-11-19T06:16:00+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T06:16:00+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T06:16:03+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:16:04+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:16:05+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:16:06+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:16:07+0000 INFO    httpx :: HTTP Request: PUT http://test/api/permisos/tecnicos/6afe9421459aafbace6190d5 "HTTP/1.1 200 OK"
+2026-11-19T06:16:07+0000 INFO    httpx :: HTTP Request: PUT http://test/api/permisos/tecnicos/6afe9422459aafbace6190d6 "HTTP/1.1 200 OK"
+2026-11-19T06:16:09+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:16:10+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:16:10+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=ticket "HTTP/1.1 201 Created"
+2026-11-19T06:16:10+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=ticket "HTTP/1.1 201 Created"
+2026-11-19T06:16:11+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:16:11+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=nota "HTTP/1.1 201 Created"
+2026-11-19T06:16:11+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets/6afe9429459aafbace6190e0/notas "HTTP/1.1 201 Created"
+2026-11-19T06:16:11+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=kb "HTTP/1.1 201 Created"
+2026-11-19T06:16:12+0000 INFO    httpx :: HTTP Request: POST http://test/api/activos "HTTP/1.1 201 Created"
+2026-11-19T06:16:14+0000 INFO    httpx :: HTTP Request: POST http://test/api/ia/asistente "HTTP/1.1 200 OK"
+2026-11-19T06:16:15+0000 INFO    httpx :: HTTP Request: POST http://test/api/exportaciones "HTTP/1.1 200 OK"
+2026-11-19T06:16:15+0000 INFO    httpx :: HTTP Request: GET http://test/api/tickets/6afe942a459aafbace6190e7 "HTTP/1.1 401 Unauthorized"
+2026-11-19T06:16:15+0000 INFO    httpx :: HTTP Request: GET http://test/api/tickets/6afe942a459aafbace6190e7 "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:16+0000 INFO    httpx :: HTTP Request: GET http://test/api/tickets/6afe942a459aafbace6190e7 "HTTP/1.1 200 OK"
+2026-11-19T06:16:16+0000 INFO    httpx :: HTTP Request: GET http://test/api/tickets/6afe942a459aafbace6190e7 "HTTP/1.1 200 OK"
+2026-11-19T06:16:16+0000 INFO    httpx :: HTTP Request: GET http://test/api/tickets/6afe942a459aafbace6190e7/mensajes "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:16+0000 INFO    httpx :: HTTP Request: GET http://test/api/tickets/6afe942a459aafbace6190e7/notas "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:16+0000 INFO    httpx :: HTTP Request: GET http://test/api/tickets/6afe942a459aafbace6190e7/ia "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:16+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets/6afe942a459aafbace6190e7/estado "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:16+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets/6afe942a459aafbace6190e7/eliminar "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:16+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 401 Unauthorized"
+2026-11-19T06:16:16+0000 INFO    httpx :: HTTP Request: GET http://test/api/adjuntos/6afe942b459aafbace6190f9 "HTTP/1.1 401 Unauthorized"
+2026-11-19T06:16:16+0000 INFO    httpx :: HTTP Request: GET http://test/api/adjuntos/6afe942a459aafbace6190ed "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:17+0000 INFO    httpx :: HTTP Request: GET http://test/api/adjuntos/6afe942a459aafbace6190ee "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:17+0000 INFO    httpx :: HTTP Request: GET http://test/api/adjuntos/6afe942a459aafbace6190ee "HTTP/1.1 200 OK"
+2026-11-19T06:16:17+0000 INFO    httpx :: HTTP Request: GET http://test/api/adjuntos/6afe942b459aafbace6190f6 "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:17+0000 INFO    httpx :: HTTP Request: GET http://test/api/adjuntos/6afe942b459aafbace6190f6 "HTTP/1.1 200 OK"
+2026-11-19T06:16:17+0000 INFO    httpx :: HTTP Request: GET http://test/api/adjuntos/6afe942b459aafbace6190f9 "HTTP/1.1 200 OK"
+2026-11-19T06:16:17+0000 INFO    httpx :: HTTP Request: GET http://test/api/activos/6afe942c459aafbace6190fa "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:17+0000 INFO    httpx :: HTTP Request: GET http://test/api/activos/6afe942c459aafbace6190fa "HTTP/1.1 401 Unauthorized"
+2026-11-19T06:16:17+0000 INFO    httpx :: HTTP Request: GET http://test/api/activos/6afe942c459aafbace6190fa "HTTP/1.1 200 OK"
+2026-11-19T06:16:17+0000 INFO    httpx :: HTTP Request: GET http://test/api/activos/6afe942c459aafbace6190fa "HTTP/1.1 200 OK"
+2026-11-19T06:16:17+0000 INFO    httpx :: HTTP Request: GET http://test/api/equipos/mis "HTTP/1.1 200 OK"
+2026-11-19T06:16:17+0000 INFO    httpx :: HTTP Request: GET http://test/api/activos "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:17+0000 INFO    httpx :: HTTP Request: GET http://test/api/conjuntos "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:17+0000 INFO    httpx :: HTTP Request: GET http://test/api/oficinas/6afe9420459aafbace6190d3 "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:18+0000 INFO    httpx :: HTTP Request: GET http://test/api/oficinas/6afe9420459aafbace6190d3 "HTTP/1.1 200 OK"
+2026-11-19T06:16:18+0000 INFO    httpx :: HTTP Request: PATCH http://test/api/activos/6afe942c459aafbace6190fa "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:18+0000 INFO    httpx :: HTTP Request: GET http://test/api/equipos/de-persona/6afe9423459aafbace6190d8 "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:18+0000 INFO    httpx :: HTTP Request: GET http://test/api/equipos/de-persona/6afe9423459aafbace6190d8 "HTTP/1.1 200 OK"
+2026-11-19T06:16:18+0000 INFO    httpx :: HTTP Request: GET http://test/api/usuarios/6afe9423459aafbace6190d8 "HTTP/1.1 401 Unauthorized"
+2026-11-19T06:16:18+0000 INFO    httpx :: HTTP Request: GET http://test/api/usuarios/6afe9423459aafbace6190d8 "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:18+0000 INFO    httpx :: HTTP Request: GET http://test/api/usuarios "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:18+0000 INFO    httpx :: HTTP Request: GET http://test/api/usuarios/6afe9423459aafbace6190d8/dispositivos "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:18+0000 INFO    httpx :: HTTP Request: GET http://test/api/usuarios/6afe9423459aafbace6190d8/foto "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:18+0000 INFO    httpx :: HTTP Request: PATCH http://test/api/usuarios/6afe9423459aafbace6190d8 "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:19+0000 INFO    httpx :: HTTP Request: GET http://test/api/usuarios/6afe9423459aafbace6190d8 "HTTP/1.1 200 OK"
+2026-11-19T06:16:19+0000 INFO    httpx :: HTTP Request: GET http://test/api/usuarios/6afe9423459aafbace6190d8 "HTTP/1.1 200 OK"
+2026-11-19T06:16:19+0000 INFO    httpx :: HTTP Request: GET http://test/api/ia/chatbot/conversaciones/6afe942c459aafbace6190fd "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:19+0000 INFO    httpx :: HTTP Request: GET http://test/api/ia/chatbot/conversaciones/6afe942c459aafbace6190fd "HTTP/1.1 401 Unauthorized"
+2026-11-19T06:16:19+0000 INFO    httpx :: HTTP Request: GET http://test/api/ia/chatbot/conversaciones/6afe942c459aafbace6190fd "HTTP/1.1 404 Not Found"
+2026-11-19T06:16:19+0000 INFO    httpx :: HTTP Request: GET http://test/api/ia/chatbot/conversaciones/6afe942c459aafbace6190fd "HTTP/1.1 200 OK"
+2026-11-19T06:16:19+0000 INFO    httpx :: HTTP Request: GET http://test/api/ia/chatbot/conversaciones/6afe942c459aafbace6190fd "HTTP/1.1 404 Not Found"
+2026-11-19T06:16:19+0000 INFO    httpx :: HTTP Request: DELETE http://test/api/ia/chatbot/conversaciones/6afe942c459aafbace6190fd "HTTP/1.1 404 Not Found"
+2026-11-19T06:16:19+0000 INFO    httpx :: HTTP Request: GET http://test/api/ia/asistente/conversaciones/6afe942e459aafbace6190ff "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:19+0000 INFO    httpx :: HTTP Request: GET http://test/api/ia/asistente/conversaciones/6afe942e459aafbace6190ff "HTTP/1.1 401 Unauthorized"
+2026-11-19T06:16:19+0000 INFO    httpx :: HTTP Request: GET http://test/api/ia/asistente/conversaciones/6afe942e459aafbace6190ff "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:20+0000 INFO    httpx :: HTTP Request: GET http://test/api/ia/asistente/conversaciones/6afe942e459aafbace6190ff "HTTP/1.1 200 OK"
+2026-11-19T06:16:20+0000 INFO    httpx :: HTTP Request: GET http://test/api/ia/asistente/conversaciones/6afe942e459aafbace6190ff "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:20+0000 INFO    httpx :: HTTP Request: DELETE http://test/api/ia/asistente/conversaciones/6afe942e459aafbace6190ff "HTTP/1.1 200 OK"
+2026-11-19T06:16:20+0000 INFO    httpx :: HTTP Request: GET http://test/api/analitica/panel "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:20+0000 INFO    httpx :: HTTP Request: GET http://test/api/analitica/resumen "HTTP/1.1 200 OK"
+2026-11-19T06:16:21+0000 INFO    httpx :: HTTP Request: GET http://test/api/analitica/panel "HTTP/1.1 200 OK"
+2026-11-19T06:16:21+0000 INFO    httpx :: HTTP Request: GET http://test/api/exportaciones "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:21+0000 INFO    httpx :: HTTP Request: POST http://test/api/exportaciones "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:21+0000 INFO    httpx :: HTTP Request: GET http://test/api/exportaciones/6afe942f459aafbace619100/descargar "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:21+0000 INFO    httpx :: HTTP Request: DELETE http://test/api/exportaciones/6afe942f459aafbace619100 "HTTP/1.1 404 Not Found"
+2026-11-19T06:16:21+0000 INFO    httpx :: HTTP Request: GET http://test/api/exportaciones/6afe942f459aafbace619100/descargar "HTTP/1.1 200 OK"
+2026-11-19T06:16:21+0000 INFO    httpx :: HTTP Request: GET http://test/api/auditoria "HTTP/1.1 401 Unauthorized"
+2026-11-19T06:16:22+0000 INFO    httpx :: HTTP Request: GET http://test/api/auditoria "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:22+0000 INFO    httpx :: HTTP Request: GET http://test/api/auditoria "HTTP/1.1 403 Forbidden"
+2026-11-19T06:16:22+0000 INFO    httpx :: HTTP Request: GET http://test/api/auditoria "HTTP/1.1 200 OK"
+F2026-11-19T06:16:22+0000 INFO    app.migrations.runner :: Migracion 001_infraestructura: aplicando Creacion de colecciones, validadores de esquema e indices
+2026-11-19T06:16:35+0000 INFO    app.migrations.runner :: Migracion 002_catalogos: aplicando Catalogos iniciales, esquemas por tipo y categorias de ticket
+2026-11-19T06:16:36+0000 INFO    app.migrations.runner :: Migracion 003_configuracion: aplicando Configuracion inicial de SLA, calendario laboral, IA y notificaciones
+2026-11-19T06:16:36+0000 INFO    app.migrations.runner :: Migracion 004_validadores_null: aplicando Validadores que admiten null en campos opcionales (codigo, zona, oficina)
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 005_indice_codigo_activo: aplicando Indice parcial de codigo patrimonial solo para valores de texto
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 006_calidad_inventario: aplicando Persistir faltantes y ordenar inventario de forma estable
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 007_color_zonas: aplicando Asignar un color estable a cada zona
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 008_esquema_campos_equipo: aplicando Alinear los campos esperados de CPU con sus características
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 009_codigo_patrimonial_no_unico: aplicando Permitir registrar códigos patrimoniales repetidos
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 010_esquemas_tipos_nuevos: aplicando Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 011_esquema_impresora_sin_pantalla: aplicando Quita el tamaño de pantalla del esquema de la impresora
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 012_un_solo_estado_final: aplicando Los tickets en estado resuelto pasan a cerrado
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 013_asignar_es_trabajar: aplicando Los tickets en estado asignado pasan a en progreso
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 014_sla_dos_dias: aplicando El SLA baja a un maximo de 2 dias laborables
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 015_tipo_equipo_en_tickets: aplicando Los tickets guardan el tipo del equipo para la columna Equipo
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 016_calendario_laboral: aplicando El calendario laboral vuelve a ser de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 017_indice_items_parcial: aplicando El indice unico de items de campana deja de aplicar a los equipos aun sin registrar
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 018_horario_base_ti: aplicando Horario inicial TI de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 019_horario_institucion: aplicando Corrige el cierre general inicial de 18:00 a 17:00
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 020_archivo_anual: aplicando Evita duplicar la misma carga de inventario anual
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 021_limite_conexiones: aplicando Conserva como máximo las tres conexiones vigentes más recientes por cuenta
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 022_retencion_auditoria: aplicando Auditoría de administradores y técnicos, retención de 15 días
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 023_numero_equipo: aplicando Numera los equipos de cada conjunto y reserva los números usados
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 024_historial_conjunto: aplicando Historial de tickets por conjunto
+2026-11-19T06:16:37+0000 INFO    app.migrations.runner :: Migracion 025_categoria_formateo: aplicando Categoría Formateo en el catálogo común de tickets
+2026-11-19T06:16:38+0000 INFO    app.migrations.runner :: Migracion 026_historial_chatbot: aplicando Conversaciones del chatbot ordenadas por cuenta y actualización
+2026-11-19T06:16:38+0000 INFO    app.migrations.runner :: Migracion 027_administrador_principal: aplicando Cuenta principal protegida y única; primera cuenta administrativa activa existente
+2026-11-19T06:16:40+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:16:40+0000 INFO    httpx :: HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+2026-11-19T06:16:40+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T06:16:40+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T06:16:44+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:16:45+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:16:47+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:16:48+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:16:48+0000 INFO    httpx :: HTTP Request: PUT http://test/api/permisos/tecnicos/6afe9449459aafbace619125 "HTTP/1.1 200 OK"
+2026-11-19T06:16:48+0000 INFO    httpx :: HTTP Request: PUT http://test/api/permisos/tecnicos/6afe944a459aafbace619126 "HTTP/1.1 200 OK"
+2026-11-19T06:16:49+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:16:50+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:16:50+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=ticket "HTTP/1.1 201 Created"
+2026-11-19T06:16:50+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=ticket "HTTP/1.1 201 Created"
+2026-11-19T06:16:51+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:16:51+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=nota "HTTP/1.1 201 Created"
+2026-11-19T06:16:51+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets/6afe9451459aafbace619130/notas "HTTP/1.1 201 Created"
+2026-11-19T06:16:51+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=kb "HTTP/1.1 201 Created"
+2026-11-19T06:16:52+0000 INFO    httpx :: HTTP Request: POST http://test/api/activos "HTTP/1.1 201 Created"
+2026-11-19T06:16:52+0000 INFO    httpx :: HTTP Request: POST http://test/api/ia/asistente "HTTP/1.1 200 OK"
+2026-11-19T06:16:52+0000 INFO    httpx :: HTTP Request: POST http://test/api/exportaciones "HTTP/1.1 200 OK"
+2026-11-19T06:16:52+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 403 Forbidden"
+.2026-11-19T06:16:53+0000 INFO    app.migrations.runner :: Migracion 001_infraestructura: aplicando Creacion de colecciones, validadores de esquema e indices
+2026-11-19T06:17:06+0000 INFO    app.migrations.runner :: Migracion 002_catalogos: aplicando Catalogos iniciales, esquemas por tipo y categorias de ticket
+2026-11-19T06:17:08+0000 INFO    app.migrations.runner :: Migracion 003_configuracion: aplicando Configuracion inicial de SLA, calendario laboral, IA y notificaciones
+2026-11-19T06:17:08+0000 INFO    app.migrations.runner :: Migracion 004_validadores_null: aplicando Validadores que admiten null en campos opcionales (codigo, zona, oficina)
+2026-11-19T06:17:08+0000 INFO    app.migrations.runner :: Migracion 005_indice_codigo_activo: aplicando Indice parcial de codigo patrimonial solo para valores de texto
+2026-11-19T06:17:09+0000 INFO    app.migrations.runner :: Migracion 006_calidad_inventario: aplicando Persistir faltantes y ordenar inventario de forma estable
+2026-11-19T06:17:09+0000 INFO    app.migrations.runner :: Migracion 007_color_zonas: aplicando Asignar un color estable a cada zona
+2026-11-19T06:17:09+0000 INFO    app.migrations.runner :: Migracion 008_esquema_campos_equipo: aplicando Alinear los campos esperados de CPU con sus características
+2026-11-19T06:17:09+0000 INFO    app.migrations.runner :: Migracion 009_codigo_patrimonial_no_unico: aplicando Permitir registrar códigos patrimoniales repetidos
+2026-11-19T06:17:09+0000 INFO    app.migrations.runner :: Migracion 010_esquemas_tipos_nuevos: aplicando Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros
+2026-11-19T06:17:10+0000 INFO    app.migrations.runner :: Migracion 011_esquema_impresora_sin_pantalla: aplicando Quita el tamaño de pantalla del esquema de la impresora
+2026-11-19T06:17:10+0000 INFO    app.migrations.runner :: Migracion 012_un_solo_estado_final: aplicando Los tickets en estado resuelto pasan a cerrado
+2026-11-19T06:17:10+0000 INFO    app.migrations.runner :: Migracion 013_asignar_es_trabajar: aplicando Los tickets en estado asignado pasan a en progreso
+2026-11-19T06:17:10+0000 INFO    app.migrations.runner :: Migracion 014_sla_dos_dias: aplicando El SLA baja a un maximo de 2 dias laborables
+2026-11-19T06:17:10+0000 INFO    app.migrations.runner :: Migracion 015_tipo_equipo_en_tickets: aplicando Los tickets guardan el tipo del equipo para la columna Equipo
+2026-11-19T06:17:10+0000 INFO    app.migrations.runner :: Migracion 016_calendario_laboral: aplicando El calendario laboral vuelve a ser de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T06:17:10+0000 INFO    app.migrations.runner :: Migracion 017_indice_items_parcial: aplicando El indice unico de items de campana deja de aplicar a los equipos aun sin registrar
+2026-11-19T06:17:10+0000 INFO    app.migrations.runner :: Migracion 018_horario_base_ti: aplicando Horario inicial TI de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T06:17:10+0000 INFO    app.migrations.runner :: Migracion 019_horario_institucion: aplicando Corrige el cierre general inicial de 18:00 a 17:00
+2026-11-19T06:17:10+0000 INFO    app.migrations.runner :: Migracion 020_archivo_anual: aplicando Evita duplicar la misma carga de inventario anual
+2026-11-19T06:17:10+0000 INFO    app.migrations.runner :: Migracion 021_limite_conexiones: aplicando Conserva como máximo las tres conexiones vigentes más recientes por cuenta
+2026-11-19T06:17:10+0000 INFO    app.migrations.runner :: Migracion 022_retencion_auditoria: aplicando Auditoría de administradores y técnicos, retención de 15 días
+2026-11-19T06:17:11+0000 INFO    app.migrations.runner :: Migracion 023_numero_equipo: aplicando Numera los equipos de cada conjunto y reserva los números usados
+2026-11-19T06:17:11+0000 INFO    app.migrations.runner :: Migracion 024_historial_conjunto: aplicando Historial de tickets por conjunto
+2026-11-19T06:17:11+0000 INFO    app.migrations.runner :: Migracion 025_categoria_formateo: aplicando Categoría Formateo en el catálogo común de tickets
+2026-11-19T06:17:11+0000 INFO    app.migrations.runner :: Migracion 026_historial_chatbot: aplicando Conversaciones del chatbot ordenadas por cuenta y actualización
+2026-11-19T06:17:11+0000 INFO    app.migrations.runner :: Migracion 027_administrador_principal: aplicando Cuenta principal protegida y única; primera cuenta administrativa activa existente
+2026-11-19T06:17:13+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:17:14+0000 INFO    httpx :: HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+2026-11-19T06:17:14+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T06:17:14+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T06:17:19+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:17:20+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:17:20+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:17:21+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:17:21+0000 INFO    httpx :: HTTP Request: PUT http://test/api/permisos/tecnicos/6afe946b459aafbace619176 "HTTP/1.1 200 OK"
+2026-11-19T06:17:21+0000 INFO    httpx :: HTTP Request: PUT http://test/api/permisos/tecnicos/6afe946c459aafbace619177 "HTTP/1.1 200 OK"
+2026-11-19T06:17:22+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:17:23+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:17:23+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=ticket "HTTP/1.1 201 Created"
+2026-11-19T06:17:23+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=ticket "HTTP/1.1 201 Created"
+2026-11-19T06:17:24+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:17:24+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=nota "HTTP/1.1 201 Created"
+2026-11-19T06:17:24+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets/6afe9471459aafbace619181/notas "HTTP/1.1 201 Created"
+2026-11-19T06:17:24+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=kb "HTTP/1.1 201 Created"
+2026-11-19T06:17:24+0000 INFO    httpx :: HTTP Request: POST http://test/api/activos "HTTP/1.1 201 Created"
+2026-11-19T06:17:24+0000 INFO    httpx :: HTTP Request: POST http://test/api/ia/asistente "HTTP/1.1 200 OK"
+2026-11-19T06:17:25+0000 INFO    httpx :: HTTP Request: POST http://test/api/exportaciones "HTTP/1.1 200 OK"
+2026-11-19T06:17:25+0000 INFO    httpx :: HTTP Request: POST http://test/api/exportaciones "HTTP/1.1 200 OK"
+.2026-11-19T06:17:25+0000 INFO    app.migrations.runner :: Migracion 001_infraestructura: aplicando Creacion de colecciones, validadores de esquema e indices
+2026-11-19T06:17:37+0000 INFO    app.migrations.runner :: Migracion 002_catalogos: aplicando Catalogos iniciales, esquemas por tipo y categorias de ticket
+2026-11-19T06:17:38+0000 INFO    app.migrations.runner :: Migracion 003_configuracion: aplicando Configuracion inicial de SLA, calendario laboral, IA y notificaciones
+2026-11-19T06:17:38+0000 INFO    app.migrations.runner :: Migracion 004_validadores_null: aplicando Validadores que admiten null en campos opcionales (codigo, zona, oficina)
+2026-11-19T06:17:38+0000 INFO    app.migrations.runner :: Migracion 005_indice_codigo_activo: aplicando Indice parcial de codigo patrimonial solo para valores de texto
+2026-11-19T06:17:38+0000 INFO    app.migrations.runner :: Migracion 006_calidad_inventario: aplicando Persistir faltantes y ordenar inventario de forma estable
+2026-11-19T06:17:38+0000 INFO    app.migrations.runner :: Migracion 007_color_zonas: aplicando Asignar un color estable a cada zona
+2026-11-19T06:17:38+0000 INFO    app.migrations.runner :: Migracion 008_esquema_campos_equipo: aplicando Alinear los campos esperados de CPU con sus características
+2026-11-19T06:17:38+0000 INFO    app.migrations.runner :: Migracion 009_codigo_patrimonial_no_unico: aplicando Permitir registrar códigos patrimoniales repetidos
+2026-11-19T06:17:39+0000 INFO    app.migrations.runner :: Migracion 010_esquemas_tipos_nuevos: aplicando Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros
+2026-11-19T06:17:39+0000 INFO    app.migrations.runner :: Migracion 011_esquema_impresora_sin_pantalla: aplicando Quita el tamaño de pantalla del esquema de la impresora
+2026-11-19T06:17:39+0000 INFO    app.migrations.runner :: Migracion 012_un_solo_estado_final: aplicando Los tickets en estado resuelto pasan a cerrado
+2026-11-19T06:17:39+0000 INFO    app.migrations.runner :: Migracion 013_asignar_es_trabajar: aplicando Los tickets en estado asignado pasan a en progreso
+2026-11-19T06:17:39+0000 INFO    app.migrations.runner :: Migracion 014_sla_dos_dias: aplicando El SLA baja a un maximo de 2 dias laborables
+2026-11-19T06:17:39+0000 INFO    app.migrations.runner :: Migracion 015_tipo_equipo_en_tickets: aplicando Los tickets guardan el tipo del equipo para la columna Equipo
+2026-11-19T06:17:39+0000 INFO    app.migrations.runner :: Migracion 016_calendario_laboral: aplicando El calendario laboral vuelve a ser de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T06:17:39+0000 INFO    app.migrations.runner :: Migracion 017_indice_items_parcial: aplicando El indice unico de items de campana deja de aplicar a los equipos aun sin registrar
+2026-11-19T06:17:39+0000 INFO    app.migrations.runner :: Migracion 018_horario_base_ti: aplicando Horario inicial TI de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T06:17:39+0000 INFO    app.migrations.runner :: Migracion 019_horario_institucion: aplicando Corrige el cierre general inicial de 18:00 a 17:00
+2026-11-19T06:17:39+0000 INFO    app.migrations.runner :: Migracion 020_archivo_anual: aplicando Evita duplicar la misma carga de inventario anual
+2026-11-19T06:17:39+0000 INFO    app.migrations.runner :: Migracion 021_limite_conexiones: aplicando Conserva como máximo las tres conexiones vigentes más recientes por cuenta
+2026-11-19T06:17:39+0000 INFO    app.migrations.runner :: Migracion 022_retencion_auditoria: aplicando Auditoría de administradores y técnicos, retención de 15 días
+2026-11-19T06:17:40+0000 INFO    app.migrations.runner :: Migracion 023_numero_equipo: aplicando Numera los equipos de cada conjunto y reserva los números usados
+2026-11-19T06:17:40+0000 INFO    app.migrations.runner :: Migracion 024_historial_conjunto: aplicando Historial de tickets por conjunto
+2026-11-19T06:17:40+0000 INFO    app.migrations.runner :: Migracion 025_categoria_formateo: aplicando Categoría Formateo en el catálogo común de tickets
+2026-11-19T06:17:40+0000 INFO    app.migrations.runner :: Migracion 026_historial_chatbot: aplicando Conversaciones del chatbot ordenadas por cuenta y actualización
+2026-11-19T06:17:40+0000 INFO    app.migrations.runner :: Migracion 027_administrador_principal: aplicando Cuenta principal protegida y única; primera cuenta administrativa activa existente
+2026-11-19T06:17:42+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:17:42+0000 INFO    httpx :: HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+2026-11-19T06:17:42+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T06:17:42+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T06:17:48+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:17:49+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:17:50+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:17:50+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:17:51+0000 INFO    httpx :: HTTP Request: PUT http://test/api/permisos/tecnicos/6afe9487459aafbace6191c7 "HTTP/1.1 200 OK"
+2026-11-19T06:17:51+0000 INFO    httpx :: HTTP Request: PUT http://test/api/permisos/tecnicos/6afe9489459aafbace6191c8 "HTTP/1.1 200 OK"
+2026-11-19T06:17:52+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:17:53+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:17:53+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=ticket "HTTP/1.1 201 Created"
+2026-11-19T06:17:53+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=ticket "HTTP/1.1 201 Created"
+2026-11-19T06:17:53+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:17:54+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=nota "HTTP/1.1 201 Created"
+2026-11-19T06:17:54+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets/6afe948f459aafbace6191d2/notas "HTTP/1.1 201 Created"
+2026-11-19T06:17:54+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=kb "HTTP/1.1 201 Created"
+2026-11-19T06:17:54+0000 INFO    httpx :: HTTP Request: POST http://test/api/activos "HTTP/1.1 201 Created"
+2026-11-19T06:17:54+0000 INFO    httpx :: HTTP Request: POST http://test/api/ia/asistente "HTTP/1.1 200 OK"
+2026-11-19T06:17:54+0000 INFO    httpx :: HTTP Request: POST http://test/api/exportaciones "HTTP/1.1 200 OK"
+2026-11-19T06:17:54+0000 INFO    httpx :: HTTP Request: PATCH http://test/api/usuarios/6afe948a459aafbace6191c9 "HTTP/1.1 200 OK"
+2026-11-19T06:17:54+0000 INFO    httpx :: HTTP Request: GET http://test/api/tickets/id-invalido "HTTP/1.1 422 Unprocessable Entity"
+2026-11-19T06:17:54+0000 INFO    httpx :: HTTP Request: GET http://test/api/adjuntos/id-invalido "HTTP/1.1 422 Unprocessable Entity"
+2026-11-19T06:17:54+0000 INFO    httpx :: HTTP Request: GET http://test/api/activos/id-invalido "HTTP/1.1 422 Unprocessable Entity"
+2026-11-19T06:17:54+0000 INFO    httpx :: HTTP Request: GET http://test/api/usuarios/id-invalido "HTTP/1.1 422 Unprocessable Entity"
+2026-11-19T06:17:54+0000 INFO    httpx :: HTTP Request: GET http://test/api/ia/chatbot/conversaciones/id-invalido "HTTP/1.1 422 Unprocessable Entity"
+2026-11-19T06:17:54+0000 INFO    httpx :: HTTP Request: GET http://test/api/ia/asistente/conversaciones/id-invalido "HTTP/1.1 422 Unprocessable Entity"
+2026-11-19T06:17:55+0000 INFO    httpx :: HTTP Request: GET http://test/api/exportaciones/id-invalido/descargar "HTTP/1.1 422 Unprocessable Entity"
+2026-11-19T06:17:55+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=ticket "HTTP/1.1 201 Created"
+2026-11-19T06:17:55+0000 INFO    httpx :: HTTP Request: GET http://test/api/adjuntos/6afe9493459aafbace6191f3 "HTTP/1.1 200 OK"
+.2026-11-19T06:17:55+0000 INFO    app.migrations.runner :: Migracion 001_infraestructura: aplicando Creacion de colecciones, validadores de esquema e indices
+2026-11-19T06:18:11+0000 INFO    app.migrations.runner :: Migracion 002_catalogos: aplicando Catalogos iniciales, esquemas por tipo y categorias de ticket
+2026-11-19T06:18:12+0000 INFO    app.migrations.runner :: Migracion 003_configuracion: aplicando Configuracion inicial de SLA, calendario laboral, IA y notificaciones
+2026-11-19T06:18:12+0000 INFO    app.migrations.runner :: Migracion 004_validadores_null: aplicando Validadores que admiten null en campos opcionales (codigo, zona, oficina)
+2026-11-19T06:18:12+0000 INFO    app.migrations.runner :: Migracion 005_indice_codigo_activo: aplicando Indice parcial de codigo patrimonial solo para valores de texto
+2026-11-19T06:18:13+0000 INFO    app.migrations.runner :: Migracion 006_calidad_inventario: aplicando Persistir faltantes y ordenar inventario de forma estable
+2026-11-19T06:18:13+0000 INFO    app.migrations.runner :: Migracion 007_color_zonas: aplicando Asignar un color estable a cada zona
+2026-11-19T06:18:13+0000 INFO    app.migrations.runner :: Migracion 008_esquema_campos_equipo: aplicando Alinear los campos esperados de CPU con sus características
+2026-11-19T06:18:13+0000 INFO    app.migrations.runner :: Migracion 009_codigo_patrimonial_no_unico: aplicando Permitir registrar códigos patrimoniales repetidos
+2026-11-19T06:18:13+0000 INFO    app.migrations.runner :: Migracion 010_esquemas_tipos_nuevos: aplicando Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros
+2026-11-19T06:18:13+0000 INFO    app.migrations.runner :: Migracion 011_esquema_impresora_sin_pantalla: aplicando Quita el tamaño de pantalla del esquema de la impresora
+2026-11-19T06:18:13+0000 INFO    app.migrations.runner :: Migracion 012_un_solo_estado_final: aplicando Los tickets en estado resuelto pasan a cerrado
+2026-11-19T06:18:14+0000 INFO    app.migrations.runner :: Migracion 013_asignar_es_trabajar: aplicando Los tickets en estado asignado pasan a en progreso
+2026-11-19T06:18:14+0000 INFO    app.migrations.runner :: Migracion 014_sla_dos_dias: aplicando El SLA baja a un maximo de 2 dias laborables
+2026-11-19T06:18:14+0000 INFO    app.migrations.runner :: Migracion 015_tipo_equipo_en_tickets: aplicando Los tickets guardan el tipo del equipo para la columna Equipo
+2026-11-19T06:18:14+0000 INFO    app.migrations.runner :: Migracion 016_calendario_laboral: aplicando El calendario laboral vuelve a ser de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T06:18:14+0000 INFO    app.migrations.runner :: Migracion 017_indice_items_parcial: aplicando El indice unico de items de campana deja de aplicar a los equipos aun sin registrar
+2026-11-19T06:18:14+0000 INFO    app.migrations.runner :: Migracion 018_horario_base_ti: aplicando Horario inicial TI de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T06:18:14+0000 INFO    app.migrations.runner :: Migracion 019_horario_institucion: aplicando Corrige el cierre general inicial de 18:00 a 17:00
+2026-11-19T06:18:14+0000 INFO    app.migrations.runner :: Migracion 020_archivo_anual: aplicando Evita duplicar la misma carga de inventario anual
+2026-11-19T06:18:14+0000 INFO    app.migrations.runner :: Migracion 021_limite_conexiones: aplicando Conserva como máximo las tres conexiones vigentes más recientes por cuenta
+2026-11-19T06:18:14+0000 INFO    app.migrations.runner :: Migracion 022_retencion_auditoria: aplicando Auditoría de administradores y técnicos, retención de 15 días
+2026-11-19T06:18:15+0000 INFO    app.migrations.runner :: Migracion 023_numero_equipo: aplicando Numera los equipos de cada conjunto y reserva los números usados
+2026-11-19T06:18:15+0000 INFO    app.migrations.runner :: Migracion 024_historial_conjunto: aplicando Historial de tickets por conjunto
+2026-11-19T06:18:15+0000 INFO    app.migrations.runner :: Migracion 025_categoria_formateo: aplicando Categoría Formateo en el catálogo común de tickets
+2026-11-19T06:18:15+0000 INFO    app.migrations.runner :: Migracion 026_historial_chatbot: aplicando Conversaciones del chatbot ordenadas por cuenta y actualización
+2026-11-19T06:18:16+0000 INFO    app.migrations.runner :: Migracion 027_administrador_principal: aplicando Cuenta principal protegida y única; primera cuenta administrativa activa existente
+2026-11-19T06:18:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:18:19+0000 INFO    httpx :: HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+2026-11-19T06:18:19+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T06:18:19+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T06:18:26+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:18:27+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:18:28+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:18:30+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T06:18:30+0000 INFO    httpx :: HTTP Request: PUT http://test/api/permisos/tecnicos/6afe94ac459aafbace619218 "HTTP/1.1 200 OK"
+2026-11-19T06:18:30+0000 INFO    httpx :: HTTP Request: PUT http://test/api/permisos/tecnicos/6afe94ae459aafbace619219 "HTTP/1.1 200 OK"
+2026-11-19T06:18:32+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:18:32+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:18:32+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=ticket "HTTP/1.1 201 Created"
+2026-11-19T06:18:32+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=ticket "HTTP/1.1 201 Created"
+2026-11-19T06:18:34+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets "HTTP/1.1 201 Created"
+2026-11-19T06:18:34+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=nota "HTTP/1.1 201 Created"
+2026-11-19T06:18:34+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets/6afe94b7459aafbace619223/notas "HTTP/1.1 201 Created"
+2026-11-19T06:18:34+0000 INFO    httpx :: HTTP Request: POST http://test/api/adjuntos?ambito=kb "HTTP/1.1 201 Created"
+2026-11-19T06:18:35+0000 INFO    httpx :: HTTP Request: POST http://test/api/activos "HTTP/1.1 201 Created"
+2026-11-19T06:18:35+0000 INFO    httpx :: HTTP Request: POST http://test/api/ia/asistente "HTTP/1.1 200 OK"
+2026-11-19T06:18:35+0000 INFO    httpx :: HTTP Request: POST http://test/api/exportaciones "HTTP/1.1 200 OK"
+.
+=========================== short test summary info ============================
+FAILED tests/test_autorizacion_matriz.py::test_matriz_de_autorizacion_por_rol
+1 failed, 4 passed in 197.26s (0:03:17)
+
+
+Fin (Lima): 2026-11-19T01:18:44.259021-05:00
+Codigo de salida: 1

@@ -1,0 +1,16 @@
+﻿Fecha (Lima): 2026-11-19T18:03:40.7936508-05:00
+Commit: 33b1ac84a0674eb5e83dbb1877344be515215c84
+Comando: python -m unittest discover -s tools -p test_*.py
+python : .............................
+En línea: 5 Carácter: 1
++ python -m unittest discover -s tools -p 'test_*.py' 2>&1 | Out-File $ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (.............................:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+----------------------------------------------------------------------
+Ran 29 tests in 2.223s
+
+OK
+.env creado con una clave aleatoria. Las claves del chatbot se configuran aparte.
+Codigo de salida: 0

@@ -1,0 +1,6 @@
+2026-11-20T13:40:42.404470+00:00
+docker run --rm --network container:5d6f7e0e66cd --mount "type=bind,src=C:\Users\Leyva Calderon\AppData\Local\Temp\helpdesk-rendimiento-2c955d0fcfde43d4ab5d5e458263aba2\cuenta.json,dst=/ensayo/cuenta.json,readonly" --mount "type=bind,src=C:\Users\Leyva Calderon\AppData\Local\Temp\helpdesk-rendimiento-2c955d0fcfde43d4ab5d5e458263aba2\ticket.txt,dst=/ensayo/ticket.txt,readonly" --mount "type=bind,src=C:\Users\Leyva Calderon\AppData\Local\Temp\helpdesk-rendimiento-2c955d0fcfde43d4ab5d5e458263aba2\raiz.crt,dst=/ensayo/raiz.crt,readonly" --mount "type=bind,src=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\tools\carga_rendimiento.k6.js,dst=/ensayo/carga.js,readonly" -e SSL_CERT_FILE=/ensayo/raiz.crt -e OPERACION=excel -e CONCURRENCIA=15 grafana/k6:1.5.0 run --quiet /ensayo/carga.js
+{"operacion":"excel","concurrencia":15,"unidad":"ms","latencia":{"med":19821.5124985,"p(95)":21256.4146407,"p(99)":21433.81944498,"max":21502.721832,"count":30},"errores":{"rate":0,"passes":0,"fails":30},"iteraciones":30}
+
+
+Código de salida: 0

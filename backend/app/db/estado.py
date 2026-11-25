@@ -20,7 +20,12 @@ async def estado_instalacion() -> dict[str, Any]:
     ids_ti = [u['_id'] for u in equipo_ti]
     hay_tecnicos = bool(ids_ti)
     hay_inventario = await db["activos"].count_documents({"activo": {"$ne": False}}) > 0
-    importacion = await db["importaciones"].count_documents({"estado": "confirmado"}) > 0
+    importacion = await db["importaciones"].count_documents({"$or": [
+        {"estado": "confirmado"},
+        {"estado": "confirmado_con_errores", "$or": [
+            {"resumen.creados": {"$gt": 0}}, {"resumen.actualizados": {"$gt": 0}},
+        ]},
+    ]}) > 0
     perfiles = await db['tecnicos_perfil'].find({'usuario_id': {'$in': ids_ti}}, {'usuario_id': 1, 'horario': 1}).to_list(None)
     horarios = len({p['usuario_id'] for p in perfiles if _horario_util(p.get('horario') or {})})
     horarios_completos = hay_tecnicos and horarios == len(ids_ti)

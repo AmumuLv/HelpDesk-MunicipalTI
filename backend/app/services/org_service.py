@@ -6,6 +6,8 @@ from typing import Any
 
 from bson import ObjectId
 
+from pymongo.asynchronous.client_session import AsyncClientSession
+
 from app.core.audit import registrar
 from app.core.db import get_db
 from app.core.errors import Conflicto, NoEncontrado, Prohibido, Validacion
@@ -19,24 +21,24 @@ def _plural(cantidad: int, palabra: str) -> str:
     return f"{cantidad} {palabra if cantidad == 1 else palabra + 's'}"
 
 
-async def crear_zona(datos: dict[str, Any], *, usuario: dict[str, Any]) -> ObjectId:
+async def crear_zona(datos: dict[str, Any], *, usuario: dict[str, Any], session: AsyncClientSession | None = None) -> ObjectId:
     nombre = normalizar_texto(datos.get("nombre"))
     if len(nombre) < 2:
         raise Validacion("El nombre de la zona es obligatorio.")
     db = get_db()
-    if await db["zonas"].find_one({"nombre_normalizado": clave(nombre)}):
+    if await db["zonas"].find_one({"nombre_normalizado": clave(nombre)}, session=session):
         raise Conflicto(f"Ya existe una zona llamada '{nombre}'.")
     doc = {
         "nombre": nombre,
         "nombre_normalizado": clave(nombre),
         "descripcion": normalizar_texto(datos.get("descripcion")) or None,
         "activa": bool(datos.get("activa", True)),
-        "color_indice": (await db["zonas"].count_documents({})) % 8 + 1,
+        "color_indice": (await db["zonas"].count_documents({}, session=session)) % 8 + 1,
         "creado_en": utcnow(),
         "creado_por": usuario.get("nombre", ""),
         "actualizado_en": utcnow(),
     }
-    resultado = await db["zonas"].insert_one(doc)
+    resultado = await db["zonas"].insert_one(doc, session=session)
     await registrar(
         "zona.crear",
         usuario_id=usuario.get("_id"),
@@ -46,6 +48,7 @@ async def crear_zona(datos: dict[str, Any], *, usuario: dict[str, Any]) -> Objec
         entidad_id=resultado.inserted_id,
         resumen=f"Zona creada: {nombre}",
         despues={"nombre": nombre, "descripcion": doc["descripcion"]},
+        session=session,
     )
     return resultado.inserted_id
 
@@ -169,16 +172,16 @@ async def zona_por_nombre(nombre: str, *, crear: bool = False, usuario: dict[str
 
 
 # ── Oficinas ─────────────────────────────────────────────────
-async def crear_oficina(datos: dict[str, Any], *, usuario: dict[str, Any]) -> ObjectId:
+async def crear_oficina(datos: dict[str, Any], *, usuario: dict[str, Any], session: AsyncClientSession | None = None) -> ObjectId:
     nombre = normalizar_texto(datos.get("nombre"))
     zona_id = id_requerido(datos.get("zona_id"), "zona")
     if len(nombre) < 2:
         raise Validacion("El nombre de la oficina es obligatorio.")
     db = get_db()
-    zona = await db["zonas"].find_one({"_id": zona_id})
+    zona = await db["zonas"].find_one({"_id": zona_id}, session=session)
     if zona is None:
         raise NoEncontrado("La zona indicada no existe.")
-    if await db["oficinas"].find_one({"zona_id": zona_id, "nombre_normalizado": clave(nombre)}):
+    if await db["oficinas"].find_one({"zona_id": zona_id, "nombre_normalizado": clave(nombre)}, session=session):
         raise Conflicto(f"Ya existe una oficina llamada '{nombre}' en {zona['nombre']}.")
     doc = {
         "nombre": nombre,
@@ -191,7 +194,7 @@ async def crear_oficina(datos: dict[str, Any], *, usuario: dict[str, Any]) -> Ob
         "creado_por": usuario.get("nombre", ""),
         "actualizado_en": utcnow(),
     }
-    resultado = await db["oficinas"].insert_one(doc)
+    resultado = await db["oficinas"].insert_one(doc, session=session)
     await registrar(
         "oficina.crear",
         usuario_id=usuario.get("_id"),
@@ -201,6 +204,7 @@ async def crear_oficina(datos: dict[str, Any], *, usuario: dict[str, Any]) -> Ob
         entidad_id=resultado.inserted_id,
         resumen=f"Oficina creada: {nombre} ({zona['nombre']})",
         despues={"nombre": nombre, "zona": zona["nombre"]},
+        session=session,
     )
     return resultado.inserted_id
 
@@ -340,14 +344,15 @@ async def obtener_oficina(oficina_id: ObjectId) -> dict[str, Any]:
 
 
 async def oficina_por_nombre(
-    nombre: str, zona_id: ObjectId, *, crear: bool = False, usuario: dict[str, Any] | None = None
+    nombre: str, zona_id: ObjectId, *, crear: bool = False, usuario: dict[str, Any] | None = None,
+    session: AsyncClientSession | None = None,
 ) -> dict[str, Any] | None:
     db = get_db()
     normalizado = clave(nombre)
-    oficina = await db["oficinas"].find_one({"zona_id": zona_id, "nombre_normalizado": normalizado})
+    oficina = await db["oficinas"].find_one({"zona_id": zona_id, "nombre_normalizado": normalizado}, session=session)
     if oficina is not None:
         return oficina
     if crear and usuario:
-        nuevo_id = await crear_oficina({"nombre": nombre, "zona_id": zona_id}, usuario=usuario)
-        return await db["oficinas"].find_one({"_id": nuevo_id})
+        nuevo_id = await crear_oficina({"nombre": nombre, "zona_id": zona_id}, usuario=usuario, session=session)
+        return await db["oficinas"].find_one({"_id": nuevo_id}, session=session)
     return None

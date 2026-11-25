@@ -66,6 +66,7 @@ class ConexionSocket:
         self.websocket = websocket
         self.acceso = acceso
         self.ticket_id = ticket_id
+        self.usuario: dict[str, Any] | None = None
         self.pubsub = None
         self.cola: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=256)
 
@@ -83,7 +84,9 @@ class ConexionSocket:
                     mensaje = {'tipo': 'latido'}
                 if not await self.autorizado():
                     return
-                await self.websocket.send_json(mensaje)
+                visible = self._evento_visible(mensaje)
+                if visible is not None:
+                    await self.websocket.send_json(visible)
 
         async def recibir():
             while True:
@@ -127,11 +130,23 @@ class ConexionSocket:
     async def enviar(self, dato: dict[str, Any]) -> None:
         await self.cola.put(dato)
 
+    def _evento_visible(self, mensaje: dict[str, Any]) -> dict[str, Any] | None:
+        if (self.usuario or {}).get("rol") != "usuario" or mensaje.get("tipo") != "datos_actualizados":
+            return mensaje
+        dominios = {"equipos", "organizacion", "tickets", "conocimiento", "configuracion"}
+        permitidos = sorted(dominios.intersection(mensaje.get("dominios", [])))
+        propia = str(self.usuario["_id"])
+        fotos = [propia] if propia in mensaje.get("fotos", []) or mensaje.get("fotos_todas") else []
+        if not permitidos and not fotos:
+            return None
+        return {"tipo": "datos_actualizados", "dominios": permitidos, "fotos": fotos, "fotos_todas": False}
+
     async def autorizado(self) -> bool:
         if self.acceso is None:
             return True
         try:
             sesion = await auth_service.payload_sesion(self.acceso)
+            self.usuario = sesion["usuario"]
             if self.ticket_id is not None:
                 ticket = await get_db().tickets.find_one({'_id': self.ticket_id, 'eliminado': {'$ne': True}})
                 if ticket is None:

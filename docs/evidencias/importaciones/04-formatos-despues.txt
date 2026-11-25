@@ -1,0 +1,16 @@
+Fecha (Lima): 2026-11-19T14:59:18.9077728-05:00
+Commit: a40023edd403ed9206c16d087ea6360fc621282c
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -rA --tb=short --show-capture=no -p no:cacheprovider tests/test_importacion_formatos.py
+ Container helpdesk-importaciones-ficticias-tests-run-97d1b41acacd Creating 
+ Container helpdesk-importaciones-ficticias-tests-run-97d1b41acacd Created 
+.....                                                                    [100%]
+==================================== PASSES ====================================
+_________ test_subida_rechaza_archivo_demasiado_grande_sin_crear_lote __________
+=========================== short test summary info ============================
+PASSED tests/test_importacion_formatos.py::test_subida_rechaza_archivo_demasiado_grande_sin_crear_lote
+PASSED tests/test_importacion_formatos.py::test_inventario_rechaza_el_exceso_de_filas[csv]
+PASSED tests/test_importacion_formatos.py::test_inventario_rechaza_el_exceso_de_filas[xlsx]
+PASSED tests/test_importacion_formatos.py::test_los_libros_de_inventario_conservan_texto_literal
+PASSED tests/test_importacion_formatos.py::test_tablas_csv_y_excel_neutralizan_texto_incluso_con_espacios
+5 passed in 11.00s
+Codigo de salida: 0

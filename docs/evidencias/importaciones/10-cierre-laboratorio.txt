@@ -1,0 +1,12 @@
+Fecha (Lima): 2026-11-19T15:04:46.2133940-05:00
+Commit: b41976b995dcb4be57b36473ea59daa9fd47cece
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml stop mongo redis
+ Container helpdesk-importaciones-ficticias-redis-1 Stopping 
+ Container helpdesk-importaciones-ficticias-mongo-1 Stopping 
+ Container helpdesk-importaciones-ficticias-redis-1 Stopped 
+ Container helpdesk-importaciones-ficticias-mongo-1 Stopped 
+Codigo de salida: 0
+Fecha (Lima): 2026-11-19T15:04:47.3790607-05:00
+Commit: b41976b995dcb4be57b36473ea59daa9fd47cece
+Comando: docker ps --filter name=helpdesk-importaciones-ficticias
+Codigo de salida: 0

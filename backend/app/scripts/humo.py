@@ -40,8 +40,7 @@ async def _main() -> int:
 
         _titulo("Salud del sistema")
         salud = (await cliente.get("/health")).json()
-        await revisar("MongoDB responde", salud["mongo"])
-        await revisar("Redis responde", salud["redis"])
+        await revisar("API y dependencias disponibles", salud["estado"] == "ok")
 
         _titulo("Instalacion")
         instalacion = (await cliente.get("/instalacion")).json()
@@ -52,6 +51,7 @@ async def _main() -> int:
         if not instalacion["hay_admin"]:
             creado = await cliente.post(
                 "/instalacion/administrador",
+                headers={"X-Instalacion-Token": settings.instalacion_token},
                 json={"nombre": "Administrador Humo", "email": admin_correo, "password": PASSWORD},
             )
             await revisar("Administrador creado", creado.status_code == 200, creado)

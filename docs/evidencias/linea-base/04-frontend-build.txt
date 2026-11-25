@@ -1,0 +1,28 @@
+﻿Comando: npm run build  (tsc -b && vite build, directorio: frontend)
+Fecha: 2026-11-14 20:33:00 -05:00 (primera ejecución, reescrito 2026-11-14 21:05 por corrupción de codificación del tee)
+Commit: 328e12d001f80ec82c9b0bbc52e3518b86dfcf60
+Rama: estabilizacion/linea-base
+===== SALIDA COMPLETA =====
+
+> mesa-ayuda-web@1.0.0 build
+> tsc -b && vite build
+
+vite v6.4.5 building for production...
+transforming...
+✓ 3254 modules transformed.
+rendering chunks...
+✗ Build failed in 1m 37s
+error during build:
+[vite:esbuild-transpile] remove C:\Users\LEYVAC~1\AppData\Local\Temp\esbuild-4e24ed8c64e295e86e8ebf0c7a74d0fc2fcb051adfdc531aeba75552e4b2916e: Acceso denegado.
+    at C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\main.js:718:38
+    at responseCallbacks.<computed> (C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\main.js:603:9)
+    at Socket.readFromStdout (C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\main.js:657:31)
+    at Socket.emit (node:events:518:28)
+    at addChunk (C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\main.js:577:9)
+    at readableAddChunkPushByteMode (C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\main.js:600:3)
+    at Pipe.onStreamRead (C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\internal/stream_base_commons.js:191:23)
+
+CÓDIGO DE SALIDA: 1
+Nota: tsc -b (TypeScript) terminó sin errores; el fallo ocurre en la fase de transpilación de
+vite/esbuild al limpiar un directorio temporal de esbuild en %TEMP% (Acceso denegado). El intento 2
+con TMP/TEMP redirigido está en 15-frontend-build-reintento.txt.

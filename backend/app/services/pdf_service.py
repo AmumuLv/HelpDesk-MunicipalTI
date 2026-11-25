@@ -6,7 +6,12 @@ la fecha de generacion y el responsable. Sin dependencias a Internet.
 
 from __future__ import annotations
 
+import asyncio
+import functools
 import logging
+import multiprocessing
+import threading
+from concurrent.futures import ProcessPoolExecutor
 from datetime import date, datetime
 from typing import Any
 
@@ -25,6 +30,39 @@ from app.domain.constants import (
 from app.services import config_service
 
 logger = logging.getLogger(__name__)
+
+# WeasyPrint retiene el GIL casi todo el render y el recolector de basura de
+# CPython hace pausas generacionales de hasta ~1.3 s (medido en diagnostico,
+# docs/evidencias/rendimiento-asincrono/04-diagnostico-gc.txt) que congelarian
+# el bucle de eventos aunque el render corriera en un hilo. Por eso el render
+# corre en PROCESOS separados: mismos bytes de PDF y mismos contratos, sin
+# interferencias de GIL/GC con la API. El grupo se crea perezosamente en el
+# primer render; spawn evita heredar sockets y estados del proceso padre.
+_PROCESOS_RENDER = 2
+_grupo_render: ProcessPoolExecutor | None = None
+_cerrojo_render = threading.Lock()
+
+
+def _grupo_de_render() -> ProcessPoolExecutor:
+    """Grupo perezoso de procesos dedicados al render de WeasyPrint."""
+    global _grupo_render
+    if _grupo_render is None:
+        with _cerrojo_render:
+            if _grupo_render is None:
+                _grupo_render = ProcessPoolExecutor(
+                    max_workers=_PROCESOS_RENDER,
+                    mp_context=multiprocessing.get_context("spawn"),
+                )
+    return _grupo_render
+
+
+async def _pagina_en_proceso(*args: Any, **kwargs: Any) -> bytes:
+    """Renderiza _pagina en un proceso dedicado (misma firma que _pagina)."""
+    bucle = asyncio.get_running_loop()
+    if kwargs:
+        return await bucle.run_in_executor(_grupo_de_render(), functools.partial(_pagina, **kwargs), *args)
+    return await bucle.run_in_executor(_grupo_de_render(), _pagina, *args)
+
 
 ETIQUETAS_ESTADO = {
     ESTADO_NUEVO: "Nuevo",
@@ -288,7 +326,7 @@ async def ticket_individual(ticket: dict[str, Any], *, eventos: list[dict[str, A
             )
     else:
         cuerpo.append('<p class="vacio">Sin eventos.</p>')
-    return _pagina(
+    return await _pagina_en_proceso(
         f"Ticket {ticket.get('codigo')}",
         "".join(cuerpo),
         subtitulo=f"{institucion} | {ticket.get('zona_nombre') or 'Sin zona'} > {ticket.get('oficina_nombre') or 'Sin oficina'}",
@@ -320,7 +358,7 @@ async def informe_consolidado(
         if bloque.get('descripcion'):
             cuerpo.append(f'<p class="ayuda">{_esc(bloque["descripcion"])}</p>')
         cuerpo.append(_tabla(bloque.get("cabeceras", []), bloque.get("filas", []), vacio=bloque.get("vacio", "Sin datos"), anchos=bloque.get('anchos')))
-    return _pagina(
+    return await _pagina_en_proceso(
         titulo,
         "".join(cuerpo),
         subtitulo=institucion,
@@ -344,7 +382,7 @@ async def inventario(filas: list[dict[str, Any]], *, titulo: str = "Inventario d
         cuerpo.append('</section>')
     if not filas:
         cuerpo.append('<p class="vacio">No hay equipos que cumplan los filtros.</p>')
-    return _pagina(titulo, ''.join(cuerpo), subtitulo=f"{institucion} | {filtros_texto}", pie_extra=f" | Responsable: {_esc(generado_por)}", horizontal=True)
+    return await _pagina_en_proceso(titulo, ''.join(cuerpo), subtitulo=f"{institucion} | {filtros_texto}", pie_extra=f" | Responsable: {_esc(generado_por)}", horizontal=True)
 
 
 async def ficha_equipo(activo: dict[str, Any], *, generado_por: str) -> bytes:
@@ -360,13 +398,14 @@ async def ficha_equipo(activo: dict[str, Any], *, generado_por: str) -> bytes:
         estado = info.get('estado', 'pendiente')
         filas_campos.append([etiqueta_campo(nombre), valor if valor not in (None, '') else 'Pendiente', {'no_aplica': 'No aplica', 'no_disponible': 'No disponible', 'pendiente': 'Pendiente', 'completo': 'Completo', 'presente': 'Registrado'}.get(estado, estado), info.get('motivo') or '-'])
     prediccion = activo.get("prediccion") or {}
+    estimada = prediccion.get("probabilidad_estimada") if prediccion.get("estado") == "validado" else None
     cuerpo = [
         _kpis(
             [
                 ("Completitud", f"{activo.get('completitud', 0)}%"),
                 ("Datos faltantes", activo.get("faltantes", 0)),
                 ("Opciones avanzadas", "Activas" if activo.get("opciones_avanzadas") else "Desactivadas"),
-                ("Riesgo 90 dias", f"{round((prediccion.get('probabilidad') or 0) * 100)}%" if prediccion else "-"),
+                ("Probabilidad de ticket", f"{estimada:.1%} · Validada" if estimada is not None else "Sin estimación"),
             ]
         ),
         _tabla(
@@ -376,13 +415,14 @@ async def ficha_equipo(activo: dict[str, Any], *, generado_por: str) -> bytes:
         ),
     ]
     if prediccion:
-        cuerpo.append("<h2>Predictivo de fallas</h2>")
-        cuerpo.append(
-            f'<div class="aviso">Probabilidad de falla en {prediccion.get("horizonte_dias")} dias: '
-            f'{round((prediccion.get("probabilidad") or 0) * 100)}% (confianza {prediccion.get("confianza")}, '
-            f'nivel {prediccion.get("nivel")}). Metodo: {_esc(prediccion.get("metodo"))}. '
-            f"{_esc(prediccion.get('aviso'))}</div>"
+        cuerpo.append("<h2>Registro de tickets e indicadores</h2>")
+        mensaje = (
+            f"Predicción validada: {estimada:.1%} de que se registre al menos un ticket en los próximos "
+            f"{prediccion['horizonte_dias']} días."
+            if estimada is not None else
+            prediccion.get("motivo") or "No hay una estimación validada para este equipo."
         )
+        cuerpo.append(f'<div class="aviso">{_esc(mensaje)} {_esc(prediccion.get("aviso") or "")}</div>')
         if prediccion.get("factores"):
             cuerpo.append("<p>Factores considerados: " + _esc(", ".join(prediccion["factores"])) + "</p>")
     if activo.get("opciones_avanzadas") and activo.get("detalle_avanzado"):
@@ -391,7 +431,7 @@ async def ficha_equipo(activo: dict[str, Any], *, generado_por: str) -> bytes:
         for seccion, valor in activo["detalle_avanzado"].items():
             filas_avanzadas.append([seccion.replace("_", " "), valor])
         cuerpo.append(_tabla(["Seccion", "Detalle"], filas_avanzadas))
-    return _pagina(
+    return await _pagina_en_proceso(
         f"Ficha de equipo: {activo.get('nombre_equipo') or activo.get('tipo')}",
         "".join(cuerpo),
         subtitulo=f"{institucion} | {activo.get('zona_nombre') or 'Sin zona'} > {activo.get('oficina_nombre') or 'Sin oficina'}",
@@ -441,7 +481,7 @@ async def cierre_campana(campana: dict[str, Any], *, resumen: dict[str, Any], fi
             vacio="La campana no tiene elementos.",
         ),
     ]
-    return _pagina(
+    return await _pagina_en_proceso(
         f"{'Cierre' if campana.get('estado') == 'cerrada' else 'Verificación'} de inventario {campana.get('codigo') or ''}",
         "".join(cuerpo),
         subtitulo=institucion,

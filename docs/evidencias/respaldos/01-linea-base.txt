@@ -1,0 +1,12 @@
+Fecha Lima: 2026-11-18T21:06:24.267711-05:00
+Commit: dce05291d12d61a21aff7835ddb0d367777a56e2
+Comando: python -m unittest discover -s tools -p test_*.py
+
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 1.723s
+
+OK
+.env creado con una clave aleatoria. Las claves del chatbot se configuran aparte.
+
+Codigo de salida: 0

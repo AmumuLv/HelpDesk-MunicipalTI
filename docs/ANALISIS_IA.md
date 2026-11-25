@@ -26,6 +26,31 @@ El formato de las respuestas admite párrafos, énfasis, listas, tablas y bloque
 
 Cada turno se publica en una sola escritura con control de versión. Si otra pestaña modificó la conversación, la interfaz recupera los mensajes actuales y conserva la pregunta para reintentar. Una solicitud UUID ligada a la cuenta y al contenido evita crear chats duplicados cuando se pierde la respuesta del primer envío. Estas operaciones modifican el historial del asistente; los tickets, equipos y usuarios siguen siendo de solo lectura para sus herramientas.
 
+## Seguimientos y consultas preventivas
+
+Después de preguntar por una oficina, puedes seguir con «¿Y el mes pasado?»,
+«¿Y los vencidos?» o «¿Qué equipos tiene esa oficina?». El asistente conserva
+la referencia de la conversación y aplica el periodo, estado u oficina que
+indicas. El contexto vence a los 30 días. El historial se puede volver a abrir
+mientras la cuenta mantenga los permisos que exige cada resultado.
+
+Puedes preguntar por tickets próximos a vencer, equipos con incidencias repetidas,
+oficinas con un aumento de avisos, el pronóstico de tickets o el estado del modelo.
+Para los plazos se usa el mismo criterio de la bandeja. Un ticket nuevo usa el
+plazo de respuesta. Un ticket en atención usa el plazo de resolución.
+Los listados se pueden recorrer con «Página 2» cuando aparece como seguimiento.
+
+El asistente identifica por separado el historial observado, las alertas de reglas y
+las predicciones validadas. Solo muestra probabilidades de equipo cuando hay un
+modelo validado y publicado. Los enlaces conservan las comprobaciones de acceso de
+cada ficha. Las consultas guardan el historial de la conversación y leen tickets
+e inventario sin modificarlos.
+
+El reconocimiento de intenciones se ejecuta localmente, con reglas existentes y
+un clasificador de TF-IDF y regresión logística. La evaluación del clasificador
+es provisional y resta la evaluación independiente de sus frases. Los resultados
+predictivos con datos municipales también están pendientes de validación.
+
 ## Paneles
 
 La primera sección resume los tickets creados en las fechas elegidas, los compara con el intervalo anterior de igual duración e indica los abiertos vencidos y los abiertos sin fecha límite. Después aparecen seis indicadores y siete gráficos o listados.
@@ -87,7 +112,7 @@ El catálogo incorpora quince lecturas adicionales. Son consultas concretas sobr
 - **Inventarios anuales:** compara instantáneas guardadas de dos años, no los tickets del periodo ni el estado operativo actual. Usa la versión de archivo anual más reciente y, si no existe, la última versión disponible de ese año. Puede mostrar incorporaciones, ausencias, cambios de ubicación, de responsable y de datos; un equipo puede figurar en varias diferencias. Sin un identificador estable, un traslado puede aparecer como salida y alta. La comparación no reasigna ni da de baja equipos. Estas consultas requieren permiso de inventario anual y rechazan filtros de oficina, zona, tipo, equipo o tickets que no pueden aplicar.
 - **Equipo TI:** separa los pendientes actuales de todo el historial de los tickets creados en el periodo y atribuidos a su técnico **actual**. No reconstruye quién tuvo cada caso en una fecha anterior. Los tiempos y valoraciones muestran sus tamaños de muestra; sin registros no se presume un valor de cero. Las reaperturas son acumuladas en esos casos. Las horas son jornadas **programadas**, descontando ausencias y feriados registrados; no horas realmente trabajadas. La programación de mañana no garantiza que alguien esté libre ni revela motivos privados de ausencia.
 - **Conocimiento:** consulta guías activas visibles para la cuenta sin aumentar sus lecturas. Las lecturas son acumuladas; las valoraciones toman la decisión más reciente de cada persona y muestran cuántos votos sustentan el porcentaje. Una guía sin votos no tiene utilidad cero. No existe una serie de lecturas por día para responder esos recuentos en un intervalo. Las brechas comparan categorías normalizadas de tickets del periodo con las categorías de guías visibles; no analizan el contenido ni confirman causas técnicas.
-- **Auditoría:** solo los administradores pueden solicitar estas dos lecturas. Se limita a los **quince días conservados**, con un máximo de veinte movimientos por respuesta. Muestra actor, fecha, acción y clase de registro; no incluye contraseñas, valores privados del cambio, IP ni contenido completo de auditoría. Los cambios de responsable solo incluyen eventos registrados expresamente para el equipo identificado. No encontrar un movimiento antiguo no demuestra que nunca ocurriera.
+- **Auditoría:** solo los administradores pueden solicitar estas dos lecturas. Consulta los movimientos conservados en el periodo elegido, con un máximo de veinte por respuesta. Muestra actor, fecha, acción y clase de registro; no incluye contraseñas, valores privados del cambio, IP ni contenido completo de auditoría. Los cambios de responsable solo incluyen eventos registrados expresamente para el equipo identificado. No encontrar un movimiento antiguo no demuestra que nunca ocurriera.
 
 Las fechas reconocidas incluyen «esta semana» y «la semana pasada», además de hoy, ayer, meses y rangos explícitos. Las consultas del periodo usan el calendario de Lima y los límites admitidos por el sistema. El inventario actual, los archivos anuales, las métricas acumuladas de guías y la programación de mañana identifican su propio alcance para no confundirse con el selector de tickets. Un filtro incompatible pide corregir la consulta; no se presenta un total global como si estuviera filtrado.
 

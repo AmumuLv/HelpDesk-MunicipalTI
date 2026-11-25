@@ -1,0 +1,52 @@
+Inicio (Lima): 2026-11-18T23:58:17.174601-05:00
+Commit: 057e89771eb12b8c1de458faf633918a95a3ca65
+Directorio: frontend
+Comando: node ./node_modules/@playwright/test/cli.js test pruebas/sesiones-seguridad-real.spec.ts --reporter=list
+
+[WebServer] (node:26696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:6364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+  x  1 [chromium] › pruebas\sesiones-seguridad-real.spec.ts:8:1 › sesión real en dos pestañas: acceso, renovación y cierre (26.7s)
+
+
+  1) [chromium] › pruebas\sesiones-seguridad-real.spec.ts:8:1 › sesión real en dos pestañas: acceso, renovación y cierre 
+
+    TimeoutError: page.waitForResponse: Timeout 20000ms exceeded while waiting for event "response"
+
+      11 |   expect((await salud.json()).entorno).toBe('test')
+      12 |
+    > 13 |   const ingreso = page.waitForResponse(r => r.url().endsWith('/api/auth/login') && r.request().method() === 'POST')
+         |                        ^
+      14 |   await entrar(page, 'administrador')
+      15 |   expect(Object.hasOwn(await (await ingreso).json(), 'refresh_token')).toBe(false)
+      16 |   expect((await cookieDeSesion(page))?.httpOnly).toBe(true)
+        at C:\Users\Leyva Calderon\Desktop\helpdesk-sesiones\frontend\pruebas\sesiones-seguridad-real.spec.ts:13:24
+
+    Error: page.goto: Test ended.
+    Call log:
+      - navigating to "http://127.0.0.1:4321/acceder", waiting until "domcontentloaded"
+
+
+       at utilidades.ts:118
+
+      116 |   // Dar el mismo margen de preparación de 180 s solo a este primer acceso;
+      117 |   // las navegaciones siguientes conservan 60 s y los controles sus aserciones.
+    > 118 |   await pagina.goto('/acceder', { waitUntil: 'domcontentloaded', timeout: 180_000 })
+          |                ^
+      119 |   await pagina.getByLabel('Correo institucional').fill(correo)
+      120 |   await pagina.getByLabel('Contraseña', { exact: true }).fill(password)
+      121 |   await pagina.getByRole('button', { name: 'Entrar' }).click()
+        at entrar (C:\Users\Leyva Calderon\Desktop\helpdesk-sesiones\frontend\pruebas\utilidades.ts:118:16)
+        at C:\Users\Leyva Calderon\Desktop\helpdesk-sesiones\frontend\pruebas\sesiones-seguridad-real.spec.ts:14:9
+
+    Error Context: test-results\sesiones-seguridad-real-se-0b4c4--acceso-renovación-y-cierre-chromium\error-context.md
+
+  1 failed
+    [chromium] › pruebas\sesiones-seguridad-real.spec.ts:8:1 › sesión real en dos pestañas: acceso, renovación y cierre 
+
+Fin (Lima): 2026-11-19T00:01:45.223352-05:00
+Codigo de salida: 1

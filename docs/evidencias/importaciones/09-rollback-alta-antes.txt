@@ -1,0 +1,49 @@
+Fecha (Lima): 2026-11-19T15:04:04.8835210-05:00
+Commit: b41976b995dcb4be57b36473ea59daa9fd47cece
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -rA --tb=short -p no:cacheprovider tests/test_importacion_atomicidad.py::test_fallo_al_crear_equipo_revierte_oficina_conjunto_y_perfil
+ Container helpdesk-importaciones-ficticias-tests-run-b25312a36f33 Creating 
+ Container helpdesk-importaciones-ficticias-tests-run-b25312a36f33 Created 
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_fallo_al_crear_equipo_revierte_oficina_conjunto_y_perfil _________
+tests/test_importacion_atomicidad.py:94: in test_fallo_al_crear_equipo_revierte_oficina_conjunto_y_perfil
+    assert huellas == dict.fromkeys(huellas, 0)
+E   AssertionError: assert {'equipo': 0,...ario': 1, ...} == {'equipo': 0,...ario': 0, ...}
+E     
+E     Omitting 1 identical items, use -vv to show
+E     Differing items:
+E     {'oficina': 1} != {'oficina': 0}
+E     {'auditoria': 3} != {'auditoria': 0}
+E     {'conjunto': 1} != {'conjunto': 0}
+E     {'usuario': 1} != {'usuario': 0}
+E     Use -v to get more diff
+----------------------------- Captured stdout call -----------------------------
+2026-11-19T20:04:17+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:04:17+0000 INFO    httpx :: HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+2026-11-19T20:04:17+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T20:04:17+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:04:17+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:04:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:04:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:04:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:04:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+2026-11-19T20:04:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/IMP-20261119200418-e7084297/previsualizar "HTTP/1.1 200 OK"
+2026-11-19T20:04:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/IMP-20261119200418-e7084297/confirmar "HTTP/1.1 200 OK"
+Persistencia tras fallar el alta: {'equipo': 0, 'oficina': 1, 'conjunto': 1, 'usuario': 1, 'auditoria': 3}
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/IMP-20261119200418-e7084297/previsualizar "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/IMP-20261119200418-e7084297/confirmar "HTTP/1.1 200 OK"
+=========================== short test summary info ============================
+FAILED tests/test_importacion_atomicidad.py::test_fallo_al_crear_equipo_revierte_oficina_conjunto_y_perfil
+1 failed in 11.80s
+System.Management.Automation.RemoteException
+Codigo de salida: 1

@@ -1,0 +1,695 @@
+﻿Fecha: 2026-11-20T08:26:07.9739962-05:00 Commit: c578d19c849a8cd156cf314877e51f004627b2ab
+Comando: docker compose -p helpdesk-rendimiento-ficticio -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f compose.rendimiento.yml build web proxy
+ Image mesa-ayuda-proxy Building 
+ Image helpdesk-rendimiento-ficticio-web Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 3.49kB 0.0s done
+#1 DONE 0.0s
+
+#2 [proxy internal] load build definition from Dockerfile.proxy
+#2 transferring dockerfile: 2.21kB 0.0s done
+#2 DONE 0.1s
+
+#3 [web internal] load build definition from Dockerfile
+#3 transferring dockerfile: 1.52kB 0.1s done
+#3 DONE 0.1s
+
+#4 [auth] library/alpine:pull token for registry-1.docker.io
+#4 DONE 0.0s
+
+#5 [proxy internal] load metadata for docker.io/library/golang:1.26.9-alpine
+#5 DONE 0.3s
+
+#6 [web internal] load metadata for docker.io/library/nginx:1.30.6-alpine
+#6 DONE 0.3s
+
+#7 [web internal] load metadata for docker.io/library/node:22-alpine
+#7 DONE 0.3s
+
+#8 [web internal] load .dockerignore
+#8 transferring context: 166B done
+#8 DONE 0.0s
+
+#9 [web internal] load build context
+#9 transferring context: 11.69kB 0.0s done
+#9 DONE 0.1s
+
+#10 [web prod 1/5] FROM docker.io/library/nginx:1.30.6-alpine@sha256:47928bf67eb62a1863cb08d9ecb52d3e704304ba614eaee17884204677702951
+#10 resolve docker.io/library/nginx:1.30.6-alpine@sha256:47928bf67eb62a1863cb08d9ecb52d3e704304ba614eaee17884204677702951
+#10 resolve docker.io/library/nginx:1.30.6-alpine@sha256:47928bf67eb62a1863cb08d9ecb52d3e704304ba614eaee17884204677702951 0.1s done
+#10 CACHED
+
+#11 [web deps 1/4] FROM docker.io/library/node:22-alpine@sha256:ce8d97f7cfc7c5386421eb932df20a29df99b1a7f469f6157d5c9956702ffadc
+#11 resolve docker.io/library/node:22-alpine@sha256:ce8d97f7cfc7c5386421eb932df20a29df99b1a7f469f6157d5c9956702ffadc 0.1s done
+#11 DONE 0.1s
+
+#12 [web deps 3/4] COPY package.json package-lock.json ./
+#12 CACHED
+
+#13 [web deps 2/4] WORKDIR /app
+#13 CACHED
+
+#14 [web deps 4/4] RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund --fetch-retries=3 --fetch-retry-mintimeout=10000 --fetch-retry-maxtimeout=60000
+#14 CACHED
+
+#15 [web build 1/3] WORKDIR /app
+#15 CACHED
+
+#16 [web build 2/3] COPY . .
+#16 CACHED
+
+#17 [web prod 2/5] RUN apk upgrade --no-cache     && apk add --no-cache 'zlib>=1.4-r0'     && apk del curl nginx-module-xslt nginx-module-njs nginx-module-image-filter nginx-module-geoip nginx-module-acme
+#17 ...
+
+#18 [proxy internal] load metadata for docker.io/library/alpine:3.24
+#18 DONE 4.7s
+
+#19 [proxy internal] load .dockerignore
+#19 transferring context: 2B done
+#19 DONE 0.0s
+
+#20 [proxy internal] load build context
+#20 DONE 0.0s
+
+#21 [proxy stage-1 1/7] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#21 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#21 DONE 0.1s
+
+#22 [proxy stage-1 2/7] RUN apk upgrade --no-cache     && apk add --no-cache ca-certificates tzdata 'zlib>=1.4-r0'     && mkdir -p /etc/caddy /config/caddy /data/caddy /srv
+#22 CACHED
+
+#23 [proxy compilacion 1/6] FROM docker.io/library/golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade
+#23 resolve docker.io/library/golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade 0.1s done
+#23 DONE 0.1s
+
+#20 [proxy internal] load build context
+#20 transferring context: 113B done
+#20 DONE 0.0s
+
+#24 [proxy compilacion 2/6] RUN apk add --no-cache patch
+#24 CACHED
+
+#25 [proxy compilacion 3/6] COPY security/go-jose-v3-security.patch /security/go-jose-v3-security.patch
+#25 CACHED
+
+#26 [proxy compilacion 4/6] RUN go mod download github.com/go-jose/go-jose/v3@v3.0.5     && cp -a /go/pkg/mod/github.com/go-jose/go-jose/v3@v3.0.5 /patched-jose-v3     && chmod -R u+w /patched-jose-v3     && cd /patched-jose-v3 && patch -p1 --fuzz=0 < /security/go-jose-v3-security.patch     && gofmt -w jwk.go shared.go helpdesk_security_test.go     && go test -p=2 ./...     && mkdir /security-evidence     && printf '%s\n' 'go-jose/v3 v3.0.5: backport of upstream a0111f82742fa92bceec9ede40845e73319e6230; RSA bounds and public-only header parsing; upstream suite and four regression tests passed.' > /security-evidence/proxy-security.txt     && sha256sum jwk.go shared.go /security/go-jose-v3-security.patch >> /security-evidence/proxy-security.txt
+#26 ...
+
+#27 [web build 3/3] RUN npm run build
+#27 1.185 
+#27 1.185 > mesa-ayuda-web@1.0.0 build
+#27 1.185 > tsc -b && vite build
+#27 1.185 
+#27 ...
+
+#17 [web prod 2/5] RUN apk upgrade --no-cache     && apk add --no-cache 'zlib>=1.4-r0'     && apk del curl nginx-module-xslt nginx-module-njs nginx-module-image-filter nginx-module-geoip nginx-module-acme
+#17 18.91 Preupgrading:
+#17 18.91 (1/2) Upgrading libapk (3.0.8-r0 -> 3.0.9-r0)
+#17 19.36 (2/2) Upgrading apk-tools (3.0.8-r0 -> 3.0.9-r0)
+#17 20.00 Executing busybox-1.37.0-r31.trigger
+#17 20.06 Continuing with the main upgrade transaction:
+#17 ...
+
+#26 [proxy compilacion 4/6] RUN go mod download github.com/go-jose/go-jose/v3@v3.0.5     && cp -a /go/pkg/mod/github.com/go-jose/go-jose/v3@v3.0.5 /patched-jose-v3     && chmod -R u+w /patched-jose-v3     && cd /patched-jose-v3 && patch -p1 --fuzz=0 < /security/go-jose-v3-security.patch     && gofmt -w jwk.go shared.go helpdesk_security_test.go     && go test -p=2 ./...     && mkdir /security-evidence     && printf '%s\n' 'go-jose/v3 v3.0.5: backport of upstream a0111f82742fa92bceec9ede40845e73319e6230; RSA bounds and public-only header parsing; upstream suite and four regression tests passed.' > /security-evidence/proxy-security.txt     && sha256sum jwk.go shared.go /security/go-jose-v3-security.patch >> /security-evidence/proxy-security.txt
+#26 16.09 patching file jwk.go
+#26 16.10 patching file shared.go
+#26 16.10 patching file helpdesk_security_test.go
+#26 26.11 go: downloading github.com/stretchr/testify v1.7.0
+#26 26.21 go: downloading golang.org/x/crypto v0.19.0
+#26 ...
+
+#27 [web build 3/3] RUN npm run build
+#27 30.62 vite v6.4.5 building for production...
+#27 30.94 transforming...
+#27 ...
+
+#26 [proxy compilacion 4/6] RUN go mod download github.com/go-jose/go-jose/v3@v3.0.5     && cp -a /go/pkg/mod/github.com/go-jose/go-jose/v3@v3.0.5 /patched-jose-v3     && chmod -R u+w /patched-jose-v3     && cd /patched-jose-v3 && patch -p1 --fuzz=0 < /security/go-jose-v3-security.patch     && gofmt -w jwk.go shared.go helpdesk_security_test.go     && go test -p=2 ./...     && mkdir /security-evidence     && printf '%s\n' 'go-jose/v3 v3.0.5: backport of upstream a0111f82742fa92bceec9ede40845e73319e6230; RSA bounds and public-only header parsing; upstream suite and four regression tests passed.' > /security-evidence/proxy-security.txt     && sha256sum jwk.go shared.go /security/go-jose-v3-security.patch >> /security-evidence/proxy-security.txt
+#26 26.21 go: downloading github.com/google/go-cmp v0.5.9
+#26 27.33 go: downloading gopkg.in/yaml.v3 v3.0.0-20200313102051-9f266ea9e77c
+#26 27.33 go: downloading github.com/davecgh/go-spew v1.1.0
+#26 27.33 go: downloading github.com/pmezard/go-difflib v1.0.0
+#26 ...
+
+#17 [web prod 2/5] RUN apk upgrade --no-cache     && apk add --no-cache 'zlib>=1.4-r0'     && apk del curl nginx-module-xslt nginx-module-njs nginx-module-image-filter nginx-module-geoip nginx-module-acme
+#17 42.96 ( 1/11) Upgrading alpine-release (3.24.3-r0 -> 3.24.4-r0)
+#17 43.41 ( 2/11) Upgrading libcrypto3 (3.5.9-r0 -> 3.5.9-r1)
+#17 52.37 ( 3/11) Upgrading libssl3 (3.5.9-r0 -> 3.5.9-r1)
+#17 54.27 ( 4/11) Upgrading zlib (1.3.2-r1 -> 1.4-r0)
+#17 55.31 ( 5/11) Upgrading brotli-libs (1.2.0-r1 -> 1.2.1-r0)
+#17 57.07 ( 6/11) Upgrading libcurl (8.22.0-r0 -> 8.23.0-r0)
+#17 58.36 ( 7/11) Upgrading curl (8.22.0-r0 -> 8.23.0-r0)
+#17 60.35 ( 8/11) Upgrading libexpat (2.9.0-r0 -> 2.10.0-r0)
+#17 60.88 ( 9/11) Upgrading libxml2 (2.13.9-r2 -> 2.13.9-r3)
+#17 62.51 (10/11) Upgrading libxslt (1.1.43-r3 -> 1.1.43-r4)
+#17 63.44 (11/11) Upgrading tzdata (2026e-r0 -> 2026f-r0)
+#17 64.49 Executing busybox-1.37.0-r31.trigger
+#17 64.50 Executing ca-certificates-20261020-r0.trigger
+#17 64.59 OK: 59.1 MiB in 71 packages
+#17 ...
+
+#27 [web build 3/3] RUN npm run build
+#27 71.31 ✓ 3253 modules transformed.
+#27 75.25 rendering chunks...
+#27 77.01 computing gzip size...
+#27 77.21 dist/index.html                                                          0.76 kB │ gzip:   0.42 kB
+#27 77.21 dist/assets/atkinson-hyperlegible-latin-ext-700-normal-CKkU2Dpt.woff     7.36 kB
+#27 77.21 dist/assets/atkinson-hyperlegible-latin-ext-400-normal-Bbz-b3yf.woff     7.36 kB
+#27 77.21 dist/assets/atkinson-hyperlegible-latin-ext-700-normal-BoVPHkS0.woff2    9.37 kB
+#27 77.21 dist/assets/atkinson-hyperlegible-latin-ext-400-normal-DRk46D-x.woff2    9.38 kB
+#27 77.21 dist/assets/atkinson-hyperlegible-latin-400-normal-BbWidj28.woff        14.02 kB
+#27 77.21 dist/assets/atkinson-hyperlegible-latin-700-normal-BK6Glc0m.woff        14.29 kB
+#27 77.21 dist/assets/atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2       17.21 kB
+#27 77.21 dist/assets/atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2       17.52 kB
+#27 77.21 dist/assets/TicketUsuario-M14RfOde.css                                   3.06 kB │ gzip:   1.10 kB
+#27 77.21 dist/assets/InventarioAnual-FK087tC2.css                                 8.07 kB │ gzip:   1.83 kB
+#27 77.21 dist/assets/Analisis-BGDjuhG1.css                                       23.34 kB │ gzip:   5.02 kB
+#27 77.21 dist/assets/index-BKnRvZ_c.css                                         106.75 kB │ gzip:  20.54 kB
+#27 77.21 dist/assets/AvatarTecnico-Dh4xWWH6.js                                    0.18 kB │ gzip:   0.16 kB
+#27 77.21 dist/assets/square-Bx4WonIZ.js                                           0.32 kB │ gzip:   0.26 kB
+#27 77.21 dist/assets/plus-Cqr0SEPR.js                                             0.32 kB │ gzip:   0.25 kB
+#27 77.21 dist/assets/arrow-up-BWpbSm7J.js                                         0.33 kB │ gzip:   0.26 kB
+#27 77.21 dist/assets/arrow-left-DzNoZXEQ.js                                       0.33 kB │ gzip:   0.26 kB
+#27 77.21 dist/assets/solicitudes-BCC5329D.js                                      0.34 kB │ gzip:   0.26 kB
+#27 77.21 dist/assets/user-round-BcVfnNEH.js                                       0.35 kB │ gzip:   0.28 kB
+#27 77.21 dist/assets/textos-ia-BeoZ0aoA.js                                        0.36 kB │ gzip:   0.28 kB
+#27 77.21 dist/assets/mail-DjTCZe5M.js                                             0.38 kB │ gzip:   0.30 kB
+#27 77.21 dist/assets/ellipsis-BP9VFJbP.js                                         0.39 kB │ gzip:   0.27 kB
+#27 77.21 dist/assets/descarga-QXsB00XK.js                                         0.40 kB │ gzip:   0.31 kB
+#27 77.21 dist/assets/timer-CHIDdJHy.js                                            0.41 kB │ gzip:   0.29 kB
+#27 77.21 dist/assets/Ubicacion-xy8hZclU.js                                        0.42 kB │ gzip:   0.28 kB
+#27 77.21 dist/assets/map-pin-CLcgd57E.js                                          0.42 kB │ gzip:   0.32 kB
+#27 77.21 dist/assets/archive-7nrx-ec_.js                                          0.42 kB │ gzip:   0.31 kB
+#27 77.21 dist/assets/upload-CGwHa4Tj.js                                           0.43 kB │ gzip:   0.32 kB
+#27 77.21 dist/assets/ticket-check-DVmysL4G.js                                     0.43 kB │ gzip:   0.30 kB
+#27 77.21 dist/assets/download-B_Cw7ZNz.js                                         0.43 kB │ gzip:   0.32 kB
+#27 77.21 dist/assets/pencil-uzNsyGoU.js                                           0.45 kB │ gzip:   0.33 kB
+#27 77.21 dist/assets/inbox-C2H7eki3.js                                            0.46 kB │ gzip:   0.33 kB
+#27 77.21 dist/assets/thumbs-up-Ce45eXtm.js                                        0.47 kB │ gzip:   0.34 kB
+#27 77.21 dist/assets/briefcase-business-DGSuel7D.js                               0.49 kB │ gzip:   0.35 kB
+#27 77.21 dist/assets/save-BTCWsrjC.js                                             0.50 kB │ gzip:   0.33 kB
+#27 77.21 dist/assets/file-text-W2nmO8ej.js                                        0.50 kB │ gzip:   0.32 kB
+#27 77.21 dist/assets/key-round-B1nHJu1T.js                                        0.52 kB │ gzip:   0.36 kB
+#27 77.21 dist/assets/phone-BI8DfVGE.js                                            0.56 kB │ gzip:   0.36 kB
+#27 77.21 dist/assets/building-2-BE-RTtxa.js                                       0.61 kB │ gzip:   0.35 kB
+#27 77.21 dist/assets/star-BCEfbrAH.js                                             0.64 kB │ gzip:   0.40 kB
+#27 77.21 dist/assets/calendar-days-0-9sqB6d.js                                    0.66 kB │ gzip:   0.37 kB
+#27 77.21 dist/assets/MisAsignaciones-Oq2V76It.js                                  0.68 kB │ gzip:   0.44 kB
+#27 77.21 dist/assets/LimpiarRegistros-7vprfiBQ.js                                 0.68 kB │ gzip:   0.47 kB
+#27 77.21 dist/assets/tablet-CSkpm1F_.js                                           0.70 kB │ gzip:   0.35 kB
+#27 77.21 dist/assets/BarraProgreso-BcXjWDUh.js                                    0.95 kB │ gzip:   0.52 kB
+#27 77.21 dist/assets/DatoPerfil-D0bWnqfy.js                                       1.19 kB │ gzip:   0.70 kB
+#27 77.21 dist/assets/ListaEquiposPerfil-DZeN8K4l.js                               1.21 kB │ gzip:   0.60 kB
+#27 77.21 dist/assets/package-DjIcVSEm.js                                          1.28 kB │ gzip:   0.59 kB
+#27 77.21 dist/assets/layers-Dq0ZGTfa.js                                           1.31 kB │ gzip:   0.53 kB
+#27 77.21 dist/assets/TarjetaPerfil-BcluQuu4.js                                    1.39 kB │ gzip:   0.64 kB
+#27 77.21 dist/assets/ZonaBadge-BPd6WcpR.js                                        1.79 kB │ gzip:   0.82 kB
+#27 77.21 dist/assets/HistorialConjunto-Dku9il4n.js                                1.80 kB │ gzip:   1.04 kB
+#27 77.21 dist/assets/DisponibilidadConjuntos-CcSxXauD.js                          2.48 kB │ gzip:   1.16 kB
+#27 77.21 dist/assets/TicketsAtencion-Bo4J9A0A.js                                  2.53 kB │ gzip:   1.02 kB
+#27 77.21 dist/assets/ControlFoto-BDWumQM7.js                                      2.55 kB │ gzip:   1.36 kB
+#27 77.21 dist/assets/ReaccionesArticulo-Dyq9yjY_.js                               2.57 kB │ gzip:   1.32 kB
+#27 77.21 dist/assets/DispositivosCuenta-DCeDoKIh.js                               2.66 kB │ gzip:   1.34 kB
+#27 77.21 dist/assets/Articulo-lCqh6PG-.js                                         2.83 kB │ gzip:   1.28 kB
+#27 77.21 dist/assets/Stepper-DUSFNh5U.js                                          2.85 kB │ gzip:   1.06 kB
+#27 77.21 dist/assets/MisEquipos-C2_tiX2N.js                                       3.24 kB │ gzip:   1.48 kB
+#27 77.21 dist/assets/MisTickets-BlbeGBJS.js                                       3.77 kB │ gzip:   1.73 kB
+#27 77.21 dist/assets/EtiquetaActivo-B8aMIad2.js                                   3.78 kB │ gzip:   1.83 kB
+#27 77.21 dist/assets/Ayuda-DV1aAfPT.js                                            4.07 kB │ gzip:   1.80 kB
+#27 77.21 dist/assets/Cerrados-Ae6NYY-u.js                                         4.54 kB │ gzip:   2.02 kB
+#27 77.21 dist/assets/KpiCard-bB8j3nrN.js                                          4.55 kB │ gzip:   1.57 kB
+#27 77.21 dist/assets/Combobox-Bk0-0AUU.js                                         4.76 kB │ gzip:   1.87 kB
+#27 77.21 dist/assets/Badge-CvolIBFv.js                                            5.20 kB │ gzip:   1.77 kB
+#27 77.21 dist/assets/DestinoIncidencia-CPKvC_hj.js                                5.42 kB │ gzip:   2.22 kB
+#27 77.21 dist/assets/CalendarioEquipoTi-mv0GJP2b.js                               7.01 kB │ gzip:   2.86 kB
+#27 77.21 dist/assets/IconoTipoEquipo-CmirPMuL.js                                  7.06 kB │ gzip:   2.17 kB
+#27 77.21 dist/assets/PerfilTecnico-NX_ywATx.js                                    7.08 kB │ gzip:   2.74 kB
+#27 77.21 dist/assets/Perfil-DHLgPLdh.js                                           7.22 kB │ gzip:   2.74 kB
+#27 77.21 dist/assets/Resumen-DXX00Om0.js                                          7.62 kB │ gzip:   2.88 kB
+#27 77.21 dist/assets/Auditoria-CwEqtppr.js                                        9.01 kB │ gzip:   3.48 kB
+#27 77.21 dist/assets/CalidadInventario-DC90HZDe.js                                9.31 kB │ gzip:   3.35 kB
+#27 77.21 dist/assets/estados-BGsTtv8r.js                                          9.39 kB │ gzip:   3.04 kB
+#27 77.21 dist/assets/Reportes-WWvL25NO.js                                        11.30 kB │ gzip:   4.33 kB
+#27 77.21 dist/assets/EquipoTi-DF-ZC3a5.js                                        11.38 kB │ gzip:   4.13 kB
+#27 77.21 dist/assets/RegistrarTicketManual-iH0P0BRb.js                           11.65 kB │ gzip:   4.45 kB
+#27 77.21 dist/assets/Galeria-aKe4Ue0A.js                                         11.95 kB │ gzip:   4.08 kB
+#27 77.21 dist/assets/TicketUsuario-D7ricX5-.js                                   12.13 kB │ gzip:   4.48 kB
+#27 77.21 dist/assets/MultimediaChat-CY3w8CBf.js                                  12.56 kB │ gzip:   4.94 kB
+#27 77.21 dist/assets/PerfilOrganizacion-CWyYnGNi.js                              12.65 kB │ gzip:   3.93 kB
+#27 77.21 dist/assets/Conocimiento-DnCkjKu7.js                                    14.61 kB │ gzip:   4.98 kB
+#27 77.21 dist/assets/Reportar-I4bMedvv.js                                        15.39 kB │ gzip:   5.55 kB
+#27 77.21 dist/assets/Configuracion-DwYgsX9A.js                                   15.56 kB │ gzip:   5.66 kB
+#27 77.21 dist/assets/Organizacion-gCB2QQBe.js                                    15.89 kB │ gzip:   5.02 kB
+#27 77.21 dist/assets/InventarioAnual-6ZasnXJN.js                                 18.37 kB │ gzip:   6.45 kB
+#27 77.21 dist/assets/PerfilUsuario-BttEW3uk.js                                   18.68 kB │ gzip:   6.38 kB
+#27 77.21 dist/assets/Usuarios-Cs7rD8xu.js                                        21.76 kB │ gzip:   6.96 kB
+#27 77.21 dist/assets/Bandeja-BgyaNQRO.js                                         21.90 kB │ gzip:   7.33 kB
+#27 77.21 dist/assets/ImportarInventario-B2xEfkNh.js                              31.65 kB │ gzip:   9.64 kB
+#27 77.21 dist/assets/FichaEquipo-Dsu-tybU.js                                     32.68 kB │ gzip:  10.41 kB
+#27 77.21 dist/assets/Equipos-DTxYDmi1.js                                         33.45 kB │ gzip:  10.57 kB
+#27 77.21 dist/assets/TicketDetalle-OKpbKgMU.js                                   35.55 kB │ gzip:  10.71 kB
+#27 77.21 dist/assets/Analisis-MPczAs65.js                                        57.03 kB │ gzip:  18.52 kB
+#27 77.21 dist/assets/DataTable-CMBmjZRF.js                                       64.18 kB │ gzip:  18.17 kB
+#27 77.21 dist/assets/Graficos-DMQbfYfJ.js                                       381.39 kB │ gzip: 111.85 kB
+#27 77.21 dist/assets/index-uTHgLUkn.js                                          598.55 kB │ gzip: 183.84 kB
+#27 77.23 ✓ built in 46.47s
+#27 77.57 npm notice
+#27 77.57 npm notice New major version of npm available! 10.9.9 -> 12.2.3
+#27 77.57 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#27 77.57 npm notice To update run: npm install -g npm@12.2.3
+#27 77.57 npm notice
+#27 DONE 78.2s
+
+#17 [web prod 2/5] RUN apk upgrade --no-cache     && apk add --no-cache 'zlib>=1.4-r0'     && apk del curl nginx-module-xslt nginx-module-njs nginx-module-image-filter nginx-module-geoip nginx-module-acme
+#17 75.90 OK: 59.1 MiB in 71 packages
+#17 89.49 ( 1/49) Purging curl (8.23.0-r0)
+#17 89.49 ( 2/49) Purging libcurl (8.23.0-r0)
+#17 89.50 ( 3/49) Purging libpsl (0.21.5-r3)
+#17 89.50 ( 4/49) Purging nghttp2-libs (1.70.0-r0)
+#17 89.50 ( 5/49) Purging nginx-module-acme (1.30.6.0.4.1-r1)
+#17 89.52 ( 6/49) Purging nginx-module-geoip (1.30.6-r1)
+#17 89.52 ( 7/49) Purging nginx-module-image-filter (1.30.6-r1)
+#17 89.52 ( 8/49) Purging nginx-module-njs (1.30.6.1.0.2-r1)
+#17 89.53 ( 9/49) Purging nginx-module-xslt (1.30.6-r1)
+#17 89.54 (10/49) Purging libgd (2.3.3-r10)
+#17 89.54 (11/49) Purging libavif (1.4.1-r0)
+#17 89.54 (12/49) Purging aom-libs (3.14.1-r0)
+#17 89.54 (13/49) Purging fontconfig (2.17.1-r1)
+#17 89.58 (14/49) Purging freetype (2.14.3-r0)
+#17 89.58 (15/49) Purging brotli-libs (1.2.1-r0)
+#17 89.58 (16/49) Purging c-ares (1.34.9-r0)
+#17 89.58 (17/49) Purging geoip (1.6.12-r6)
+#17 89.58 (18/49) Purging libxpm (3.5.20-r0)
+#17 89.58 (19/49) Purging libxext (1.3.7-r0)
+#17 89.58 (20/49) Purging libxt (1.3.1-r0)
+#17 89.58 (21/49) Purging libx11 (1.8.14-r0)
+#17 89.95 (22/49) Purging libxcb (1.17.0-r2)
+#17 89.97 (23/49) Purging libxdmcp (1.1.5-r1)
+#17 89.97 (24/49) Purging libbsd (0.12.2-r0)
+#17 89.97 (25/49) Purging libbz2 (1.0.8-r6)
+#17 89.97 (26/49) Purging libdav1d (1.5.3-r0)
+#17 89.97 (27/49) Purging libedit (20260508.3.1-r1)
+#17 89.97 (28/49) Purging libexpat (2.10.0-r0)
+#17 89.97 (29/49) Purging libyuv (0.0.1928-r0)
+#17 89.97 (30/49) Purging libstdc++ (15.2.0-r5)
+#17 89.97 (31/49) Purging libgcc (15.2.0-r5)
+#17 89.97 (32/49) Purging libsm (1.2.6-r0)
+#17 89.97 (33/49) Purging libice (1.1.2-r0)
+#17 89.97 (34/49) Purging libidn2 (2.3.8-r0)
+#17 89.97 (35/49) Purging tiff (4.7.2-r0)
+#17 89.97 (36/49) Purging libjpeg-turbo (3.1.3-r0)
+#17 89.97 (37/49) Purging libmd (1.2.0-r0)
+#17 89.97 (38/49) Purging libncursesw (6.6_p20260516-r0)
+#17 89.98 (39/49) Purging ncurses-terminfo-base (6.6_p20260516-r0)
+#17 90.11 (40/49) Purging libpng (1.6.59-r0)
+#17 90.11 (41/49) Purging libwebp (1.6.0-r0)
+#17 90.11 (42/49) Purging libsharpyuv (1.6.0-r0)
+#17 90.11 (43/49) Purging libunistring (1.4.2-r0)
+#17 90.11 (44/49) Purging libuuid (2.42.3-r1)
+#17 90.11 (45/49) Purging libxau (1.0.12-r0)
+#17 90.11 (46/49) Purging libxslt (1.1.43-r4)
+#17 90.11 (47/49) Purging libxml2 (2.13.9-r3)
+#17 90.11 (48/49) Purging xz-libs (5.8.4-r0)
+#17 90.11 (49/49) Purging zstd-libs (1.5.7-r2)
+#17 90.11 Executing busybox-1.37.0-r31.trigger
+#17 90.15 OK: 12.3 MiB in 22 packages
+#17 DONE 91.3s
+
+#26 [proxy compilacion 4/6] RUN go mod download github.com/go-jose/go-jose/v3@v3.0.5     && cp -a /go/pkg/mod/github.com/go-jose/go-jose/v3@v3.0.5 /patched-jose-v3     && chmod -R u+w /patched-jose-v3     && cd /patched-jose-v3 && patch -p1 --fuzz=0 < /security/go-jose-v3-security.patch     && gofmt -w jwk.go shared.go helpdesk_security_test.go     && go test -p=2 ./...     && mkdir /security-evidence     && printf '%s\n' 'go-jose/v3 v3.0.5: backport of upstream a0111f82742fa92bceec9ede40845e73319e6230; RSA bounds and public-only header parsing; upstream suite and four regression tests passed.' > /security-evidence/proxy-security.txt     && sha256sum jwk.go shared.go /security/go-jose-v3-security.patch >> /security-evidence/proxy-security.txt
+#26 ...
+
+#28 [web prod 3/5] COPY --from=build /app/dist /usr/share/nginx/html
+#28 DONE 0.2s
+
+#26 [proxy compilacion 4/6] RUN go mod download github.com/go-jose/go-jose/v3@v3.0.5     && cp -a /go/pkg/mod/github.com/go-jose/go-jose/v3@v3.0.5 /patched-jose-v3     && chmod -R u+w /patched-jose-v3     && cd /patched-jose-v3 && patch -p1 --fuzz=0 < /security/go-jose-v3-security.patch     && gofmt -w jwk.go shared.go helpdesk_security_test.go     && go test -p=2 ./...     && mkdir /security-evidence     && printf '%s\n' 'go-jose/v3 v3.0.5: backport of upstream a0111f82742fa92bceec9ede40845e73319e6230; RSA bounds and public-only header parsing; upstream suite and four regression tests passed.' > /security-evidence/proxy-security.txt     && sha256sum jwk.go shared.go /security/go-jose-v3-security.patch >> /security-evidence/proxy-security.txt
+#26 ...
+
+#29 [web prod 4/5] COPY nginx.conf /etc/nginx/conf.d/default.conf
+#29 DONE 0.1s
+
+#30 [web prod 5/5] COPY nginx-seguridad.inc /etc/nginx/seguridad.inc
+#30 DONE 0.1s
+
+#26 [proxy compilacion 4/6] RUN go mod download github.com/go-jose/go-jose/v3@v3.0.5     && cp -a /go/pkg/mod/github.com/go-jose/go-jose/v3@v3.0.5 /patched-jose-v3     && chmod -R u+w /patched-jose-v3     && cd /patched-jose-v3 && patch -p1 --fuzz=0 < /security/go-jose-v3-security.patch     && gofmt -w jwk.go shared.go helpdesk_security_test.go     && go test -p=2 ./...     && mkdir /security-evidence     && printf '%s\n' 'go-jose/v3 v3.0.5: backport of upstream a0111f82742fa92bceec9ede40845e73319e6230; RSA bounds and public-only header parsing; upstream suite and four regression tests passed.' > /security-evidence/proxy-security.txt     && sha256sum jwk.go shared.go /security/go-jose-v3-security.patch >> /security-evidence/proxy-security.txt
+#26 ...
+
+#31 [web] exporting to image
+#31 exporting layers
+#31 exporting layers 1.5s done
+#31 exporting manifest sha256:0d37ce53673dcb26560f4ba9b385edbc64efa7ae235e5c642c803ff30e5a3915
+#31 exporting manifest sha256:0d37ce53673dcb26560f4ba9b385edbc64efa7ae235e5c642c803ff30e5a3915 0.0s done
+#31 exporting config sha256:26ac8519d084f2b93933f739ad2b9dd9f40d203480b7d683cf9d232d23158010 0.0s done
+#31 exporting attestation manifest sha256:7f2c0cfaceef6c666e6ad3773cc5530a25491ca282273a1633a62dd388e4fad4 0.0s done
+#31 exporting manifest list sha256:3650eed2f350943d2cba4c1adadbd66a0ff7db554583e7008256054dcc62eddf
+#31 exporting manifest list sha256:3650eed2f350943d2cba4c1adadbd66a0ff7db554583e7008256054dcc62eddf 0.0s done
+#31 naming to docker.io/library/helpdesk-rendimiento-ficticio-web:latest done
+#31 unpacking to docker.io/library/helpdesk-rendimiento-ficticio-web:latest
+#31 unpacking to docker.io/library/helpdesk-rendimiento-ficticio-web:latest 0.7s done
+#31 DONE 2.6s
+
+#26 [proxy compilacion 4/6] RUN go mod download github.com/go-jose/go-jose/v3@v3.0.5     && cp -a /go/pkg/mod/github.com/go-jose/go-jose/v3@v3.0.5 /patched-jose-v3     && chmod -R u+w /patched-jose-v3     && cd /patched-jose-v3 && patch -p1 --fuzz=0 < /security/go-jose-v3-security.patch     && gofmt -w jwk.go shared.go helpdesk_security_test.go     && go test -p=2 ./...     && mkdir /security-evidence     && printf '%s\n' 'go-jose/v3 v3.0.5: backport of upstream a0111f82742fa92bceec9ede40845e73319e6230; RSA bounds and public-only header parsing; upstream suite and four regression tests passed.' > /security-evidence/proxy-security.txt     && sha256sum jwk.go shared.go /security/go-jose-v3-security.patch >> /security-evidence/proxy-security.txt
+#26 ...
+
+#32 [web] resolving provenance for metadata file
+#32 DONE 0.2s
+
+#26 [proxy compilacion 4/6] RUN go mod download github.com/go-jose/go-jose/v3@v3.0.5     && cp -a /go/pkg/mod/github.com/go-jose/go-jose/v3@v3.0.5 /patched-jose-v3     && chmod -R u+w /patched-jose-v3     && cd /patched-jose-v3 && patch -p1 --fuzz=0 < /security/go-jose-v3-security.patch     && gofmt -w jwk.go shared.go helpdesk_security_test.go     && go test -p=2 ./...     && mkdir /security-evidence     && printf '%s\n' 'go-jose/v3 v3.0.5: backport of upstream a0111f82742fa92bceec9ede40845e73319e6230; RSA bounds and public-only header parsing; upstream suite and four regression tests passed.' > /security-evidence/proxy-security.txt     && sha256sum jwk.go shared.go /security/go-jose-v3-security.patch >> /security-evidence/proxy-security.txt
+#26 336.3 ok  	github.com/go-jose/go-jose/v3	200.366s
+#26 336.3 ok  	github.com/go-jose/go-jose/v3/cipher	0.012s
+#26 336.3 ok  	github.com/go-jose/go-jose/v3/cryptosigner	2.702s
+#26 336.3 ok  	github.com/go-jose/go-jose/v3/json	1.876s
+#26 336.3 ok  	github.com/go-jose/go-jose/v3/jwt	0.054s
+#26 DONE 336.6s
+
+#33 [proxy compilacion 5/6] WORKDIR /src
+#33 DONE 0.2s
+
+#34 [proxy compilacion 6/6] RUN go mod download github.com/caddyserver/caddy/v2@v2.11.7     && cp -a /go/pkg/mod/github.com/caddyserver/caddy/v2@v2.11.7/. /src/     && chmod -R u+w /src     && go mod edit -require=golang.org/x/net@v0.62.0     && go mod edit -require=github.com/klauspost/compress@v1.20.2     && go mod edit -require=github.com/go-jose/go-jose/v4@v4.1.6     && go mod edit -replace=github.com/go-jose/go-jose/v3=/patched-jose-v3     && go build -mod=mod -p=2 -trimpath -ldflags="-s -w" -o /out/caddy ./cmd/caddy
+#34 7.971 go: downloading github.com/caddyserver/certmagic v0.25.6
+#34 7.971 go: downloading github.com/smallstep/certificates v0.30.2
+#34 7.973 go: downloading github.com/spf13/cobra v1.10.2
+#34 7.973 go: downloading github.com/smallstep/truststore v0.13.0
+#34 7.976 go: downloading go.step.sm/crypto v0.91.0
+#34 10.13 go: downloading github.com/KimMachineGun/automemlimit v1.0.0
+#34 10.13 go: downloading go.uber.org/zap v1.28.0
+#34 10.42 go: downloading github.com/aryann/difflib v0.0.0-20210328193216-ff5ff6dc229b
+#34 10.74 go: downloading github.com/spf13/pflag v1.0.10
+#34 10.74 go: downloading go.uber.org/automaxprocs v1.6.0
+#34 10.82 go: downloading go.uber.org/zap/exp v0.3.0
+#34 10.82 go: downloading golang.org/x/crypto/x509roots/fallback v0.0.0-20260929172509-b39ff6d641ec
+#34 11.11 go: downloading github.com/prometheus/client_golang v1.24.1
+#34 11.13 go: downloading github.com/caddyserver/zerossl v0.1.6
+#34 11.22 go: downloading github.com/cloudflare/circl v1.6.5
+#34 11.25 go: downloading golang.org/x/crypto v0.57.0
+#34 11.57 go: downloading github.com/klauspost/cpuid/v2 v2.4.0
+#34 11.61 go: downloading github.com/libdns/libdns v1.1.1
+#34 12.76 go: downloading github.com/mholt/acmez/v3 v3.1.7
+#34 13.23 go: downloading github.com/tailscale/tscert v0.0.0-20251216020129-aea342f6d747
+#34 13.62 go: downloading golang.org/x/net v0.62.0
+#34 13.70 go: downloading github.com/go-chi/chi/v5 v5.3.2
+#34 13.70 go: downloading github.com/smallstep/nosql v0.8.0
+#34 13.71 go: downloading go.etcd.io/bbolt v1.5.0
+#34 13.97 go: downloading github.com/DeRuina/timberjack v1.4.8
+#34 15.37 go: downloading github.com/dustin/go-humanize v1.1.0
+#34 16.01 go: downloading golang.org/x/term v0.46.0
+#34 16.21 go: downloading github.com/cespare/xxhash/v2 v2.3.0
+#34 16.72 go: downloading github.com/quic-go/quic-go v0.63.0
+#34 16.72 go: downloading github.com/google/uuid v1.6.0
+#34 17.31 go: downloading github.com/cespare/xxhash v1.1.0
+#34 18.78 go: downloading golang.org/x/sys v0.48.0
+#34 19.75 go: downloading golang.org/x/time v0.16.0
+#34 19.81 go: downloading github.com/miekg/dns v1.1.73
+#34 19.83 go: downloading github.com/zeebo/blake3 v0.2.4
+#34 19.85 go: downloading github.com/pkg/errors v0.9.1
+#34 27.13 go: downloading github.com/smallstep/cli-utils v0.12.2
+#34 47.48 go: downloading github.com/smallstep/linkedca v0.26.0
+#34 47.50 go: downloading google.golang.org/grpc v1.83.2
+#34 48.97 go: downloading google.golang.org/protobuf v1.36.12
+#34 48.98 go: downloading github.com/cpuguy83/go-md2man/v2 v2.0.7
+#34 48.98 go: downloading go.yaml.in/yaml/v3 v3.0.5
+#34 66.25 go: downloading cel.dev/cel-go v0.32.0
+#34 66.25 go: downloading github.com/pbnjay/memory v0.0.0-20210728143218-7b4eea64cf58
+#34 69.30 go: downloading github.com/dunglas/go-urlpattern v1.0.0
+#34 69.30 go: downloading go.opentelemetry.io/contrib/exporters/autoexport v0.71.0
+#34 69.30 go: downloading go.opentelemetry.io/otel/sdk/metric v1.46.0
+#34 69.30 go: downloading github.com/dunglas/httpsfv v1.1.1
+#34 69.30 go: downloading go.opentelemetry.io/contrib/bridges/prometheus v0.71.0
+#34 69.30 go: downloading go.opentelemetry.io/otel/sdk v1.46.0
+#34 70.80 go: downloading go.opentelemetry.io/otel v1.46.0
+#34 70.80 go: downloading golang.org/x/sync v0.23.0
+#34 71.14 go: downloading github.com/klauspost/compress v1.20.2
+#34 73.83 go: downloading github.com/pires/go-proxyproto v0.15.0
+#34 73.85 go: downloading go.uber.org/multierr v1.11.0
+#34 73.85 go: downloading github.com/BurntSushi/toml v1.6.0
+#34 74.72 go: downloading github.com/Masterminds/sprig/v3 v3.3.0
+#34 74.80 go: downloading github.com/alecthomas/chroma/v2 v2.27.0
+#34 74.91 go: downloading github.com/yuin/goldmark v1.8.6
+#34 74.91 go: downloading github.com/yuin/goldmark-highlighting/v2 v2.0.0-20230729083705-37449abec8cc
+#34 77.49 go: downloading gopkg.in/yaml.v3 v3.0.1
+#34 78.07 go: downloading go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.71.0
+#34 78.07 go: downloading go.opentelemetry.io/otel/trace v1.46.0
+#34 78.07 go: downloading go.opentelemetry.io/contrib/propagators/autoprop v0.71.0
+#34 78.09 go: downloading github.com/beorn7/perks v1.0.1
+#34 78.30 go: downloading github.com/prometheus/client_model v0.6.3
+#34 78.37 go: downloading github.com/prometheus/common v0.71.0
+#34 78.98 go: downloading github.com/prometheus/procfs v0.22.0
+#34 78.99 go: downloading github.com/slackhq/nebula v1.11.2
+#34 79.06 go: downloading github.com/coreos/go-oidc/v3 v3.21.0
+#34 79.14 go: downloading github.com/fxamacker/cbor/v2 v2.9.4
+#34 79.32 go: downloading github.com/google/go-tpm v0.9.8
+#34 79.32 go: downloading github.com/smallstep/go-attestation v0.4.4-0.20260814222900-a849f4e2cd68
+#34 81.07 go: downloading github.com/quic-go/qpack v0.6.0
+#34 81.09 go: downloading github.com/ccoveille/go-safecast/v2 v2.0.1
+#34 81.09 go: downloading github.com/smallstep/pkcs7 v0.2.3
+#34 81.42 go: downloading github.com/smallstep/scep v0.0.0-20260331191114-261f960a40d1
+#34 81.60 go: downloading github.com/urfave/cli v1.22.17
+#34 82.52 go: downloading github.com/chzyer/readline v1.5.1
+#34 82.53 go: downloading github.com/manifoldco/promptui v0.9.0
+#34 83.16 go: downloading filippo.io/edwards25519 v1.2.0
+#34 83.17 go: downloading github.com/russross/blackfriday/v2 v2.1.0
+#34 83.18 go: downloading cel.dev/expr v0.25.3
+#34 83.29 go: downloading google.golang.org/genproto/googleapis/api v0.0.0-20260921155816-b14227669459
+#34 83.51 go: downloading golang.org/x/text v0.42.0
+#34 89.05 go: downloading github.com/antlr4-go/antlr/v4 v4.13.1
+#34 89.06 go: downloading golang.org/x/exp v0.0.0-20260908205506-85c1c2202aba
+#34 89.07 go: downloading github.com/nlnwa/whatwg-url v0.6.2
+#34 92.53 go: downloading go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc v0.22.0
+#34 92.53 go: downloading go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp v0.22.0
+#34 92.54 go: downloading go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc v1.46.0
+#34 94.39 go: downloading go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.46.0
+#34 94.43 go: downloading go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc v1.46.0
+#34 94.44 go: downloading go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.46.0
+#34 94.46 go: downloading go.opentelemetry.io/otel/exporters/prometheus v0.68.0
+#34 95.19 go: downloading go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.46.0
+#34 96.75 go: downloading go.opentelemetry.io/otel/exporters/stdout/stdoutlog v0.22.0
+#34 96.75 go: downloading go.opentelemetry.io/otel/exporters/stdout/stdoutmetric v1.46.0
+#34 96.78 go: downloading go.opentelemetry.io/otel/exporters/stdout/stdouttrace v1.46.0
+#34 96.85 go: downloading go.opentelemetry.io/otel/sdk/log v0.22.0
+#34 97.46 go: downloading go.opentelemetry.io/otel/metric v1.46.0
+#34 97.76 go: downloading dario.cat/mergo v1.0.2
+#34 97.77 go: downloading github.com/Masterminds/goutils v1.1.1
+#34 97.97 go: downloading github.com/Masterminds/semver/v3 v3.5.0
+#34 98.39 go: downloading github.com/huandu/xstrings v1.6.1
+#34 98.39 go: downloading github.com/mitchellh/copystructure v1.2.0
+#34 98.39 go: downloading github.com/shopspring/decimal v1.4.0
+#34 98.70 go: downloading github.com/spf13/cast v1.10.0
+#34 98.82 go: downloading github.com/felixge/httpsnoop v1.1.0
+#34 98.88 go: downloading go.opentelemetry.io/contrib/propagators/aws v1.46.0
+#34 99.32 go: downloading go.opentelemetry.io/contrib/propagators/b3 v1.46.0
+#34 99.33 go: downloading go.opentelemetry.io/contrib/propagators/jaeger v1.46.0
+#34 99.34 go: downloading go.opentelemetry.io/contrib/propagators/ot v1.46.0
+#34 99.64 go: downloading google.golang.org/api v0.298.0
+#34 99.84 go: downloading github.com/rs/xid v1.6.0
+#34 99.84 go: downloading github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822
+#34 100.2 go: downloading github.com/go-jose/go-jose/v4 v4.1.6
+#34 100.2 go: downloading golang.org/x/oauth2 v0.37.0
+#34 100.3 go: downloading github.com/sirupsen/logrus v1.10.2
+#34 100.7 go: downloading github.com/mitchellh/go-ps v1.0.0
+#34 100.7 go: downloading github.com/dgraph-io/badger v1.6.2
+#34 101.2 go: downloading github.com/dgraph-io/badger/v2 v2.2007.4
+#34 101.6 go: downloading github.com/go-sql-driver/mysql v1.10.1
+#34 101.6 go: downloading github.com/jackc/pgx/v5 v5.11.0
+#34 102.2 go: downloading github.com/x448/float16 v0.8.4
+#34 103.2 go: downloading github.com/google/go-tspi v0.3.0
+#34 103.2 go: downloading google.golang.org/genproto/googleapis/rpc v0.0.0-20260921155816-b14227669459
+#34 103.3 go: downloading github.com/go-logr/logr v1.4.4
+#34 103.8 go: downloading github.com/bits-and-blooms/bitset v1.25.0
+#34 104.1 go: downloading go.opentelemetry.io/proto/otlp v1.11.0
+#34 105.0 go: downloading github.com/prometheus/otlptranslator v1.0.0
+#34 105.3 go: downloading github.com/go-logr/stdr v1.2.2
+#34 105.3 go: downloading go.opentelemetry.io/auto/sdk v1.2.1
+#34 105.3 go: downloading go.opentelemetry.io/otel/log v0.22.0
+#34 105.3 go: downloading github.com/dlclark/regexp2/v2 v2.8.0
+#34 109.6 go: downloading github.com/mitchellh/reflectwalk v1.0.2
+#34 109.6 go: downloading github.com/dgraph-io/ristretto v0.2.0
+#34 109.6 go: downloading filippo.io/bigmod v0.1.0
+#34 109.6 go: downloading github.com/golang/protobuf v1.5.4
+#34 109.7 go: downloading github.com/dgryski/go-farm v0.0.0-20240924180020-3414d57e47da
+#34 110.9 go: downloading github.com/cenkalti/backoff/v5 v5.0.3
+#34 110.9 go: downloading github.com/google/certificate-transparency-go v1.3.3
+#34 111.4 go: downloading github.com/grpc-ecosystem/grpc-gateway/v2 v2.30.0
+#34 111.4 go: downloading github.com/AndreasBriese/bbloom v0.0.0-20190825152654-46b345b51c96
+#34 111.5 go: downloading github.com/mgutz/ansi v0.0.0-20200706080929-d51e80ef957d
+#34 114.7 go: downloading github.com/golang/snappy v1.0.0
+#34 116.7 go: downloading github.com/jackc/pgpassfile v1.0.0
+#34 117.0 go: downloading github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761
+#34 117.0 go: downloading github.com/jackc/puddle/v2 v2.2.2
+#34 117.1 go: downloading github.com/shurcooL/sanitized_anchor_name v1.0.0
+#34 117.2 go: downloading github.com/mattn/go-colorable v0.1.15
+#34 118.8 go: downloading github.com/mattn/go-isatty v0.0.24
+#34 147.3 go: downloading cloud.google.com/go/auth v0.23.3
+#34 147.3 go: downloading github.com/googleapis/gax-go/v2 v2.25.0
+#34 147.3 go: downloading cloud.google.com/go/auth/oauth2adapt v0.2.8
+#34 147.3 go: downloading github.com/google/s2a-go v0.1.10
+#34 147.3 go: downloading cloud.google.com/go/compute/metadata v0.9.1
+#34 148.5 go: downloading github.com/googleapis/enterprise-certificate-proxy v0.3.22
+#34 200.7 /go/pkg/mod/github.com/mholt/acmez/v3@v3.1.7/csr.go:34:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+#34 200.7 /go/pkg/mod/github.com/miekg/dns@v1.1.73/udp.go:9:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+#34 200.7 /go/pkg/mod/github.com/miekg/dns@v1.1.73/udp.go:10:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+#34 200.7 /go/pkg/mod/github.com/quic-go/qpack@v0.6.0/decoder.go:8:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+#34 200.7 /go/pkg/mod/github.com/quic-go/quic-go@v0.63.0/http3/headers.go:15:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+#34 200.7 /go/pkg/mod/google.golang.org/grpc@v1.83.2/trace_withtrace.go:26:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+#34 200.7 /go/pkg/mod/google.golang.org/grpc@v1.83.2/internal/transport/client_stream.go:25:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+#34 200.7 /go/pkg/mod/github.com/smallstep/cli-utils@v0.12.2/usage/report.go:12:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+#34 ERROR: process "/bin/sh -c go mod download github.com/caddyserver/caddy/v2@v2.11.7     && cp -a /go/pkg/mod/github.com/caddyserver/caddy/v2@v2.11.7/. /src/     && chmod -R u+w /src     && go mod edit -require=golang.org/x/net@v0.62.0     && go mod edit -require=github.com/klauspost/compress@v1.20.2     && go mod edit -require=github.com/go-jose/go-jose/v4@v4.1.6     && go mod edit -replace=github.com/go-jose/go-jose/v3=/patched-jose-v3     && go build -mod=mod -p=2 -trimpath -ldflags=\"-s -w\" -o /out/caddy ./cmd/caddy" did not complete successfully: exit code: 1
+------
+ > [proxy compilacion 6/6] RUN go mod download github.com/caddyserver/caddy/v2@v2.11.7     && cp -a /go/pkg/mod/github.com/caddyserver/caddy/v2@v2.11.7/. /src/     && chmod -R u+w /src     && go mod edit -require=golang.org/x/net@v0.62.0     && go mod edit -require=github.com/klauspost/compress@v1.20.2     && go mod edit -require=github.com/go-jose/go-jose/v4@v4.1.6     && go mod edit -replace=github.com/go-jose/go-jose/v3=/patched-jose-v3     && go build -mod=mod -p=2 -trimpath -ldflags="-s -w" -o /out/caddy ./cmd/caddy:
+147.3 go: downloading cloud.google.com/go/compute/metadata v0.9.1
+148.5 go: downloading github.com/googleapis/enterprise-certificate-proxy v0.3.22
+200.7 /go/pkg/mod/github.com/mholt/acmez/v3@v3.1.7/csr.go:34:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+200.7 /go/pkg/mod/github.com/miekg/dns@v1.1.73/udp.go:9:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+200.7 /go/pkg/mod/github.com/miekg/dns@v1.1.73/udp.go:10:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+200.7 /go/pkg/mod/github.com/quic-go/qpack@v0.6.0/decoder.go:8:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+200.7 /go/pkg/mod/github.com/quic-go/quic-go@v0.63.0/http3/headers.go:15:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+200.7 /go/pkg/mod/google.golang.org/grpc@v1.83.2/trace_withtrace.go:26:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+200.7 /go/pkg/mod/google.golang.org/grpc@v1.83.2/internal/transport/client_stream.go:25:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+200.7 /go/pkg/mod/github.com/smallstep/cli-utils@v0.12.2/usage/report.go:12:2: golang.org/x/net@v0.62.0: verifying module: golang.org/x/net@v0.62.0: Get "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0": net/http: TLS handshake timeout
+------
+Dockerfile.proxy:16
+System.Management.Automation.RemoteException
+--------------------
+System.Management.Automation.RemoteException
+  15 |     WORKDIR /src
+System.Management.Automation.RemoteException
+  16 | >>> RUN go mod download github.com/caddyserver/caddy/v2@v2.11.7 \
+System.Management.Automation.RemoteException
+  17 | >>>     && cp -a /go/pkg/mod/github.com/caddyserver/caddy/v2@v2.11.7/. /src/ \
+System.Management.Automation.RemoteException
+  18 | >>>     && chmod -R u+w /src \
+System.Management.Automation.RemoteException
+  19 | >>>     && go mod edit -require=golang.org/x/net@v0.62.0 \
+System.Management.Automation.RemoteException
+  20 | >>>     && go mod edit -require=github.com/klauspost/compress@v1.20.2 \
+System.Management.Automation.RemoteException
+  21 | >>>     && go mod edit -require=github.com/go-jose/go-jose/v4@v4.1.6 \
+System.Management.Automation.RemoteException
+  22 | >>>     && go mod edit -replace=github.com/go-jose/go-jose/v3=/patched-jose-v3 \
+System.Management.Automation.RemoteException
+  23 | >>>     && go build -mod=mod -p=2 -trimpath -ldflags="-s -w" -o /out/caddy ./cmd/caddy
+System.Management.Automation.RemoteException
+  24 |     
+System.Management.Automation.RemoteException
+--------------------
+System.Management.Automation.RemoteException
+target proxy: failed to solve: process "/bin/sh -c go mod download github.com/caddyserver/caddy/v2@v2.11.7     && cp -a /go/pkg/mod/github.com/caddyserver/caddy/v2@v2.11.7/. /src/     && chmod -R u+w /src     && go mod edit -require=golang.org/x/net@v0.62.0     && go mod edit -require=github.com/klauspost/compress@v1.20.2     && go mod edit -require=github.com/go-jose/go-jose/v4@v4.1.6     && go mod edit -replace=github.com/go-jose/go-jose/v3=/patched-jose-v3     && go build -mod=mod -p=2 -trimpath -ldflags=\"-s -w\" -o /out/caddy ./cmd/caddy" did not complete successfully: exit code: 1
+System.Management.Automation.RemoteException
+106  /usr/local/bin/dockerd --config-file /run/config/docker/daemon.json
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/executor/runcexecutor.exitError
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/executor/runcexecutor/executor.go:449
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/executor/runcexecutor.(*runcExecutor).Run
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/executor/runcexecutor/executor.go:397
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/solver/llbsolver/ops.(*ExecOp).Exec
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/llbsolver/ops/exec.go:525
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/solver.(*sharedOp).Exec.func2
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/jobs.go:1248
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/util/flightcontrol.(*call[...]).run
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/util/flightcontrol/flightcontrol.go:122
+System.Management.Automation.RemoteException
+sync.(*Once).doSlow
+System.Management.Automation.RemoteException
+	/usr/local/go/src/sync/once.go:78
+System.Management.Automation.RemoteException
+sync.(*Once).Do
+System.Management.Automation.RemoteException
+	/usr/local/go/src/sync/once.go:69
+System.Management.Automation.RemoteException
+runtime.goexit
+System.Management.Automation.RemoteException
+	/usr/local/go/src/runtime/asm_amd64.s:1771
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+23436 v0.37.1 C:\Program Files\Docker\cli-plugins\docker-buildx.exe bake --file - --progress rawjson --metadata-file C:\Users\LEYVAC~1\AppData\Local\Temp\compose-build-metadataFile-a33ad580-b302-43c1-9131-cdaa82cf384d.json --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\backend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\frontend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy
+System.Management.Automation.RemoteException
+google.golang.org/grpc.(*ClientConn).Invoke
+System.Management.Automation.RemoteException
+	google.golang.org/grpc@v1.83.2/call.go:35
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/api/services/control.(*controlClient).Solve
+System.Management.Automation.RemoteException
+	github.com/moby/buildkit@v0.33.0/api/services/control/control_grpc.pb.go:88
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/client.(*Client).solve.func2
+System.Management.Automation.RemoteException
+	github.com/moby/buildkit@v0.33.0/client/solve.go:337
+System.Management.Automation.RemoteException
+golang.org/x/sync/errgroup.(*Group).Go.func1
+System.Management.Automation.RemoteException
+	golang.org/x/sync@v0.22.0/errgroup/errgroup.go:93
+System.Management.Automation.RemoteException
+runtime.goexit
+System.Management.Automation.RemoteException
+	runtime/asm_amd64.s:1771
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+23436 v0.37.1 C:\Program Files\Docker\cli-plugins\docker-buildx.exe bake --file - --progress rawjson --metadata-file C:\Users\LEYVAC~1\AppData\Local\Temp\compose-build-metadataFile-a33ad580-b302-43c1-9131-cdaa82cf384d.json --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\backend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\frontend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy
+System.Management.Automation.RemoteException
+github.com/docker/buildx/build.BuildWithResultHandler.func2.5.2
+System.Management.Automation.RemoteException
+	github.com/docker/buildx/build/build.go:824
+System.Management.Automation.RemoteException
+github.com/docker/buildx/build.BuildWithResultHandler.func2.5
+System.Management.Automation.RemoteException
+	github.com/docker/buildx/build/build.go:830
+System.Management.Automation.RemoteException
+golang.org/x/sync/errgroup.(*Group).Go.func1
+System.Management.Automation.RemoteException
+	golang.org/x/sync@v0.22.0/errgroup/errgroup.go:93
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+106  /usr/local/bin/dockerd --config-file /run/config/docker/daemon.json
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/solver.(*edge).execOp
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/edge.go:979
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/solver/internal/pipe.NewWithFunction[...].func2
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/internal/pipe/pipe.go:78
+System.Management.Automation.RemoteException
+runtime.goexit
+System.Management.Automation.RemoteException
+	/usr/local/go/src/runtime/asm_amd64.s:1771
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+23436 v0.37.1 C:\Program Files\Docker\cli-plugins\docker-buildx.exe bake --file - --progress rawjson --metadata-file C:\Users\LEYVAC~1\AppData\Local\Temp\compose-build-metadataFile-a33ad580-b302-43c1-9131-cdaa82cf384d.json --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\backend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\frontend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/client.(*Client).solve.func2
+System.Management.Automation.RemoteException
+	github.com/moby/buildkit@v0.33.0/client/solve.go:339
+System.Management.Automation.RemoteException
+golang.org/x/sync/errgroup.(*Group).Go.func1
+System.Management.Automation.RemoteException
+	golang.org/x/sync@v0.22.0/errgroup/errgroup.go:93
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+106  /usr/local/bin/dockerd --config-file /run/config/docker/daemon.json
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/solver/llbsolver/ops.(*ExecOp).Exec
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/llbsolver/ops/exec.go:556
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/solver.(*sharedOp).Exec.func2
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/jobs.go:1248
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+View build details: docker-desktop://dashboard/build/default/default/wvgc35pcfblzkosu8ffis3pkn
+System.Management.Automation.RemoteException
+Salida: 1

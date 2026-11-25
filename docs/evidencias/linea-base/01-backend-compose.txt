@@ -1,0 +1,7 @@
+Fecha: 2026-11-13
+Commit: 328e12d
+Comando: docker compose -f compose.pruebas.yml run --build --rm tests
+
+Salida literal:
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: El sistema no puede encontrar el archivo especificado.
+Código de salida: 1

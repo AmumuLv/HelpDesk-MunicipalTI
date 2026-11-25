@@ -1,0 +1,19 @@
+﻿[2026-11-19T11:08:29.2374769-05:00] Commit 1c5b45a16991df6a4922b0d349afc1573ce857d9 | git diff --stat; git diff --check
+warning: in the working copy of 'backend/tests/test_reportes_flujos.py', CRLF will be replaced by LF the next time Git touches it
+ backend/tests/test_reportes_flujos.py | 22 ++++++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+warning: in the working copy of 'backend/tests/test_reportes_flujos.py', CRLF will be replaced by LF the next time Git touches it
+Codigo de salida: 0
+[2026-11-19T11:08:29.6459605-05:00] Commit 1c5b45a16991df6a4922b0d349afc1573ce857d9 | docker compose -p helpdesk-rendimiento-candidato -f compose.pruebas.yml run --rm --no-deps tests python -m pytest -q --tb=short --show-capture=no -p no:cacheprovider tests/test_reportes_flujos.py::test_exportacion_crea_su_directorio_fuera_del_bucle
+ Container helpdesk-rendimiento-candidato-tests-run-bed3051949fd Creating 
+ Container helpdesk-rendimiento-candidato-tests-run-bed3051949fd Created 
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________ test_exportacion_crea_su_directorio_fuera_del_bucle ______________
+tests/test_reportes_flujos.py:45: in test_exportacion_crea_su_directorio_fuera_del_bucle
+    assert hilos and hilo_bucle not in hilos
+E   assert ([132167666574144] and 132167666574144 not in [132167666574144])
+=========================== short test summary info ============================
+FAILED tests/test_reportes_flujos.py::test_exportacion_crea_su_directorio_fuera_del_bucle
+System.Management.Automation.RemoteException
+Codigo de salida: 1

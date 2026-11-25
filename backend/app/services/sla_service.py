@@ -14,8 +14,11 @@ from functools import wraps
 from typing import Any
 
 from app.core.time import business_tz, utcnow
+from app.domain.constants import ESTADO_NUEVO, ESTADOS_CERRADOS
 from app.services import config_service, horario_service
 
+PLAZO_RESPUESTA = "sla_responder_en"
+PLAZO_RESOLUCION = "sla_resolver_en"
 MAX_ITERACIONES = 5000
 _lecturas: ContextVar[dict | None] = ContextVar('lecturas_sla', default=None)
 
@@ -200,6 +203,33 @@ async def calcular_deadlines(prioridad: str, desde: datetime | None = None) -> d
     }
 
 
+def plazo_activo(ticket: dict[str, Any]) -> tuple[datetime | None, float]:
+    if ticket.get("estado") in ESTADOS_CERRADOS:
+        return None, 0.0
+    if ticket.get("estado") == ESTADO_NUEVO:
+        return ticket.get(PLAZO_RESPUESTA), float(ticket.get("sla_horas_responder") or ticket.get("sla_horas_resolver") or 1)
+    return ticket.get(PLAZO_RESOLUCION), float(ticket.get("sla_horas_resolver") or 1)
+
+
+def filtro_plazo_activo(rango: dict[str, datetime]) -> dict[str, Any]:
+    """Condición indexable sobre el plazo que corre en cada estado."""
+    return {"$or": [
+        {"estado": ESTADO_NUEVO, PLAZO_RESPUESTA: rango},
+        {"estado": {"$nin": [ESTADO_NUEVO, *ESTADOS_CERRADOS]}, PLAZO_RESOLUCION: rango},
+    ]}
+
+
+def expresion_plazo_activo() -> dict[str, Any]:
+    """Plazo ordenable y nulo para casos cerrados o sin configuración."""
+    return {"$switch": {
+        "branches": [
+            {"case": {"$in": ["$estado", list(ESTADOS_CERRADOS)]}, "then": None},
+            {"case": {"$eq": ["$estado", ESTADO_NUEVO]}, "then": {"$ifNull": [f"${PLAZO_RESPUESTA}", None]}},
+        ],
+        "default": {"$ifNull": [f"${PLAZO_RESOLUCION}", None]},
+    }}
+
+
 @_en_lote
 async def estado_sla(ticket: dict[str, Any], *, momento: datetime | None = None) -> dict[str, Any]:
     """Estado del SLA de un ticket en formato listo para la interfaz.
@@ -218,22 +248,19 @@ async def estado_sla(ticket: dict[str, Any], *, momento: datetime | None = None)
     """
     ahora = momento or utcnow()
     estado_ticket = ticket.get("estado")
-    activo = estado_ticket not in ("resuelto", "cerrado")
+    activo = estado_ticket not in ESTADOS_CERRADOS
     referencia_cierre = ticket.get("cerrado_en") or ticket.get("resuelto_en")
     fin_ventana = referencia_cierre if referencia_cierre else ahora
     deadlines = {
-        "responder": ticket.get("sla_responder_en"),
-        "resolver": ticket.get("sla_resolver_en"),
-    }
-    horas = {
-        "responder": float(ticket.get("sla_horas_responder") or 0),
-        "resolver": float(ticket.get("sla_horas_resolver") or 0),
+        "responder": ticket.get(PLAZO_RESPUESTA),
+        "resolver": ticket.get(PLAZO_RESOLUCION),
     }
     # Nadie lo ha tomado todavía mientras siga en «nuevo»: asignarlo lo mueve a
     # «en progreso» en el mismo paso, así que ese es el corte.
-    modo = "responder" if estado_ticket == "nuevo" else "resolver"
+    modo = "responder" if estado_ticket == ESTADO_NUEVO else "resolver"
+    plazo, horas_activas = plazo_activo(ticket) if activo else (deadlines["resolver"], 0.0)
     salida: dict[str, Any] = {
-        "activo": activo and bool(deadlines["resolver"]),
+        "activo": activo and plazo is not None,
         "modo": modo,
         "estado": "seguro",
         "minutos_restantes": None,
@@ -249,7 +276,7 @@ async def estado_sla(ticket: dict[str, Any], *, momento: datetime | None = None)
         "pausado": bool(ticket.get("sla_pausa_fuera_horario")) and activo,
         "progreso": 0.0,
     }
-    if not deadlines["resolver"]:
+    if plazo is None:
         salida["estado"] = "sin_configuracion"
         return salida
     if not activo:
@@ -283,9 +310,9 @@ async def estado_sla(ticket: dict[str, Any], *, momento: datetime | None = None)
     # El progreso se mide contra el plazo que está corriendo, no siempre contra el
     # de resolver: si lo que corre es «responder» y el plazo es de 4 h, una barra
     # llena al 50 % tiene que ser la mitad de 4 h.
-    horas_totales = horas[modo] or horas["resolver"] or 1
+    horas_totales = horas_activas
     salida["progreso"] = min(round(100 * transcurrido / (horas_totales * 60), 1), 100.0)
-    if restante <= 0:
+    if plazo <= ahora:
         salida["estado"] = "vencido"
     elif restante <= 60 or (restante / max(horas_totales * 60, 1)) < 0.25:
         salida["estado"] = "critico"

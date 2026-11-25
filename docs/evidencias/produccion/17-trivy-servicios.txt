@@ -1,0 +1,12 @@
+﻿Fecha (Lima): 2026-11-19T17:31:12.0290841-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: ver salida y descripción en 00-informe.md
+docker : $image; trivy image --skip-db-update --scanners vuln --severity HIGH,CRITICAL --timeout 90s $image; done: 
+line 0: syntax error: unexpected end of file (expecting "done")
+En línea: 5 Carácter: 5
++ & { docker run --name helpdesk-produccion-escaneo-ficticio --rm -v /v ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($image; trivy i...pecting "done"):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Codigo de salida: 2

@@ -46,17 +46,23 @@ DependeVerEquipos = Annotated[None, Depends(requiere("equipos.ver"))]
 # ── Conjuntos ────────────────────────────────────────────────
 @router.get("/conjuntos")
 async def listar_conjuntos(
-    sesion: DependeUsuario,
+    sesion: DependeUsuario, _: DependeVerEquipos,
     zona_id: str | None = None,
     oficina_id: str | None = None,
     texto: str | None = None,
+    resumen: bool = False,
+    incluir_inactivos: bool = False,
 ):
+    if incluir_inactivos:
+        sesion.exigir_tecnico()
     return {
         "items": normalizar(
             await inventario_service.listar_conjuntos(
                 zona_id=id_opcional(zona_id, "zona"),
                 oficina_id=id_opcional(oficina_id, "oficina"),
                 texto=texto,
+                con_detalle=not resumen,
+                incluir_inactivos=incluir_inactivos,
             )
         )
     }
@@ -69,7 +75,7 @@ async def crear_conjunto(datos: ConjuntoCrear, sesion: DependeUsuarioCsrf, _: De
 
 
 @router.get("/conjuntos/siguiente-nombre")
-async def siguiente_nombre_conjunto(oficina_id: str, sesion: DependeUsuario, base: str = "Computadora"):
+async def siguiente_nombre_conjunto(oficina_id: str, sesion: DependeUsuario, _: DependeVerEquipos, base: str = "Computadora"):
     return {"nombre": await inventario_service.numeracion_sugerida(id_requerido(oficina_id, "oficina"), base)}
 
 
@@ -95,7 +101,7 @@ async def responsable_conjunto(conjunto_id: str, datos: CambioResponsable, sesio
 
 # ── Activos ──────────────────────────────────────────────────
 @router.get("/activos")
-async def listar_activos(sesion: DependeUsuario, filtros: Annotated[FiltrosInventario, Query()]):
+async def listar_activos(sesion: DependeUsuario, _: DependeVerEquipos, filtros: Annotated[FiltrosInventario, Query()]):
     consulta = filtros.model_dump()
     return await inventario_service.listar(consulta)
 
@@ -181,7 +187,7 @@ async def duplicados_activos(
 
 
 @router.get("/activos/{activo_id}")
-async def obtener_activo(activo_id: str, sesion: DependeUsuario):
+async def obtener_activo(activo_id: str, sesion: DependeUsuario, _: DependeVerEquipos):
     return await inventario_service.detalle(id_requerido(activo_id, "activo"), usuario=sesion.como_dict())
 
 
@@ -259,7 +265,7 @@ async def cambio_masivo(datos: CambioMasivo, sesion: DependeUsuarioCsrf, _: Depe
 
 
 @router.get("/activos/{activo_id}/componentes")
-async def historial_componentes(activo_id: str, sesion: DependeUsuario):
+async def historial_componentes(activo_id: str, sesion: DependeUsuario, _: DependeVerEquipos):
     activo = await inventario_service.detalle(id_requerido(activo_id, "activo"), usuario=sesion.como_dict())
     return {"items": activo.get("historial_componentes", [])}
 
@@ -271,7 +277,7 @@ async def mis_equipos(sesion: DependeUsuario):
 
 
 @router.get("/equipos/por-codigo")
-async def buscar_por_codigo(sesion: DependeUsuario, texto: str = Query("", max_length=120), limite: int = Query(20, ge=1, le=50)):
+async def buscar_por_codigo(sesion: DependeUsuario, _: DependeVerEquipos, texto: str = Query("", max_length=120), limite: int = Query(20, ge=1, le=50)):
     return {"items": await inventario_service.equipos_por_codigo(texto, limite=limite)}
 
 
@@ -292,13 +298,11 @@ async def equipos_de_persona(usuario_id: str, sesion: DependeUsuario, _: Depende
 
 @router.get("/equipos/buscar")
 async def buscar_equipos(
-    sesion: DependeUsuario,
+    sesion: DependeUsuario, _: DependeVerEquipos,
     texto: str = Query("", max_length=120),
     zona_id: str | None = None,
     limite: int = Query(25, ge=1, le=50),
 ):
-    if sesion.rol == "usuario" and not texto:
-        return {"items": []}
     return {"items": await inventario_service.buscar(texto, limite=limite, zona_id=id_opcional(zona_id, "zona"))}
 
 
@@ -332,7 +336,7 @@ async def catalogos(sesion: DependeUsuario):
 # ── Calidad del inventario ───────────────────────────────────
 @router.get("/calidad-inventario")
 async def calidad(
-    sesion: DependeUsuario,
+    sesion: DependeUsuario, _: DependeVerEquipos,
     zona_id: str | None = None,
     oficina_id: str | None = None,
     tipo: str | None = None,

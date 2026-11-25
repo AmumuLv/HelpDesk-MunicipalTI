@@ -214,6 +214,10 @@ class UsuarioSesion(Base):
     version_password: int | None = None
 
 
+class SesionEmitida(UsuarioSesion):
+    access_token: str
+
+
 class CambioPassword(Base):
     password_actual: str
     password_nuevo: str = Field(min_length=8)

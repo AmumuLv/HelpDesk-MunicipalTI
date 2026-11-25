@@ -1,0 +1,9 @@
+Inicio (Lima): 2026-11-18T20:01:10.769042-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: powershell -NoProfile -Command "$temporal = 'helpdesk-linea-base-mongo-temporal-1811'; $labels = docker inspect --format '{{json .Config.Labels}}' $temporal | ConvertFrom-Json; if ($LASTEXITCODE -ne 0 -or $labels.'helpdesk.linea-base.temporal' -ne '2026-11-18') { throw 'Contenedor ajeno a esta tarea' }; docker stop -t 10 $temporal; exit $LASTEXITCODE"
+
+helpdesk-linea-base-mongo-temporal-1811
+
+Fin (Lima): 2026-11-18T20:01:15.346325-05:00
+Codigo de salida: 0

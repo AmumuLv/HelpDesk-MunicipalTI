@@ -1,0 +1,6 @@
+2026-11-20T13:51:51.027058+00:00
+docker run --rm --network container:5d6f7e0e66cd --mount "type=bind,src=C:\Users\Leyva Calderon\AppData\Local\Temp\helpdesk-rendimiento-2c955d0fcfde43d4ab5d5e458263aba2\cuenta.json,dst=/ensayo/cuenta.json,readonly" --mount "type=bind,src=C:\Users\Leyva Calderon\AppData\Local\Temp\helpdesk-rendimiento-2c955d0fcfde43d4ab5d5e458263aba2\ticket.txt,dst=/ensayo/ticket.txt,readonly" --mount "type=bind,src=C:\Users\Leyva Calderon\AppData\Local\Temp\helpdesk-rendimiento-2c955d0fcfde43d4ab5d5e458263aba2\raiz.crt,dst=/ensayo/raiz.crt,readonly" --mount "type=bind,src=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\tools\carga_rendimiento.k6.js,dst=/ensayo/carga.js,readonly" -e SSL_CERT_FILE=/ensayo/raiz.crt -e OPERACION=tickets -e CONCURRENCIA=30 grafana/k6:1.5.0 run --quiet /ensayo/carga.js
+{"operacion":"tickets","concurrencia":30,"unidad":"ms","latencia":{"count":60,"med":5901.8969685,"p(95)":7801.16418215,"p(99)":7863.24696256,"max":7877.686927},"errores":{"fails":60,"rate":0,"passes":0},"iteraciones":60}
+
+
+Código de salida: 0

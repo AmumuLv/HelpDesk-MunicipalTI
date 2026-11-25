@@ -37,9 +37,12 @@ if ($Accion -eq 'iniciar') {
     if (!(Test-Path -LiteralPath '.env')) {
         $bytes = New-Object byte[] 48
         $azar = [Security.Cryptography.RandomNumberGenerator]::Create()
-        try { $azar.GetBytes($bytes) } finally { $azar.Dispose() }
+        $bytesInstalacion = New-Object byte[] 32
+        try { $azar.GetBytes($bytes); $azar.GetBytes($bytesInstalacion) } finally { $azar.Dispose() }
         $clave = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
         $texto = [IO.File]::ReadAllText((Join-Path $raizProyecto '.env.example')) -replace '(?m)^SECRET_KEY=.*$', "SECRET_KEY=$clave"
+        $tokenInstalacion = [Convert]::ToBase64String($bytesInstalacion).TrimEnd('=').Replace('+','-').Replace('/','_')
+        $texto = $texto -replace '(?m)^INSTALACION_TOKEN=.*$', "INSTALACION_TOKEN=$tokenInstalacion"
         [IO.File]::WriteAllText((Join-Path $raizProyecto '.env'), $texto, [Text.UTF8Encoding]::new($false))
         Write-Host '.env creado con una clave aleatoria; configura el chatbot por separado.'
     }

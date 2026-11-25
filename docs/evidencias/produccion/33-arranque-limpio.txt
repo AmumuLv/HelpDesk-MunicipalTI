@@ -1,0 +1,149 @@
+﻿Fecha (Lima): 2026-11-19T17:54:01.6229985-05:00
+Commit: 6a056773df9b28bef769a0edffa1b77cfbc1c03e
+Comandos: docker compose -p helpdesk-produccion-ficticio [perfil del laboratorio] stop; docker compose -p helpdesk-produccion-limpio [perfil HTTPS del laboratorio] up -d --no-build --wait
+APP_ENV=production, localhost:18445, 10.243.251.0/24
+docker :  Container helpdesk-produccion-ficticio-proxy-1 Stopping 
+En línea: 7 Carácter: 1
++ docker @actual stop 2>&1 | Out-File $log -Append -Encoding utf8
++ ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...oxy-1 Stopping :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-produccion-ficticio-worker-1 Stopping 
+ Container helpdesk-produccion-ficticio-proxy-1 Stopped 
+ Container helpdesk-produccion-ficticio-web-1 Stopping 
+ Container helpdesk-produccion-ficticio-worker-1 Stopped 
+ Container helpdesk-produccion-ficticio-web-1 Stopped 
+ Container helpdesk-produccion-ficticio-api-1 Stopping 
+ Container helpdesk-produccion-ficticio-api-1 Stopped 
+ Container helpdesk-produccion-ficticio-mongo-migrar-1 Stopping 
+ Container helpdesk-produccion-ficticio-clamav-1 Stopping 
+ Container helpdesk-produccion-ficticio-redis-1 Stopping 
+ Container helpdesk-produccion-ficticio-mongo-migrar-1 Stopped 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Stopping 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Stopped 
+ Container helpdesk-produccion-ficticio-mongo-1 Stopping 
+ Container helpdesk-produccion-ficticio-redis-1 Stopped 
+ Container helpdesk-produccion-ficticio-mongo-1 Stopped 
+ Container helpdesk-produccion-ficticio-clamav-1 Stopped 
+docker :  Network helpdesk-produccion-limpio_datos Creating 
+En línea: 15 Carácter: 1
++ docker @nuevo up -d --no-build --wait --wait-timeout 240 2>&1 | Out-F ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Network helpde...datos Creating :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Network helpdesk-produccion-limpio_datos Creating 
+ Network helpdesk-produccion-limpio_escaneo Creating 
+ Network helpdesk-produccion-limpio_escaneo Creating 
+ Network helpdesk-produccion-limpio_red Creating 
+ Network helpdesk-produccion-limpio_red Creating 
+ Volume helpdesk-produccion-limpio_clamav-data Creating 
+ Volume helpdesk-produccion-limpio_clamav-data Creating 
+ Volume helpdesk-produccion-limpio_api-data Creating 
+ Volume helpdesk-produccion-limpio_api-data Creating 
+ Volume helpdesk-produccion-limpio_caddy-config Creating 
+ Volume helpdesk-produccion-limpio_caddy-config Creating 
+ Volume helpdesk-produccion-limpio_caddy-data Creating 
+ Volume helpdesk-produccion-limpio_caddy-data Creating 
+ Volume helpdesk-produccion-limpio_mongo-data Creating 
+ Volume helpdesk-produccion-limpio_mongo-data Creating 
+ Volume helpdesk-produccion-limpio_redis-data Creating 
+ Volume helpdesk-produccion-limpio_redis-data Creating 
+ Volume helpdesk-produccion-limpio_mongo-config Creating 
+ Volume helpdesk-produccion-limpio_mongo-config Creating 
+ Volume helpdesk-produccion-limpio_clamav-data Created 
+ Volume helpdesk-produccion-limpio_clamav-data Created 
+ Volume helpdesk-produccion-limpio_mongo-config Created 
+ Volume helpdesk-produccion-limpio_mongo-config Created 
+ Volume helpdesk-produccion-limpio_redis-data Created 
+ Volume helpdesk-produccion-limpio_redis-data Created 
+ Volume helpdesk-produccion-limpio_api-data Created 
+ Volume helpdesk-produccion-limpio_api-data Created 
+ Volume helpdesk-produccion-limpio_caddy-config Created 
+ Volume helpdesk-produccion-limpio_caddy-config Created 
+ Network helpdesk-produccion-limpio_datos Created 
+ Network helpdesk-produccion-limpio_datos Created 
+ Container helpdesk-produccion-limpio-redis-1 Creating 
+ Volume helpdesk-produccion-limpio_caddy-data Created 
+ Volume helpdesk-produccion-limpio_caddy-data Created 
+ Volume helpdesk-produccion-limpio_mongo-data Created 
+ Volume helpdesk-produccion-limpio_mongo-data Created 
+ Container helpdesk-produccion-limpio-mongo-1 Creating 
+ Network helpdesk-produccion-limpio_escaneo Created 
+ Network helpdesk-produccion-limpio_escaneo Created 
+ Container helpdesk-produccion-limpio-clamav-1 Creating 
+ Network helpdesk-produccion-limpio_red Created 
+ Network helpdesk-produccion-limpio_red Created 
+ Container helpdesk-produccion-limpio-mongo-1 Created 
+ Container helpdesk-produccion-limpio-mongo-init-1 Creating 
+ Container helpdesk-produccion-limpio-redis-1 Created 
+ Container helpdesk-produccion-limpio-mongo-init-1 Created 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Creating 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Created 
+ Container helpdesk-produccion-limpio-worker-1 Creating 
+ Container helpdesk-produccion-limpio-clamav-1 Created 
+ Container helpdesk-produccion-limpio-api-1 Creating 
+ Container helpdesk-produccion-limpio-worker-1 Created 
+ Container helpdesk-produccion-limpio-api-1 Created 
+ Container helpdesk-produccion-limpio-web-1 Creating 
+ Container helpdesk-produccion-limpio-web-1 Created 
+ Container helpdesk-produccion-limpio-proxy-1 Creating 
+ Container helpdesk-produccion-limpio-proxy-1 Created 
+ Container helpdesk-produccion-limpio-clamav-1 Starting 
+ Container helpdesk-produccion-limpio-redis-1 Starting 
+ Container helpdesk-produccion-limpio-mongo-1 Starting 
+ Container helpdesk-produccion-limpio-clamav-1 Started 
+ Container helpdesk-produccion-limpio-redis-1 Started 
+ Container helpdesk-produccion-limpio-mongo-1 Started 
+ Container helpdesk-produccion-limpio-mongo-init-1 Starting 
+ Container helpdesk-produccion-limpio-mongo-init-1 Started 
+ Container helpdesk-produccion-limpio-mongo-init-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-init-1 Exited 
+ Container helpdesk-produccion-limpio-mongo-1 Healthy 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Starting 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Started 
+ Container helpdesk-produccion-limpio-redis-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-init-1 Waiting 
+ Container helpdesk-produccion-limpio-clamav-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-init-1 Waiting 
+ Container helpdesk-produccion-limpio-redis-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-init-1 Exited 
+ Container helpdesk-produccion-limpio-redis-1 Healthy 
+ Container helpdesk-produccion-limpio-redis-1 Healthy 
+ Container helpdesk-produccion-limpio-mongo-1 Healthy 
+ Container helpdesk-produccion-limpio-mongo-1 Healthy 
+ Container helpdesk-produccion-limpio-mongo-init-1 Exited 
+ Container helpdesk-produccion-limpio-clamav-1 Healthy 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-limpio-api-1 Starting 
+ Container helpdesk-produccion-limpio-worker-1 Starting 
+ Container helpdesk-produccion-limpio-api-1 Started 
+ Container helpdesk-produccion-limpio-api-1 Waiting 
+ Container helpdesk-produccion-limpio-worker-1 Started 
+ Container helpdesk-produccion-limpio-api-1 Healthy 
+ Container helpdesk-produccion-limpio-web-1 Starting 
+ Container helpdesk-produccion-limpio-web-1 Started 
+ Container helpdesk-produccion-limpio-api-1 Waiting 
+ Container helpdesk-produccion-limpio-web-1 Waiting 
+ Container helpdesk-produccion-limpio-api-1 Healthy 
+ Container helpdesk-produccion-limpio-web-1 Healthy 
+ Container helpdesk-produccion-limpio-proxy-1 Starting 
+ Container helpdesk-produccion-limpio-proxy-1 Started 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-limpio-api-1 Waiting 
+ Container helpdesk-produccion-limpio-web-1 Waiting 
+ Container helpdesk-produccion-limpio-worker-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-1 Waiting 
+ Container helpdesk-produccion-limpio-clamav-1 Waiting 
+ Container helpdesk-produccion-limpio-proxy-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-init-1 Waiting 
+ Container helpdesk-produccion-limpio-redis-1 Waiting 
+Error response from daemon: No such container: 66f731be945d5dd46779239ffac331b0aa6b2942a6241144e78413a5cedc3ce8
+Codigo de salida: 1

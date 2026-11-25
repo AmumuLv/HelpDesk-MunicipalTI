@@ -1,0 +1,11 @@
+Inicio (Lima): 2026-11-19T01:22:06.768402-05:00
+Commit: d3e0474232780cd71cc54714e85b1baf657a2761
+Comando: docker compose -p helpdesk-autorizacion-ficticia -f compose.pruebas.yml run --no-deps --rm -e APP_ENV=production tests python -m app.scripts.demo cargar
+
+ Container helpdesk-autorizacion-ficticia-tests-run-1232b16d45a7 Creating 
+ Container helpdesk-autorizacion-ficticia-tests-run-1232b16d45a7 Created 
+Rechazado: Los datos de demostracion no se cargan con APP_ENV=production. Usa una instalacion de desarrollo o de prueba.
+
+
+Fin (Lima): 2026-11-19T01:22:48.299894-05:00
+Codigo de salida: 2

@@ -1,0 +1,19 @@
+Inicio (Lima): 2026-11-18T19:57:56.639793-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: docker exec helpdesk-linea-base-mongo-temporal-1811 mongosh --quiet --eval rs.initiate({_id:'rs0',members:[{_id:0,host:'helpdesk-linea-base-mongo-temporal-1811:27017'}]})
+
+{
+  ok: 1,
+  '$clusterTime': {
+    clusterTime: Timestamp({ t: 1795049882, i: 1 }),
+    signature: {
+      hash: Binary.createFromBase64('AAAAAAAAAAAAAAAAAAAAAAAAAAA=', 0),
+      keyId: Long('0')
+    }
+  },
+  operationTime: Timestamp({ t: 1795049882, i: 1 })
+}
+
+Fin (Lima): 2026-11-18T19:58:03.865003-05:00
+Codigo de salida: 0

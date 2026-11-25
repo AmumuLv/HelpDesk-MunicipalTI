@@ -109,7 +109,7 @@ export function CampanaNotificaciones({ className }: { className?: string }) {
       contenido={
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
-            <div><p className="flex items-center gap-2 font-bold"><Bell size={18} className="text-info-strong" />Notificaciones</p><p className="mt-0.5 text-xs text-muted-foreground">{noLeidas} sin leer</p></div>
+            <div><p className="flex items-center gap-2 font-bold"><Bell size={18} className="text-info-strong" />Notificaciones</p><p className="mt-0.5 text-xs text-muted-foreground">{noLeidas} avisos sin leer</p></div>
             {noLeidas > 0 ? (
               <Button variante="fantasma" tamano="sm" cargando={guardando} onClick={() => void marcarTodas()}>
                 Marcar todas

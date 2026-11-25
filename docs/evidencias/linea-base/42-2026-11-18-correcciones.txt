@@ -1,0 +1,151 @@
+Inicio (Lima): 2026-11-18T19:10:04.336777-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: git diff 328e12d..HEAD -- backend/app/services/campana_service.py backend/app/services/import_service.py backend/tests/test_campana_claves_duplicadas.py backend/tests/test_importacion_omitidos.py
+
+diff --git a/backend/app/services/campana_service.py b/backend/app/services/campana_service.py
+index a8261ad..ac3ba15 100644
+--- a/backend/app/services/campana_service.py
++++ b/backend/app/services/campana_service.py
+@@ -777,8 +777,6 @@ async def importar_excel(
+                     "hoja": nombre_hoja,
+                     "item_id": str(item["_id"]),
+                     "activo_id": None,
+-                    "activo_nombre": item.get("activo_nombre"),
+-                    "activo_codigo": item.get("activo_codigo"),
+                     "estado": "nuevo",
+                     "descripcion": "Equipo que no existe en el inventario actual.",
+                     "activo_nombre": fila.get("nombre_equipo") or fila.get("modelo") or tipo,
+diff --git a/backend/app/services/import_service.py b/backend/app/services/import_service.py
+index 7eda2fc..2c2eec1 100644
+--- a/backend/app/services/import_service.py
++++ b/backend/app/services/import_service.py
+@@ -435,7 +435,7 @@ async def subir(contenido: bytes, nombre_archivo: str, *, usuario: dict[str, Any
+         "resumen": {},
+         "creados": [],
+         "actualizados": [],
+-        "omtidos": [],
++        "omitidos": [],
+         "reversible": True,
+     }
+     await db["importaciones"].insert_one(documento)
+@@ -1123,7 +1123,7 @@ async def _confirmar_lote(
+                 "confirmado_en": utcnow(),
+                 "creados": creados,
+                 "actualizados": actualizados,
+-                "omtidos": omitidos,
++                "omitidos": omitidos,
+                 "resumen": {
+                     "creados": len(creados),
+                     "actualizados": len(actualizados),
+diff --git a/backend/tests/test_campana_claves_duplicadas.py b/backend/tests/test_campana_claves_duplicadas.py
+new file mode 100644
+index 0000000..f6d05be
+--- /dev/null
++++ b/backend/tests/test_campana_claves_duplicadas.py
+@@ -0,0 +1,37 @@
++"""Regresión: sin claves duplicadas en los diccionarios de campana_service.
++
++En Python, si un literal de diccionario repite una clave gana la última entrada
++y la primera queda muerta, en silencio. Ocurría en `importar_excel` (resultado
++"nuevo" de un item recargado): "activo_nombre" y "activo_codigo" se repetían y
++los valores frescos de la fila subida tapaban a los del item. La prueba exige
++una sola aparición por clave para que la intención quede explícita.
++"""
++
++from __future__ import annotations
++
++import ast
++from pathlib import Path
++
++RUTA = Path(__file__).resolve().parents[1] / "app" / "services" / "campana_service.py"
++
++
++def claves_duplicadas() -> list[str]:
++    """Devuelve las claves repetidas dentro de cada literal de diccionario."""
++    arbol = ast.parse(RUTA.read_text(encoding="utf-8"), filename=str(RUTA))
++    hallazgos: list[str] = []
++    for nodo in ast.walk(arbol):
++        if not isinstance(nodo, ast.Dict):
++            continue
++        por_clave: dict[str, list[int]] = {}
++        for clave in nodo.keys:
++            if isinstance(clave, ast.Constant) and isinstance(clave.value, str):
++                por_clave.setdefault(clave.value, []).append(clave.lineno)
++        for nombre, lineas in por_clave.items():
++            if len(lineas) > 1:
++                hallazgos.append(f'clave "{nombre}" repetida en las líneas {lineas}')
++    return hallazgos
++
++
++def test_campana_service_sin_claves_duplicadas():
++    hallazgos = claves_duplicadas()
++    assert not hallazgos, "Diccionarios con claves duplicadas (la última tapa a la primera):\n" + "\n".join(hallazgos)
+diff --git a/backend/tests/test_importacion_omitidos.py b/backend/tests/test_importacion_omitidos.py
+new file mode 100644
+index 0000000..4614757
+--- /dev/null
++++ b/backend/tests/test_importacion_omitidos.py
+@@ -0,0 +1,59 @@
++"""Regresión: el lote de importación guarda las filas omitidas bajo "omitidos".
++
++El servicio guardaba la lista con la clave mal escrita "omtidos" (tanto al
++subir como al confirmar), distinta del contrato que usan `resumen.omitidos`,
++la respuesta de confirmar y el frontend. Nadie leía "omtidos", así que la lista
++quedaba inaccesible. La prueba exige la clave correcta en el documento.
++"""
++
++from __future__ import annotations
++
++from pathlib import Path
++
++from app.core.db import get_db
++from tests.conftest import PASSWORD
++
++
++async def test_el_lote_guarda_la_lista_bajo_omitidos(db, api, archivo_muestra):
++    from app.services import usuario_service
++
++    await usuario_service.crear(
++        {"nombre": "Admin Omitidos", "email": "omitidos@imp.local", "password": PASSWORD, "rol": "administrador"},
++        usuario={"nombre": "Test", "rol": "sistema"},
++        es_primer_admin=True,
++    )
++    inicio = await api.post("/api/auth/login", json={"correo": "omitidos@imp.local", "password": PASSWORD})
++    assert inicio.status_code == 200, inicio.text
++    sesion = inicio.json()
++    cabeceras = {"Authorization": f"Bearer {sesion['access_token']}", "X-CSRF-Token": sesion["csrf_token"]}
++
++    contenido = Path(archivo_muestra).read_bytes()
++    subida = await api.post(
++        "/api/importacion/subir",
++        files={"archivo": ("inventario.xlsx", contenido, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
++        headers=cabeceras,
++    )
++    assert subida.status_code == 200, subida.text
++    lote_id = subida.json()["lote_id"]
++
++    # Al nacer el lote ya debe traer la lista con la clave del contrato.
++    base = get_db()
++    recien = await base["importaciones"].find_one({"lote_id": lote_id})
++    assert recien is not None
++    assert "omtidos" not in recien, 'el lote nace con la clave mal escrita "omtidos"'
++    assert isinstance(recien.get("omitidos"), list), 'el lote nace sin la clave "omitidos"'
++
++    previsualizacion = await api.post(f"/api/importacion/{lote_id}/previsualizar", json={}, headers=cabeceras)
++    assert previsualizacion.status_code == 200, previsualizacion.text
++
++    confirmado = await api.post(f"/api/importacion/{lote_id}/confirmar", json={}, headers=cabeceras)
++    assert confirmado.status_code == 200, confirmado.text
++
++    lote = await base["importaciones"].find_one({"lote_id": lote_id})
++    assert lote is not None
++    assert "omtidos" not in lote, 'confirmar guarda la lista con la clave mal escrita "omtidos"'
++    assert isinstance(lote.get("omitidos"), list), 'confirmar no guarda la clave "omitidos"'
++    resumen = lote.get("resumen") or {}
++    assert resumen.get("omitidos") == len(lote["omitidos"]), (
++        "el conteo del resumen no coincide con la lista guardada"
++    )
+
+Fin (Lima): 2026-11-18T19:10:04.696472-05:00
+Codigo de salida: 0

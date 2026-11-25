@@ -39,6 +39,7 @@ export function Instalacion() {
 
   const [correo, setCorreo] = useState('')
   const [nombre, setNombre] = useState('')
+  const [token, setToken] = useState('')
   const [password, setPassword] = useState('')
   const [telefono, setTelefono] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -47,6 +48,10 @@ export function Instalacion() {
   const crearAdmin = async (evento: React.FormEvent) => {
     evento.preventDefault()
     setError(null)
+    if (!token.trim()) {
+      setError("Ingresa el token de instalación del servidor.")
+      return
+    }
     setEnviando(true)
     try {
       const cuerpo: CuerpoAdministradorInicial = {
@@ -55,7 +60,7 @@ export function Instalacion() {
         password,
         ...(telefono.trim() ? { telefono: telefono.trim() } : {}),
       }
-      await api.crear('/instalacion/administrador', cuerpo)
+      await api.crear('/instalacion/administrador', cuerpo, { headers: { 'X-Instalacion-Token': token.trim() } })
       avisos.exito('Administrador creado', 'Ya puedes entrar con ese correo.')
       await estado.refetch()
       navegar('/acceder/ti')
@@ -137,6 +142,8 @@ export function Instalacion() {
       {!datos?.hay_admin ? (
         <Panel titulo="Crear el administrador principal" descripcion="Primera cuenta protegida; autoriza nuevos administradores">
           <form onSubmit={crearAdmin} className="flex flex-col gap-4" noValidate>
+            <Input etiqueta="Token de instalación" type="password" autoComplete="off" required
+              value={token} onChange={evento => setToken(evento.target.value)} />
             <Input
               etiqueta="Nombre completo"
               required

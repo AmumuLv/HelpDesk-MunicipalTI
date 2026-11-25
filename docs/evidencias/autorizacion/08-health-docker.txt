@@ -1,0 +1,8 @@
+Inicio (Lima): 2026-11-19T01:18:44.142065-05:00
+Commit: dcd194258553e44e31414956dc33d1da55f3331a
+Comando: docker inspect --format {{.State.Health.Status}} helpdesk-autorizacion-ficticia-api-1
+
+healthy
+
+Fin (Lima): 2026-11-19T01:18:44.984372-05:00
+Codigo de salida: 0

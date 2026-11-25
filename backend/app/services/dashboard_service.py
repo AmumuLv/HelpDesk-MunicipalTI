@@ -2,43 +2,44 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from app.core.db import agregar, get_db
 from app.core.time import local_date, utcnow
-from app.domain.constants import ESTADOS_CERRADOS, ROL_ADMIN, ROL_TECNICO
-from app.services import calidad_service, horario_service, ticket_service
+from app.domain.constants import ESTADOS_CERRADOS
+from app.services import analitica_service, calidad_service, horario_service, ticket_service
 
 
 async def resumen(sesion) -> dict[str, Any]:
     db = get_db()
-    desde, hasta = ticket_service.rango_30d()
-    es_tecnico = sesion.es_tecnico
-    consultas_base = {"creado_en": {"$gte": desde}, "$or": [{"reportante_id": sesion.id}, {"afectado_id": sesion.id}]}
+    usuario = sesion.usuario
+    hoy = local_date()
+    periodo = {"fecha_desde": hoy - timedelta(days=29), "fecha_hasta": hoy}
+    recientes = ticket_service.consulta_listado(periodo, usuario=usuario)
+    ahora = utcnow()
 
-    if not es_tecnico:
-        abiertos = await db["tickets"].count_documents(
-            {**consultas_base, "estado": {"$nin": list(ESTADOS_CERRADOS)}}
-        )
+    async def contar(**filtros):
+        criterio = ticket_service.consulta_listado(filtros, usuario=usuario, momento=ahora)
+        return await db["tickets"].count_documents(criterio)
+
+    if not sesion.es_tecnico:
+        abiertos = await contar(**periodo, solo_abiertos=True)
         return {
             "es_usuario": True,
             "tickets_abiertos": abiertos,
             "tickets_mios": abiertos,
             "mis_equipos": await db["activos"].count_documents({"responsable_id": sesion.id, "activo": {"$ne": False}}),
-            "ultimas_actualizaciones": await _ultima_actualizacion(db, consultas_base),
+            "ultimas_actualizaciones": await _ultima_actualizacion(db, recientes),
         }
 
-    abiertos = await db["tickets"].count_documents({"estado": {"$nin": list(ESTADOS_CERRADOS)}})
-    sin_asignar = await db["tickets"].count_documents({"tecnico_id": None, "estado": {"$nin": list(ESTADOS_CERRADOS)}})
-    criticos = await db["tickets"].count_documents(
-        {"prioridad": "critica", "estado": {"$nin": list(ESTADOS_CERRADOS)}}
-    )
-    mios = await db["tickets"].count_documents(
-        {"tecnico_id": sesion.id, "estado": {"$nin": list(ESTADOS_CERRADOS)}}
-    )
+    abiertos = await contar(solo_abiertos=True)
+    sin_asignar = await contar(vista="sin_asignar")
+    criticos = await contar(vista="criticos")
+    mios = await contar(tecnico_id=sesion.id, solo_abiertos=True)
     resueltos = await db["tickets"].find(
-        {"creado_en": {"$gte": desde}, "tiempo_resolucion_min": {"$ne": None}},
-        {"tiempo_resolucion_min": 1, "sla_incumplido": 1, "satisfaccion": 1, "estado": 1},
+        {"$and": [recientes, {"estado": {"$in": list(ESTADOS_CERRADOS)}}]},
+        {"tiempo_resolucion_min": 1, "sla_incumplido": 1, "satisfaccion": 1},
     ).to_list(None)
     tiempos = [t["tiempo_resolucion_min"] for t in resueltos if t.get("tiempo_resolucion_min") is not None]
     incumplidos = sum(1 for t in resueltos if t.get("sla_incumplido"))
@@ -46,30 +47,20 @@ async def resumen(sesion) -> dict[str, Any]:
     cumplimiento = (
         round(100 * (1 - incumplidos / len(resueltos)), 1) if resueltos else None
     )
-    riesgo = await db["tickets"].count_documents(
-        {
-            "estado": {"$nin": list(ESTADOS_CERRADOS)},
-            "sla_resolver_en": {"$lte": ticket_service.riesgo_horas()},
-        }
-    )
+    riesgo = await contar(sla="riesgo", solo_abiertos=True)
     total_activos = await db["activos"].count_documents({"activo": {"$ne": False}})
     calidad = await calidad_service.resumen(limite_pendientes=6)
     panel = await horario_service.panel_equipo()
     carga = sorted(panel, key=lambda t: t.get("porcentaje_carga", 0), reverse=True)
-    top_oficinas = await agregar(
-        "tickets",
-        [
-            {"$match": {"creado_en": {"$gte": desde}}},
-            {"$group": {"_id": "$oficina_nombre", "total": {"$sum": 1}}},
-            {"$sort": {"total": -1}},
-            {"$limit": 5},
-        ],
-    )
+    oficinas = await analitica_service.ranking_oficinas({"periodo": "30d"})
+    top_oficinas = [
+        {"oficina": fila["oficina"], "total": fila["total"]} for fila in oficinas["items"][:5]
+    ]
     top_categorias = await agregar(
         "tickets",
         [
-            {"$match": {"creado_en": {"$gte": desde}}},
-            {"$group": {"_id": "$categoria", "total": {"$sum": 1}}},
+            {"$match": recientes},
+            {"$group": {"_id": {"$ifNull": ["$categoria", ""]}, "total": {"$sum": 1}}},
             {"$sort": {"total": -1}},
             {"$limit": 5},
         ],
@@ -96,11 +87,11 @@ async def resumen(sesion) -> dict[str, Any]:
         "equipo_disponible": sum(1 for t in panel if t["estado"] == "disponible"),
         "equipo_total": len(panel),
         "tecnico_mas_carga": carga[0]["tecnico_nombre"] if carga else None,
-        "top_oficinas": [{"oficina": o["_id"] or "Sin oficina", "total": o["total"]} for o in top_oficinas],
+        "top_oficinas": top_oficinas,
         "top_categorias": [{"categoria": c["_id"] or "Sin clasificar", "total": c["total"]} for c in top_categorias],
         "pendientes_calidad": calidad["pendientes"],
         "campana_activa": await campana_service.campana_activa(),
-        "ultimas_actualizaciones": await _ultima_actualizacion(db, {}),
+        "ultimas_actualizaciones": await _ultima_actualizacion(db, ticket_service.consulta_listado({}, usuario=usuario)),
         "actualizado_en": utcnow(),
         "puede_ver_reportes": sesion.tiene("reportes.ver"),
         "puede_gestionar_inventario": sesion.tiene("equipos.editar") or sesion.es_admin,

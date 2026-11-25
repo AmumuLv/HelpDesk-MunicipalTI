@@ -1,3 +1,4 @@
+import { claveSolicitud } from '../../api/solicitudes'
 import { ImagePlus, Mic, Paperclip, Send, SlidersHorizontal, Square, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -64,7 +65,8 @@ export function CompositorMensaje({ valor, alCambiar, cargando, onEnviar, textoE
     try {
       for (const archivo of archivos) {
         const cuerpo = new FormData(); cuerpo.append('archivo', archivo)
-        const resultado = await api.subir<Omit<Adjunto, 'url'>>('/adjuntos', cuerpo)
+        const clave = claveSolicitud({ firma: '', clave: '' }, archivo.name)
+        const resultado = await api.subir<Omit<Adjunto, 'url'>>('/adjuntos', cuerpo, { headers: { 'Idempotency-Key': clave } })
         if (!vivo.current) break
         const url = URL.createObjectURL(archivo); urls.current.add(url)
         setAdjuntos(anteriores => [...anteriores, { ...resultado, url }])

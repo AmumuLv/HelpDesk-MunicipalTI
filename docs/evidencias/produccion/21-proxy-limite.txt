@@ -1,0 +1,14 @@
+﻿Fecha (Lima): 2026-11-19T17:32:17.7053655-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: python -u tools/verificar_produccion.py --solo-proxy
+mongo: solo lectura, sin capabilities, no-new-privileges, puertos []
+redis: solo lectura, sin capabilities, no-new-privileges, puertos []
+clamav: solo lectura, sin capabilities, no-new-privileges, puertos []
+api: solo lectura, sin capabilities, no-new-privileges, puertos []
+worker: solo lectura, sin capabilities, no-new-privileges, puertos []
+web: solo lectura, sin capabilities, no-new-privileges, puertos []
+proxy: solo lectura, sin capabilities, no-new-privileges, puertos ['443/tcp', '443/udp', '80/tcp']
+MongoDB y Redis deniegan acceso anónimo. La cuenta de la API solo tiene readWrite en su base.
+Certificado local validado, CSP de origen exacto, HSTS y CORS comprobados.
+Caddy y Uvicorn conservan la misma identidad de red para el bloqueo de intentos.
+Codigo de salida: 0

@@ -11,16 +11,19 @@ from typing import Any
 from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
 
+from pymongo.asynchronous.client_session import AsyncClientSession
+
 from app.core.audit import registrar
 from app.core.config import settings
 from app.core.db import agregar, get_db
 from app.core.errors import Conflicto, NoEncontrado, Prohibido, Validacion
 from app.core.ids import clave, clave_oscura, id_requerido, normalizar_texto
-from app.core.security import hash_password, necesita_rehash, verify_password
+from app.core.security import en_hilo_argon2, hash_password, necesita_rehash, verify_password
 from app.core.time import utcnow
 from app.domain.constants import ROL_ADMIN, ROL_TECNICO
 from app.domain.permissions import CLAVES_PERMISOS, matriz_inicial, es_admin_principal, tiene_permiso
 from app.services import config_service, org_service
+from starlette.concurrency import run_in_threadpool
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 SIN_ESPACIOS = {"_id", "password_hash", "token_version"}
@@ -91,25 +94,25 @@ def publico(usuario: dict[str, Any], *, con_preferencias: bool = False) -> dict[
     return salida
 
 
-async def _resolucion_ubicacion(datos: dict[str, Any]) -> tuple[ObjectId | None, ObjectId | None, str | None, str | None]:
+async def _resolucion_ubicacion(datos: dict[str, Any], *, session: AsyncClientSession | None = None) -> tuple[ObjectId | None, ObjectId | None, str | None, str | None]:
     """Devuelve (zona_id, oficina_id, zona_nombre, oficina_nombre) coherentes."""
     db = get_db()
     oficina_id = id_requerido(datos["oficina_id"], "oficina") if datos.get("oficina_id") else None
     zona_id = id_requerido(datos["zona_id"], "zona") if datos.get("zona_id") else None
     if oficina_id:
-        oficina = await db["oficinas"].find_one({"_id": oficina_id})
+        oficina = await db["oficinas"].find_one({"_id": oficina_id}, session=session)
         if oficina is None:
             raise NoEncontrado("La oficina indicada no existe.")
         return oficina["zona_id"], oficina_id, oficina.get("zona_nombre"), oficina.get("nombre")
     if zona_id:
-        zona = await db["zonas"].find_one({"_id": zona_id})
+        zona = await db["zonas"].find_one({"_id": zona_id}, session=session)
         if zona is None:
             raise NoEncontrado("La zona indicada no existe.")
         return zona_id, None, zona.get("nombre"), None
     return None, None, None, None
 
 
-async def crear(datos: dict[str, Any], *, usuario: dict[str, Any], es_primer_admin: bool = False) -> dict[str, Any]:
+async def crear(datos: dict[str, Any], *, usuario: dict[str, Any], es_primer_admin: bool = False, session: AsyncClientSession | None = None) -> dict[str, Any]:
     db = get_db()
     nombre = normalizar_texto(datos.get("nombre"))
     if len(nombre) < 3:
@@ -117,10 +120,10 @@ async def crear(datos: dict[str, Any], *, usuario: dict[str, Any], es_primer_adm
     email = normalizar_texto(datos.get("email")).lower() or None
     if email and not EMAIL_RE.match(email):
         raise Validacion("El correo no tiene un formato valido.")
-    if email and await db["usuarios"].find_one({"email_normalizado": email}):
+    if email and await db["usuarios"].find_one({"email_normalizado": email}, session=session):
         raise Conflicto("Ya existe una cuenta con ese correo.", detalles={"email": email})
 
-    zona_id, oficina_id, zona_nombre, oficina_nombre = await _resolucion_ubicacion(datos)
+    zona_id, oficina_id, zona_nombre, oficina_nombre = await _resolucion_ubicacion(datos, session=session)
     rol = datos.get("rol", "usuario")
     if rol not in {"usuario", ROL_TECNICO, ROL_ADMIN}:
         raise Validacion("Rol no valido.")
@@ -139,9 +142,11 @@ async def crear(datos: dict[str, Any], *, usuario: dict[str, Any], es_primer_adm
 
     valor_ia = datos.get("recomendaciones_ia")
     if valor_ia is None:
-        valor_ia = await config_service.valor_por_defecto_ia()
+        valor_ia = await config_service.valor_por_defecto_ia(session=session)
 
     password = datos.get("password")
+    # Argon2 (64 MiB y 3 pasadas) es CPU-pesado: se calcula fuera del bucle de eventos.
+    password_hash = await en_hilo_argon2(hash_password, password) if password else None
     doc: dict[str, Any] = {
         "nombre": nombre,
         "nombre_busqueda": clave_oscura(nombre),
@@ -161,7 +166,7 @@ async def crear(datos: dict[str, Any], *, usuario: dict[str, Any], es_primer_adm
         "oficina_nombre": oficina_nombre,
         "preferencias": {"recomendaciones_ia": bool(valor_ia), "idioma": "es-PE"},
         "permisos": permisos,
-        "password_hash": hash_password(password) if password else None,
+        "password_hash": password_hash,
         "debe_cambiar_password": bool(password) is False,
         "token_version": 1,
         "creado_en": utcnow(),
@@ -171,12 +176,12 @@ async def crear(datos: dict[str, Any], *, usuario: dict[str, Any], es_primer_adm
     if password is None:
         doc["debe_cambiar_password"] = True
     try:
-        resultado = await db["usuarios"].insert_one(doc)
+        resultado = await db["usuarios"].insert_one(doc, session=session)
     except DuplicateKeyError as exc:
         raise Conflicto("La cuenta o el administrador principal ya existe.") from exc
     doc["_id"] = resultado.inserted_id
     if rol in (ROL_TECNICO, ROL_ADMIN):
-        await _asegurar_perfil_tecnico(doc["_id"])
+        await _asegurar_perfil_tecnico(doc["_id"], session=session)
     await registrar(
         "usuario.crear",
         usuario_id=usuario.get("_id"),
@@ -186,11 +191,12 @@ async def crear(datos: dict[str, Any], *, usuario: dict[str, Any], es_primer_adm
         entidad_id=resultado.inserted_id,
         resumen=f"Usuario creado: {nombre} ({rol})",
         despues={"nombre": nombre, "rol": rol, "oficina": oficina_nombre, "email": email},
+        session=session,
     )
     return doc
 
 
-async def _asegurar_perfil_tecnico(usuario_id: ObjectId) -> None:
+async def _asegurar_perfil_tecnico(usuario_id: ObjectId, *, session: AsyncClientSession | None = None) -> None:
     from app.domain.horario import horario_base
     db = get_db()
     await db["tecnicos_perfil"].update_one(
@@ -208,6 +214,7 @@ async def _asegurar_perfil_tecnico(usuario_id: ObjectId) -> None:
             }
         },
         upsert=True,
+        session=session,
     )
 
 
@@ -413,10 +420,15 @@ async def buscar_para_afectado(
     if not incluir_inactivos:
         consulta["activo"] = True
     if texto:
+        # Lo tecleado se escapa: es texto, no una expresion regular. Sin esto,
+        # `PC (recepción)` con un parentesis sin cerrar revienta con 500 y con
+        # ambos parentesis buscaba «PC recepcion» en silencio.
+        termino = re.escape(normalizar_texto(texto))
         consulta["$or"] = [
-            {"nombre": {"$regex": normalizar_texto(texto), "$options": "i"}},
-            {"nombre_busqueda": {"$regex": clave_oscura(texto)}},
+            {"nombre": {"$regex": termino, "$options": "i"}},
         ]
+        if busqueda := clave_oscura(texto):
+            consulta["$or"].append({"nombre_busqueda": {"$regex": re.escape(busqueda)}})
     documentos = await (
         db["usuarios"].find(consulta, {"nombre": 1, "oficina_id": 1, "oficina_nombre": 1, "rol": 1, "activo": 1})
         .sort("nombre", 1)
@@ -443,11 +455,16 @@ async def buscar_global(texto: str, *, limite: int = 20, solo_activos: bool = Tr
     if solo_activos:
         consulta["activo"] = True
     if texto:
+        # Mismo criterio que en `buscar_para_afectado`: el texto se escapa antes
+        # de entrar en `$regex` para que un parentesis o un corchete tecleado no
+        # rompa la busqueda global.
+        termino = re.escape(normalizar_texto(texto))
         consulta["$or"] = [
-            {"nombre": {"$regex": normalizar_texto(texto), "$options": "i"}},
-            {"email": {"$regex": normalizar_texto(texto), "$options": "i"}},
-            {"nombre_busqueda": {"$regex": clave_oscura(texto)}},
+            {"nombre": {"$regex": termino, "$options": "i"}},
+            {"email": {"$regex": termino, "$options": "i"}},
         ]
+        if busqueda := clave_oscura(texto):
+            consulta["$or"].append({"nombre_busqueda": {"$regex": re.escape(busqueda)}})
     documentos = await (
         db["usuarios"].find(consulta, {"nombre": 1, "email": 1, "oficina_id": 1, "oficina_nombre": 1, "zona_id": 1, "zona_nombre": 1, "activo": 1})
         .sort("nombre", 1)
@@ -469,8 +486,8 @@ async def buscar_global(texto: str, *, limite: int = 20, solo_activos: bool = Tr
     ]
 
 
-async def obtener(usuario_id: ObjectId) -> dict[str, Any]:
-    usuario = await get_db()["usuarios"].find_one({"_id": usuario_id})
+async def obtener(usuario_id: ObjectId, *, session: AsyncClientSession | None = None) -> dict[str, Any]:
+    usuario = await get_db()["usuarios"].find_one({"_id": usuario_id}, session=session)
     if usuario is None:
         raise NoEncontrado("Usuario no encontrado.")
     return usuario
@@ -588,8 +605,8 @@ async def tickets_de_usuario(
         ticket["activo_nombre"] = ticket.get("activo_nombre") or equipo.get("nombre_equipo") or equipo.get("modelo") or equipo.get("marca") or ticket.get("activo_no_identificado")
         ticket["activo_tipo"] = ticket.get("activo_tipo") or equipo.get("tipo")
         ticket["activo_codigo_patrimonial"] = equipo.get("codigo_patrimonial")
-    from app.services.ticket_service import _resumen
-    return {"items": [await _resumen(t) for t in documentos], "total": total, "pagina": pagina,
+    from app.services.ticket_service import resumenes
+    return {"items": await resumenes(documentos), "total": total, "pagina": pagina,
             "por_pagina": por_pagina, "total_paginas": paginas}
 
 
@@ -614,13 +631,14 @@ async def cambiar_password(usuario_id: ObjectId, password_actual: str, password_
         raise NoEncontrado("Usuario no encontrado.")
     if usuario.get('rol') == 'usuario':
         raise Prohibido('Solicita el cambio de contraseña al equipo TI. El administrador debe restablecerla.')
-    if not verify_password(password_actual, usuario.get("password_hash")):
+    if not await en_hilo_argon2(verify_password, password_actual, usuario.get("password_hash")):
         raise Prohibido("La contrasena actual no es correcta.")
+    hash_nuevo = await en_hilo_argon2(hash_password, password_nuevo)
     await db["usuarios"].update_one(
         {"_id": usuario_id},
         {
             "$set": {
-                "password_hash": hash_password(password_nuevo),
+                "password_hash": hash_nuevo,
                 "debe_cambiar_password": False,
                 "actualizado_en": utcnow(),
                 "token_version": int(usuario.get("token_version", 1)) + 1,
@@ -650,11 +668,12 @@ async def restablecer_password(
     if objetivo is None:
         raise NoEncontrado("Usuario no encontrado.")
     exigir_gestion_cuenta(objetivo, usuario, permitir_propio=False)
+    hash_nuevo = await en_hilo_argon2(hash_password, password)
     resultado = await db["usuarios"].update_one(
         _version_jerarquia(objetivo),
         {
             "$set": {
-                "password_hash": hash_password(password),
+                "password_hash": hash_nuevo,
                 "debe_cambiar_password": False,
                 "actualizado_en": utcnow(),
                 "token_version": int(objetivo.get("token_version", 1)) + 1,
@@ -680,8 +699,9 @@ async def asegurar_password(usuario_id: ObjectId, usuario: dict[str, Any], passw
     hash_guardado = usuario.get("password_hash")
     if not hash_guardado or not necesita_rehash(hash_guardado):
         return False
+    hash_nuevo = await en_hilo_argon2(hash_password, password)
     await get_db()["usuarios"].update_one(
-        {"_id": usuario_id}, {"$set": {"password_hash": hash_password(password), "actualizado_en": utcnow()}}
+        {"_id": usuario_id}, {"$set": {"password_hash": hash_nuevo, "actualizado_en": utcnow()}}
     )
     return True
 
@@ -736,10 +756,12 @@ async def companeros_de_oficina(
     if excluir_id:
         consulta["_id"] = {"$ne": excluir_id}
     if texto:
+        termino = re.escape(normalizar_texto(texto))
         consulta["$or"] = [
-            {"nombre": {"$regex": normalizar_texto(texto), "$options": "i"}},
-            {"nombre_busqueda": {"$regex": clave_oscura(texto)}},
+            {"nombre": {"$regex": termino, "$options": "i"}},
         ]
+        if busqueda := clave_oscura(texto):
+            consulta["$or"].append({"nombre_busqueda": {"$regex": re.escape(busqueda)}})
     documentos = await (
         db["usuarios"].find(consulta, {"nombre": 1}).sort("nombre", 1).limit(60).to_list(None)
     )
@@ -849,7 +871,6 @@ async def guardar_foto(
     if settings.clamav_enabled:
         await adjuntos_service._escanear_con_clamav(contenido)
 
-    from starlette.concurrency import run_in_threadpool
     from app.services.imagenes_service import optimizar
     contenido, mime = await run_in_threadpool(optimizar, contenido, mime)
 

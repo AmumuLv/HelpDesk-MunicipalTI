@@ -1,0 +1,9 @@
+Inicio (Lima): 2026-11-18T19:56:37.499701-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: docker exec helpdesk-linea-base-mongo-temporal-1811 mongosh --quiet --eval rs.initiate({_id:'rs0',members:[{_id:0,host:'helpdesk-linea-base-mongo-temporal-1811:27017'}]})
+
+MongoNetworkError: connect ECONNREFUSED 127.0.0.1:27017
+
+Fin (Lima): 2026-11-18T19:56:42.707172-05:00
+Codigo de salida: 1

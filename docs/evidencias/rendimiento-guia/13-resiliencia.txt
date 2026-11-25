@@ -1,0 +1,36 @@
+Fecha: 2026-11-20T08:39:54.0714765-05:00 Commit: 741f50ebb87394a050ad3cc13402dc69661b9b1b
+Comando: py -u tools/resiliencia_rendimiento.py <secretos>
+POST /api/auth/login -> 200 (2.534 s)
+Antes: 5000 1000
+Detener mongo
+
+/api/health: HTTP 503 en 17.282 s {'estado': 'degradado'}
+/api/tickets?pagina=1&por_pagina=1&solo_abiertos=true: HTTP 500 en 17.544 s {'codigo': 'error_interno', 'mensaje': 'Ocurrio un error inesperado. Intenta de nuevo o contacta al administrador.'}
+
+/api/health: HTTP 200 en 3.136 s {'estado': 'ok'}
+/api/tickets?pagina=1&por_pagina=1&solo_abiertos=true: HTTP 200 en 2.116 s {}
+Recuperación HTTP: 6.136 s desde el arranque
+Detener redis
+
+/api/health: HTTP 503 en 11.946 s {'estado': 'degradado'}
+/api/tickets?pagina=1&por_pagina=1&solo_abiertos=true: HTTP 200 en 2.149 s {}
+
+/api/health: HTTP 200 en 3.072 s {'estado': 'ok'}
+/api/tickets?pagina=1&por_pagina=1&solo_abiertos=true: HTTP 200 en 2.264 s {}
+Recuperación HTTP: 7.032 s desde el arranque
+
+/api/tickets?pagina=1&por_pagina=1&solo_abiertos=true: HTTP 200 en 2.115 s {}
+tarea en cola=True; resultado registrado=False
+
+tarea en cola=True; resultado registrado=False
+
+tarea en cola=False; resultado registrado=True
+Reinicio completo de los contenedores permanentes del proyecto.
+
+
+/api/health: HTTP 200 en 2.254 s {'estado': 'ok'}
+/api/tickets?pagina=1&por_pagina=1&solo_abiertos=true: HTTP 200 en 2.126 s {}
+Recuperación HTTP: 92.006 s desde el arranque
+GET /api/tickets/6b004d170f9e9f82dc3e4881 -> 200 (5.036 s)
+Después: 5000 1000
+Salida: 0

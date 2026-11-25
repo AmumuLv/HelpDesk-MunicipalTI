@@ -1,0 +1,22 @@
+Fecha de ejecución 2026-11-22, America/Lima
+Rama integracion/tickets-ia sobre 44cee07, cambios del commit 3 antes de confirmar.
+
+$ npm.cmd --prefix frontend run typecheck
+
+> mesa-ayuda-web@1.0.0 typecheck
+> tsc -b --noEmit
+
+Salida 0.
+
+$ cd frontend
+$ .\node_modules\.bin\eslint.cmd src/api/hooks.ts src/api/tipos.ts src/componentes/dominio/CampanaNotificaciones.tsx src/paginas/panel/Analisis.tsx src/paginas/panel/Bandeja.tsx src/paginas/panel/Reportes.tsx
+Salida 0; sin salida del comando.
+
+$ py -m compileall -q backend/app
+Salida 0; sin salida del comando.
+
+$ py tools/verificar_rutas.py
+161 llamada(s) revisada(s) contra 156 ruta(s) del OpenAPI
+
+OK: todas las llamadas apuntan a una ruta que existe.
+Salida 0.

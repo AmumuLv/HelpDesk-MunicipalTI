@@ -204,6 +204,22 @@ async def api(db: Any) -> AsyncIterator[AsyncClient]:
         yield cliente
 
 
+@pytest_asyncio.fixture
+async def instalar_con_token(api, monkeypatch):
+    """Configura el bootstrap de esta prueba, en su Redis aislado."""
+    import secrets
+    from app.api.routes import auth
+    from app.core.db import get_redis
+
+    token = secrets.token_urlsafe(32)
+    monkeypatch.setattr(auth.settings, "instalacion_token", token)
+    contador = "rate:instalacion:127.0.0.1"
+    await get_redis().delete(contador)
+    api.headers["X-Instalacion-Token"] = token
+    yield
+    await get_redis().delete(contador)
+
+
 # ── Datos de apoyo ──────────────────────────────────────────
 PASSWORD = "Prueba12345"
 

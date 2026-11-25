@@ -1,0 +1,41 @@
+const {chromium,expect}=require('@playwright/test')
+const baseURL='http://127.0.0.1:18106'
+;(async()=>{
+const browser=await chromium.launch()
+try{
+const context=await browser.newContext({baseURL})
+const login=await context.request.post('/api/auth/login',{data:{correo:process.env.PRUEBA_CORREO_ADMIN,password:process.env.PRUEBA_PASSWORD_ADMIN,acceso:'ti'}})
+expect(login.status()).toBe(200)
+const access=await login.json()
+await context.addInitScript(token=>sessionStorage.setItem('ma.acceso',token),access.access_token)
+const headers={Authorization:'Bearer '+access.access_token,'X-CSRF-Token':access.csrf_token}
+const seed=Date.now()
+for(let i=0;i<21;i++){
+const response=await context.request.post('/api/zonas',{headers,data:{nombre:'Zona ficticia C4 '+seed+' '+i}})
+expect(response.status()).toBe(201)
+}
+const page=await context.newPage()
+await page.goto('/panel/auditoria',{waitUntil:'domcontentloaded'})
+const pagination=page.getByRole('navigation',{name:/Paginaci.n/})
+const action=page.getByLabel(/^Acci.n$/)
+const response1=page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/api/auditoria'&&u.searchParams.get('accion')==='zona.crear'})
+await action.selectOption('zona.crear')
+const first=await (await response1).json()
+expect(first.items).toHaveLength(20)
+expect(first.siguiente_cursor).toBeTruthy()
+const response2=page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname==='/api/auditoria'&&u.searchParams.get('cursor')===first.siguiente_cursor})
+await pagination.getByRole('button',{name:'Siguiente'}).click()
+const second=await (await response2).json()
+expect(second.items.length).toBeGreaterThan(0)
+const ids=[...first.items,...second.items].map(item=>item.id)
+expect(new Set(ids).size).toBe(ids.length)
+await expect(pagination).toContainText(/P.gina 2/)
+await pagination.getByRole('button',{name:'Anterior'}).click()
+await expect(pagination).toContainText(/P.gina 1/)
+await expect(page.getByRole('button',{name:/Vaciar auditor.a/})).toHaveCount(0)
+await page.getByRole('link',{name:/Reporte de auditor.a/}).click()
+await expect(page.getByLabel('Reporte',{exact:true})).toHaveValue('auditoria')
+await expect(page.getByText(/Acci.n: zona.crear/)).toBeVisible()
+console.log('Chromium: filtro, 20 eventos en la primera pagina, cursor, siguiente/anterior, sin duplicados, sin boton de vaciado y enlace al reporte con filtro. OK.')
+}finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1})

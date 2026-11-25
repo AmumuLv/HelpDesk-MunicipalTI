@@ -1,5 +1,7 @@
 # HelpDesk-MunicipalTI
 
+Para una puesta en servicio municipal, consulta la [guía institucional](docs/GUIA_INSTALACION_INSTITUCIONAL.md) y las [mediciones reproducibles](docs/evidencias/rendimiento-guia/README.md).
+
 **¿Vas a otra PC?** Sigue la [guía sencilla en 6 pasos para Windows](docs/NUEVA_PC.md), también si descargaste el programa como ZIP.
 
 **Manuales y preparación de la entrega:** consulta el [expediente de puesta en marcha](docs/ENTREGA_Y_PUESTA_EN_MARCHA.md), con guías por rol, relevo de trabajadores desde Excel, IA, arquitectura, base de datos y control de cambios.
@@ -334,6 +336,8 @@ traslado antes de restaurar; el respaldo contiene datos privados.
 
 El perfil opcional `backup` mantiene respaldos programados de MongoDB. Su bucle
 es continuo; no se utiliza como comando de respaldo inmediato.
+El [respaldo manual cifrado y su ensayo de restauración](docs/RESPALDOS_FASE_A.md)
+se prueban en un entorno aislado y tienen un formato distinto del ZIP de traslado.
 
 
 ---

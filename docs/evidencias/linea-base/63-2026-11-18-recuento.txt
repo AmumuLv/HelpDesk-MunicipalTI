@@ -1,0 +1,37 @@
+Inicio (Lima): 2026-11-18T20:16:06.870196-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: python -c "from collections import Counter
+from pathlib import Path
+import re
+p=Path('docs/evidencias/linea-base')
+collected=(p/'53-2026-11-18-coleccion.txt').read_text(encoding='utf-8')
+files=Counter(re.findall(r'^(tests/[^:\n]+\.py)::',collected,re.M))
+assigned=[]
+results=[]
+for log in sorted(p.glob('56-2026-11-18-backend-lote-*.txt')):
+    data=log.read_text(encoding='utf-8')
+    command=re.search(r'^Comando: (.*)$',data,re.M)[1]
+    group=re.findall(r'\btests/\S+\.py\b',command)
+    assigned.extend(group)
+    expected=sum(files[filename] for filename in group)
+    passed=int(re.search(r'^(\d+) passed',data,re.M)[1])
+    subtests=re.search(r'(\d+) subtests passed',data)
+    subtests=int(subtests[1]) if subtests else 0
+    assert passed==expected and data.rstrip().endswith('Codigo de salida: 0'),log
+    assert not re.search(r'\b\d+ (failed|skipped|deselected|errors?|xfailed|xpassed)\b',data),log
+    results.append((passed,subtests))
+    print(log.name, f'esperadas={expected} aprobadas={passed} subpruebas={subtests}')
+assert Counter(assigned)==Counter(files.keys())
+assert len(results)==5 and sum(r[0] for r in results)==sum(files.values())==678
+print(f'Archivos={len(files)}, pruebas={sum(r[0] for r in results)}, subpruebas={sum(r[1] for r in results)}, fallidas=0, omitidas=0, no ejecutadas de la coleccion=0')"
+
+56-2026-11-18-backend-lote-1.txt esperadas=136 aprobadas=136 subpruebas=0
+56-2026-11-18-backend-lote-2.txt esperadas=136 aprobadas=136 subpruebas=22
+56-2026-11-18-backend-lote-3.txt esperadas=136 aprobadas=136 subpruebas=4
+56-2026-11-18-backend-lote-4.txt esperadas=135 aprobadas=135 subpruebas=18
+56-2026-11-18-backend-lote-5.txt esperadas=135 aprobadas=135 subpruebas=0
+Archivos=77, pruebas=678, subpruebas=44, fallidas=0, omitidas=0, no ejecutadas de la coleccion=0
+
+Fin (Lima): 2026-11-18T20:16:07.056009-05:00
+Codigo de salida: 0

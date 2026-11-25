@@ -1,0 +1,17 @@
+Fecha (Lima): 2026-11-19T15:16:55.2334937-05:00
+Commit: 705edb4d548a5071aefa5c2ad249468f42be16c1
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml run --no-deps --rm -e TEST_REDIS_URL=redis://redis:6379/7 tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_importacion_atomicidad.py::test_deshacer_conserva_historial_y_respeta_bloqueos
+ Container helpdesk-importaciones-ficticias-tests-run-f4ec51b45aab Creating 
+ Container helpdesk-importaciones-ficticias-tests-run-f4ec51b45aab Created 
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________ test_deshacer_conserva_historial_y_respeta_bloqueos ______________
+tests/test_importacion_atomicidad.py:290: in test_deshacer_conserva_historial_y_respeta_bloqueos
+    assert (await api.post(f"{url}/deshacer", headers=mundo["admin"])).status_code == 403
+E   assert 200 == 403
+E    +  where 200 = <Response [200 OK]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_importacion_atomicidad.py::test_deshacer_conserva_historial_y_respeta_bloqueos
+1 failed in 12.02s
+System.Management.Automation.RemoteException
+Codigo de salida: 1

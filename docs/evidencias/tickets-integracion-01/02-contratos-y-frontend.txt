@@ -1,0 +1,22 @@
+Fecha de ejecución 2026-11-21, America/Lima
+Rama integracion/tickets-ia sobre 0a7d3e2, cambios del commit 1 antes de confirmar
+
+$ npm.cmd --prefix frontend run typecheck
+
+> mesa-ayuda-web@1.0.0 typecheck
+> tsc -b --noEmit
+
+Salida 0.
+
+$ cd frontend
+$ .\node_modules\.bin\eslint.cmd src/api/tipos.ts src/componentes/dominio/FechasTicket.tsx src/componentes/dominio/PerfilTecnicoTicket.tsx src/componentes/dominio/TicketsAtencion.tsx src/paginas/panel/Bandeja.tsx src/paginas/panel/Equipos.tsx src/paginas/panel/PerfilOrganizacion.tsx src/paginas/panel/PerfilTecnico.tsx src/paginas/panel/TicketDetalle.tsx src/paginas/portal/MisTickets.tsx src/paginas/portal/TicketUsuario.tsx
+Salida 0; sin salida del comando.
+
+$ py tools/verificar_rutas.py
+161 llamada(s) revisada(s) contra 156 ruta(s) del OpenAPI
+
+OK: todas las llamadas apuntan a una ruta que existe.
+Salida 0.
+
+$ git -c core.safecrlf=false diff HEAD --check
+Salida 0.

@@ -1,0 +1,45 @@
+Fecha (Lima): 2026-11-19T14:55:48.3616277-05:00
+Commit: a40023edd403ed9206c16d087ea6360fc621282c
+Comando: git status --short --branch; git log -1 --oneline
+## integridad/importaciones
+?? docs/evidencias/importaciones/
+a40023e Registra la recuperacion verificada y guia de respaldos
+Codigo de salida: 0
+Fecha (Lima): 2026-11-19T14:55:48.9147346-05:00
+Commit: a40023edd403ed9206c16d087ea6360fc621282c
+Comando: rg -n replSet|rs.initiate docker-compose.yml compose.pruebas.yml
+docker-compose.yml:72:      - --replSet
+docker-compose.yml:114:          const r = rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "mongo:27017" }] });
+compose.pruebas.yml:16:    command: [mongod, --replSet, rs0, --noscripting, --bind_ip_all, --wiredTigerCacheSizeGB, "0.5"]
+compose.pruebas.yml:31:        mongosh --host mongo --quiet --eval 'try { rs.status() } catch(e) { rs.initiate({_id:"rs0",members:[{_id:0,host:"mongo:27017"}]}) }';
+Codigo de salida: 0
+Fecha (Lima): 2026-11-19T14:55:49.0398072-05:00
+Commit: a40023edd403ed9206c16d087ea6360fc621282c
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml up -d --no-build mongo-init redis
+ Network helpdesk-importaciones-ficticias_default Creating 
+ Volume helpdesk-importaciones-ficticias_mongo-pruebas Creating 
+ Volume helpdesk-importaciones-ficticias_config-mongo-pruebas Creating 
+ Network helpdesk-importaciones-ficticias_default Creating 
+ Volume helpdesk-importaciones-ficticias_mongo-pruebas Creating 
+ Volume helpdesk-importaciones-ficticias_config-mongo-pruebas Creating 
+ Volume helpdesk-importaciones-ficticias_mongo-pruebas Created 
+ Volume helpdesk-importaciones-ficticias_mongo-pruebas Created 
+ Volume helpdesk-importaciones-ficticias_config-mongo-pruebas Created 
+ Volume helpdesk-importaciones-ficticias_config-mongo-pruebas Created 
+ Network helpdesk-importaciones-ficticias_default Created 
+ Network helpdesk-importaciones-ficticias_default Created 
+ Container helpdesk-importaciones-ficticias-redis-1 Creating 
+ Container helpdesk-importaciones-ficticias-mongo-1 Creating 
+ Container helpdesk-importaciones-ficticias-mongo-1 Created 
+ Container helpdesk-importaciones-ficticias-mongo-init-1 Creating 
+ Container helpdesk-importaciones-ficticias-redis-1 Created 
+ Container helpdesk-importaciones-ficticias-mongo-init-1 Created 
+ Container helpdesk-importaciones-ficticias-mongo-1 Starting 
+ Container helpdesk-importaciones-ficticias-redis-1 Starting 
+ Container helpdesk-importaciones-ficticias-mongo-1 Started 
+ Container helpdesk-importaciones-ficticias-mongo-1 Waiting 
+ Container helpdesk-importaciones-ficticias-redis-1 Started 
+ Container helpdesk-importaciones-ficticias-mongo-1 Healthy 
+ Container helpdesk-importaciones-ficticias-mongo-init-1 Starting 
+ Container helpdesk-importaciones-ficticias-mongo-init-1 Started 
+Codigo de salida: 0

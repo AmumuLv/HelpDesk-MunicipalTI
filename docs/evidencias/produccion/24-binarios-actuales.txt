@@ -1,0 +1,41 @@
+﻿Fecha (Lima): 2026-11-19T17:33:30.9347000-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: python -u helpdesk-auditorias-produccion.py nativo
+docker run --rm --network none --entrypoint python helpdesk-produccion-ficticio-api -c "
+import ctypes
+import pathlib
+import subprocess
+import tempfile
+import wave
+import pyexpat, uvicorn, zlib
+from uvicorn.middleware.proxy_headers import _TrustedHosts
+from weasyprint import HTML
+print(uvicorn.__version__, pyexpat.EXPAT_VERSION, zlib.ZLIB_RUNTIME_VERSION)
+assert '192.0.2.15' in _TrustedHosts('192.0.2.0/24')
+assert '192.0.3.15' not in _TrustedHosts('192.0.2.0/24')
+print('Uvicorn acepta CIDR. El perfil confía en una sola IP.')
+print('libxml2', ctypes.c_char_p.in_dll(ctypes.CDLL('libxml2.so.2'), 'xmlParserVersion').value.decode())
+print(subprocess.check_output(['ffprobe', '-version'], text=True).splitlines()[0])
+for html in ('<h1>Informe de prueba</h1>', '<p><b>Marcado incompleto'):
+    pdf = HTML(string=html).write_pdf()
+    assert pdf.startswith(b'%PDF-') and b'%%EOF' in pdf
+print('PDF válido y PDF generado a partir de marcado incompleto.')
+with tempfile.TemporaryDirectory() as carpeta:
+    ruta = pathlib.Path(carpeta, 'ficticio.wav')
+    with wave.open(str(ruta), 'wb') as audio:
+        audio.setparams((1, 2, 8000, 0, 'NONE', 'not compressed'))
+        audio.writeframes(b'\x00\x00' * 8000)
+    args = ['ffprobe', '-v', 'error', '-show_entries', 'format=duration', str(ruta)]
+    resultado = subprocess.run(args, capture_output=True, check=True, timeout=10)
+    assert b'duration=1.000000' in resultado.stdout
+    ruta.write_bytes(b'RIFF malformed')
+    assert subprocess.run(args, capture_output=True, timeout=10).returncode != 0
+print('ffprobe acepta audio válido y rechaza un archivo truncado.')
+"
+0.54.0 expat_2.9.0 1.3.2.1-motley
+Uvicorn acepta CIDR. El perfil confía en una sola IP.
+libxml2 20914
+ffprobe version 9.0.2 Copyright (c) 2007-2026 the FFmpeg developers
+PDF válido y PDF generado a partir de marcado incompleto.
+ffprobe acepta audio válido y rechaza un archivo truncado.
+Codigo de salida: 0

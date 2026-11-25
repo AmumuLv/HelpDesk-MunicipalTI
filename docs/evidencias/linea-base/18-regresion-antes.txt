@@ -1,0 +1,60 @@
+﻿Comando: docker compose -f compose.pruebas.yml run --rm tests python -m pytest tests/test_campana_claves_duplicadas.py tests/test_importacion_omitidos.py -ra --tb=short   (ANTES de corregir)
+Fecha: 2026-11-14 21:23:05 -05:00
+Commit: 328e12d001f80ec82c9b0bbc52e3518b86dfcf60
+Rama: estabilizacion/linea-base
+===== SALIDA COMPLETA =====
+docker :  Container helpdesk-verificacion-mongo-1 Running 
+En línea: 1 Carácter: 520
++ ... oding utf8; docker compose -f compose.pruebas.yml run --rm tests pyth ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...ongo-1 Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-verificacion-redis-1 Running 
+ Container helpdesk-verificacion-mongo-1 Waiting 
+ Container helpdesk-verificacion-mongo-1 Healthy 
+ Container helpdesk-verificacion-mongo-init-1 Starting 
+ Container helpdesk-verificacion-mongo-init-1 Started 
+ Container helpdesk-verificacion-redis-1 Waiting 
+ Container helpdesk-verificacion-mongo-init-1 Waiting 
+ Container helpdesk-verificacion-redis-1 Healthy 
+ Container helpdesk-verificacion-mongo-init-1 Exited 
+ Container helpdesk-verificacion-tests-run-62ecabff1ffa Creating 
+ Container helpdesk-verificacion-tests-run-62ecabff1ffa Created 
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+__________________ test_campana_service_sin_claves_duplicadas __________________
+tests/test_campana_claves_duplicadas.py:37: in test_campana_service_sin_claves_duplicadas
+    assert not hallazgos, "Diccionarios con claves duplicadas (la ├║ltima tapa a la primera):\n" + "\n".join(hallazgos)
+E   AssertionError: Diccionarios con claves duplicadas (la ├║ltima tapa a la primera):
+E     clave "activo_nombre" repetida en las l├¡neas [780, 784]
+E     clave "activo_codigo" repetida en las l├¡neas [781, 785]
+E   assert not ['clave "activo_nombre" repetida en las l├¡neas [780, 784]', 'clave "activo_codigo" repetida en las l├¡neas [781, 785]']
+__________________ test_el_lote_guarda_la_lista_bajo_omitidos __________________
+tests/test_importacion_omitidos.py:43: in test_el_lote_guarda_la_lista_bajo_omitidos
+    assert "omtidos" not in recien, 'el lote nace con la clave mal escrita "omtidos"'
+E   AssertionError: el lote nace con la clave mal escrita "omtidos"
+E   assert 'omtidos' not in {'_id': ObjectId('6af917949bdc64b8f286fbca'), 'lote_id': 'IMP-20261115022316-ec3e22ab', 'nombre_archivo': 'inventario.xlsx', 'estado': 'analizado', ...}
+----------------------------- Captured stdout call -----------------------------
+2026-11-15T02:23:16+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T02:23:16+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+../home/appuser/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:469
+  /home/appuser/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:469: PytestCacheWarning: could not create cache path /app/.pytest_cache/v/cache/nodeids: [Errno 30] Read-only file system: '/app/pytest-cache-files-89wsamms'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+../home/appuser/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:423
+  /home/appuser/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:423: PytestCacheWarning: could not create cache path /app/.pytest_cache/v/cache/lastfailed: [Errno 30] Read-only file system: '/app/pytest-cache-files-nedag9vh'
+    config.cache.set("cache/lastfailed", self.lastfailed)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_campana_claves_duplicadas.py::test_campana_service_sin_claves_duplicadas
+FAILED tests/test_importacion_omitidos.py::test_el_lote_guarda_la_lista_bajo_omitidos
+2 failed, 2 warnings in 7.41s
+
+
+CÓDIGO DE SALIDA: 1

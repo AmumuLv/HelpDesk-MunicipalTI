@@ -1,0 +1,218 @@
+﻿Comando: docker compose -f compose.pruebas.yml run --build --rm tests
+Fecha: 2026-11-14 20:22:41 -05:00 (inicio) — duración total de la corrida de pytest: 3401.44 s (0:56:41)
+Commit: 328e12d001f80ec82c9b0bbc52e3518b86dfcf60
+Rama: estabilizacion/linea-base (árbol de trabajo con cambios sin confirmar de la tarea anterior; se ejecutó el estado "de hoy")
+Nota de captura: este archivo fue reescrito el 2026-11-14 21:15 a partir de la salida capturada por
+el agente, porque el tee inicial (Tee-Object de PowerShell) mezcló UTF-8 con UTF-16. Se conservan
+todas las secciones de la salida; se omiten solo las líneas de error de renderizado de PowerShell
+("En línea: 1 Carácter...") que no son salida del comando. CÓDIGO DE SALIDA del compose: 1.
+Copia fiel y completa de la salida original (sin retoque, 20.122 bytes): 02-backend-suite-salida-cruda.txt.
+===== SALIDA COMPLETA =====
+
+Image mesa-ayuda-mongo Building
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.17kB 0.3s done
+#1 DONE 0.3s
+#2 [mongo internal] load build definition from Dockerfile.mongo
+#2 transferring dockerfile: 3.39kB 0.9s done
+#2 DONE 2.2s
+#3 [mongo internal] load metadata for docker.io/library/mongo:8.0.34
+#4 [mongo-init internal] load metadata for docker.io/library/golang:1.26.9-alpine
+#4 DONE 2.4s
+#3 [mongo-init internal] load metadata for docker.io/library/mongo:8.0.34
+#5 [auth] library/mongo:pull token for registry-1.docker.io
+#5 DONE 0.0s
+#3 DONE 8.3s
+#6 [mongo internal] load .dockerignore
+#6 transferring context: 2B 0.2s done
+#6 DONE 0.8s
+#7 [mongo-init runtime 1/6] FROM docker.io/library/mongo:8.0.34@sha256:b9924c330a8bbc5800fe9c69f04a84e221eca7b28fd049a0354147d9908fa142
+#7 DONE 0.3s
+#8 [mongo herramientas 1/10] FROM docker.io/library/golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade
+#8 DONE 0.3s
+#9 [mongo-init herramientas 2/10] RUN apk add --no-cache git
+#9 CACHED
+#10 [mongo-init herramientas 3/10] WORKDIR /src
+#10 CACHED
+#11 [mongo-init herramientas 11/10] COPY --from=herramientas /out/bsondump /out/mongodump /out/mongoexport /out/mongofiles /out/mongoimport /out/mongorestore /out/mongostat /out/mongotop /usr/bin/
+#11 CACHED
+#12 [mongo-init herramientas 10/10] COPY --from=herramientas /out/js-yaml/ /opt/js-yaml/
+#12 CACHED
+#13 [mongo-init herramientas 8/10] COPY --from=herramientas /out/gosu /usr/local/bin/gosu
+#13 CACHED
+#14 [mongo-init herramientas 4/10] RUN apt-get update && apt-get install -y --no-install-recommends --only-upgrade libbrotli1 apt && ... rm -rf /var/lib/apt/lists/*
+#14 CACHED
+#15 [mongo-init herramientas 5/10] RUN apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/mongodb-org.list -o Dir::Etc::sourceparts=- update && apt-get install -y --no-install-recommends --only-upgrade mongodb-mongosh=2.14.1 && ... rm -rf /var/lib/apt/lists/*
+#15 CACHED
+#16 [mongo-init herramientas 7/10] WORKDIR /src/tools
+#16 CACHED
+#17 [mongo-init herramientas 12/10] RUN mkdir -p /out/js-yaml && wget -q https://registry.npmjs.org/js-yaml/-/js-yaml-3.15.2.tgz -O /tmp/js-yaml.tgz && echo "7f005cf0b8ee639b4557e0e321dc067c1f2aa0a442d096e03f2ab53353738794  /tmp/js-yaml.tgz" | sha256sum -c - && tar -xzf /tmp/js-yaml.tgz --strip-components=1 -C /out/js-yaml
+#17 CACHED
+#18 [mongo-init herramientas 9/10] WORKDIR /src
+#18 CACHED
+#19 [mongo-init herramientas 11/10] RUN set -e; test "$(git rev-parse HEAD)" = 9348e032419d906e40966f477278cce647b9b1eb; for herramienta in bsondump mongodump mongoexport mongofiles mongoimport mongorestore mongostat mongotop; do /out/$herramienta --version >/dev/null; done
+#19 CACHED
+#20 [mongo-init herramientas 9/10] RUN git clone --depth 1 --branch 1.19 https://github.com/tianon/gosu.git gosu && cd gosu && test "$(git rev-parse HEAD)" = 6456aaa0f3c854d199d0f037f068eb97515b7513 && go build -mod=mod -p=2 -trimpath -ldflags="-s -w" -o /out/gosu .
+#20 CACHED
+#21 [mongo-init herramientas 8/10] RUN go mod edit -require=golang.org/x/net@v0.62.0 && go mod edit -require=github.com/klauspost/compress@v1.20.2 && for herramienta in bsondump mongodump mongoexport mongofiles mongoimport mongorestore mongostat mongotop; do go build -mod=mod -p=2 -trimpath -ldflags="-s -w -X main.VersionStr=100.19.1 -X main.GitCommit=9348e032419d906e40966f477278cce647b9b1eb" -o /out/$herramienta ./$herramienta/main; done
+#21 CACHED
+#22 [mongo-init herramientas 6/10] RUN git clone --depth 1 --branch 100.19.1 https://github.com/mongodb/mongo-tools.git tools
+#22 CACHED
+#23 [mongo-init stage-2 1/1] COPY --from=runtime / /
+#23 CACHED
+#24 [mongo-init] exporting to image
+#24 exporting layers done
+#24 exporting manifest sha256:9b36dcb6b8aa022230f96bb021bd29428b433434fbeae9c457cfb57ee4dc6843 done
+#24 exporting config sha256:1c7b076359a48762fcfad9b973473a41b3c6b9f1c4c7abf5b7b6f2ee4a06b97d9 done
+#24 exporting attestation manifest sha256:5374fe51d9aca775af55dee72c3db1a53ea67bf2d1c61424ff1da4931fe772f99 done
+#24 exporting manifest list sha256:434476580f03fa04bee72870526bbef61f90a13b4fe732d4affd2cea36cc64db done
+#24 naming to docker.io/library/mesa-ayuda-mongo:latest done
+#24 unpacking to docker.io/library/mesa-ayuda-mongo:latest done
+#24 DONE 1.8s
+#25 [mongo] exporting to image
+#25 exporting layers done
+#25 exporting manifest sha256:659fcf1a55bdb8c8ec4cc870cd2477ed6e04ea019b0322dc484efbaa7e0bb240 done
+#25 exporting config sha256:e14c6cf273a4098d47a3e3c72e0bb01f89230e072c89df9c4b5c8743e6891af1 done
+#25 exporting attestation manifest sha256:b12a29829a503e0b052c852c8d1c0f9eed59a5802 done
+#25 exporting manifest list sha256:fb32901778475a1b333c3b0a16172c24ff8a3ecaa4bcbb0169bc69a4fc301f73 done
+#25 naming to docker.io/library/mesa-ayuda-mongo:latest done
+#25 unpacking to docker.io/library/mesa-ayuda-mongo:latest done
+#25 DONE 3.2s
+#26 [mongo-init] resolving provenance for metadata file
+#26 DONE 2.0s
+#27 [mongo] resolving provenance for metadata file
+#27 DONE 2.0s
+Image mesa-ayuda-mongo Built
+Container helpdesk-verificacion-mongo-1 Recreate
+Container helpdesk-verificacion-mongo-1 Recreated
+Container helpdesk-verificacion-mongo-init-1 Recreate
+Container helpdesk-verificacion-mongo-init-1 Recreated
+Container helpdesk-verificacion-redis-1 Starting
+Container helpdesk-verificacion-mongo-1 Starting
+Container helpdesk-verificacion-redis-1 Started
+Container helpdesk-verificacion-mongo-1 Started
+Container helpdesk-verificacion-mongo-1 Waiting
+Container helpdesk-verificacion-mongo-1 Healthy
+Container helpdesk-verificacion-mongo-init-1 Starting
+Container helpdesk-verificacion-mongo-init-1 Started
+Image helpdesk-pruebas-api Building
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.02kB / 1.69kB 0.3s done
+#1 DONE 0.3s
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 9.55kB 0.5s done
+#2 DONE 0.8s
+#3 [internal] load metadata for docker.io/library/python:3.12.16-slim-trixie@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54
+#4 [auth] library/python:pull token for registry-1.docker.io
+#4 DONE 0.0s
+#3 DONE 3.9s
+#5 [internal] load .dockerignore
+#5 transferring context: 211B 0.1s done
+#5 DONE 0.2s
+#6 [native-security 1/13] FROM docker.io/library/python:3.12.16-slim-trixie@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54
+#6 resolve ... done
+#7 [internal] load build context
+#7 transferring context: 21.92kB 0.9s done
+#7 DONE 1.2s
+#8 [native-security 2/13] RUN printf 'deb-src http://deb.debian.org/debian trixie main\n' > /etc/apt/sources.list.d/helpdesk-source.list && apt-get update && apt-get install -y --no-install-recommends build-essential curl ca-certificates patch dpkg-dev pkg-config file automake autoconf libtool libicu-dev liblzma-dev zlib1g-dev xz-utils
+#8 CACHED
+#9 [base 2/14] RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 libcairo2 libgdk-pixbuf-2.0-0 libicu76 shared-mime-info fonts-liberation fonts-dejavu-core curl tini bash && rm -rf /var/lib/apt/lists/*
+#9 CACHED
+#10 [base 4/14] COPY security/install_backports.py /opt/helpdesk-native/install.py
+#10 CACHED
+#11 [base 8/14] RUN ffprobe -version
+#11 CACHED
+#12 [native-security 12/13] RUN cd expat-*/expat && patch ... && cmake --build build -j2 && ctest --test-dir build --output-on-failure && DESTDIR=/patched cmake --install build && cp -L /patched/usr/lib/libexpat.so.1 /artifacts/libexpat.so.1 && cp COPYING /licenses/Expat-COPYING
+#12 CACHED
+#13 [develop 1/3] RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+#13 CACHED
+#14 [native-security 8/13] RUN curl -4 -fsSL --retry 2 --retry-all-errors --connect-timeout 20 --max-time 180 https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/refs/tags/n9.0.2 -o ffmpeg.tar.gz && echo '6e374ed621e48faa40639307dff48ba6fe574a509977956d2cce9669b7cc27e9  ffmpeg.tar.gz' | sha256sum -c - && tar xzf ffmpeg.tar.gz && cd FFmpeg-n9.0.2 && ./configure ... && make -j2 && make install
+#14 CACHED
+#15 [native-security 10/13] COPY security/patches/expat-empty.patch security/patches/expat-prefix.patch security/patches/expat-attributes.patch /build/
+#15 CACHED
+#16 [base 3/14] COPY --from=native-security /artifacts/ /opt/helpdesk-native/
+#16 CACHED
+#17 [base 13/14] RUN useradd --create-home --uid 10001 --shell /bin/bash appuser && mkdir -p /data/uploads /data/exports /data/backups && chown -R appuser:appuser /app /data
+#17 CACHED
+#18 [base 10/14] COPY requirements.txt constraints.txt ./
+#18 CACHED
+#19 [base 14/14] RUN python security/verify_backports.py
+#19 CACHED
+#20 [native-security 4/13] COPY security/patches/libxml2-bounds.patch /build/xml.patch
+#20 CACHED
+#21 [base 9/14] WORKDIR /app
+#21 CACHED
+#22 [base 11/14] RUN python -m pip install --no-cache-dir --upgrade -c constraints.txt pip && pip install --no-cache-dir -c constraints.txt -r requirements.txt
+#22 CACHED
+#23 [native-security 5/13] RUN apt-get source libxml2 && curl -fsSL https://download.gnome.org/sources/libxml2/2.9/libxml2-2.9.14.tar.xz -o xml-tests.tar.xz && echo '60d74a257d1ccec0475e749cba2f21559e48139efba6ff28224357c7c798dfee  xml.patch' | sha256sum -c - && mkdir /xml-tests && tar xf xml-tests.tar.xz -C /xml-tests && echo '5e51f8dcadfe3294a15d9e8644d61e8d92bd5b9e72c10cf13ef010eccfbfa4df  xml.patch' | sha256sum -c - && cd libxml2-*/ && patch --batch --forward --fuzz=0 -p1 < ../xml.patch && autoreconf -fi && cp -rn /xml-tests/libxml2-2.9.14/test /xml-tests/libxml2-2.9.14/result . && ./configure --prefix=/usr --libdir=/usr/lib --without-python --with-icu && make -j2 && make check && make DESTDIR=/patched install
+#23 CACHED
+#24 [base 6/14] COPY --from=native-security /probe/bin/ffprobe /usr/local/bin/ffprobe
+#24 CACHED
+#25 [base 12/14] COPY . .
+#25 CACHED
+#26 [native-security 3/13] WORKDIR /build
+#26 CACHED
+#27 [native-security 11/13] RUN printf 'deb-src http://deb.debian.org/debian-security trixie-security main\n' > /etc/apt/sources.list.d/expat-security.list && apt-get update && apt-get install -y --no-install-recommends cmake && apt-get source expat=2.9.0-1~deb13u1 && echo '96ea42cc30d4fd99ea62a7fd84d339bef7dc01135f5774b094a09274a0a54f49  expat-empty.patch' | sha256sum -c - && echo '3b78184a2176ce725d21b233912033fa333466f4a5a80b094a09274a0a54f49  expat-prefix.patch' | sha256sum -c - && echo '28ebac139e86e97515b7513f068eb97515b7513f068eb97515b7513f068eb97515  expat-attributes.patch' | sha256sum -c -
+#27 CACHED
+#28 [base 5/14] RUN python /opt/helpdesk-native/install.py && rm -rf /opt/helpdesk-native && ldconfig
+#28 CACHED
+#29 [base 7/14] COPY --from=native-security /licenses/ /usr/local/share/helpdesk/licenses/
+#29 CACHED
+#30 [native-security 9/13] RUN mkdir /licenses && cp /build/FFmpeg-n9.0.2/COPYING.LGPLv2.1 /licenses/ffmpeg-LGPL-2.1.txt && cp /build/libxml2-*/Copyright /licenses/libxml2-Copyright.txt && cp /build/zlib-*/README /licenses/zlib-README.txt
+#30 CACHED
+#31 [develop 2/3] COPY requirements-dev.txt ./
+#31 CACHED
+#32 [native-security 13/13] RUN test "$(python -c 'import platform; print(platform.python_version())')" = 3.12.16 && mkdir -p /build/cpython-expat/clinic && curl ... pyexpat.c ... && cc -shared -fPIC -DPy_BUILD_CORE_MODULE ... -o /artifacts/pyexpat.so /build/cpython-expat/pyexpat.c -lexpat && curl ... CPython-LICENSE && echo '3b2f81fe21d181c499c59a256c8e1968455d6689d269aa769ba4ff0d2edcfb73276d  /licenses/CPython-LICENSE' | sha256sum -c -
+#32 CACHED
+#33 [native-security 7/13] RUN mkdir /artifacts && cp -L /patched/usr/lib/libxml2.so.2 /artifacts/libxml2.so.2 && cp -L /patched/usr/lib/libz.so.1 /artifacts/libz.so.1
+#33 CACHED
+#34 [native-security 6/13] RUN curl -fsSL https://codeload.github.com/madler/zlib/tar.gz/df84af25dc1942490e1d1c899a07619152a46148 -o zlib.tar.gz && echo '03a76732cfaa124c58b67600699d935d081604385c03aa282f81a101b7536161  zlib.tar.gz' | sha256sum -c - && tar xzf zlib.tar.gz && cd zlib-*/ && ./configure --prefix=/usr && make -j2 && make check && make DESTDIR=/patched install
+#34 CACHED
+#35 [develop 3/3] RUN pip install --no-cache-dir -c constraints.txt -r requirements-dev.txt
+#35 CACHED
+#36 exporting to image
+#36 exporting layers 0.1s done
+#36 exporting manifest sha256:26c990c811f9a74ae2de27e5e0db5bf0865aceb7e775ecf8f674b6c9f7301570 0.0s done
+#36 exporting config sha256:9c5a1daf9fb27a06c89e0277674b84dd653b3a22362f253b5546f10034d565e6 done
+#36 exporting attestation manifest sha256:f097c82c9b0bbc52e3518b86dfcf60f6f3635c12fcd0a3d74c21a5b93a54 done
+#36 exporting manifest list sha256:7df183b5d04bd62eaeb0b9530c08b688adbff01785874ba898c24de8f5a48b51 done
+#36 naming to docker.io/library/helpdesk-pruebas-api:latest done
+#36 naming to docker.io/library/helpdesk-pruebas-api:latest 0.0s done
+#36 unpacking to docker.io/library/helpdesk-pruebas-api:latest done
+#36 DONE 1.1s
+#37 resolving provenance for metadata file
+#37 DONE 0.8s
+Image helpdesk-pruebas-api Built
+Container helpdesk-verificacion-mongo-init-1 Waiting
+Container helpdesk-verificacion-redis-1 Waiting
+Container helpdesk-verificacion-redis-1 Healthy
+Container helpdesk-verificacion-mongo-init-1 Exited
+Container helpdesk-verificacion-tests-run-5e807d336896 Creating
+Container helpdesk-verificacion-tests-run-5e807d336896 Created
+........................................................................ [ 10%]
+..................................................F..................... [ 20%]
+.................................................................... [ 30%]
+......................................................... [ 38%]
+.......................................................................... [ 48%]
+........................................................................ [ 58%]
+........................................................................ [ 69%]
+........................................................................ [ 79%]
+...................................................... [ 87%]
+........................................................................ [ 97%]
+..............                                                           [100%]
+=================================== FAILURES ===================================
+_ test_cada_sugerencia_nueva_consulta_su_herramienta_sin_modelo[¿Qué equipos están sin responsable?-responsables_inventario-Equipos] _
+tests/test_catalogo_analisis.py:32: in test_cada_sugerencia_nueva_consulta_su_herramienta_sin_modelo
+    resultado = await analitica_chat.responder(pregunta, usuario=ADMIN)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/services/analitica_chat.py:769: in responder
+    grafico_inventario(herramienta, {**datos, 'tabla': respuesta['tabla']})
+app/services/analisis_exploracion.py:48: in grafico_inventario
+    i = datos['indicadores']
+        ^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'indicadores'
+=========================== short test summary info ============================
+FAILED tests/test_catalogo_analisis.py::test_cada_sugerencia_nueva_consulta_su_herramienta_sin_modelo[¿Qué equipos están sin responsable?-responsables_inventario-Equipos]
+1 failed, 689 passed, 44 subtests passed in 3401.44s (0:56:41)
+
+CÓDIGO DE SALIDA: 1

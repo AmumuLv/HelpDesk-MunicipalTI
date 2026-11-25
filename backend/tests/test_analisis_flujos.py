@@ -47,10 +47,14 @@ async def test_periodos_dias_locales_y_exclusion_de_eliminados(db, api):
 async def test_riesgo_cuenta_plazos_reales_y_soporta_tickets_sin_sla(db):
     ahora = utcnow()
     await _tickets(db, [
-        {'creado_en': ahora, 'estado': 'nuevo', 'oficina_nombre': 'Soporte', 'sla_resolver_en': ahora - timedelta(hours=1)},
-        {'creado_en': ahora, 'estado': 'nuevo', 'oficina_nombre': 'Soporte', 'sla_resolver_en': ahora + timedelta(days=3)},
-        {'creado_en': ahora, 'estado': 'nuevo', 'oficina_nombre': 'Soporte'},
-        {'creado_en': ahora, 'estado': 'nuevo', 'oficina_nombre': 'Soporte', 'eliminado': True, 'sla_resolver_en': ahora - timedelta(hours=1)},
+        {'creado_en': ahora, 'estado': 'nuevo', 'oficina_nombre': 'Soporte',
+         'sla_responder_en': ahora - timedelta(hours=1), 'sla_resolver_en': ahora + timedelta(days=3)},
+        {'creado_en': ahora, 'estado': 'en_progreso', 'oficina_nombre': 'Soporte',
+         'sla_responder_en': ahora - timedelta(hours=1), 'sla_resolver_en': ahora + timedelta(days=3)},
+        {'creado_en': ahora, 'estado': 'nuevo', 'oficina_nombre': 'Soporte',
+         'sla_resolver_en': ahora - timedelta(hours=1)},
+        {'creado_en': ahora, 'estado': 'nuevo', 'oficina_nombre': 'Soporte', 'eliminado': True,
+         'sla_responder_en': ahora - timedelta(hours=1)},
     ])
     datos = await analitica_service.riesgo_sla({}, agrupar_por='oficina')
     assert len(datos['items']) == 1
@@ -77,7 +81,11 @@ async def test_precision_requiere_evaluaciones_no_solo_una_categoria(db):
 async def test_asistente_sin_proveedor_conserva_conversacion_fuentes_y_periodo(db, api, monkeypatch):
     monkeypatch.setattr(ia_provider, 'obtener_proveedor', lambda: ia_provider.ProveedorDesactivado())
     mundo = await _mundo(api, 'chat-ia')
-    await _ticket(db, {'creado_en': utcnow() - timedelta(days=150), 'estado': 'nuevo', 'oficina_nombre': 'Archivo', 'oficina_id': ObjectId(mundo['oficina']['id'])})
+    oficina = await api.post('/api/oficinas', headers=mundo['admin'], json={
+        'nombre': 'Archivo', 'zona_id': mundo['zona']['id'],
+    })
+    assert oficina.status_code == 201
+    await _ticket(db, {'creado_en': utcnow() - timedelta(days=150), 'estado': 'nuevo', 'oficina_nombre': 'Archivo', 'oficina_id': ObjectId(oficina.json()['id'])})
     estado = await api.get('/api/configuracion/estado-ia', headers=mundo['admin'])
     assert estado.status_code == 200
     assert estado.json()['disponible'] is False
@@ -151,9 +159,9 @@ async def test_familias_no_confunden_tasa_y_probabilidad(db):
     assert familia['tickets_12m'] == 10
     assert familia['tickets_por_equipo'] == 5
     assert familia['tasa_falla'] == 0.5
-    assert 0 <= familia['probabilidad'] <= 1
-    assert familia['metodo'] == 'regla_heuristica'
-    assert 'histórico' in familia['metodo_explicacion']
+    assert familia['probabilidad'] is familia['probabilidad_estimada'] is familia['confianza'] is None
+    assert familia['metodo'] == 'historial_observado'
+    assert 'observada' in familia['metodo_explicacion']
 
 
 async def test_causas_se_agrupan_por_problema_y_filtran_el_tipo_real(db):

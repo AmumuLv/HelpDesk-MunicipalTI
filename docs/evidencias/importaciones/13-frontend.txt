@@ -1,0 +1,181 @@
+Fecha (Lima): 2026-11-19T15:14:34.1807544-05:00
+Commit: 705edb4d548a5071aefa5c2ad249468f42be16c1
+Comando: docker build --progress=plain --target build -t helpdesk-importaciones-frontend ./frontend
+#0 building with "desktop-linux" instance using docker driver
+System.Management.Automation.RemoteException
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 30B 0.0s
+#1 transferring dockerfile: 1.52kB 0.0s done
+#1 DONE 0.2s
+System.Management.Automation.RemoteException
+#2 [internal] load metadata for docker.io/library/node:22-alpine
+#2 DONE 0.7s
+System.Management.Automation.RemoteException
+#3 [internal] load .dockerignore
+#3 transferring context: 166B 0.0s done
+#3 DONE 0.4s
+System.Management.Automation.RemoteException
+#4 [deps 1/4] FROM docker.io/library/node:22-alpine@sha256:ce8d97f7cfc7c5386421eb932df20a29df99b1a7f469f6157d5c9956702ffadc
+#4 resolve docker.io/library/node:22-alpine@sha256:ce8d97f7cfc7c5386421eb932df20a29df99b1a7f469f6157d5c9956702ffadc 0.0s done
+#4 DONE 0.0s
+System.Management.Automation.RemoteException
+#5 [internal] load build context
+#5 transferring context: 3.88MB 1.4s done
+#5 DONE 1.5s
+System.Management.Automation.RemoteException
+#6 [deps 4/4] RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund --fetch-retries=3 --fetch-retry-mintimeout=10000 --fetch-retry-maxtimeout=60000
+#6 CACHED
+System.Management.Automation.RemoteException
+#7 [deps 2/4] WORKDIR /app
+#7 CACHED
+System.Management.Automation.RemoteException
+#8 [deps 3/4] COPY package.json package-lock.json ./
+#8 CACHED
+System.Management.Automation.RemoteException
+#9 [build 1/3] WORKDIR /app
+#9 CACHED
+System.Management.Automation.RemoteException
+#10 [build 2/3] COPY . .
+#10 DONE 0.2s
+System.Management.Automation.RemoteException
+#11 [build 3/3] RUN npm run build
+#11 1.739 
+#11 1.739 > mesa-ayuda-web@1.0.0 build
+#11 1.739 > tsc -b && vite build
+#11 1.739 
+#11 19.38 vite v6.4.5 building for production...
+#11 19.51 transforming...
+#11 31.93 ✓ 3253 modules transformed.
+#11 32.51 rendering chunks...
+#11 32.85 computing gzip size...
+#11 32.91 dist/index.html                                                          0.76 kB │ gzip:   0.43 kB
+#11 32.91 dist/assets/atkinson-hyperlegible-latin-ext-400-normal-Bbz-b3yf.woff     7.36 kB
+#11 32.91 dist/assets/atkinson-hyperlegible-latin-ext-700-normal-CKkU2Dpt.woff     7.36 kB
+#11 32.91 dist/assets/atkinson-hyperlegible-latin-ext-700-normal-BoVPHkS0.woff2    9.37 kB
+#11 32.91 dist/assets/atkinson-hyperlegible-latin-ext-400-normal-DRk46D-x.woff2    9.38 kB
+#11 32.91 dist/assets/atkinson-hyperlegible-latin-400-normal-BbWidj28.woff        14.02 kB
+#11 32.91 dist/assets/atkinson-hyperlegible-latin-700-normal-BK6Glc0m.woff        14.29 kB
+#11 32.91 dist/assets/atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2       17.21 kB
+#11 32.91 dist/assets/atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2       17.52 kB
+#11 32.91 dist/assets/TicketUsuario-M14RfOde.css                                   3.06 kB │ gzip:   1.10 kB
+#11 32.91 dist/assets/InventarioAnual-FK087tC2.css                                 8.07 kB │ gzip:   1.83 kB
+#11 32.91 dist/assets/Analisis-BGDjuhG1.css                                       23.34 kB │ gzip:   5.02 kB
+#11 32.91 dist/assets/index-BKnRvZ_c.css                                         106.75 kB │ gzip:  20.54 kB
+#11 32.91 dist/assets/AvatarTecnico-C8Cy97GD.js                                    0.18 kB │ gzip:   0.16 kB
+#11 32.91 dist/assets/square-CLh69QOa.js                                           0.32 kB │ gzip:   0.26 kB
+#11 32.91 dist/assets/plus-JlkE4H5e.js                                             0.32 kB │ gzip:   0.26 kB
+#11 32.91 dist/assets/arrow-up-U6z4z3Y4.js                                         0.33 kB │ gzip:   0.27 kB
+#11 32.91 dist/assets/arrow-left-Dh1K0Qa_.js                                       0.33 kB │ gzip:   0.27 kB
+#11 32.91 dist/assets/solicitudes-BCC5329D.js                                      0.34 kB │ gzip:   0.26 kB
+#11 32.91 dist/assets/user-round-DTOwBTcN.js                                       0.35 kB │ gzip:   0.28 kB
+#11 32.91 dist/assets/textos-ia-BeoZ0aoA.js                                        0.36 kB │ gzip:   0.28 kB
+#11 32.91 dist/assets/mail-DgZ6zEyC.js                                             0.38 kB │ gzip:   0.30 kB
+#11 32.91 dist/assets/ellipsis-BoYomMnM.js                                         0.39 kB │ gzip:   0.27 kB
+#11 32.91 dist/assets/descarga-DlRe6_Zo.js                                         0.40 kB │ gzip:   0.31 kB
+#11 32.91 dist/assets/timer-DAqz5fn6.js                                            0.41 kB │ gzip:   0.29 kB
+#11 32.91 dist/assets/Ubicacion-7hyn9LCn.js                                        0.42 kB │ gzip:   0.28 kB
+#11 32.91 dist/assets/map-pin-srt-gpGW.js                                          0.42 kB │ gzip:   0.32 kB
+#11 32.91 dist/assets/archive-DtqT618n.js                                          0.42 kB │ gzip:   0.31 kB
+#11 32.91 dist/assets/upload-bN-XF-jn.js                                           0.43 kB │ gzip:   0.32 kB
+#11 32.91 dist/assets/ticket-check-pNQ6Z8I7.js                                     0.43 kB │ gzip:   0.30 kB
+#11 32.91 dist/assets/download-D7yAYw4L.js                                         0.43 kB │ gzip:   0.32 kB
+#11 32.91 dist/assets/pencil-DByLRZ8t.js                                           0.45 kB │ gzip:   0.33 kB
+#11 32.91 dist/assets/inbox-DLDuUgjM.js                                            0.46 kB │ gzip:   0.33 kB
+#11 32.91 dist/assets/thumbs-up-OPhlqnzA.js                                        0.47 kB │ gzip:   0.34 kB
+#11 32.91 dist/assets/briefcase-business-EVGBktb7.js                               0.49 kB │ gzip:   0.35 kB
+#11 32.91 dist/assets/save-m-rqZ-Jj.js                                             0.50 kB │ gzip:   0.33 kB
+#11 32.91 dist/assets/file-text-D_sbSZli.js                                        0.50 kB │ gzip:   0.32 kB
+#11 32.91 dist/assets/key-round-CCGnyWkL.js                                        0.52 kB │ gzip:   0.36 kB
+#11 32.91 dist/assets/phone-D59p_7Pw.js                                            0.56 kB │ gzip:   0.36 kB
+#11 32.91 dist/assets/building-2-DopD6iCW.js                                       0.61 kB │ gzip:   0.35 kB
+#11 32.91 dist/assets/star-C_KP2Ap9.js                                             0.64 kB │ gzip:   0.41 kB
+#11 32.91 dist/assets/calendar-days-BKDRI-qh.js                                    0.66 kB │ gzip:   0.37 kB
+#11 32.91 dist/assets/MisAsignaciones-Lr-P4Llj.js                                  0.68 kB │ gzip:   0.44 kB
+#11 32.91 dist/assets/LimpiarRegistros-BnaLcq9k.js                                 0.68 kB │ gzip:   0.47 kB
+#11 32.91 dist/assets/tablet-BoW3ke5k.js                                           0.70 kB │ gzip:   0.35 kB
+#11 32.91 dist/assets/BarraProgreso-QSK4445g.js                                    0.95 kB │ gzip:   0.52 kB
+#11 32.91 dist/assets/DatoPerfil-JAxovscP.js                                       1.19 kB │ gzip:   0.70 kB
+#11 32.91 dist/assets/ListaEquiposPerfil-BjvBePMc.js                               1.21 kB │ gzip:   0.61 kB
+#11 32.91 dist/assets/package-C4_AgW0f.js                                          1.28 kB │ gzip:   0.59 kB
+#11 32.91 dist/assets/layers-DJ6xZgR5.js                                           1.31 kB │ gzip:   0.53 kB
+#11 32.91 dist/assets/TarjetaPerfil-CF2BdKqn.js                                    1.39 kB │ gzip:   0.65 kB
+#11 32.91 dist/assets/ZonaBadge-gTx7uA52.js                                        1.79 kB │ gzip:   0.82 kB
+#11 32.91 dist/assets/HistorialConjunto-D24dnoTd.js                                1.80 kB │ gzip:   1.05 kB
+#11 32.91 dist/assets/DisponibilidadConjuntos-mhjayyVQ.js                          2.48 kB │ gzip:   1.16 kB
+#11 32.91 dist/assets/TicketsAtencion-CKOSqkYV.js                                  2.53 kB │ gzip:   1.02 kB
+#11 32.91 dist/assets/ControlFoto-BvlyoLcd.js                                      2.55 kB │ gzip:   1.36 kB
+#11 32.91 dist/assets/ReaccionesArticulo-Dofzj-Xx.js                               2.57 kB │ gzip:   1.32 kB
+#11 32.91 dist/assets/DispositivosCuenta-CoF20Tgv.js                               2.66 kB │ gzip:   1.34 kB
+#11 32.91 dist/assets/Articulo-COK0GDNA.js                                         2.83 kB │ gzip:   1.28 kB
+#11 32.91 dist/assets/Stepper-CbDc_6em.js                                          2.85 kB │ gzip:   1.06 kB
+#11 32.91 dist/assets/MisEquipos-CYp-jdMz.js                                       3.24 kB │ gzip:   1.49 kB
+#11 32.91 dist/assets/MisTickets-6_1df4o6.js                                       3.77 kB │ gzip:   1.74 kB
+#11 32.91 dist/assets/EtiquetaActivo-BTq4pV9v.js                                   3.78 kB │ gzip:   1.83 kB
+#11 32.91 dist/assets/Ayuda-Rrnaj6pR.js                                            4.07 kB │ gzip:   1.80 kB
+#11 32.91 dist/assets/Cerrados-fzIdH_oA.js                                         4.54 kB │ gzip:   2.02 kB
+#11 32.91 dist/assets/KpiCard-DbH9S95f.js                                          4.55 kB │ gzip:   1.57 kB
+#11 32.91 dist/assets/Combobox-DhYzrhkK.js                                         4.76 kB │ gzip:   1.87 kB
+#11 32.91 dist/assets/Badge-BS4yrYMX.js                                            5.20 kB │ gzip:   1.78 kB
+#11 32.91 dist/assets/DestinoIncidencia-CPeuK9ig.js                                5.42 kB │ gzip:   2.22 kB
+#11 32.91 dist/assets/CalendarioEquipoTi-BIBmQPlP.js                               7.01 kB │ gzip:   2.86 kB
+#11 32.91 dist/assets/IconoTipoEquipo-BryLu5jf.js                                  7.06 kB │ gzip:   2.18 kB
+#11 32.91 dist/assets/PerfilTecnico-b1DEJRrJ.js                                    7.08 kB │ gzip:   2.74 kB
+#11 32.91 dist/assets/Perfil-DfC2aYz8.js                                           7.22 kB │ gzip:   2.74 kB
+#11 32.91 dist/assets/Resumen-CGsqwfVs.js                                          7.62 kB │ gzip:   2.89 kB
+#11 32.91 dist/assets/Auditoria-CprBeveq.js                                        9.01 kB │ gzip:   3.48 kB
+#11 32.91 dist/assets/CalidadInventario-B8mA0IZd.js                                9.31 kB │ gzip:   3.35 kB
+#11 32.91 dist/assets/estados-D6EWGmQw.js                                          9.39 kB │ gzip:   3.04 kB
+#11 32.91 dist/assets/Reportes-DgopM3Nq.js                                        11.28 kB │ gzip:   4.31 kB
+#11 32.91 dist/assets/EquipoTi-7uzX370O.js                                        11.38 kB │ gzip:   4.14 kB
+#11 32.91 dist/assets/RegistrarTicketManual-PtaSI4I7.js                           11.65 kB │ gzip:   4.46 kB
+#11 32.91 dist/assets/Galeria-C43mD6la.js                                         11.95 kB │ gzip:   4.09 kB
+#11 32.91 dist/assets/TicketUsuario-B2zTRu8i.js                                   12.09 kB │ gzip:   4.47 kB
+#11 32.91 dist/assets/MultimediaChat-o3LfdE_X.js                                  12.45 kB │ gzip:   4.88 kB
+#11 32.91 dist/assets/PerfilOrganizacion-BT1n_eFi.js                              12.65 kB │ gzip:   3.94 kB
+#11 32.91 dist/assets/Conocimiento-DVv0lRld.js                                    14.61 kB │ gzip:   4.99 kB
+#11 32.91 dist/assets/Reportar-GN9xGHUA.js                                        15.39 kB │ gzip:   5.55 kB
+#11 32.91 dist/assets/Configuracion-SIunSOcZ.js                                   15.56 kB │ gzip:   5.66 kB
+#11 32.91 dist/assets/Organizacion-DpvvCrPE.js                                    15.89 kB │ gzip:   5.02 kB
+#11 32.91 dist/assets/InventarioAnual-B2t6WWFG.js                                 18.37 kB │ gzip:   6.45 kB
+#11 32.91 dist/assets/PerfilUsuario-j1e8_uq_.js                                   18.68 kB │ gzip:   6.38 kB
+#11 32.91 dist/assets/Usuarios-77GPvfY2.js                                        21.76 kB │ gzip:   6.96 kB
+#11 32.91 dist/assets/Bandeja-7STZ_LqD.js                                         21.90 kB │ gzip:   7.34 kB
+#11 32.91 dist/assets/ImportarInventario-oPW7F7i4.js                              31.65 kB │ gzip:   9.64 kB
+#11 32.91 dist/assets/FichaEquipo-8V4kVFAN.js                                     32.58 kB │ gzip:  10.39 kB
+#11 32.91 dist/assets/Equipos-BycsX7Ra.js                                         33.45 kB │ gzip:  10.57 kB
+#11 32.91 dist/assets/TicketDetalle-BaiBehPg.js                                   35.52 kB │ gzip:  10.70 kB
+#11 32.91 dist/assets/Analisis-CoOvjU3m.js                                        57.03 kB │ gzip:  18.53 kB
+#11 32.91 dist/assets/DataTable-Cqz3ZShh.js                                       64.18 kB │ gzip:  18.17 kB
+#11 32.91 dist/assets/Graficos-BlQha6ca.js                                       381.39 kB │ gzip: 111.86 kB
+#11 32.91 dist/assets/index-BUHCYzPL.js                                          598.06 kB │ gzip: 183.64 kB
+#11 32.91 ✓ built in 13.48s
+#11 33.03 npm notice
+#11 33.03 npm notice New major version of npm available! 10.9.9 -> 12.2.3
+#11 33.03 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#11 33.03 npm notice To update run: npm install -g npm@12.2.3
+#11 33.03 npm notice
+#11 DONE 33.1s
+System.Management.Automation.RemoteException
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 0.6s done
+#12 exporting manifest sha256:66d67f1663d413f6c66914e1957a66492ba1d0b7642d6addc6b38b76bf028331 0.0s done
+#12 exporting config sha256:2f9490593bfda598e00e50902ea3aee29d5c208de8f84afd327047f4772f41b0 0.0s done
+#12 exporting attestation manifest sha256:4da6290772032e96a173d4534108e8df5f96af3fb8190d4b167746d90bfa4208 0.0s done
+#12 exporting manifest list sha256:6bcf575af86a1b348a56736d282b2a9fef16e484e69bcca2c6e262169f24cbb6 0.0s done
+#12 naming to docker.io/library/helpdesk-importaciones-frontend:latest
+#12 naming to docker.io/library/helpdesk-importaciones-frontend:latest done
+#12 unpacking to docker.io/library/helpdesk-importaciones-frontend:latest
+#12 unpacking to docker.io/library/helpdesk-importaciones-frontend:latest 0.3s done
+#12 DONE 1.0s
+System.Management.Automation.RemoteException
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/wa74kgmqd12n1vnsa8ocli6qw
+Codigo de salida: 0
+Fecha (Lima): 2026-11-19T15:15:13.5194356-05:00
+Commit: 705edb4d548a5071aefa5c2ad249468f42be16c1
+Comando: docker run --rm helpdesk-importaciones-frontend npm run lint
+
+> mesa-ayuda-web@1.0.0 lint
+> eslint . --max-warnings=0
+
+Codigo de salida: 0

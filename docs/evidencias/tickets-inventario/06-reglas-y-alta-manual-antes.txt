@@ -1,0 +1,25 @@
+Fecha (Lima): 2026-11-19T15:42:59.5106812-05:00
+Commit: 1b0772712de41f734a4f60ab5dbe662c076e0dca
+Comando: docker compose -p helpdesk-tickets-inventario-ficticios -f compose.pruebas.yml run --no-deps --rm -e TEST_REDIS_URL=redis://redis:6379/8 tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_integridad_tickets_inventario.py -k 'alta_manual_no_asigna or tecnico_sin_permiso or (creacion_repetida and manual)'
+ Container helpdesk-tickets-inventario-ficticios-tests-run-69f3e1bb52a2 Creating 
+ Container helpdesk-tickets-inventario-ficticios-tests-run-69f3e1bb52a2 Created 
+..FF                                                                     [100%]
+=================================== FAILURES ===================================
+________________ test_alta_manual_no_asigna_a_personal_inactivo ________________
+tests/test_integridad_tickets_inventario.py:248: in test_alta_manual_no_asigna_a_personal_inactivo
+    assert respuesta.status_code == 404, respuesta.status_code
+E   AssertionError: 201
+E   assert 201 == 404
+E    +  where 201 = <Response [201 Created]>.status_code
+_______________ test_tecnico_sin_permiso_no_reabre_ticket_ajeno ________________
+tests/test_integridad_tickets_inventario.py:265: in test_tecnico_sin_permiso_no_reabre_ticket_ajeno
+    assert reapertura.status_code == 403, reapertura.status_code
+E   AssertionError: 200
+E   assert 200 == 403
+E    +  where 200 = <Response [200 OK]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_integridad_tickets_inventario.py::test_alta_manual_no_asigna_a_personal_inactivo
+FAILED tests/test_integridad_tickets_inventario.py::test_tecnico_sin_permiso_no_reabre_ticket_ajeno
+2 failed, 2 passed, 25 deselected in 28.27s
+System.Management.Automation.RemoteException
+Codigo de salida: 1

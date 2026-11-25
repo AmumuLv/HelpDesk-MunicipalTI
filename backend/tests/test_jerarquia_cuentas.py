@@ -9,6 +9,8 @@ from app.domain.permissions import CLAVES_PERMISOS
 from tests.conftest import PASSWORD
 from tests.test_tickets_horarios import _sesion
 
+pytestmark = pytest.mark.usefixtures("instalar_con_token")
+
 
 async def mundo(api):
     inicial = await api.post('/api/instalacion/administrador', json={

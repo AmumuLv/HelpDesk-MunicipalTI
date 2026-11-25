@@ -1,0 +1,14 @@
+Inicio (Lima): 2026-11-18T19:31:09.320259-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Pruebas esperadas: 136
+Comando: docker compose -p helpdesk-linea-base-cache-1811 -f compose.pruebas.yml run --no-deps --rm --name helpdesk-linea-base-1811-lote-1 -e TEST_REDIS_URL=redis://redis:6379/2 tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_analisis_consultas_ampliadas.py tests/test_archivo_anual_revision.py tests/test_descarga_y_borrado.py tests/test_equipo_personal.py tests/test_ia_aplicar_permisos.py tests/test_ia_operacion_ampliada.py tests/test_importacion_excel.py tests/test_impresora_usb.py tests/test_inventario_anual.py tests/test_jerarquia_cuentas.py tests/test_mas_flujos.py tests/test_org_listas_completas.py tests/test_organizacion_inventario.py tests/test_puesta_en_marcha.py tests/test_sla_lecturas_por_operacion.py
+
+ Container helpdesk-linea-base-1811-lote-1 Creating 
+ Container helpdesk-linea-base-1811-lote-1 Created 
+........................................................................ [ 52%]
+................................................................         [100%]
+136 passed in 2632.43s (0:43:52)
+
+Fin (Lima): 2026-11-18T20:15:28.444306-05:00
+Codigo de salida: 0

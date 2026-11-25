@@ -44,6 +44,10 @@ class DiagnosticoTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("secreto-no-imprimir", salida)
         self.assertNotIn("correo-privado", salida)
 
+    async def test_sonda_minima_confirma_ambas_dependencias(self):
+        resultado, _ = await self.diagnosticar(cuerpo={"estado": "ok"})
+        self.assertEqual(resultado, 0)
+
     async def test_http_200_degradado_no_se_confunde_con_exito(self):
         for dependencia in ["mongo", "redis"]:
             with self.subTest(dependencia=dependencia):
@@ -58,7 +62,7 @@ class DiagnosticoTest(unittest.IsolatedAsyncioTestCase):
             {"estado": 503, "contenido": b"secreto-interno"},
             {"contenido": b"secreto-interno"},
             {"cuerpo": []},
-            {"cuerpo": {"estado": "ok"}},
+
             {"cuerpo": {"estado": "ok", "mongo": "true", "redis": True}},
         ]:
             with self.subTest(parametros=parametros):

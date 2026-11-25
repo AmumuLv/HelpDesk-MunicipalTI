@@ -11,11 +11,12 @@ from pathlib import Path
 from typing import Any
 
 from bson import ObjectId
+from pymongo.errors import DuplicateKeyError
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import settings
 from app.core.db import get_db
-from app.core.errors import DependenciaNoDisponible, Prohibido, Validacion
+from app.core.errors import Conflicto, DependenciaNoDisponible, Prohibido, Validacion
 from app.core.ids import normalizar_texto
 from app.core.time import utcnow
 
@@ -170,6 +171,15 @@ def ruta_destino(usuario_id: ObjectId, nombre_archivo: str) -> Path:
     return carpeta / f"{sufijo}_{nombre_archivo}"
 
 
+async def _adjunto_repetido(adjunto_id: ObjectId, huella: str) -> dict[str, Any] | None:
+    documento = await get_db().adjuntos.find_one({"_id": adjunto_id})
+    if documento is not None:
+        if documento.get("solicitud_huella") != huella:
+            raise Conflicto("Este envio ya se uso para un archivo distinto.")
+        documento["id"] = documento["_id"]
+    return documento
+
+
 async def guardar_archivo(
     contenido: bytes,
     *,
@@ -180,7 +190,17 @@ async def guardar_archivo(
     mensaje_id: ObjectId | None = None,
     nota_id: ObjectId | None = None,
     ambito: str = "ticket",
+    solicitud_id: str | None = None,
 ) -> dict[str, Any]:
+    adjunto_id = None
+    huella_envio = None
+    if solicitud_id:
+        identidad = f"{usuario['_id']}:{ambito}:{solicitud_id}"
+        adjunto_id = ObjectId(hashlib.sha256(identidad.encode()).hexdigest()[:24])
+        huella_envio = hashlib.sha256(nombre_original.encode() + b"\0" + contenido).hexdigest()
+        previo = await _adjunto_repetido(adjunto_id, huella_envio)
+        if previo is not None:
+            return previo
     nombre, mime = validar(nombre_original, mime_declarado, len(contenido), contenido)
     if settings.clamav_enabled:
         await _escanear_con_clamav(contenido)
@@ -199,7 +219,7 @@ async def guardar_archivo(
         nombre_original = nombre
     mime = mime_guardado
     destino = ruta_destino(usuario["_id"], nombre)
-    destino.write_bytes(contenido)
+    await run_in_threadpool(destino.write_bytes, contenido)
     huella = hashlib.sha256(contenido).hexdigest()
     documento = {
         "nombre_original": nombre_original[:255],
@@ -219,7 +239,17 @@ async def guardar_archivo(
     }
     if duracion_audio is not None:
         documento['duracion_segundos'] = duracion_audio
-    resultado = await get_db()["adjuntos"].insert_one(documento)
+    if adjunto_id is not None:
+        documento.update({"_id": adjunto_id, "solicitud_huella": huella_envio})
+    try:
+        resultado = await get_db()["adjuntos"].insert_one(documento)
+    except DuplicateKeyError:
+        await run_in_threadpool(destino.unlink, missing_ok=True)
+        if adjunto_id is not None:
+            previo = await _adjunto_repetido(adjunto_id, huella_envio)
+            if previo is not None:
+                return previo
+        raise
     documento["id"] = resultado.inserted_id
     return documento
 
@@ -266,6 +296,39 @@ async def obtener(adjunto_id: ObjectId) -> dict[str, Any]:
     if documento is None:
         raise Prohibido("El archivo no existe.")
     return documento
+
+
+async def exigir_descarga(documento: dict[str, Any], *, usuario: dict[str, Any]) -> None:
+    """Aplica primero el ámbito interno y, si está vinculado, el acceso al ticket."""
+    from app.services import ticket_service
+
+    ambito = documento.get("ambito") or "ticket"
+    interno = ambito == "nota" or documento.get("nota_id")
+    if interno and usuario.get("rol") not in {"administrador", "tecnico"}:
+        raise Prohibido("Las notas internas son del equipo de soporte.")
+    if documento.get("ticket_id"):
+        await ticket_service.verificar_acceso_adjunto(documento["ticket_id"], usuario=usuario)
+    elif ambito != "kb" and documento.get("subido_por") != usuario.get("_id"):
+        raise Prohibido("No tienes acceso a este archivo.")
+
+
+def archivo_para_descarga(documento: dict[str, Any]) -> tuple[Path, str, str]:
+    """Resuelve solo archivos del directorio de subidas y conserva el MIME verificado."""
+    from app.core.errors import NoEncontrado
+
+    try:
+        base = Path(settings.upload_dir).resolve(strict=True)
+        ruta = Path(documento.get("ruta") or "").resolve(strict=True)
+        if not ruta.is_relative_to(base) or not ruta.is_file():
+            raise ValueError
+    except (OSError, RuntimeError, ValueError):
+        raise NoEncontrado("El archivo no está disponible.") from None
+    nombre = nombre_saneado(documento.get("nombre_original") or "archivo")
+    ext = extension(nombre)
+    mime = documento.get("mime") or ""
+    if ext not in EXTENSIONES_PERMITIDAS or not _coincide_tipo(ext, mime):
+        mime = "application/octet-stream"
+    return ruta, nombre, mime
 
 
 async def listar_por_ticket(ticket_id: ObjectId) -> list[dict[str, Any]]:

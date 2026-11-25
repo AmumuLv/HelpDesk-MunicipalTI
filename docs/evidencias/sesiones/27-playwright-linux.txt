@@ -1,0 +1,18 @@
+Inicio (Lima): 2026-11-19T00:25:46.147434-05:00
+Commit: 7607be1f02150b524ef68e0ddd61bf3ec27ad4b3
+Directorio: frontend
+Comando: node ./node_modules/@playwright/test/cli.js test pruebas/sesiones-seguridad-real.spec.ts --reporter=list
+
+[WebServer] (node:26768) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:25916) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › pruebas\sesiones-seguridad-real.spec.ts:8:1 › sesión real en dos pestañas: acceso, renovación y cierre (1.3m)
+
+  1 passed (1.9m)
+
+Fin (Lima): 2026-11-19T00:27:47.091036-05:00
+Codigo de salida: 0

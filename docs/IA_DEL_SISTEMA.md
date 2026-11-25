@@ -62,13 +62,19 @@ acumuladas de guías y jornadas programadas son medidas diferentes; no se presen
 como datos históricos o tiempo realmente trabajado. Los detalles y límites están
 en [Análisis IA](ANALISIS_IA.md).
 
-`ml_service.py` combina modelos estadísticos con reglas orientativas. La muestra
-mínima declarada es de 30 para entrenamiento y de 14 para pronósticos; además se
-necesitan las condiciones y características que exige cada cálculo. Tener ese
-número de registros por sí solo no garantiza un modelo útil. Cuando no alcanza
-la información se indica **Datos insuficientes** o el método heurístico utilizado.
-Los valores de riesgo son indicadores para revisar con TI, no probabilidades de
-fallo futuro validadas ni diagnósticos confirmados.
+La proyección de volumen compara la tendencia lineal con el último valor, el
+promedio histórico, el promedio y la mediana móviles y, con suficiente historia,
+una referencia anual. Usa cuatro ventanas posteriores al ajuste y elige el
+método de menor error absoluto medio (MAE). Cada ajuste usa solo días completos.
+El MAE se detalla por cada día del horizonte y el panel presenta la proyección
+puntual sin banda mientras no exista una cobertura validada.
+
+La regresión logística estima si un equipo registrará al menos un ticket en los
+próximos 90 días. Se entrena por separado, con cortes cronológicos y seguimiento
+completo, y su versión debe superar las líneas base en la evaluación antes de
+publicarse explícitamente. Con cobertura insuficiente, la ficha presenta
+historial e indicadores disponibles. Un ticket registrado no confirma una
+avería física. La validación predictiva con datos institucionales sigue pendiente.
 
 Si se habilita un proveedor compatible en `AI_PROVIDER`, puede ampliar ciertos
 resúmenes o preguntas no reconocidas. Esa opción es independiente de

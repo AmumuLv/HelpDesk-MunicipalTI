@@ -76,6 +76,16 @@ export function limpiarAcceso(): void {
   csrf = null
 }
 
+/**
+ * Lee la cookie de CSRF. Es la mitad legible del doble envío (el backend la
+ * publica a propósito): sirve cuando esta pestaña no tiene el valor en
+ * memoria —por ejemplo justo después de recargar la página—.
+ */
+function leerCookieCsrf(): string | null {
+  const coincidencia = document.cookie.match(/(?:^|;\s*)ma_csrf=([^;]*)/)
+  return coincidencia ? decodeURIComponent(coincidencia[1]) : null
+}
+
 /** Une la base con una ruta de la API sin duplicar el prefijo. */
 export function rutaApi(ruta: string): string {
   if (!ruta) return BASE
@@ -90,28 +100,36 @@ type Opciones = Omit<RequestInit, 'body'> & {
   conCuerpo?: boolean
 }
 
-/** Renueva el token con la cookie de refresco. Nunca en paralelo. */
-async function renovar(): Promise<boolean> {
+/** La cookie legible sincroniza el CSRF también después de recargar. */
+async function renovarDirecto(): Promise<boolean> {
+  const valorCsrf = leerCookieCsrf() ?? csrf
+  if (!valorCsrf) return false
+  try {
+    const respuesta = await fetch(rutaApi('/auth/refresh'), {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': valorCsrf },
+      body: '{}',
+    })
+    if (!respuesta.ok) return false
+    const datos = (await respuesta.json()) as { access_token?: string; csrf_token?: string }
+    if (!datos.access_token) return false
+    guardarAcceso(datos.access_token)
+    if (datos.csrf_token) fijarCsrf(datos.csrf_token)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function renovar(): Promise<boolean> {
   if (!renovando) {
-    renovando = (async () => {
-      try {
-        const respuesta = await fetch(rutaApi('/auth/refresh'), {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: '{}',
-        })
-        if (!respuesta.ok) return false
-        const datos = (await respuesta.json()) as { access_token?: string; csrf_token?: string }
-        if (datos.access_token) guardarAcceso(datos.access_token)
-        if (datos.csrf_token) csrf = datos.csrf_token
-        return Boolean(datos.access_token)
-      } catch {
-        return false
-      } finally {
-        renovando = null
-      }
-    })()
+    const coordinada = navigator.locks
+      ? navigator.locks.request('mesa-ayuda-renovacion', renovarDirecto)
+      : renovarDirecto()
+    renovando = coordinada.finally(() => {
+      renovando = null
+    })
   }
   return renovando
 }
@@ -186,7 +204,7 @@ export async function peticion<T>(ruta: string, opciones: Opciones = {}): Promis
   }
 
   // 401: se renueva una vez y se reintenta. Si no, se limpia la sesión.
-  if (respuesta.status === 401 && !['/auth/login', '/auth/refresh', '/auth/logout'].includes(ruta)) {
+  if (respuesta.status === 401 && !['/auth/login', '/auth/refresh'].includes(ruta)) {
     if (await renovar()) {
       cabeceras.set('Authorization', `Bearer ${leerAcceso() ?? ''}`)
       if (csrf && !['GET', 'HEAD'].includes(metodo)) cabeceras.set('X-CSRF-Token', csrf)

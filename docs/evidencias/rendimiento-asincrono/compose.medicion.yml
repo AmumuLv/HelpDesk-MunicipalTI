@@ -1,0 +1,10 @@
+services:
+  api:
+    volumes:
+      - ./docs/evidencias/rendimiento-asincrono:/medicion:ro
+    environment:
+      PYTHONPATH: /app:/medicion
+    command: [sh, -c, "python -m app.scripts.preparar_pruebas && exec uvicorn medir:api_medicion --factory --host 0.0.0.0 --port 8000"]
+  tests:
+    volumes:
+      - ./docs/evidencias/rendimiento-asincrono:/medicion:ro

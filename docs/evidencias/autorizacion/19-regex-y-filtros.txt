@@ -1,0 +1,74 @@
+Inicio (Lima): 2026-11-19T01:23:51.467225-05:00
+Commit: d3e0474232780cd71cc54714e85b1baf657a2761
+Comando: rg -n \$regex|\$where|find\((filtros|datos|cuerpo)\b backend/app
+
+backend/app\services\analisis_conocimiento.py:165:        patron = {'$regex': '^' + re.escape(nombre.strip()) + '$', '$options': 'i'}
+backend/app\services\analisis_consultas.py:97:            {'nombre': {'$regex': re.escape(nombre), '$options': 'i'}}, {'nombre_normalizado': clave(nombre)},
+backend/app\services\analitica_chat.py:123:        {"activo": True, "$or": [{"nombre": {"$regex": re.escape(nombre), "$options": "i"}}, {"nombre_busqueda": clave_oscura(nombre)}]},
+backend/app\services\analitica_chat.py:166:        {"nombre": {"$regex": re.escape(nombre), "$options": "i"}}, {"nombre": 1}
+backend/app\services\campana_service.py:389:            {"activo_nombre": {"$regex": patron, "$options": "i"}},
+backend/app\services\campana_service.py:390:            {"activo_codigo": {"$regex": patron, "$options": "i"}},
+backend/app\services\campana_service.py:391:            {"oficina_nombre": {"$regex": patron, "$options": "i"}},
+backend/app\services\campana_service.py:392:            {"zona_nombre": {"$regex": patron, "$options": "i"}},
+backend/app\services\campana_service.py:393:            {"responsable_nombre": {"$regex": patron, "$options": "i"}},
+backend/app\services\consultas_chatbot.py:185:                consulta['estado'] = {'$regex': '^' + re.escape(estado_equipo) + '$', '$options': 'i'}
+backend/app\services\consultas_chatbot.py:199:            consulta['$or'] = [{c: {'$regex': re.escape(datos.consulta), '$options': 'i'}} for c in buscables]
+backend/app\services\kb_service.py:75:            patron = {"$regex": re.escape(palabra), "$options": "i"}
+backend/app\services\kb_service.py:77:        consulta["$or"] = or_ or [{"titulo": {"$regex": re.escape(termino), "$options": "i"}}]
+backend/app\services\kb_service.py:332:        or_.append({"categoria": {"$regex": re.escape(categoria), "$options": "i"}})
+backend/app\services\kb_service.py:336:            or_.append({"categoria": {"$regex": palabra, "$options": "i"}})
+backend/app\services\kb_service.py:339:        patron = {"$regex": re.escape(palabra), "$options": "i"}
+backend/app\services\inventario_anual_service.py:48:            'archivo_nombre': {'$regex': r'\.csv$', '$options': 'i'},
+backend/app\services\inventario_anual_service.py:49:            'instantanea.0.zona': {'$regex': '^' + re.escape(zona_csv) + '$', '$options': 'i'}}, {'instantanea': 0})
+backend/app\services\inventario_service.py:84:    total = await get_db()["activos"].count_documents({"clave_natural": {"$regex": f"^{re.escape(prefijo)}"}})
+backend/app\services\inventario_service.py:344:        consulta["nombre"] = {"$regex": re.escape(normalizar_texto(texto)), "$options": "i"}
+backend/app\services\inventario_service.py:809:            {"codigo_patrimonial": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:810:            {"nombre_equipo": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:811:            {"marca": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:812:            {"modelo": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:813:            {"responsable_nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:814:            {"conjunto_nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:895:            {"codigo_patrimonial": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:896:            {"nombre_equipo": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:897:            {"marca": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:898:            {"modelo": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:899:            {"direccion_ip": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:900:            {"direccion_mac": {"$regex": termino.replace(":", ""), "$options": "i"}},
+backend/app\services\inventario_service.py:901:            {"responsable_nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:902:            {"conjunto_nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:1480:            {"activo": {"$ne": False}, "$or": [{"codigo_patrimonial": {"$regex": termino, "$options": "i"}}, {"nombre_equipo": {"$regex": termino, "$options": "i"}}]},
+backend/app\services\inventario_service.py:1510:            {"codigo_patrimonial": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:1511:            {"nombre_equipo": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:1512:            {"marca": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:1513:            {"modelo": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:1514:            {"direccion_ip": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:1515:            {"direccion_mac": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:1516:            {"conjunto_nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:1517:            {"responsable_nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\inventario_service.py:1553:        condiciones.append({campo: {"$regex": f"^{re.escape(valor)}$", "$options": "i"}})
+backend/app\services\ticket_service.py:753:        # de `$regex`, así que un asterisco o una interrogación cambiaban lo que
+backend/app\services\ticket_service.py:763:            {'sistema_afectado': {'$regex': termino, '$options': 'i'}},
+backend/app\services\ticket_service.py:764:            {"codigo": {"$regex": termino, "$options": "i"}},
+backend/app\services\ticket_service.py:765:            {"asunto": {"$regex": termino, "$options": "i"}},
+backend/app\services\ticket_service.py:766:            {"descripcion": {"$regex": termino, "$options": "i"}},
+backend/app\services\ticket_service.py:767:            {"reportante_nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\ticket_service.py:768:            {"afectado_nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\ticket_service.py:769:            {"tecnico_nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\ticket_service.py:770:            {"activo_nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\ticket_service.py:775:            {"activo_tipo": {"$regex": termino, "$options": "i"}},
+backend/app\services\usuario_service.py:378:            {"nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\usuario_service.py:379:            {"email": {"$regex": termino, "$options": "i"}},
+backend/app\services\usuario_service.py:380:            {"telefono": {"$regex": termino, "$options": "i"}},
+backend/app\services\usuario_service.py:381:            {"anexo": {"$regex": termino, "$options": "i"}},
+backend/app\services\usuario_service.py:385:            consulta["$or"].append({"nombre_busqueda": {"$regex": re.escape(termino_nombre)}})
+backend/app\services\usuario_service.py:421:            {"nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\usuario_service.py:424:            consulta["$or"].append({"nombre_busqueda": {"$regex": re.escape(busqueda)}})
+backend/app\services\usuario_service.py:452:        # de entrar en `$regex` para que un parentesis o un corchete tecleado no
+backend/app\services\usuario_service.py:456:            {"nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\usuario_service.py:457:            {"email": {"$regex": termino, "$options": "i"}},
+backend/app\services\usuario_service.py:460:            consulta["$or"].append({"nombre_busqueda": {"$regex": re.escape(busqueda)}})
+backend/app\services\usuario_service.py:751:            {"nombre": {"$regex": termino, "$options": "i"}},
+backend/app\services\usuario_service.py:754:            consulta["$or"].append({"nombre_busqueda": {"$regex": re.escape(busqueda)}})
+
+Fin (Lima): 2026-11-19T01:23:51.680100-05:00
+Codigo de salida: 0

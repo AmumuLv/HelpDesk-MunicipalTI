@@ -1,0 +1,14 @@
+Inicio (Lima): 2026-11-19T01:22:06.228048-05:00
+Commit: d3e0474232780cd71cc54714e85b1baf657a2761
+Comando: docker logs --tail 30 helpdesk-autorizacion-ficticia-api-seguridad-1
+
+INFO:     Started server process [6]
+INFO:     Waiting for application startup.
+2026-11-19T06:21:44+0000 INFO    app :: Iniciando Mesa de Ayuda TI (production)
+2026-11-19T06:21:50+0000 WARNING app.services.demo_service :: Existe una cuenta de demostración en la base de producción.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+2026-11-19T06:21:50+0000 INFO    app.services.sincronizacion_service :: Sincronización de datos activa
+
+Fin (Lima): 2026-11-19T01:22:06.593500-05:00
+Codigo de salida: 0

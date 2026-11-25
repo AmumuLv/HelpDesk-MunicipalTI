@@ -1,0 +1,19 @@
+Fecha: 2026-11-13
+Commit: 328e12d
+
+Comando: npm.cmd run lint
+Salida literal relevante: `> mesa-ayuda-web@1.0.0 lint` / `> eslint . --max-warnings=0`
+Código de salida: 0
+
+Comando: npm.cmd run typecheck
+Salida literal relevante: `> mesa-ayuda-web@1.0.0 typecheck` / `> tsc -b --noEmit`
+Código de salida: 0
+
+Comando: npm.cmd run build
+Salida literal relevante:
+`✓ 3254 modules transformed.`
+`✗ Build failed in 38.14s`
+`[vite:esbuild-transpile] remove ...\\Temp\\vscode-agent-codex-sandbox-vDmrAD\\esbuild-...: Acceso denegado.`
+Código de salida: 1
+
+Nota: la salida completa de la ejecución fue capturada por el agente; el fallo es de permisos del temporal de esbuild, no un diagnóstico TypeScript reportado por la compilación.

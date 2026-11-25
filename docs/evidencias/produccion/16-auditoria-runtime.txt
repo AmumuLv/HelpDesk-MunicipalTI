@@ -1,0 +1,11 @@
+﻿Fecha (Lima): 2026-11-19T17:31:09.9407673-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: ver salida y descripción en 00-informe.md
+docker : sh: 1: pip: not found
+En línea: 5 Carácter: 5
++ & { docker run --rm --entrypoint sh helpdesk-produccion-ficticio-api  ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (sh: 1: pip: not found:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Codigo de salida: 127

@@ -1,0 +1,14 @@
+Fecha 2026-11-25, America/Lima.
+$ git status -sb
+## integracion/tickets-ia
+
+$ git rev-parse --short HEAD
+51d5c71
+
+$ git worktree add --detach <TEMP>/helpdesk-tickets-ia-referencia-c5 51d5c71
+HEAD is now at 51d5c71 Integra la conservacion de auditoria y retira el TTL legado
+
+Se aplicaron los cambios de código y pruebas de dce0529..a304fd1. Se conservaron
+los filtros asincrónicos de tickets y el campo de versión de inventario al
+resolver los dos conflictos. Se usó compose.pruebas.yml con la red aislada
+helpdesk-integracion-tickets y datos ficticios.

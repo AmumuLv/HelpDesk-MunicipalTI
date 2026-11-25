@@ -1,0 +1,10 @@
+Fecha (Lima): 2026-11-19T01:19:12.581905-05:00
+Commit: dcd194258553e44e31414956dc33d1da55f3331a
+Comando: docker compose -p helpdesk-autorizacion-ficticia -f compose.pruebas.yml run --no-deps --rm tests python -c "import json; from app.main import app; print(json.dumps(app.openapi()))"
+
+ Container helpdesk-autorizacion-ficticia-tests-run-e7dacea1dc1f Creating 
+ Container helpdesk-autorizacion-ficticia-tests-run-e7dacea1dc1f Created 
+
+Rutas actualizadas: /api/health, /api/health/configuracion, /api/instalacion/administrador
+Filtros de exportación tipados.
+Código de salida: 0

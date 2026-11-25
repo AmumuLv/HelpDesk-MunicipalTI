@@ -1,0 +1,138 @@
+Inicio (Lima): 2026-11-18T21:14:36.137820-05:00
+Commit: dce05291d12d61a21aff7835ddb0d367777a56e2
+Directorio: .
+Comando: python -u tools/verificar_restauracion.py --gpg "C:\Program Files\Git\usr\bin\gpg.exe"
+
+> docker compose -p helpdesk-respaldo-origen-c91e4ff08fe7 -f compose.pruebas.yml --profile restauracion up -d --no-build --wait --wait-timeout 180 api-restauracion
+ Network helpdesk-respaldo-origen-c91e4ff08fe7_default Creating 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_config-mongo-pruebas Creating 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_config-mongo-pruebas Creating 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_mongo-pruebas Creating 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_mongo-pruebas Creating 
+ Network helpdesk-respaldo-origen-c91e4ff08fe7_default Creating 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_datos-restauracion Creating 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_datos-restauracion Creating 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_datos-restauracion Created 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_datos-restauracion Created 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_mongo-pruebas Created 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_mongo-pruebas Created 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_config-mongo-pruebas Created 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_config-mongo-pruebas Created 
+ Network helpdesk-respaldo-origen-c91e4ff08fe7_default Created 
+ Network helpdesk-respaldo-origen-c91e4ff08fe7_default Created 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-redis-1 Creating 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-1 Creating 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-1 Created 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-init-1 Creating 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-redis-1 Created 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-init-1 Created 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-api-restauracion-1 Creating 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-api-restauracion-1 Created 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-redis-1 Starting 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-1 Starting 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-redis-1 Started 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-1 Started 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-1 Waiting 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-1 Healthy 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-init-1 Starting 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-init-1 Started 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-redis-1 Waiting 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-init-1 Waiting 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-redis-1 Healthy 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-init-1 Exited 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-api-restauracion-1 Starting 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-api-restauracion-1 Started 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-redis-1 Waiting 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-api-restauracion-1 Waiting 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-1 Waiting 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-init-1 Waiting 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-1 Healthy 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-redis-1 Healthy 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-init-1 Exited 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-api-restauracion-1 Healthy 
+Código de salida: 0
+> "C:\Program Files\Git\usr\bin\gpg.exe" --batch --no-tty --homedir /tmp/hdb-lab-rgwjky_3/custodia --pinentry-mode loopback --passphrase "" --quick-generate-key "Recuperacion ficticia HelpDesk <custodia@prueba.local>" default default never
+gpg: keybox '/tmp/hdb-lab-rgwjky_3/custodia/pubring.kbx' created
+gpg: /tmp/hdb-lab-rgwjky_3/custodia/trustdb.gpg: trustdb created
+gpg: directory '/tmp/hdb-lab-rgwjky_3/custodia/openpgp-revocs.d' created
+gpg: revocation certificate stored as '/tmp/hdb-lab-rgwjky_3/custodia/openpgp-revocs.d/D4F3930B956F6A598CCA1B478B9FEAD8C9967A7A.rev'
+Código de salida: 0
+GET /instalacion → 200
+> C:\Python314\python.exe tools/respaldos.py --gpg "C:\Program Files\Git\usr\bin\gpg.exe" respaldar --proyecto helpdesk-respaldo-origen-c91e4ff08fe7 --destino C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-rgwjky_3\local --clave-publica C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-rgwjky_3\destinatario.asc --copia-externa C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-rgwjky_3\externo-simulado --retencion-dias 1
+ERROR: Volcado vacío o instalación sin usuarios registrados.
+Código de salida: 1
+> docker compose -p helpdesk-respaldo-origen-c91e4ff08fe7 -f compose.pruebas.yml --profile restauracion down --volumes --remove-orphans
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-api-restauracion-1 Stopping 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-api-restauracion-1 Stopped 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-api-restauracion-1 Removing 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-api-restauracion-1 Removed 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-redis-1 Stopping 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-init-1 Stopping 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-init-1 Stopped 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-init-1 Removing 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-init-1 Removed 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-1 Stopping 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-redis-1 Stopped 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-redis-1 Removing 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-redis-1 Removed 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-1 Stopped 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-1 Removing 
+ Container helpdesk-respaldo-origen-c91e4ff08fe7-mongo-1 Removed 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_datos-restauracion Removing 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_config-mongo-pruebas Removing 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_mongo-pruebas Removing 
+ Network helpdesk-respaldo-origen-c91e4ff08fe7_default Removing 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_config-mongo-pruebas Removed 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_datos-restauracion Removed 
+ Volume helpdesk-respaldo-origen-c91e4ff08fe7_mongo-pruebas Removed 
+ Network helpdesk-respaldo-origen-c91e4ff08fe7_default Removed 
+Código de salida: 0
+> docker compose -p helpdesk-respaldo-destino-c91e4ff08fe7 -f compose.pruebas.yml --profile restauracion down --volumes --remove-orphans
+Código de salida: 0
+Traceback (most recent call last):
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-respaldos\tools\verificar_restauracion.py", line 213, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-respaldos\tools\verificar_restauracion.py", line 206, in main
+    ensayo(args.gpg)
+    ~~~~~~^^^^^^^^^^
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-respaldos\tools\verificar_restauracion.py", line 161, in ensayo
+    ids = crear(password)
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-respaldos\tools\verificar_restauracion.py", line 91, in crear
+    http("POST", "/instalacion/administrador", datos={
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        "nombre": "Administradora de recuperacion ficticia", "email": EMAIL_ADMIN, "password": password,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    })
+    ^^
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-respaldos\tools\verificar_restauracion.py", line 66, in http
+    with urlopen(Request(BASE_URL + ruta, cuerpo, headers, method=metodo), timeout=45) as response:
+         ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\urllib\request.py", line 187, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\urllib\request.py", line 487, in open
+    response = self._open(req, data)
+  File "C:\Python314\Lib\urllib\request.py", line 504, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+                              '_open', req)
+  File "C:\Python314\Lib\urllib\request.py", line 464, in _call_chain
+    result = func(*args)
+  File "C:\Python314\Lib\urllib\request.py", line 1350, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\urllib\request.py", line 1325, in do_open
+    r = h.getresponse()
+  File "C:\Python314\Lib\http\client.py", line 1459, in getresponse
+    response.begin()
+    ~~~~~~~~~~~~~~^^
+  File "C:\Python314\Lib\http\client.py", line 336, in begin
+    version, status, reason = self._read_status()
+                              ~~~~~~~~~~~~~~~~~^^
+  File "C:\Python314\Lib\http\client.py", line 305, in _read_status
+    raise RemoteDisconnected("Remote end closed connection without"
+                             " response")
+http.client.RemoteDisconnected: Remote end closed connection without response
+
+Fin (Lima): 2026-11-18T21:15:30.143790-05:00
+Codigo de salida: 1

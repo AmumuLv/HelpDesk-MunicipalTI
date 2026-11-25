@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api/cliente'
 import { descargarDeLaApi, nombreDeArchivo } from '../../api/descarga'
-import { useExportaciones, useOficinas, useZonas } from '../../api/hooks'
+import { useCategoriasTicket, useConjuntos, useExportaciones, useOficinas, useTecnicos, useZonas } from '../../api/hooks'
 import { Button } from '../../componentes/base/Button'
 import { Input, Select } from '../../componentes/base/Campo'
 import { EmptyState, ErrorState, NoPermission, Nota, PageHeader, Panel, SkeletonPanel } from '../../componentes/base/Estructura'
+import { ESTADOS } from '../../dominio/estados'
 import { fechaHora, fechaNumerica, hoy, sumarDias, tamano } from '../../dominio/formato'
 import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
@@ -27,12 +28,22 @@ export function Reportes() {
   const sesion = useSesion()
   const [parametros, setParametros] = useSearchParams()
   const exportaciones = useExportaciones(sesion.puede('exportar'))
-  const [tipo, setTipo] = useState(REPORTES.some((r) => r.valor === parametros.get('tipo')) ? parametros.get('tipo')! : 'tickets')
+  const tipoInicial = parametros.get('tipo')
+  const [tipo, setTipo] = useState(REPORTES.some(r => r.valor === tipoInicial && (r.valor !== 'auditoria' || sesion.esAdmin)) ? tipoInicial! : 'tickets')
   const [formato, setFormato] = useState('excel')
   const [desde, setDesde] = useState(parametros.get('desde') || sumarDias(hoy(), -29))
   const [hasta, setHasta] = useState(parametros.get('hasta') || hoy())
-  const [zonaId, setZonaId] = useState('')
-  const [oficinaId, setOficinaId] = useState('')
+  const [zonaId, setZonaId] = useState(parametros.get('zona_id') ?? '')
+  const [oficinaId, setOficinaId] = useState(parametros.get('oficina_id') ?? '')
+  const [categoria, setCategoria] = useState(parametros.get('categoria') ?? '')
+  const [conjuntoId, setConjuntoId] = useState(parametros.get('conjunto_id') ?? '')
+  const [tecnicoId, setTecnicoId] = useState(parametros.get('tecnico_id') ?? '')
+  const [estado, setEstado] = useState(parametros.get('estado') ?? '')
+  const [fechaPor, setFechaPor] = useState(parametros.get('fecha_por') === 'cierre' ? 'cierre' : 'creacion')
+  const filtraTickets = tipo === 'tickets' || tipo === 'analitica'
+  const categorias = useCategoriasTicket(filtraTickets)
+  const conjuntos = useConjuntos({ resumen: true, incluir_inactivos: true, zona_id: zonaId || undefined, oficina_id: oficinaId || undefined }, filtraTickets)
+  const tecnicos = useTecnicos()
   const zonas = useZonas()
   const oficinas = useOficinas(zonaId ? { zona_id: zonaId } : {})
   const [conNotas, setConNotas] = useState(false)
@@ -43,7 +54,7 @@ export function Reportes() {
   const esAuditoria = tipo === 'auditoria'
   const elegido = REPORTES.find((r) => r.valor === tipo)!
   const fechasInvalidas = !esInventario && (!desde || !hasta || hasta < desde)
-  const opciones = REPORTES.filter((r) => r.valor !== 'analitica' || sesion.puede('analitica.ver')).filter((r) => r.valor !== 'auditoria' || sesion.puede('reportes.ver'))
+  const opciones = REPORTES.filter((r) => r.valor !== 'analitica' || sesion.puede('analitica.ver')).filter((r) => r.valor !== 'auditoria' || sesion.esAdmin)
   useEffect(() => { document.title = 'Reportes · Mesa de Ayuda TI' }, [])
   const pedir = async (evento: React.FormEvent) => {
     evento.preventDefault()
@@ -54,6 +65,12 @@ export function Reportes() {
         filtros: { ...(!esInventario ? { fecha_desde: desde, fecha_hasta: hasta } : {}),
           ...(!esAuditoria && zonaId ? { zona_id: zonaId } : {}), ...(!esAuditoria && oficinaId ? { oficina_id: oficinaId } : {}),
           ...(esAuditoria && parametros.get('accion') ? { accion: parametros.get('accion') } : {}),
+          ...(filtraTickets && categoria ? { categoria } : {}),
+          ...(filtraTickets && conjuntoId ? { conjunto_id: conjuntoId } : {}),
+          ...(filtraTickets && tecnicoId ? (tecnicoId === 'sin_asignar' ? { sin_asignar: true } : { tecnico_id: tecnicoId }) : {}),
+          ...(filtraTickets && estado === 'abiertos' ? { solo_abiertos: true } : {}),
+          ...(filtraTickets && estado && estado !== 'abiertos' ? { estado } : {}),
+          ...(tipo === 'tickets' && fechaPor === 'cierre' ? { fecha_por: 'cierre' } : {}),
         }, incluir_notas_internas: tipo === 'tickets' && conNotas,
       })
       await exportaciones.refetch()
@@ -85,15 +102,34 @@ export function Reportes() {
               <Input etiqueta="Hasta" type="date" requerido min={desde} value={hasta} disabled={pidiendo} error={hasta < desde ? 'La fecha final debe ser igual o posterior al inicio.' : undefined} onChange={(e) => setHasta(e.target.value)} />
             </> : null}
             {!esAuditoria ? <>
-              <Select etiqueta="Zona" value={zonaId} placeholder="Todas las zonas" disabled={pidiendo || zonas.isPending} opciones={(zonas.data?.items ?? []).map((z) => ({ valor: z.id, etiqueta: z.nombre }))} onChange={(e) => { setZonaId(e.target.value); setOficinaId('') }} />
-              <Select etiqueta="Oficina" value={oficinaId} placeholder="Todas las oficinas" disabled={pidiendo || oficinas.isFetching} opciones={(oficinas.data?.items ?? []).map((o) => ({ valor: o.id, etiqueta: o.nombre }))} onChange={(e) => setOficinaId(e.target.value)} />
+              <Select etiqueta="Zona" value={zonaId} placeholder="Todas las zonas" disabled={pidiendo || zonas.isPending} opciones={(zonas.data?.items ?? []).map((z) => ({ valor: z.id, etiqueta: z.nombre }))} onChange={(e) => { setZonaId(e.target.value); setOficinaId(''); setConjuntoId('') }} />
+              <Select etiqueta="Oficina" value={oficinaId} placeholder="Todas las oficinas" disabled={pidiendo || oficinas.isFetching} opciones={(oficinas.data?.items ?? []).map((o) => ({ valor: o.id, etiqueta: o.nombre }))} onChange={(e) => { setOficinaId(e.target.value); setConjuntoId('') }} />
+            </> : null}
+            {filtraTickets ? <>
+              <Select etiqueta="Categoría" value={categoria} placeholder="Todas" disabled={pidiendo || categorias.isPending}
+                opciones={[...(categorias.data?.items ?? []).map(valor => ({ valor, etiqueta: valor })), { valor: '__sin_categoria__', etiqueta: 'Sin clasificar' }]}
+                onChange={e => setCategoria(e.target.value)} />
+              <Select etiqueta="Conjunto" value={conjuntoId} placeholder="Todos" disabled={pidiendo || conjuntos.isPending}
+                opciones={(conjuntos.data?.items ?? []).map(c => ({ valor: c.id, etiqueta: [c.nombre, c.responsable_nombre, c.oficina_nombre, c.activo === false ? 'Archivado' : null].filter(Boolean).join(' · ') }))}
+                onChange={e => setConjuntoId(e.target.value)} />
+              <Select etiqueta="Técnico asignado" value={tecnicoId} placeholder="Todos" disabled={pidiendo || tecnicos.isPending}
+                opciones={[{ valor: 'sin_asignar', etiqueta: 'Sin asignar' }, ...(tecnicos.data?.items ?? []).map(t => ({ valor: t.id, etiqueta: t.nombre }))]}
+                onChange={e => setTecnicoId(e.target.value)} />
+              <Select etiqueta="Estado" value={estado} placeholder="Abiertos y cerrados" disabled={pidiendo}
+                opciones={[{ valor: 'abiertos', etiqueta: 'Solo abiertos' }, ...Object.values(ESTADOS).map(e => ({ valor: e.clave, etiqueta: e.texto }))]}
+                onChange={e => setEstado(e.target.value)} />
+              {tipo === 'tickets' ? <Select etiqueta="Fecha del ticket" value={fechaPor} disabled={pidiendo}
+                opciones={[{ valor: 'creacion', etiqueta: 'Creación' }, { valor: 'cierre', etiqueta: 'Cierre' }]}
+                onChange={e => setFechaPor(e.target.value)} /> : null}
             </> : null}
           </div>
           {!esInventario ? <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-muted-foreground">Periodo rápido:</span>{[{ etiqueta: 'Hoy', dias: 0 }, { etiqueta: 'Últimos 7 días', dias: 6 }, { etiqueta: 'Últimos 30 días', dias: 29 }].map((periodo) => <Button key={periodo.dias} tamano="sm" variante="fantasma" disabled={pidiendo} onClick={() => { setDesde(sumarDias(hoy(), -periodo.dias)); setHasta(hoy()) }}>{periodo.etiqueta}</Button>)}</div> : null}
           <div className="rounded-xl border border-primary/30 bg-primary-soft/30 p-4 text-sm" aria-live="polite">
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary-strong">Contenido del archivo</p>
             <h2 className="font-semibold">{elegido.etiqueta}</h2>
-            <p className="mt-2 text-muted-foreground">{elegido.detalle}</p>
+            <p className="mt-2 text-muted-foreground">{tipo === 'tickets' && fechaPor === 'cierre'
+              ? 'Incluye los tickets cerrados en las fechas elegidas, aunque se hayan creado antes.'
+              : elegido.detalle}</p>
             <ul className="my-3 grid gap-2">{elegido.incluye.map((contenido) => <li key={contenido} className="flex items-start gap-2"><CheckCircle2 size={15} className="mt-0.5 shrink-0 text-primary-strong" /><span>{contenido}</span></li>)}</ul>
             {!esInventario ? <p className="mt-1 text-xs text-muted-foreground">Del {fechaNumerica(desde)} al {fechaNumerica(hasta)}, ambos días incluidos.</p> : null}
             {tipo === 'carga_equipo' ? <p className="mt-2 text-xs text-muted-foreground">La carga pendiente actual abarca todas las ubicaciones del técnico, aunque filtres los casos del periodo por oficina.</p> : null}

@@ -1,0 +1,42 @@
+﻿Comandos (equivalencia job publicacion CI):
+  python tools/revisar_publicacion.py
+  python tools/verificar_rutas.py
+  python tools/verificar_manuales.py
+  python -m unittest discover -s tools -p "test_*.py"
+Fecha: 2026-11-14 20:55:00 -05:00 (re-captura limpia el 2026-11-14 21:20 por corrupción de codificación del tee)
+Commit: 328e12d001f80ec82c9b0bbc52e3518b86dfcf60
+Rama: estabilizacion/linea-base
+Python anfitrión: 3.14.6 (CI usa 3.12)
+===== SALIDA COMPLETA =====
+
+>>> python tools/revisar_publicacion.py
+520 archivos revisados; 0 problemas de publicación.
+CÓDIGO DE SALIDA: 0
+
+>>> python tools/verificar_rutas.py
+161 llamada(s) revisada(s) contra 154 ruta(s) del OpenAPI
+
+OK: todas las llamadas apuntan a una ruta que existe.
+CÓDIGO DE SALIDA: 0
+
+>>> python tools/verificar_manuales.py
+OK: 16 guías, 56 enlaces locales y Word sincronizado. No verifica enlaces externos ni sustituye la revisión de contenido.
+CÓDIGO DE SALIDA: 0
+
+>>> python -m unittest discover -s tools -p "test_*.py"
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 4.682s
+
+OK
+CÓDIGO DE SALIDA: 0
+
+Notas:
+1. En un primer intento el discover informó «Ran 0 tests» por un error de comillas del operador
+   local (-p ''test_*.py''), NO del proyecto. Con las comillas correctas descubre 21 tests en 4
+   archivos (tools/test_verificar_rutas.py, test_verificar_publicacion.py, test_trasladar.py,
+   test_auditar_imagenes.py) y los aprueba.
+2. Efecto secundario observado durante la corrida: se imprimió «.env creado con una clave
+   aleatoria. Las claves del chatbot se configuran aparte.» El archivo .env (4182 bytes) quedó
+   creado en la raíz pero está ignorado por .gitignore (línea 2: .env), así que no entra en git ni
+   en los commits de esta tarea.

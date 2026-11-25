@@ -1,5 +1,6 @@
 """Historial por identidad del equipo, sin reescribir quién reportó cada caso."""
 from app.core.db import get_db
+from app.core.ids import a_id
 from app.domain.equipos import componente_escritorio
 
 
@@ -12,9 +13,56 @@ async def tipos_oficina(oficina_id):
     return sorted(unicos.values(), key=clave)
 
 
+async def intervalos_conjunto(conjunto_id=None):
+    """Resuelve vínculos legados solo entre dos registros fechados compatibles."""
+    consulta = {
+        'entidad': 'activo', 'accion': 'activo.editar', 'resultado': 'ok',
+        'antes.conjunto_id': {'$exists': True}, 'despues.conjunto_id': {'$exists': True},
+        'fecha': {'$type': 'date'},
+    }
+    if conjunto_id:
+        formas = [conjunto_id, str(conjunto_id)]
+        relacionados = await get_db().auditoria.distinct('entidad_id', {
+            **consulta, '$or': [{'antes.conjunto_id': {'$in': formas}}, {'despues.conjunto_id': {'$in': formas}}],
+        })
+        consulta['entidad_id'] = {'$in': relacionados}
+    cursor = get_db().auditoria.find(consulta, {
+        'fecha': 1, 'entidad_id': 1, 'antes.conjunto_id': 1, 'despues.conjunto_id': 1,
+    }).sort([('entidad_id', 1), ('fecha', 1), ('_id', 1)])
+    intervalos = []
+    anterior = None
+    async for movimiento in cursor:
+        activo = a_id(movimiento.get('entidad_id'))
+        previo = a_id(movimiento['antes']['conjunto_id'])
+        if anterior and activo and anterior[0] == activo and previo and anterior[1] == previo:
+            inicio, fin = anterior[2], movimiento['fecha']
+            if inicio < fin and (conjunto_id is None or previo == conjunto_id):
+                intervalos.append((activo, previo, inicio, fin))
+        anterior = (activo, a_id(movimiento['despues']['conjunto_id']), movimiento['fecha'])
+    return intervalos
+
+
 async def consulta_conjunto(conjunto_id):
-    equipos = await get_db().activos.distinct('_id', {'conjunto_id': conjunto_id})
-    return {'$or': [{'conjunto_id': conjunto_id}, {'activo_id': {'$in': equipos}}]}
+    coincidencias = [{'conjunto_id': conjunto_id}]
+    for activo, _, desde, hasta in await intervalos_conjunto(conjunto_id):
+        coincidencias.append({
+            'activo_id': activo, 'conjunto_id': {'$exists': False},
+            'creado_en': {'$gt': desde, '$lt': hasta},
+        })
+    return {'$or': coincidencias}
+
+
+async def expresion_conjunto_historico():
+    ramas = [
+        {'case': {'$and': [
+            {'$eq': ['$activo_id', activo]},
+            {'$gt': ['$creado_en', desde]},
+            {'$lt': ['$creado_en', hasta]},
+        ]}, 'then': conjunto}
+        for activo, conjunto, desde, hasta in await intervalos_conjunto()
+    ]
+    legado = {'$switch': {'branches': ramas, 'default': None}} if ramas else None
+    return {'$cond': [{'$eq': [{'$type': '$conjunto_id'}, 'missing']}, legado, '$conjunto_id']}
 
 
 async def inventario_persona(usuario_id):

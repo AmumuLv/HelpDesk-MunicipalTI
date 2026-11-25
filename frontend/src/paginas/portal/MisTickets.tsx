@@ -1,3 +1,5 @@
+import { AvatarTecnicoDeTicket } from '../../componentes/dominio/PerfilTecnicoTicket'
+import { FechasTicket } from '../../componentes/dominio/FechasTicket'
 /**
  * Mis avisos: la lista de lo que la persona ha reportado.
  *
@@ -17,7 +19,6 @@ import { Paginacion } from '../../componentes/dominio/DataTable'
 import { Button } from '../../componentes/base/Button'
 import { SearchInput, Select } from '../../componentes/base/Campo'
 import { EmptyState, ErrorState, PageHeader } from '../../componentes/base/Estructura'
-import { desdeHace } from '../../dominio/formato'
 
 export function MisTickets() {
   const [texto, setTexto] = useState('')
@@ -127,10 +128,13 @@ export function MisTickets() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-semibold text-muted-foreground">{ticket.codigo}</span><EstadoReporte estado={ticket.estado} /></div>
                     <p className="mt-2 line-clamp-2 break-words text-lg font-bold [overflow-wrap:anywhere]" title={ticket.asunto}>{ticket.asunto}</p>
-                    <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                      <span>{desdeHace(ticket.creado_en)}</span>
-                      {ticket.tecnico_nombre ? <span>· Te atiende {ticket.tecnico_nombre}</span> : null}
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                      <FechasTicket ticket={ticket} />
+                      {ticket.tecnico_nombre ? <span className="inline-flex items-center gap-1.5">
+                        {ticket.tecnico_id ? <AvatarTecnicoDeTicket ticketId={ticket.id} tecnicoId={ticket.tecnico_id} nombre={ticket.tecnico_nombre} tieneFoto={ticket.tecnico_tiene_foto} /> : null}
+                        Te atiende {ticket.tecnico_nombre}
+                      </span> : null}
+                    </div>
                   </div>
                   <span className="flex items-center gap-2 text-sm font-semibold text-info-strong"><MessageCircle size={17} />Ver seguimiento y mensajes <ArrowRight size={16} /></span>
                 </Link>

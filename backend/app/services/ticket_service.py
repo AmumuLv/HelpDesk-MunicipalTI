@@ -17,12 +17,14 @@ from typing import Any
 
 from bson import ObjectId
 from pymongo import ReturnDocument
+from pymongo.asynchronous.client_session import AsyncClientSession
+from pymongo.write_concern import WriteConcern
 from pymongo.errors import DuplicateKeyError
 
 from app.core.audit import registrar
 from app.services.presentacion_ticket import titulo_reporte
 from app.services.categorias_ticket_service import categoria_reporte, categorias_activas
-from app.core.db import get_db
+from app.core.db import agregar, get_db
 from app.core.errors import Conflicto, NoEncontrado, Prohibido, Validacion
 from app.core.ids import a_id, codigo_ticket, id_requerido, normalizar_texto, nuevo_id
 from app.core.time import business_tz, local_date, utcnow
@@ -81,19 +83,40 @@ async def _repetido(datos, usuario, tipo):
     return existente
 
 
-async def _insertar_solicitud(documento, datos, usuario, tipo):
+async def _guardar_alta(documento, datos, usuario, tipo, registrar_alta):
     identidad = _identidad_solicitud(datos, usuario, tipo)
     if identidad:
-        documento['_id'], documento['solicitud_huella'] = identidad
+        documento["_id"], documento["solicitud_huella"] = identidad
+    else:
+        documento["_id"] = ObjectId()
+    db = get_db()
+
+    async def escribir(session: AsyncClientSession):
+        await db.tickets.insert_one(documento, session=session)
+        await registrar_alta(session)
+
     try:
-        resultado = await get_db().tickets.insert_one(documento)
-        documento['_id'] = resultado.inserted_id
-        return documento, True
+        async with db.client.start_session() as session:
+            await session.with_transaction(escribir, write_concern=WriteConcern("majority"), max_commit_time_ms=10_000)
     except DuplicateKeyError:
         repetido = await _repetido(datos, usuario, tipo)
         if repetido is None:
             raise
         return repetido, False
+    return documento, True
+
+
+async def _vincular_adjuntos_de_alta(ticket_id, ids, usuario, *, session: AsyncClientSession):
+    if not ids:
+        return
+    adjuntos = {id_requerido(valor, "adjunto") for valor in ids}
+    resultado = await get_db().adjuntos.update_many(
+        {"_id": {"$in": list(adjuntos)}, "ticket_id": None, "nota_id": None, "mensaje_id": None,
+         "ambito": "ticket", "subido_por": usuario["_id"]},
+        {"$set": {"ticket_id": ticket_id}}, session=session,
+    )
+    if resultado.matched_count != len(adjuntos):
+        raise Validacion("Algun adjunto no esta disponible para este ticket.")
 
 
 def rango_30d() -> tuple[Any, Any]:
@@ -159,6 +182,7 @@ async def _registrar_evento(
     detalle: dict[str, Any] | None = None,
     visible_usuario: bool = False,
     origen_ia: bool = False,
+    session: AsyncClientSession | None = None,
 ) -> None:
     await get_db()["ticket_eventos"].insert_one(
         {
@@ -174,7 +198,8 @@ async def _registrar_evento(
             "detalle": detalle or {},
             "visible_usuario": visible_usuario,
             "origen_ia": origen_ia,
-        }
+        },
+        session=session,
     )
 
 
@@ -289,6 +314,18 @@ def _escribir_estados(fragmento: str, *, conservar_retirado: bool = False) -> st
 
 
 # ── Creacion ─────────────────────────────────────────────────
+def _adjuntos_disponibles(adjuntos: list[str] | None, usuario: dict[str, Any], *, nota: bool = False) -> dict:
+    ids = list({id_requerido(a, "adjunto") for a in adjuntos or []})
+    return {"_id": {"$in": ids}, "ticket_id": None, "mensaje_id": None, "nota_id": None,
+            "subido_por": usuario.get("_id"), "ambito": {"$in": ["ticket", "nota", None] if nota else ["ticket", None]}}
+
+
+async def _verificar_adjuntos_propios(consulta: dict) -> None:
+    ids = consulta["_id"]["$in"]
+    if ids and await get_db()["adjuntos"].count_documents(consulta) != len(ids):
+        raise Prohibido("Algún adjunto no te pertenece o ya está vinculado a otro ticket.")
+
+
 async def crear_desde_usuario(
     datos: dict[str, Any], *, usuario: dict[str, Any], ip: str | None = None
 ) -> dict[str, Any]:
@@ -400,42 +437,46 @@ async def crear_desde_usuario(
     documento.update(await resolver(contexto, {**datos, 'categoria': documento.get('categoria')}, usuario, creacion=True))
     documento.update(await sla_service.calcular_deadlines(documento["prioridad"], ahora))
 
-    documento, nuevo = await _insertar_solicitud(documento, solicitud_original, usuario, 'portal')
+    async def registrar_alta(session: AsyncClientSession) -> None:
+        await _vincular_adjuntos_de_alta(documento["_id"], datos.get("adjuntos"), usuario, session=session)
+        if documento.get("activo_id"):
+            actualizado = await db["activos"].update_one(
+                {"_id": documento["activo_id"], "activo": {"$ne": False}},
+                {"$inc": {"reportes": 1}}, session=session,
+            )
+            if not actualizado.matched_count:
+                raise Conflicto("El equipo cambio antes de registrar el ticket.")
+        await _registrar_evento(
+            documento,
+            "creado",
+            f"Ticket reportado por {usuario.get('nombre')}",
+            actor=usuario,
+            visible_usuario=True,
+            detalle={
+                "tipo_problema": tipo_problema,
+                "urgencia": datos.get("urgencia"),
+                "para_un_companero": not es_para_mi,
+            },
+            session=session,
+        )
+        await registrar(
+            "ticket.crear",
+            usuario_id=usuario["_id"],
+            usuario_nombre=usuario.get("nombre", ""),
+            rol=usuario.get("rol", ""),
+            entidad="ticket",
+            entidad_id=documento["_id"],
+            resumen=f"{codigo} creado por {usuario.get('nombre')}",
+            despues={"codigo": codigo, "origen": origen, "prioridad": documento["prioridad"], "zona": zona_nombre},
+            ip=ip,
+            session=session,
+        )
+
+    documento, nuevo = await _guardar_alta(documento, solicitud_original, usuario, "portal", registrar_alta)
     if not nuevo:
         return documento
     documento["tiene_chat"] = True
 
-    if datos.get("adjuntos"):
-        await db["adjuntos"].update_many(
-            {"_id": {"$in": [a_id(a) for a in datos["adjuntos"] if a_id(a)]}, "ticket_id": None},
-            {"$set": {"ticket_id": documento["_id"]}},
-        )
-    if documento.get("activo_id"):
-        await db["activos"].update_one({"_id": documento["activo_id"]}, {"$inc": {"reportes": 1}})
-
-    await _registrar_evento(
-        documento,
-        "creado",
-        f"Ticket reportado por {usuario.get('nombre')}",
-        actor=usuario,
-        visible_usuario=True,
-        detalle={
-            "tipo_problema": tipo_problema,
-            "urgencia": datos.get("urgencia"),
-            "para_un_companero": not es_para_mi,
-        },
-    )
-    await registrar(
-        "ticket.crear",
-        usuario_id=usuario["_id"],
-        usuario_nombre=usuario.get("nombre", ""),
-        rol=usuario.get("rol", ""),
-        entidad="ticket",
-        entidad_id=documento["_id"],
-        resumen=f"{codigo} creado por {usuario.get('nombre')}",
-        despues={"codigo": codigo, "origen": origen, "prioridad": documento["prioridad"], "zona": zona_nombre},
-        ip=ip,
-    )
     from app.services import ia_service
 
     await ia_service.sugerir_clasificacion(documento, usuario)
@@ -571,9 +612,7 @@ async def crear_manual(datos: dict[str, Any], *, usuario: dict[str, Any], ip: st
     ahora = utcnow()
 
     tecnico_id = a_id(datos.get("tecnico_id")) or usuario["_id"]
-    if tecnico_id == usuario["_id"] and usuario.get("rol") == "administrador":
-        tecnico_id = usuario["_id"]
-    tecnico = await db["usuarios"].find_one({"_id": tecnico_id}, {"nombre": 1}) or usuario
+    tecnico = await _tecnico_disponible(tecnico_id)
 
     documento: dict[str, Any] = {
         "codigo": codigo,
@@ -620,38 +659,39 @@ async def crear_manual(datos: dict[str, Any], *, usuario: dict[str, Any], ip: st
     contexto = {**documento, 'activo_id': None, 'conjunto_id': None}
     documento.update(await resolver(contexto, {**datos, 'categoria': documento.get('categoria')}, usuario, creacion=True))
     documento.update(await sla_service.calcular_deadlines(documento["prioridad"], ahora))
-    documento, nuevo = await _insertar_solicitud(documento, solicitud_original, usuario, 'manual')
+    async def registrar_alta(session: AsyncClientSession) -> None:
+        await _vincular_adjuntos_de_alta(documento["_id"], datos.get("adjuntos"), usuario, session=session)
+        await _registrar_evento(
+            documento,
+            "creado",
+            f"Ticket registrado por {usuario.get('nombre')}",
+            actor=usuario,
+            visible_usuario=True,
+            detalle={
+                "detectado_por_tecnico": detectado_por_tecnico,
+                "sin_chat": True,
+                "nota": "Registrado por el equipo TI: no hay chat, solo notas internas y nota de resolucion.",
+            },
+            session=session,
+        )
+        await registrar(
+            "ticket.crear",
+            usuario_id=usuario["_id"],
+            usuario_nombre=usuario.get("nombre", ""),
+            rol=usuario.get("rol", ""),
+            entidad="ticket",
+            entidad_id=documento["_id"],
+            resumen=f"{codigo} registrado manualmente por {usuario.get('nombre')}",
+            despues={"codigo": codigo, "origen": origen, "detectado_por_tecnico": detectado_por_tecnico},
+            ip=ip,
+            session=session,
+        )
+
+    documento, nuevo = await _guardar_alta(documento, solicitud_original, usuario, "manual", registrar_alta)
     if not nuevo:
         return documento
     documento["tiene_chat"] = False
-    if datos.get("adjuntos"):
-        await db["adjuntos"].update_many(
-            {"_id": {"$in": [a_id(a) for a in datos["adjuntos"] if a_id(a)]}, "ticket_id": None},
-            {"$set": {"ticket_id": documento["_id"]}},
-        )
-    await _registrar_evento(
-        documento,
-        "creado",
-        f"Ticket registrado por {usuario.get('nombre')}",
-        actor=usuario,
-        visible_usuario=True,
-        detalle={
-            "detectado_por_tecnico": detectado_por_tecnico,
-            "sin_chat": True,
-            "nota": "Registrado por el equipo TI: no hay chat, solo notas internas y nota de resolucion.",
-        },
-    )
-    await registrar(
-        "ticket.crear",
-        usuario_id=usuario["_id"],
-        usuario_nombre=usuario.get("nombre", ""),
-        rol=usuario.get("rol", ""),
-        entidad="ticket",
-        entidad_id=documento["_id"],
-        resumen=f"{codigo} registrado manualmente por {usuario.get('nombre')}",
-        despues={"codigo": codigo, "origen": origen, "detectado_por_tecnico": detectado_por_tecnico},
-        ip=ip,
-    )
+
     # El alta manual la hace el propio equipo TI: si el caso se le asigna a otra
     # persona, esa persona tiene que enterarse. Antes no se le avisaba.
     if tecnico_id and tecnico_id != usuario.get("_id"):
@@ -696,23 +736,32 @@ async def _resolver_activo_manual(datos: dict[str, Any], afectado: dict[str, Any
 
 
 # ── Bandeja ──────────────────────────────────────────────────
-def consulta_listado(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, Any]:
-    consulta = _consulta_por_rol(filtros, usuario)
+def consulta_listado(
+    filtros: dict[str, Any], *, usuario: dict[str, Any] | None, momento: datetime | None = None,
+) -> dict[str, Any]:
+    ahora = momento or utcnow()
+    consulta = _consulta_por_rol(filtros, usuario) if usuario is not None else {}
     # `eliminar` es lógico (deja rastro en auditoría), así que el borrado se
     # excluye aquí. Sin esta línea el ticket salía en la cola después de
     # eliminarlo y el mensaje «Ticket eliminado» no se correspondía con nada.
     consulta["eliminado"] = {"$ne": True}
     if filtros.get("estado"):
-        estados = set(filtros['estado'])
+        estados = filtros["estado"]
+        estados = {estados} if isinstance(estados, str) else set(estados)
         if ESTADO_CERRADO in estados:
             estados.update(ESTADOS_CERRADOS)
         consulta["estado"] = {"$in": list(estados)}
-    elif filtros.get("solo_abiertos"):
-        consulta["estado"] = {"$nin": list(ESTADOS_CERRADOS)}
+    if filtros.get("solo_abiertos") or filtros.get("vista") == "sin_asignar":
+        consulta.setdefault("$and", []).append({"estado": {"$nin": list(ESTADOS_CERRADOS)}})
     if filtros.get("prioridad"):
         consulta["prioridad"] = {"$in": list(filtros["prioridad"])}
     if filtros.get("categoria"):
-        consulta["categoria"] = {"$in": list(filtros["categoria"])}
+        categorias = filtros["categoria"]
+        categorias = [categorias] if isinstance(categorias, str) else list(categorias)
+        if "__sin_categoria__" in categorias:
+            categorias.remove("__sin_categoria__")
+            categorias.extend([None, ""])
+        consulta["categoria"] = {"$in": categorias}
     if filtros.get("origen"):
         consulta["origen"] = {"$in": list(filtros["origen"])}
     if filtros.get("zona_id"):
@@ -721,8 +770,14 @@ def consulta_listado(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dic
         consulta["oficina_id"] = filtros["oficina_id"]
     if filtros.get("tecnico_id"):
         consulta["tecnico_id"] = filtros["tecnico_id"]
-    if filtros.get("activo_id"):
-        consulta["activo_id"] = filtros["activo_id"]
+    if filtros.get("sin_asignar") or filtros.get("vista") == "sin_asignar":
+        consulta.setdefault("$and", []).append({"tecnico_id": None})
+    if usuario is not None and filtros.get("vista") == "reportados_por_mi":
+        consulta["reportante_id"] = usuario.get("_id")
+    if filtros.get("tipo_activo"):
+        consulta["activo_tipo"] = filtros["tipo_activo"]
+    if filtros.get("activo_id") or filtros.get("equipo_id"):
+        consulta["activo_id"] = filtros.get("activo_id") or filtros["equipo_id"]
     if filtros.get('conjunto_id'):
         consulta['conjunto_id'] = id_requerido(filtros['conjunto_id'], 'conjunto')
     if filtros.get("fecha_desde") or filtros.get("fecha_hasta"):
@@ -731,7 +786,13 @@ def consulta_listado(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dic
             rango["$gte"] = horario_service_inicio(filtros["fecha_desde"])
         if filtros.get("fecha_hasta"):
             rango["$lte"] = horario_service_fin(filtros["fecha_hasta"])
-        consulta["creado_en"] = rango
+        if filtros.get("fecha_por") == "cierre":
+            consulta.setdefault("$and", []).extend([
+                {"estado": {"$in": list(ESTADOS_CERRADOS)}},
+                {"$or": [{"cerrado_en": rango}, {"cerrado_en": None, "resuelto_en": rango}]},
+            ])
+        else:
+            consulta["creado_en"] = rango
     if filtros.get("texto"):
         # Se escapa lo escrito. Antes lo que se tecleaba iba **tal cual** dentro
         # de `$regex`, así que un asterisco o una interrogación cambiaban lo que
@@ -752,6 +813,7 @@ def consulta_listado(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dic
             {"afectado_nombre": {"$regex": termino, "$options": "i"}},
             {"tecnico_nombre": {"$regex": termino, "$options": "i"}},
             {"activo_nombre": {"$regex": termino, "$options": "i"}},
+            {"conjunto_nombre": {"$regex": termino, "$options": "i"}},
             # El tipo también se busca. Sin esto, un caso anotado como «Es un CPU»
             # —sin equipo enlazado, que es como se registra cuando el equipo no
             # está dado de alta— era invisible al buscador: `activo_nombre` está
@@ -760,61 +822,82 @@ def consulta_listado(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dic
         ]
         consulta.setdefault("$and", []).append({"$or": busqueda})
     if filtros.get("sla") == "vencido":
-        consulta["sla_resolver_en"] = {"$lt": utcnow()}
-        consulta["estado"] = {"$nin": list(ESTADOS_CERRADOS)}
+        consulta.setdefault("$and", []).append(sla_service.filtro_plazo_activo({"$lte": ahora}))
     elif filtros.get("sla") == "riesgo":
-        consulta["estado"] = {"$nin": list(ESTADOS_CERRADOS)}
-        consulta["sla_resolver_en"] = {"$gte": utcnow(), "$lte": _riesgo_horas()}
+        consulta.setdefault("$and", []).append(
+            sla_service.filtro_plazo_activo({"$gt": ahora, "$lte": ahora + timedelta(hours=8)})
+        )
     elif filtros.get("sla") == "incumplido":
         consulta["sla_incumplido"] = True
 
     if filtros.get('vista') == 'criticos':
         consulta.setdefault('$and', []).append({'estado': {'$nin': list(ESTADOS_CERRADOS)}})
-        consulta['$and'].append({'$or': [{'prioridad': 'critica'}, {'sla_resolver_en': {'$lt': utcnow()}}]})
+        consulta['$and'].append({
+            '$or': [{'prioridad': 'critica'}, sla_service.filtro_plazo_activo({'$lte': ahora})],
+        })
     elif filtros.get('vista') == 'cerrados':
         consulta.setdefault('$and', []).append({'estado': {'$in': list(ESTADOS_CERRADOS)}})
 
     return consulta
 
 
+async def consulta_lectura(
+    filtros: dict[str, Any], *, usuario: dict[str, Any] | None, momento: datetime | None = None,
+) -> dict[str, Any]:
+    consulta = consulta_listado(filtros, usuario=usuario, momento=momento)
+    conjunto = consulta.pop('conjunto_id', None)
+    if conjunto:
+        from app.services.historial_inventario_service import consulta_conjunto
+        consulta.setdefault('$and', []).append(await consulta_conjunto(conjunto))
+    return consulta
+
+
 async def listar(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, Any]:
     db = get_db()
-    consulta = consulta_listado(filtros, usuario=usuario)
-    if filtros.get('conjunto_id'):
-        from app.services.historial_inventario_service import consulta_conjunto
-        consulta.pop('conjunto_id', None)
-        consulta.setdefault('$and', []).append(await consulta_conjunto(id_requerido(filtros['conjunto_id'], 'conjunto')))
+    ahora = utcnow()
+    consulta = await consulta_lectura(filtros, usuario=usuario, momento=ahora)
 
     pagina = int(filtros.get("pagina") or 1)
     por_pagina = int(filtros.get("por_pagina") or 25)
     orden = filtros.get("orden") or "antiguedad"
     direccion = -1 if (filtros.get("direccion") or "desc") == "desc" else 1
 
-    total = await db["tickets"].count_documents(consulta)
-    if orden == "antiguedad":
+    coleccion = db["tickets"]
+    total = await coleccion.count_documents(consulta)
+    desplazamiento = (pagina - 1) * por_pagina
+    campos = {
+        "antiguedad": "creado_en",
+        "actualizacion": "actualizado_en",
+        "codigo": "codigo",
+        "afectado": "afectado_nombre",
+        "estado": "estado",
+        "tecnico": "tecnico_nombre",
+    }
+    if desplazamiento >= total:
+        documentos = []
+    elif orden in campos:
         documentos = await (
-            db["tickets"].find(consulta).sort([("creado_en", direccion), ("_id", direccion)]).skip((pagina - 1) * por_pagina).limit(por_pagina).to_list(None)
+            coleccion.find(consulta).sort([(campos[orden], direccion), ("_id", direccion)])
+            .skip(desplazamiento).limit(por_pagina).to_list(por_pagina)
         )
-    elif orden == "actualizacion":
-        documentos = await (
-            db["tickets"].find(consulta).sort("actualizado_en", direccion).skip((pagina - 1) * por_pagina).limit(por_pagina).to_list(None)
-        )
-    elif orden == "sla":
-        documentos = await (
-            db["tickets"].find(consulta).sort("sla_resolver_en", direccion).skip((pagina - 1) * por_pagina).limit(por_pagina).to_list(None)
-        )
-    else:  # urgencia: prioridad, luego SLA mas proximo
-        documentos = await (
-            db["tickets"]
-            .find(consulta)
-            .sort([("prioridad", -1), ("sla_resolver_en", 1), ("creado_en", -1)])
-            .skip((pagina - 1) * por_pagina)
-            .limit(por_pagina)
-            .to_list(None)
-        )
+    else:
+        if orden == "equipo":
+            calculados = {"_orden_equipo": {"$ifNull": ["$activo_nombre", "$conjunto_nombre", ""]}}
+            orden_mongo = {"_orden_equipo": direccion, "_id": direccion}
+        else:
+            calculados = {"_orden_plazo": sla_service.expresion_plazo_activo()}
+            if orden == "sla":
+                orden_mongo = {"_sin_plazo": 1, "_orden_plazo": direccion, "_id": direccion}
+            else:  # Se preserva la precedencia de urgencia del listado.
+                orden_mongo = {"prioridad": -1, "_sin_plazo": 1, "_orden_plazo": 1, "creado_en": -1, "_id": -1}
+        pipeline = [{"$match": consulta}, {"$set": calculados}]
+        if "_orden_plazo" in calculados:
+            pipeline.append({"$set": {"_sin_plazo": {"$eq": ["$_orden_plazo", None]}}})
+        pipeline.extend([{"$sort": orden_mongo}, {"$skip": desplazamiento}, {"$limit": por_pagina}])
+        documentos = await agregar("tickets", pipeline)
 
     with sla_service.lote_calculo():
-        items = [await _resumen(documento) for documento in documentos]
+        items = await resumenes(documentos, momento=ahora)
     return {
         "items": items,
         "total": total,
@@ -865,20 +948,34 @@ def _consulta_por_rol(filtros: dict[str, Any], usuario: dict[str, Any]) -> dict[
         consulta["$or"] = [{"tecnico_id": usuario["_id"]}, {"reportante_id": usuario["_id"]}]
     elif filtros.get("solo_mios"):
         consulta["$or"] = [{"tecnico_id": usuario["_id"]}, {"reportante_id": usuario["_id"]}]
-    elif filtros.get("vista") == "sin_asignar":
-        consulta["tecnico_id"] = None
-        consulta["estado"] = {"$nin": list(ESTADOS_CERRADOS)}
     return consulta
 
 
-async def _resumen(ticket: dict[str, Any]) -> dict[str, Any]:
+async def _fotos_tickets(tickets):
+    ids = {ticket[campo] for ticket in tickets for campo in ("reportante_id", "afectado_id", "tecnico_id")
+           if ticket.get(campo)}
+    if not ids:
+        return set()
+    return set(await get_db()["usuarios"].distinct("_id", {"_id": {"$in": list(ids)}, "foto.nombre": {"$gt": ""}}))
+
+
+async def resumenes(tickets, *, momento: datetime | None = None):
+    fotos = await _fotos_tickets(tickets)
+    return [await _resumen(ticket, fotos=fotos, momento=momento) for ticket in tickets]
+
+
+async def _resumen(
+    ticket: dict[str, Any], *, fotos: set | None = None, momento: datetime | None = None,
+) -> dict[str, Any]:
+    if fotos is None:
+        fotos = await _fotos_tickets([ticket])
     db = get_db()
     no_leidos = 0
     if tiene_chat(ticket):
         no_leidos = await db["ticket_mensajes"].count_documents(
             {"ticket_id": ticket["_id"], "autor_id": {"$ne": ticket.get("tecnico_id")}, "leido_por_tecnico": False}
         )
-    sla = await sla_service.estado_sla(ticket)
+    sla = await sla_service.estado_sla(ticket, momento=momento)
     salida = {
         "id": ticket["_id"],
         "codigo": ticket.get("codigo"),
@@ -916,6 +1013,10 @@ async def _resumen(ticket: dict[str, Any]) -> dict[str, Any]:
         "tecnico_id": ticket.get("tecnico_id"),
         "tecnico_nombre": ticket.get("tecnico_nombre"),
         "creado_en": ticket.get("creado_en"),
+        "reportante_tiene_foto": ticket.get("reportante_id") in fotos,
+        "afectado_tiene_foto": ticket.get("afectado_id") in fotos,
+        "tecnico_tiene_foto": ticket.get("tecnico_id") in fotos,
+        "cerrado_en": (ticket.get("cerrado_en") or ticket.get("resuelto_en")) if ticket.get("estado") in ESTADOS_CERRADOS else None,
         "actualizado_en": ticket.get("actualizado_en"),
         "sla": sla,
         "tiempo_resolucion_min": ticket.get("tiempo_resolucion_min"),
@@ -985,19 +1086,23 @@ async def _aceptacion_del_caso(ticket: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-async def obtener(ticket_id: ObjectId, *, usuario: dict[str, Any]) -> dict[str, Any]:
-    db = get_db()
-    ticket = await db["tickets"].find_one({"_id": ticket_id, "eliminado": {"$ne": True}})
+async def obtener_autorizado(ticket_id: ObjectId, *, usuario: dict[str, Any]) -> dict[str, Any]:
+    ticket = await get_db()["tickets"].find_one({"_id": ticket_id, "eliminado": {"$ne": True}})
     if ticket is None:
         raise NoEncontrado("Ticket no encontrado.")
     _verificar_acceso(ticket, usuario)
+    return ticket
+
+
+async def obtener(ticket_id: ObjectId, *, usuario: dict[str, Any]) -> dict[str, Any]:
+    db = get_db()
+    ticket = await obtener_autorizado(ticket_id, usuario=usuario)
     salida = await _resumen(ticket)
     salida['descripcion'] = ticket.get('descripcion')
     chat = tiene_chat(ticket)
     salida["tiene_chat"] = chat
     salida["conversacion_id"] = ticket.get("conversacion_id")
     salida["resuelto_en"] = ticket.get("resuelto_en")
-    salida["cerrado_en"] = ticket.get("cerrado_en")
     salida["nota_resolucion"] = ticket.get("nota_resolucion")
     salida["veces_reabierto"] = ticket.get("veces_reabierto", 0)
     salida["detectado_por_tecnico"] = bool(ticket.get("detectado_por_tecnico"))
@@ -1048,6 +1153,13 @@ async def obtener(ticket_id: ObjectId, *, usuario: dict[str, Any]) -> dict[str, 
     if ticket.get("afectado_id") and es_tecnico:
         salida["afectado_equipos"] = await inventario_service.equipos_de_usuario(ticket["afectado_id"])
     return salida
+
+
+async def verificar_acceso_adjunto(ticket_id: ObjectId, *, usuario: dict[str, Any]) -> None:
+    ticket = await get_db()["tickets"].find_one({"_id": ticket_id, "eliminado": {"$ne": True}})
+    if ticket is None:
+        raise NoEncontrado("Ticket no encontrado.")
+    _verificar_acceso(ticket, usuario)
 
 
 def _verificar_acceso(ticket: dict[str, Any], usuario: dict[str, Any]) -> None:
@@ -1119,10 +1231,12 @@ async def actualizar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dic
             cambios['reporte_para'] = 'oficina'
         elif ticket.get('reporte_para') == 'oficina':
             cambios['reporte_para'] = 'propio' if ticket.get('reportante_id') == ticket.get('afectado_id') else 'companero'
+    cambios = {campo: nuevo for campo, nuevo in cambios.items() if nuevo != ticket.get(campo)}
     if not cambios:
         return await obtener(ticket_id, usuario=usuario)
+    filtro = {"_id": ticket_id, "actualizado_en": ticket.get("actualizado_en"),
+              **{campo: ticket.get(campo) for campo in cambios}}
     cambios["actualizado_en"] = utcnow()
-    filtro = {'_id': ticket_id}
     if datos.get('version_esperada') is not None:
         filtro['actualizado_en'] = datos['version_esperada']
     resultado = await db["tickets"].update_one(filtro, {"$set": cambios})
@@ -1139,6 +1253,17 @@ async def actualizar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dic
     await registrar('ticket.actualizar', usuario_id=usuario.get('_id'), usuario_nombre=usuario.get('nombre', ''), rol=usuario.get('rol', ''), entidad='ticket', entidad_id=ticket_id, resumen=f"Datos de {ticket.get('codigo')} actualizados", antes={k: ticket.get(k) for k in cambios if k != 'actualizado_en'}, despues={k: v for k, v in cambios.items() if k != 'actualizado_en'})
     await notificaciones_service.publicar_ticket(ticket_id, "ticket_actualizado", {"campos": list(cambios.keys())})
     return await obtener(ticket_id, usuario=usuario)
+
+
+async def _tecnico_disponible(tecnico_id: ObjectId) -> dict[str, Any]:
+    tecnico = await get_db().usuarios.find_one(
+        {"_id": tecnico_id, "activo": True, "archivado": {"$ne": True}}, {"nombre": 1, "rol": 1},
+    )
+    if tecnico is None:
+        raise NoEncontrado("El tecnico seleccionado no esta disponible.")
+    if tecnico.get("rol") not in ("tecnico", "administrador"):
+        raise Validacion("El destino debe ser un tecnico de soporte.")
+    return tecnico
 
 
 async def asignar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, Any]:
@@ -1161,11 +1286,9 @@ async def asignar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dict[s
     advertencia: dict[str, Any] | None = None
     tecnico_nombre = None
     if tecnico_id:
-        tecnico = await db["usuarios"].find_one({"_id": tecnico_id, "activo": True}, {"nombre": 1, "rol": 1})
-        if tecnico is None:
-            raise NoEncontrado("El tecnico seleccionado no esta disponible.")
-        if tecnico.get("rol") not in ("tecnico", "administrador"):
-            raise Validacion("El destino debe ser un tecnico de soporte.")
+        tecnico = await _tecnico_disponible(tecnico_id)
+        if actual == tecnico_id and ticket.get("estado") != ESTADO_NUEVO:
+            return await obtener(ticket_id, usuario=usuario)
         tecnico_nombre = tecnico.get("nombre")
         disponibilidad = await horario_service.calcular_disponibilidad(tecnico_id)
         if disponibilidad["estado"] in ("fuera_de_horario", "dia_libre", "ausente"):
@@ -1181,6 +1304,8 @@ async def asignar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dict[s
             if not datos.get("confirmar_fuera_de_horario"):
                 return {"requiere_confirmacion": True, "advertencia": advertencia}
 
+    if actual is None and tecnico_id is None:
+        return await obtener(ticket_id, usuario=usuario)
     cambios: dict[str, Any] = {
         "tecnico_id": tecnico_id,
         "tecnico_nombre": tecnico_nombre,
@@ -1252,10 +1377,10 @@ async def cambiar_estado(ticket_id: ObjectId, datos: dict[str, Any], *, usuario:
             return await _reabrir(ticket, usuario, motivo="Reapertura solicitada por el usuario")
         raise Prohibido("El estado del ticket lo gestiona el equipo de soporte.")
 
-    if nuevo == ESTADO_CERRADO:
-        if not tiene_permiso(usuario, "tickets.cerrar_reabrir") and ticket.get("tecnico_id") != usuario.get("_id"):
-            raise Prohibido("No tienes permiso para cerrar tickets de otra persona.")
     actual = ticket.get("estado")
+    if (nuevo == ESTADO_CERRADO or actual == ESTADO_CERRADO and nuevo == ESTADO_EN_PROGRESO) and not _puede_cerrar(ticket, usuario):
+        levantar = "cerrar" if nuevo == ESTADO_CERRADO else "reabrir"
+        raise Prohibido(f"No tienes permiso para {levantar} tickets de otra persona.")
     if nuevo == actual:
         return await obtener(ticket_id, usuario=usuario)
     if nuevo not in TRANSICIONES.get(actual, set()):
@@ -1413,13 +1538,15 @@ async def enviar_mensaje(ticket_id: ObjectId, cuerpo: str, adjuntos: list[str], 
     ticket = await db["tickets"].find_one({"_id": ticket_id, "eliminado": {"$ne": True}})
     if ticket is None:
         raise NoEncontrado("Ticket no encontrado.")
+    # Primero el acceso y despues el estado del chat: al reves, un trabajador
+    # distinguia un ticket ajeno (que existe) de uno inventado por la respuesta.
+    _verificar_acceso(ticket, usuario)
     if not tiene_chat(ticket):
         raise Prohibido(
             "Este ticket fue registrado por el equipo de soporte, asi que no tiene chat. "
             "La comunicacion queda registrada en la linea de tiempo y las notas internas.",
             codigo="sin_chat",
         )
-    _verificar_acceso(ticket, usuario)
     texto = normalizar_texto(cuerpo)
     if not texto and not adjuntos:
         raise Validacion("Escribe un mensaje o adjunta un archivo.")
@@ -1509,9 +1636,11 @@ async def mensajes(ticket_id: ObjectId, *, usuario: dict[str, Any], desde: Any =
     ticket = await db["tickets"].find_one({"_id": ticket_id})
     if ticket is None:
         raise NoEncontrado("Ticket no encontrado.")
+    # El acceso se comprueba antes de decir si hay chat; si no, la respuesta
+    # vacia confirmaba la existencia de tickets ajenos.
+    _verificar_acceso(ticket, usuario)
     if not tiene_chat(ticket):
         return []
-    _verificar_acceso(ticket, usuario)
     consulta: dict[str, Any] = {"ticket_id": ticket_id}
     if desde:
         consulta["creado_en"] = {"$gt": desde}
@@ -1532,6 +1661,8 @@ async def crear_nota(ticket_id: ObjectId, cuerpo: str, adjuntos: list[str], *, u
     texto = normalizar_texto(cuerpo)
     if not texto and not adjuntos:
         raise Validacion("Escribe la nota o adjunta un archivo.")
+    adjuntos_nota = _adjuntos_disponibles(adjuntos, usuario, nota=True)
+    await _verificar_adjuntos_propios(adjuntos_nota)
     documento = {
         "ticket_id": ticket_id,
         "autor_id": usuario.get("_id"),
@@ -1543,9 +1674,9 @@ async def crear_nota(ticket_id: ObjectId, cuerpo: str, adjuntos: list[str], *, u
     resultado = await db["notas_internas"].insert_one(documento)
     documento["id"] = resultado.inserted_id
     if adjuntos:
-        ids = [a_id(a) for a in adjuntos if a_id(a)]
         await db["adjuntos"].update_many(
-            {"_id": {"$in": ids}}, {"$set": {"ticket_id": ticket_id, "nota_id": resultado.inserted_id}}
+            adjuntos_nota,
+            {"$set": {"ticket_id": ticket_id, "nota_id": resultado.inserted_id}},
         )
     await db["tickets"].update_one({"_id": ticket_id}, {"$set": {"actualizado_en": utcnow()}})
     await _registrar_evento(

@@ -1,0 +1,79 @@
+﻿Fecha (Lima): 2026-11-19T17:25:00.8626161-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: docker compose -p helpdesk-produccion-ficticio -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f lab.yml up -d --no-build --wait --wait-timeout 180
+docker :  Container helpdesk-produccion-ficticio-redis-1 Running 
+En línea: 11 Carácter: 1
++ docker @dc up -d --no-build --wait --wait-timeout 180 2>&1 | Tee-Obje ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...edis-1 Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-produccion-ficticio-mongo-1 Running 
+ Container helpdesk-produccion-ficticio-clamav-1 Running 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Recreate 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Recreated 
+ Container helpdesk-produccion-ficticio-mongo-migrar-1 Creating 
+ Container helpdesk-produccion-ficticio-mongo-migrar-1 Created 
+ Container helpdesk-produccion-ficticio-worker-1 Recreate 
+ Container helpdesk-produccion-ficticio-api-1 Recreate 
+ Container helpdesk-produccion-ficticio-api-1 Recreated 
+ Container helpdesk-produccion-ficticio-worker-1 Recreated 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Starting 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Started 
+ Container helpdesk-produccion-ficticio-mongo-1 Waiting 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Waiting 
+ Container helpdesk-produccion-ficticio-mongo-1 Healthy 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Exited 
+ Container helpdesk-produccion-ficticio-mongo-migrar-1 Starting 
+ Container helpdesk-produccion-ficticio-mongo-migrar-1 Started 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Waiting 
+ Container helpdesk-produccion-ficticio-redis-1 Waiting 
+ Container helpdesk-produccion-ficticio-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-ficticio-mongo-1 Waiting 
+ Container helpdesk-produccion-ficticio-clamav-1 Waiting 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Waiting 
+ Container helpdesk-produccion-ficticio-redis-1 Waiting 
+ Container helpdesk-produccion-ficticio-mongo-1 Waiting 
+ Container helpdesk-produccion-ficticio-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-ficticio-redis-1 Healthy 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Exited 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Exited 
+ Container helpdesk-produccion-ficticio-mongo-1 Healthy 
+ Container helpdesk-produccion-ficticio-redis-1 Healthy 
+ Container helpdesk-produccion-ficticio-mongo-1 Healthy 
+ Container helpdesk-produccion-ficticio-clamav-1 Healthy 
+ Container helpdesk-produccion-ficticio-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-ficticio-worker-1 Starting 
+ Container helpdesk-produccion-ficticio-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-ficticio-api-1 Starting 
+ Container helpdesk-produccion-ficticio-worker-1 Started 
+ Container helpdesk-produccion-ficticio-api-1 Started 
+ Container helpdesk-produccion-ficticio-api-1 Waiting 
+ Container helpdesk-produccion-ficticio-api-1 Healthy 
+ Container helpdesk-produccion-ficticio-web-1 Starting 
+ Container helpdesk-produccion-ficticio-web-1 Started 
+ Container helpdesk-produccion-ficticio-api-1 Waiting 
+ Container helpdesk-produccion-ficticio-web-1 Waiting 
+ Container helpdesk-produccion-ficticio-api-1 Healthy 
+ Container helpdesk-produccion-ficticio-web-1 Healthy 
+ Container helpdesk-produccion-ficticio-proxy-1 Starting 
+ Container helpdesk-produccion-ficticio-proxy-1 Started 
+ Container helpdesk-produccion-ficticio-redis-1 Waiting 
+ Container helpdesk-produccion-ficticio-api-1 Waiting 
+ Container helpdesk-produccion-ficticio-web-1 Waiting 
+ Container helpdesk-produccion-ficticio-mongo-1 Waiting 
+ Container helpdesk-produccion-ficticio-clamav-1 Waiting 
+ Container helpdesk-produccion-ficticio-worker-1 Waiting 
+ Container helpdesk-produccion-ficticio-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Waiting 
+ Container helpdesk-produccion-ficticio-proxy-1 Waiting 
+ Container helpdesk-produccion-ficticio-web-1 Healthy 
+ Container helpdesk-produccion-ficticio-worker-1 Healthy 
+ Container helpdesk-produccion-ficticio-api-1 Healthy 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Exited 
+ Container helpdesk-produccion-ficticio-clamav-1 Healthy 
+ Container helpdesk-produccion-ficticio-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-ficticio-mongo-1 Healthy 
+ Container helpdesk-produccion-ficticio-redis-1 Healthy 
+ Container helpdesk-produccion-ficticio-proxy-1 Healthy 
+Codigo de salida: 0

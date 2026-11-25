@@ -1,0 +1,105 @@
+Fecha Lima: 2026-11-18T21:12:09.843108-05:00
+Commit: dce05291d12d61a21aff7835ddb0d367777a56e2
+Comando: python -u tools/verificar_restauracion.py --gpg "C:\Program Files\Git\usr\bin\gpg.exe"
+
+> docker compose -p helpdesk-respaldo-origen-4a08887d80ba -f compose.pruebas.yml --profile restauracion up -d --no-build --wait --wait-timeout 180 api-restauracion
+ Volume helpdesk-respaldo-origen-4a08887d80ba_mongo-pruebas Creating 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_mongo-pruebas Creating 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_datos-restauracion Creating 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_datos-restauracion Creating 
+ Network helpdesk-respaldo-origen-4a08887d80ba_default Creating 
+ Network helpdesk-respaldo-origen-4a08887d80ba_default Creating 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_config-mongo-pruebas Creating 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_config-mongo-pruebas Creating 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_mongo-pruebas Created 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_mongo-pruebas Created 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_datos-restauracion Created 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_datos-restauracion Created 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_config-mongo-pruebas Created 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_config-mongo-pruebas Created 
+ Network helpdesk-respaldo-origen-4a08887d80ba_default Created 
+ Network helpdesk-respaldo-origen-4a08887d80ba_default Created 
+ Container helpdesk-respaldo-origen-4a08887d80ba-redis-1 Creating 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-1 Creating 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-1 Created 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-init-1 Creating 
+ Container helpdesk-respaldo-origen-4a08887d80ba-redis-1 Created 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-init-1 Created 
+ Container helpdesk-respaldo-origen-4a08887d80ba-api-restauracion-1 Creating 
+ Container helpdesk-respaldo-origen-4a08887d80ba-api-restauracion-1 Created 
+ Container helpdesk-respaldo-origen-4a08887d80ba-redis-1 Starting 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-1 Starting 
+ Container helpdesk-respaldo-origen-4a08887d80ba-redis-1 Started 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-1 Started 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-1 Waiting 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-1 Healthy 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-init-1 Starting 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-init-1 Started 
+ Container helpdesk-respaldo-origen-4a08887d80ba-redis-1 Waiting 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-init-1 Waiting 
+ Container helpdesk-respaldo-origen-4a08887d80ba-redis-1 Healthy 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-init-1 Exited 
+ Container helpdesk-respaldo-origen-4a08887d80ba-api-restauracion-1 Starting 
+ Container helpdesk-respaldo-origen-4a08887d80ba-api-restauracion-1 Started 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-init-1 Waiting 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-1 Waiting 
+ Container helpdesk-respaldo-origen-4a08887d80ba-redis-1 Waiting 
+ Container helpdesk-respaldo-origen-4a08887d80ba-api-restauracion-1 Waiting 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-init-1 Exited 
+ Container helpdesk-respaldo-origen-4a08887d80ba-redis-1 Healthy 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-1 Healthy 
+ Container helpdesk-respaldo-origen-4a08887d80ba-api-restauracion-1 Healthy 
+Código de salida: 0
+> "C:\Program Files\Git\usr\bin\gpg.exe" --batch --no-tty --homedir C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-pbpg06jh\custodia --pinentry-mode loopback --passphrase "" --quick-generate-key "Recuperacion ficticia HelpDesk <custodia@prueba.local>" default default never
+gpg: keyblock resource '/c/Users/Leyva Calderon/Desktop/helpdesk-respaldos/C:\\Users\\LEYVAC~1\\AppData\\Local\\Temp\\hdb-lab-pbpg06jh\\custodia/pubring.kbx': No such file or directory
+gpg: failed to create temporary file '/c/Users/Leyva Calderon/Desktop/helpdesk-respaldos/C:\\Users\\LEYVAC~1\\AppData\\Local\\Temp\\hdb-lab-pbpg06jh\\custodia/.#lk0x0000000a00007bb0.DESKTOP-6I3H1H9.711': No such file or directory
+gpg: can't connect to the gpg-agent: No such file or directory
+gpg: agent_genkey failed: No agent running
+gpg: key generation failed: No agent running
+Código de salida: 2
+> docker compose -p helpdesk-respaldo-origen-4a08887d80ba -f compose.pruebas.yml --profile restauracion down --volumes --remove-orphans
+ Container helpdesk-respaldo-origen-4a08887d80ba-api-restauracion-1 Stopping 
+ Container helpdesk-respaldo-origen-4a08887d80ba-api-restauracion-1 Stopped 
+ Container helpdesk-respaldo-origen-4a08887d80ba-api-restauracion-1 Removing 
+ Container helpdesk-respaldo-origen-4a08887d80ba-api-restauracion-1 Removed 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-init-1 Stopping 
+ Container helpdesk-respaldo-origen-4a08887d80ba-redis-1 Stopping 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-init-1 Stopped 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-init-1 Removing 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-init-1 Removed 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-1 Stopping 
+ Container helpdesk-respaldo-origen-4a08887d80ba-redis-1 Stopped 
+ Container helpdesk-respaldo-origen-4a08887d80ba-redis-1 Removing 
+ Container helpdesk-respaldo-origen-4a08887d80ba-redis-1 Removed 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-1 Stopped 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-1 Removing 
+ Container helpdesk-respaldo-origen-4a08887d80ba-mongo-1 Removed 
+ Network helpdesk-respaldo-origen-4a08887d80ba_default Removing 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_config-mongo-pruebas Removing 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_datos-restauracion Removing 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_mongo-pruebas Removing 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_config-mongo-pruebas Removed 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_datos-restauracion Removed 
+ Volume helpdesk-respaldo-origen-4a08887d80ba_mongo-pruebas Removed 
+ Network helpdesk-respaldo-origen-4a08887d80ba_default Removed 
+Código de salida: 0
+> docker compose -p helpdesk-respaldo-destino-4a08887d80ba -f compose.pruebas.yml --profile restauracion down --volumes --remove-orphans
+Código de salida: 0
+Traceback (most recent call last):
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-respaldos\tools\verificar_restauracion.py", line 213, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-respaldos\tools\verificar_restauracion.py", line 206, in main
+    ensayo(args.gpg)
+    ~~~~~~^^^^^^^^^^
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-respaldos\tools\verificar_restauracion.py", line 150, in ensayo
+    orden(base_gpg + ["--pinentry-mode", "loopback", "--passphrase", "", "--quick-generate-key",
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                      identidad, "default", "default", "never"])
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-respaldos\tools\verificar_restauracion.py", line 33, in orden
+    raise RuntimeError("Un comando del ensayo terminó con un resultado distinto al esperado.")
+RuntimeError: Un comando del ensayo terminó con un resultado distinto al esperado.
+
+Fin Lima: 2026-11-18T21:13:44.528731-05:00
+Codigo de salida: 1

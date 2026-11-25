@@ -17,6 +17,7 @@ from app.core.time import utcnow
 from app.migrations import __path__ as _paquete
 
 logger = logging.getLogger(__name__)
+RETENCION_SUSTITUIDA = "022_retencion_auditoria"
 
 
 async def _aplicadas() -> set[str]:
@@ -35,7 +36,7 @@ def _descubrir() -> list[tuple[int, str, Any]]:
         modulo = importlib.import_module(f"app.migrations.{info.name}")
         if hasattr(modulo, "aplicar"):
             modulos.append((int(prefijo[1:]), info.name, modulo))
-    return sorted(modulos, key=lambda x: x[0])
+    return sorted(modulos, key=lambda x: (x[0], x[1]))
 
 
 async def ejecutar(hasta: str | None = None) -> list[str]:
@@ -49,15 +50,20 @@ async def ejecutar(hasta: str | None = None) -> list[str]:
             continue
         if hasta and version > hasta:
             break
-        logger.info("Migracion %s: aplicando %s", version, getattr(modulo, "DESCRIPCION", ""))
         inicio = utcnow()
-        await modulo.aplicar(db)
+        omitida = version == RETENCION_SUSTITUIDA
+        if omitida:
+            logger.info("Se omite %s para conservar la auditoria", version)
+        else:
+            logger.info("Migracion %s: aplicando %s", version, getattr(modulo, "DESCRIPCION", ""))
+            await modulo.aplicar(db)
         await db["_migraciones"].insert_one(
             {
                 "version": version,
                 "numero": numero,
                 "descripcion": getattr(modulo, "DESCRIPCION", ""),
                 "aplicada_en": inicio,
+                **({"omitida": True} if omitida else {}),
                 "duracion_ms": int((utcnow() - inicio).total_seconds() * 1000),
             }
         )
@@ -75,6 +81,7 @@ async def estado() -> list[dict[str, Any]]:
                 "version": version,
                 "descripcion": getattr(modulo, "DESCRIPCION", ""),
                 "aplicada": version in ya,
+                "omitida": ya.get(version, {}).get("omitida", False),
                 "aplicada_en": ya.get(version, {}).get("aplicada_en"),
             }
         )

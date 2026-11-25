@@ -1,0 +1,26 @@
+Fecha (Lima): 2026-11-19T17:18:54.6646983-05:00
+Commit: bd47d359bc98bf051e76721b179b46292511b653
+Comando: npm audit --omit=dev --json
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {},
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 150,
+      "dev": 256,
+      "optional": 84,
+      "peer": 3,
+      "peerOptional": 0,
+      "total": 408
+    }
+  }
+}
+潃楤潧搠⁥慳楬慤›ര

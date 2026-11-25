@@ -1,0 +1,52 @@
+Inicio (Lima): 2026-11-18T19:09:37.495470-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: git -C ../helpdesk-municipal status --short --branch
+
+## seguridad/autorizacion
+ M .github/workflows/verificar.yml
+ M backend/Dockerfile
+ M backend/app/api/deps.py
+ M backend/app/api/routes/admin.py
+ M backend/app/api/routes/auth.py
+ M backend/app/api/routes/tickets.py
+ M backend/app/main.py
+ M backend/app/schemas/admin.py
+ M backend/app/scripts/demo.py
+ M backend/app/services/adjuntos_service.py
+ M backend/app/services/analisis_conocimiento.py
+ M backend/app/services/analisis_consultas.py
+ M backend/app/services/analisis_inventario.py
+ M backend/app/services/analisis_operacion.py
+ M backend/app/services/analitica_chat.py
+ M backend/app/services/auth_service.py
+ M backend/app/services/demo_service.py
+ M backend/app/services/horario_service.py
+ M backend/app/services/kb_service.py
+ M backend/app/services/ticket_service.py
+ M backend/app/services/usuario_service.py
+ M backend/tests/test_asistente_ampliado_flujo.py
+ M backend/tests/test_consultas_ia_regresiones.py
+ M backend/tests/test_ia_conocimiento_ampliado.py
+ M backend/tests/test_ia_inventario_ampliado.py
+ M backend/tests/test_ia_operacion_ampliada.py
+ M compose.pruebas.yml
+ M docs/ANALISIS_IA.md
+ M docs/IA_DEL_SISTEMA.md
+ M docs/REGISTRO_DE_CAMBIOS.md
+ M docs/manuales/TECNICO.md
+ M docs/presentacion/Manuales_y_puesta_en_marcha_HelpDesk_MunicipalTI.docx
+ M frontend/openapi.json
+ M frontend/src/api/esquema-api.ts
+ M frontend/src/componentes/dominio/AsistenteAnalisis.css
+ M frontend/src/componentes/dominio/AsistenteAnalisis.tsx
+?? backend/app/scripts/redes_proxy.py
+?? backend/app/services/analisis_exploracion.py
+?? backend/tests/test_analisis_exploracion.py
+?? backend/tests/test_autorizacion_matriz.py
+?? frontend/pruebas/resultados-explorables-real.spec.ts
+?? frontend/pruebas/resultados-explorables.spec.ts
+?? frontend/src/componentes/dominio/ResultadosConsulta.tsx
+
+Fin (Lima): 2026-11-18T19:09:37.823683-05:00
+Codigo de salida: 0

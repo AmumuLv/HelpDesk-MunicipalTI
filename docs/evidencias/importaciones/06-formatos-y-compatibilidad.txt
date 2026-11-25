@@ -1,0 +1,20 @@
+Fecha (Lima): 2026-11-19T15:00:26.0247212-05:00
+Commit: a40023edd403ed9206c16d087ea6360fc621282c
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -rA --tb=short --show-capture=no -p no:cacheprovider tests/test_importacion_formatos.py tests/test_importacion_omitidos.py
+ Container helpdesk-importaciones-ficticias-tests-run-f3e1ef50c7ec Creating 
+ Container helpdesk-importaciones-ficticias-tests-run-f3e1ef50c7ec Created 
+.......                                                                  [100%]
+==================================== PASSES ====================================
+_________ test_subida_rechaza_archivo_demasiado_grande_sin_crear_lote __________
+__________________ test_el_lote_guarda_la_lista_bajo_omitidos __________________
+____________ test_lee_omitidos_de_lotes_antiguos_sin_reescribirlos _____________
+=========================== short test summary info ============================
+PASSED tests/test_importacion_formatos.py::test_subida_rechaza_archivo_demasiado_grande_sin_crear_lote
+PASSED tests/test_importacion_formatos.py::test_inventario_rechaza_el_exceso_de_filas[csv]
+PASSED tests/test_importacion_formatos.py::test_inventario_rechaza_el_exceso_de_filas[xlsx]
+PASSED tests/test_importacion_formatos.py::test_los_libros_de_inventario_conservan_texto_literal
+PASSED tests/test_importacion_formatos.py::test_tablas_csv_y_excel_neutralizan_texto_incluso_con_espacios
+PASSED tests/test_importacion_omitidos.py::test_el_lote_guarda_la_lista_bajo_omitidos
+PASSED tests/test_importacion_omitidos.py::test_lee_omitidos_de_lotes_antiguos_sin_reescribirlos
+7 passed in 17.65s
+Codigo de salida: 0

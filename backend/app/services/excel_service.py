@@ -10,15 +10,18 @@ from datetime import date, datetime
 from typing import Any
 
 from openpyxl import Workbook, load_workbook
+from openpyxl.cell import Cell
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
+from app.core.config import settings
 from app.core.errors import Validacion
 from app.core.ids import clave, normalizar_texto
 
 MAX_FILAS = 20000
 MAX_COLUMNAS = 80
+PREFIJOS_FORMULA = ('=', '+', '-', '@')
 
 # Columnas oficiales de la plantilla. El orden importa: es el formato de ida y vuelta.
 COLUMNAS_OFICIALES = [
@@ -91,6 +94,12 @@ def _a_texto(valor: Any) -> str:
 
 def leer_archivo(contenido: bytes, nombre: str) -> dict[str, list[list[str]]]:
     """Devuelve {nombre_hoja: filas}. Acepta .xlsx y .csv."""
+    if len(contenido) > settings.max_upload_bytes:
+        raise Validacion(
+            f"El archivo supera el límite de {settings.max_upload_mb} MB.",
+            codigo="archivo_demasiado_grande",
+            status_code=413,
+        )
     extension = nombre.rsplit(".", 1)[-1].lower() if "." in nombre else ""
     if extension in {"csv", "txt"}:
         return _leer_csv(contenido)
@@ -104,19 +113,24 @@ def leer_archivo(contenido: bytes, nombre: str) -> dict[str, list[list[str]]]:
     except Exception as exc:
         raise Validacion("No se pudo abrir el archivo. Verifica que sea un .xlsx valido.") from exc
     hojas: dict[str, list[list[str]]] = {}
-    for hoja in libro.worksheets:
-        if clave(hoja.title) in {"INSTRUCCIONES", "INSTRUCTIONS"}:
-            continue
-        filas: list[list[str]] = []
-        for indice, fila in enumerate(hoja.iter_rows(values_only=True)):
-            if indice >= MAX_FILAS:
-                break
-            valores = [_a_texto(v) for v in list(fila)[:MAX_COLUMNAS]]
-            while valores and valores[-1] == "":
-                valores.pop()
-            filas.append(valores)
-        hojas[hoja.title] = filas
-    libro.close()
+    total_filas = 0
+    try:
+        for hoja in libro.worksheets:
+            if clave(hoja.title) in {"INSTRUCCIONES", "INSTRUCTIONS"}:
+                continue
+            filas: list[list[str]] = []
+            columnas = min(hoja.max_column or MAX_COLUMNAS, MAX_COLUMNAS)
+            for fila in hoja.iter_rows(max_col=columnas, values_only=True):
+                total_filas += 1
+                if total_filas > MAX_FILAS:
+                    raise Validacion(f"El archivo supera el límite de {MAX_FILAS} filas.")
+                valores = [_a_texto(v) for v in fila]
+                while valores and valores[-1] == "":
+                    valores.pop()
+                filas.append(valores)
+            hojas[hoja.title] = filas
+    finally:
+        libro.close()
     if not hojas:
         raise Validacion("El archivo no tiene hojas.")
     return hojas
@@ -132,9 +146,16 @@ def _leer_csv(contenido: bytes) -> dict[str, list[list[str]]]:
         separador = csv.Sniffer().sniff(muestra, delimiters=",;\t|").delimiter
     except csv.Error:
         separador = ","
-    filas = [linea for linea in csv.reader(io.StringIO(texto), delimiter=separador)][:MAX_FILAS]
-    limpio = [[_a_texto(celda) for celda in fila] for fila in filas]
-    return {"Hoja 1": limpio}
+    filas: list[list[str]] = []
+    try:
+        for fila in csv.reader(io.StringIO(texto), delimiter=separador):
+            if len(filas) >= MAX_FILAS:
+                raise Validacion(f"El archivo supera el límite de {MAX_FILAS} filas.")
+            filas.append([_a_texto(celda) for celda in fila])
+    except csv.Error as exc:
+        raise Validacion("No se pudo leer el CSV. Revisa el formato de sus filas.") from exc
+    return {"Hoja 1": filas}
+
 
 
 def detectar_encabezado(filas: list[list[str]]) -> int:
@@ -171,6 +192,7 @@ def _encabezado(hoja: Worksheet, titulos: list[str]) -> None:
     negrita = Font(bold=True)
     for indice, titulo in enumerate(titulos, start=1):
         celda = hoja.cell(row=1, column=indice, value=titulo)
+        celda.data_type = 's'
         celda.font = negrita
         celda.fill = relleno
         celda.alignment = Alignment(vertical="center")
@@ -215,6 +237,18 @@ def plantilla_oficial() -> bytes:
     return buffer.getvalue()
 
 
+def _agregar_fila_literal(hoja: Worksheet, valores: list[Any]) -> None:
+    celdas = []
+    for valor in valores:
+        if isinstance(valor, str) and valor.lstrip().startswith(PREFIJOS_FORMULA):
+            celda = Cell(hoja, value=valor)
+            celda.data_type = 's'
+            celdas.append(celda)
+        else:
+            celdas.append(valor)
+    hoja.append(celdas)
+
+
 def exportar_inventario(filas: list[dict[str, Any]], *, destino_nombre: str = "inventario") -> bytes:
     """Exporta con la misma estructura de la plantilla (ida y vuelta)."""
     libro = Workbook()
@@ -222,13 +256,13 @@ def exportar_inventario(filas: list[dict[str, Any]], *, destino_nombre: str = "i
     hoja.title = destino_nombre[:31] or "inventario"
     _encabezado(hoja, COLUMNAS_OFICIALES)
     for fila in filas:
-        hoja.append([fila.get(columna, "") or "" for columna in COLUMNAS_OFICIALES])
+        _agregar_fila_literal(hoja, [fila.get(columna, "") or "" for columna in COLUMNAS_OFICIALES])
     if any(f.get("detalle") for f in filas):
         detalle = libro.create_sheet("Detalle avanzado")
         _encabezado(detalle, ENCABEZADO_DETALLE)
         for fila in filas:
             for modulo in fila.get("detalle") or []:
-                detalle.append([modulo.get(columna, "") or "" for columna in ENCABEZADO_DETALLE])
+                _agregar_fila_literal(detalle, [modulo.get(columna, "") or "" for columna in ENCABEZADO_DETALLE])
     buffer = io.BytesIO()
     libro.save(buffer)
     return buffer.getvalue()
@@ -266,7 +300,7 @@ def exportar_inventario_por_zonas(
         hoja = libro.create_sheet(titulo)
         _encabezado(hoja, COLUMNAS_OFICIALES)
         for fila in filas:
-            hoja.append([fila.get(columna, "") or "" for columna in COLUMNAS_OFICIALES])
+            _agregar_fila_literal(hoja, [fila.get(columna, "") or "" for columna in COLUMNAS_OFICIALES])
     if not zonas:
         # Un libro sin ninguna hoja no se puede abrir. Mejor un archivo vacío con la
         # estructura que un archivo corrupto.
@@ -328,7 +362,7 @@ def _valor_tabular(valor: Any) -> Any:
         return ''
     if isinstance(valor, (dict, list, tuple)):
         return json.dumps(valor, ensure_ascii=False, default=str)
-    if isinstance(valor, str) and valor.startswith(('=', '+', '-', '@')):
+    if isinstance(valor, str) and valor.lstrip().startswith(PREFIJOS_FORMULA):
         return "'" + valor
     return valor
 
@@ -336,7 +370,7 @@ def _valor_tabular(valor: Any) -> Any:
 def a_csv(filas: list[dict[str, Any]], columnas: list[str]) -> bytes:
     buffer = io.StringIO()
     escritor = csv.writer(buffer, delimiter=";", lineterminator="\n")
-    escritor.writerow(columnas)
+    escritor.writerow([_valor_tabular(columna) for columna in columnas])
     for fila in filas:
         escritor.writerow([_valor_tabular(fila.get(columna)) for columna in columnas])
     return buffer.getvalue().encode("utf-8-sig")

@@ -1,0 +1,27 @@
+Fecha (Lima): 2026-11-19T15:46:18.0864965-05:00
+Commit: 1b0772712de41f734a4f60ab5dbe662c076e0dca
+Comando: docker compose -p helpdesk-tickets-inventario-ficticios -f compose.pruebas.yml run --no-deps --rm -e TEST_REDIS_URL=redis://redis:6379/8 tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_integridad_tickets_inventario.py -k adjunto_se_vincula
+ Container helpdesk-tickets-inventario-ficticios-tests-run-4141b2d5ad9f Creating 
+ Container helpdesk-tickets-inventario-ficticios-tests-run-4141b2d5ad9f Created 
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_____________ test_adjunto_se_vincula_a_un_solo_ticket[secuencial] _____________
+tests/test_integridad_tickets_inventario.py:287: in test_adjunto_se_vincula_a_un_solo_ticket
+    assert sorted(r.status_code for r in respuestas) == [201, 422]
+E   assert [201, 201] == [201, 422]
+E     
+E     At index 1 diff: 201 != 422
+E     Use -v to get more diff
+______________ test_adjunto_se_vincula_a_un_solo_ticket[paralelo] ______________
+tests/test_integridad_tickets_inventario.py:287: in test_adjunto_se_vincula_a_un_solo_ticket
+    assert sorted(r.status_code for r in respuestas) == [201, 422]
+E   assert [201, 201] == [201, 422]
+E     
+E     At index 1 diff: 201 != 422
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_integridad_tickets_inventario.py::test_adjunto_se_vincula_a_un_solo_ticket[secuencial]
+FAILED tests/test_integridad_tickets_inventario.py::test_adjunto_se_vincula_a_un_solo_ticket[paralelo]
+2 failed, 29 deselected in 15.42s
+System.Management.Automation.RemoteException
+Codigo de salida: 1

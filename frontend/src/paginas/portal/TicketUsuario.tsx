@@ -18,7 +18,8 @@ import { EstadoReporte } from '../../componentes/dominio/EstadoReporte'
 import { Button } from '../../componentes/base/Button'
 import { ConfirmDialog } from '../../componentes/base/Sobreposiciones'
 import { ErrorState, Nota, PageHeader, Panel, SkeletonPanel } from '../../componentes/base/Estructura'
-import { fechaHora, desdeHace } from '../../dominio/formato'
+import { FechasTicket } from '../../componentes/dominio/FechasTicket'
+import { fechaHora } from '../../dominio/formato'
 import { useSesion } from '../../estado/useSesion'
 import { cn } from '../../lib/cn'
 import { useTiempoReal } from '../../api/tiempoReal'
@@ -148,7 +149,7 @@ export function TicketUsuario() {
     <>
       <PageHeader
         titulo={datos.asunto}
-        descripcion={`${datos.codigo} · reportado ${desdeHace(datos.creado_en)}`}
+        descripcion={datos.codigo}
         migas={[
           { texto: 'Inicio', enlace: '/' },
           { texto: 'Mis reportes', enlace: '/mis-tickets' },
@@ -158,6 +159,7 @@ export function TicketUsuario() {
 
       {ubicacion.state?.reporteRecibido && datos.estado === 'nuevo' ? <div role="status" className="flex items-start gap-3 rounded-2xl border border-success-borde bg-success-soft p-4 text-success-strong"><CheckCircle2 size={24} className="shrink-0" /><div><p className="font-bold">Tu reporte fue enviado</p><p className="mt-1 text-sm">Código {datos.codigo}. Puedes agregar fotos, audio o más detalles en la conversación.</p></div></div> : null}
       <EstadoReporte estado={datos.estado} seguimiento />
+      <FechasTicket ticket={datos} />
 
       <details className="rounded-2xl border border-border bg-surface p-4">
         <summary className="cursor-pointer font-semibold">Ver los datos de tu reporte</summary>
@@ -173,7 +175,7 @@ export function TicketUsuario() {
 
       {recomendacionesActivas && ayuda.data?.disponible && ayuda.data.articulos?.length ? <aside className="rounded-xl border border-border bg-surface px-4 py-3" aria-label="Guías recomendadas"><p className="text-sm font-semibold">Guías que pueden ayudarte</p><ul className="mt-2 flex flex-col gap-2">{ayuda.data.articulos.slice(0, 3).map(articulo => <li key={articulo.id}><Link className="block truncate text-sm text-info-strong hover:underline" title={articulo.titulo} to={`/ayuda/${articulo.id}`}>{articulo.titulo}</Link></li>)}</ul></aside> : null}
       {datos.tecnico_nombre ? (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"><span className="size-2 rounded-full bg-success" aria-hidden="true" /><span>Te atiende</span>{datos.tecnico_id ? <PerfilTecnicoTicket ticketId={id!} tecnicoId={datos.tecnico_id} nombre={datos.tecnico_nombre} /> : <strong>{datos.tecnico_nombre}</strong>}<span className="text-muted-foreground">· Soporte TI</span></div>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"><span className="size-2 rounded-full bg-success" aria-hidden="true" /><span>Te atiende</span>{datos.tecnico_id ? <PerfilTecnicoTicket ticketId={id!} tecnicoId={datos.tecnico_id} nombre={datos.tecnico_nombre} tieneFoto={datos.tecnico_tiene_foto} /> : <strong>{datos.tecnico_nombre}</strong>}<span className="text-muted-foreground">· Soporte TI</span></div>
       ) : null}
 
       {datos.nota_resolucion ? (

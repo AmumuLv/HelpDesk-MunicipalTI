@@ -157,4 +157,4 @@ USER root
 RUN python -m pip uninstall -y pip
 USER appuser
 ENV APP_ENV=production PYTHONPATH=/app
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--ws-max-size", "8192", "--ws-max-queue", "8"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--ws-max-size", "8192", "--ws-max-queue", "8"]

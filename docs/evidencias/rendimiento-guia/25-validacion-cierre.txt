@@ -1,0 +1,35 @@
+Fecha: 2026-11-20T08:54:09.1114195-05:00 Commit: acfc06068d5db4d3fc1060d181f3b601e2ec86a3
+Comandos: docker compose ps -a, docker cp de la raiz publica, curl.exe con --cacert y parada exclusiva de los siete servicios ficticios.
+NAME                                           IMAGE                                  COMMAND                  SERVICE        CREATED          STATUS                     PORTS
+helpdesk-rendimiento-ficticio-api-1            helpdesk-rendimiento-ficticio-api      "/usr/bin/tini -- uv…"   api            30 minutes ago   Up 7 minutes (healthy)     8000/tcp
+helpdesk-rendimiento-ficticio-clamav-1         mesa-ayuda-clamav                      "/sbin/tini -- /bin/…"   clamav         30 minutes ago   Up 6 minutes (healthy)     3310/tcp, 7357/tcp
+helpdesk-rendimiento-ficticio-mongo-1          mesa-ayuda-mongo                       "/bin/sh /opt/helpde…"   mongo          22 minutes ago   Up 8 minutes (healthy)     27017/tcp
+helpdesk-rendimiento-ficticio-mongo-init-1     mesa-ayuda-mongo                       "/bin/sh -ec 'for i …"   mongo-init     20 minutes ago   Exited (0) 8 minutes ago   
+helpdesk-rendimiento-ficticio-mongo-migrar-1   helpdesk-rendimiento-ficticio-api      "/usr/bin/tini -- py…"   mongo-migrar   19 minutes ago   Exited (0) 7 minutes ago   
+helpdesk-rendimiento-ficticio-proxy-1          mesa-ayuda-proxy                       "caddy run --config …"   proxy          19 minutes ago   Up 6 minutes (healthy)     127.0.0.1:18160->80/tcp, 127.0.0.1:18460->443/tcp, 127.0.0.1:18460->443/udp
+helpdesk-rendimiento-ficticio-redis-1          redis:7-alpine                         "/bin/sh /opt/helpde…"   redis          22 minutes ago   Up 8 minutes (healthy)     6379/tcp
+helpdesk-rendimiento-ficticio-web-1            helpdesk-rendimiento-ficticio-web      "nginx -g 'daemon of…"   web            19 minutes ago   Up 7 minutes (healthy)     80/tcp
+helpdesk-rendimiento-ficticio-worker-1         helpdesk-rendimiento-ficticio-worker   "/usr/bin/tini -- ar…"   worker         30 minutes ago   Up 7 minutes (healthy)     8000/tcp
+curl: (60) schannel: the revocation status is unknown
+More details here: https://curl.se/docs/sslcerts.html
+System.Management.Automation.RemoteException
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+Salida HTTPS: 60
+ Container helpdesk-rendimiento-ficticio-proxy-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-worker-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-proxy-1 Stopped 
+ Container helpdesk-rendimiento-ficticio-web-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-web-1 Stopped 
+ Container helpdesk-rendimiento-ficticio-api-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-worker-1 Stopped 
+ Container helpdesk-rendimiento-ficticio-api-1 Stopped 
+ Container helpdesk-rendimiento-ficticio-redis-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-clamav-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-redis-1 Stopped 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Stopped 
+ Container helpdesk-rendimiento-ficticio-clamav-1 Stopped 
+Salida de parada: 0
+Volumenes del laboratorio conservados; no se ejecutaron ordenes de parada en otros proyectos.

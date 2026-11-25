@@ -6,13 +6,16 @@ Los permisos se comprueban en analitica_chat.ejecutar_herramienta.
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, datetime, timedelta
 from typing import Any
 from bson import ObjectId
 
 from app.core.db import agregar, get_db
 from app.core.ids import clave
 from app.core.errors import Validacion
+from app.core.time import to_utc, utcnow
+
+CADUCIDAD_CONTEXTO = timedelta(days=30)
 from app.services import analitica_service
 
 
@@ -27,7 +30,7 @@ async def estados(filtros, argumentos):
     filtros = {**filtros, **(argumentos or {})}
     desde, hasta, _, _ = analitica_service.resolver_periodo(filtros)
     filas = await agregar('tickets', [
-        {'$match': analitica_service._match(filtros, desde, hasta)},
+        {'$match': await analitica_service._match(filtros, desde, hasta)},
         {'$group': {'_id': {'$cond': [{'$in': ['$estado', analitica_service.CAMPOS_ESTADO]}, 'cerrado', '$estado']}, 'total': {'$sum': 1}}},
         {'$sort': {'total': -1, '_id': 1}},
     ])
@@ -77,8 +80,25 @@ CONSULTAS = {
 }
 
 
+async def coincidencias_nombre(coleccion, filtro, nombre, campo_normalizado, normalizar=clave):
+    nombre_normalizado = normalizar(nombre)
+    if not nombre_normalizado:
+        return []
+    exactas = await coleccion.find({**filtro, campo_normalizado: nombre_normalizado}, {'nombre': 1}).to_list(2)
+    if len(exactas) == 2:
+        return exactas
+    candidatas = []
+    async for fila in coleccion.find(filtro, {'nombre': 1, campo_normalizado: 1}):
+        valor = fila.get(campo_normalizado) or normalizar(fila.get('nombre', ''))
+        if nombre_normalizado in valor:
+            candidatas.append(fila)
+            if len(candidatas) == 2:
+                break
+    return exactas or candidatas
+
+
 async def resolver_ubicacion(pregunta, filtros, contexto=None):
-    """Nombres escapados y coincidencia única; nunca sustituye por un total global."""
+    """Resuelve una ubicación única antes de consultar los registros."""
     resultado = dict(filtros)
     ambito = 'Todas las oficinas'
     if contexto:
@@ -89,22 +109,24 @@ async def resolver_ubicacion(pregunta, filtros, contexto=None):
     coincidencia = re.search(r'\b(?:en|para|de)\s+(?:la\s+)?(oficina|zona)\s+(.+)', pregunta, re.I)
     if coincidencia:
         tipo, nombre = coincidencia.groups()
-        nombre = re.split(r'\s+(?:durante|hoy|ayer|entre|desde|en el periodo|en los|este mes|este año|el mes pasado)\b', nombre, maxsplit=1, flags=re.I)[0].strip(' ¿?¡!.,')
+        if nombre.startswith('\u00ab') and nombre.endswith('\u00bb'):
+            nombre = nombre[1:-1]
+        else:
+            nombre = re.split(r'\s+(?:durante|hoy|ayer|entre|desde|en el periodo|en los|este mes|este año|el mes pasado)\b', nombre, maxsplit=1, flags=re.I)[0].strip(' ¿?¡!.,')
         if len(nombre) < 2 or len(nombre) > 150:
-            raise Validacion('Indica el nombre de la oficina o zona que quieres consultar.')
+            raise Validacion('¿Cuál es el nombre de la oficina o zona que quieres consultar?')
         coleccion, campo = ('oficinas', 'oficina_id') if tipo.lower() == 'oficina' else ('zonas', 'zona_id')
-        filas = await get_db()[coleccion].find({'activo': {'$ne': False}, '$or': [
-            {'nombre': {'$regex': re.escape(nombre), '$options': 'i'}}, {'nombre_normalizado': clave(nombre)},
-        ]}, {'nombre': 1}).to_list(6)
-        exactas = [f for f in filas if clave(f.get('nombre')) == clave(nombre)]
-        candidatas = exactas or filas
+        filtro = {'activo': {'$ne': False}}
+        if campo == 'oficina_id' and resultado.get('zona_id'):
+            filtro['zona_id'] = resultado['zona_id']
+        candidatas = await coincidencias_nombre(get_db()[coleccion], filtro, nombre, 'nombre_normalizado')
         if len(candidatas) != 1:
-            raise Validacion('No pude identificar una única ' + tipo.lower() + '. Escribe su nombre completo para evitar mezclar ubicaciones.')
+            raise Validacion('No pude identificar una única ' + tipo.lower() + '. ¿Cuál es su nombre completo?')
         resultado[campo] = candidatas[0]['_id']
         resultado.pop('zona_id' if campo == 'oficina_id' else 'oficina_id', None)
     for campo, coleccion, etiqueta in (('oficina_id', 'oficinas', 'Oficina'), ('zona_id', 'zonas', 'Zona')):
         if resultado.get(campo):
-            fila = await get_db()[coleccion].find_one({'_id': resultado[campo]}, {'nombre': 1})
+            fila = await get_db()[coleccion].find_one({'_id': resultado[campo], 'activo': {'$ne': False}}, {'nombre': 1})
             if not fila:
                 raise Validacion('La ubicación de esta consulta ya no está disponible. Indica una ubicación válida.')
             ambito = f"{etiqueta}: {fila['nombre']}"
@@ -149,7 +171,7 @@ def exigir_ubicacion_explicita(pregunta):
         # agregada con «de/para» todavía requiere la forma explícita de abajo.
         if re.match(r'(?:el sistema|el inventario|la web|la mesa de ayuda)\b(?!\s+(?:de|del|para)\b)', normal):
             continue
-        if not re.match(r'(?:la oficina|oficina|la zona|zona|el periodo|el rango|estas fechas|esas fechas|los ultimos|el ultimo|esta semana|la semana pasada|la semana anterior|este mes|este ano|el mes|este momento|espera|progreso|tiempo|total|general|minutos|horas|dias|\d)', normal):
+        if not re.match(r'(?:la oficina|oficina|la zona|zona|el periodo|el rango|estas fechas|esas fechas|los ultimos|el ultimo|esta semana|la semana pasada|la semana anterior|este mes|este ano|el mes|este momento|aumento|espera|progreso|tiempo|total|general|minutos|horas|dias|\d)', normal):
             raise Validacion('Para filtrar por ubicación, escribe «en la oficina [nombre]» o «en la zona [nombre]». Así evito responder con un total de otra ubicación.')
 
 
@@ -160,8 +182,18 @@ def contexto_completo(historial):
             if not isinstance(contexto, dict):
                 continue
             herramienta = contexto.get('herramienta') or next(iter(mensaje.get('fuentes') or []), None)
-            if herramienta not in LECTURAS:
+            from app.services import analisis_predictivo_chat
+            if herramienta not in LECTURAS and herramienta not in analisis_predictivo_chat.HERRAMIENTAS:
                 continue
+            vencimiento = contexto.get('caduca_en')
+            creado = mensaje.get('created_at')
+            try:
+                if vencimiento and to_utc(datetime.fromisoformat(vencimiento)) <= utcnow():
+                    return {}
+                if not vencimiento and creado and to_utc(datetime.fromisoformat(creado)) + CADUCIDAD_CONTEXTO <= utcnow():
+                    return {}
+            except (TypeError, ValueError):
+                return {}
             argumentos = contexto.get('argumentos') or {}
             if not isinstance(argumentos, dict):
                 argumentos = {}
@@ -172,6 +204,11 @@ def contexto_completo(historial):
             from app.services import analisis_catalogo
             if herramienta in analisis_catalogo.CONSULTAS:
                 seguros = analisis_catalogo.contexto_seguro(herramienta, argumentos)
+            if herramienta in analisis_predictivo_chat.HERRAMIENTAS:
+                if isinstance(argumentos.get('equipo'), str) and 1 <= len(argumentos['equipo']) <= 150:
+                    seguros['equipo'] = argumentos['equipo']
+                if type(argumentos.get('pagina')) is int and 1 <= argumentos['pagina'] <= analisis_predictivo_chat.MAX_PAGINA:
+                    seguros['pagina'] = argumentos['pagina']
             return {**contexto, 'herramienta': herramienta, 'argumentos': seguros}
     return {}
 
@@ -193,16 +230,17 @@ def filtros_del_contexto(contexto):
                 seguros[campo] = date.fromisoformat(valor)
             except ValueError:
                 pass
-        elif campo in {'oficina_id', 'zona_id', 'tecnico_id', 'equipo_id'} and isinstance(valor, str) and re.fullmatch(r'[a-fA-F0-9]{24}', valor):
+        elif campo in {'oficina_id', 'zona_id', 'tecnico_id', 'equipo_id', 'conjunto_id'} and isinstance(valor, str) and re.fullmatch(r'[a-fA-F0-9]{24}', valor):
             seguros[campo] = ObjectId(valor)
-        elif campo in {'periodo', 'categoria', 'tipo_activo'} and isinstance(valor, str) and len(valor) <= 150:
+        elif campo in {'periodo', 'categoria', 'tipo_activo', 'estado'} and isinstance(valor, str) and len(valor) <= 150:
             seguros[campo] = valor
     return seguros
 
 
 def es_continuacion(pregunta):
     texto = clave(pregunta).lower()
-    return bool(re.fullmatch(r'(?:y |ahora |y en |en )?(?:hoy|ayer|esta semana|semana actual|la semana pasada|semana pasada|semana anterior|este mes|el mes pasado|mes pasado|mes anterior|este ano|el ultimo ano|los ultimos (?:7|30|90|365) dias|ultimos (?:7|30|90|365) dias)', texto)
+    return bool(re.fullmatch(r'(?:(?:que|cuales) equipos tiene esa oficina|(?:y |la )?pagina \d{1,3})', texto)
+        or re.fullmatch(r'(?:y |ahora |y en |en )?(?:hoy|ayer|esta semana|semana actual|la semana pasada|semana pasada|semana anterior|este mes|el mes pasado|mes pasado|mes anterior|este ano|el ultimo ano|los ultimos (?:7|30|90|365) dias|ultimos (?:7|30|90|365) dias)', texto)
         or re.fullmatch(r'y (?:los )?(?:sin asignar|sin equipo(?: vinculado)?|mas antiguos|con reaperturas|reabiertos)', texto)
         or re.fullmatch(r'y (?:en|para) (?:la )?(?:oficina|zona) .+', texto)
         or re.fullmatch(r'y (?:los |cuantos )?(?:cerrados|abiertos)(?: (?:hoy|ayer|este mes|el mes pasado))?', texto)

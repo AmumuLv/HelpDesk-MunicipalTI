@@ -1,0 +1,17 @@
+﻿Fecha (Lima): 2026-11-19T17:32:17.5295009-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: docker compose -p helpdesk-produccion-ficticio -f docker-compose.yml -f compose.produccion.yml --profile backup run --no-deps --rm backup --una-vez
+docker :  Volume helpdesk-produccion-ficticio_backup-data Creating 
+En línea: 5 Carácter: 5
++ & { docker compose -p helpdesk-produccion-ficticio -f docker-compose. ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Volume helpdes...-data Creating :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Volume helpdesk-produccion-ficticio_backup-data Creating 
+ Volume helpdesk-produccion-ficticio_backup-data Created 
+ Volume helpdesk-produccion-ficticio_backup-data Created 
+ Container helpdesk-produccion-ficticio-backup-run-435f885ebe6c Creating 
+ Container helpdesk-produccion-ficticio-backup-run-435f885ebe6c Created 
+[backup 2026-11-19T22:32:23Z] Respaldo de MongoDB: 16K
+Codigo de salida: 0

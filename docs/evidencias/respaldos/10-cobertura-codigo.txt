@@ -1,0 +1,31 @@
+Inicio (Lima): 2026-11-18T21:14:39.706429-05:00
+Commit: dce05291d12d61a21aff7835ddb0d367777a56e2
+Directorio: .
+Comando: rg -n api-data|caddy-data|backup-data|SECRET_KEY|_CACHE|modelo\.fit docker-compose.yml backend/app/services/ml_service.py backend/app/core/config.py docs/ALMACENAMIENTO.md
+
+backend/app/services/ml_service.py:25:_CACHE: dict[str, Any] = {"modelo": None, "generado": None, "datos": None}
+backend/app/services/ml_service.py:166:    if _CACHE["modelo"] is not None and _CACHE["generado"] and (ahora - _CACHE["generado"]).total_seconds() < 3600:
+backend/app/services/ml_service.py:167:        return _CACHE
+backend/app/services/ml_service.py:174:            modelo.fit(np.array(datos["x"]), np.array(datos["y"]))
+backend/app/services/ml_service.py:177:    _CACHE.update({"modelo": modelo, "generado": ahora, "datos": datos, "suficiente": suficiente})
+backend/app/services/ml_service.py:178:    return _CACHE
+backend/app/services/ml_service.py:349:    modelo.fit(x.reshape(-1, 1), y)
+backend/app/services/ml_service.py:405:    _CACHE.update({"modelo": None, "generado": None, "datos": None})
+docker-compose.yml:14:  SECRET_KEY: ${SECRET_KEY:?falta SECRET_KEY en .env}
+docker-compose.yml:159:      - api-data:/data
+docker-compose.yml:187:      - api-data:/data
+docker-compose.yml:240:      - caddy-data:/data
+docker-compose.yml:283:      - backup-data:/data/backups
+docker-compose.yml:293:  api-data:
+docker-compose.yml:294:  backup-data:
+docker-compose.yml:295:  caddy-data:
+docs/ALMACENAMIENTO.md:12:| Fotos de perfil | `/data/uploads/fotos/<id_usuario>.<extensión>` | `mesa-ayuda_api-data` |
+docs/ALMACENAMIENTO.md:13:| Adjuntos, imágenes y notas de voz | `/data/uploads/<id_usuario>/<AAAA-MM>/` | `mesa-ayuda_api-data` |
+docs/ALMACENAMIENTO.md:14:| Informes PDF, CSV y Excel generados como exportaciones | `/data/exports/` | `mesa-ayuda_api-data` |
+docs/ALMACENAMIENTO.md:15:| Respaldos locales que existan en el directorio de la API | `/data/backups/` | `mesa-ayuda_api-data` |
+docs/ALMACENAMIENTO.md:19:| Respaldos del perfil opcional `backup` | `/data/backups/` del servicio `backup` | `mesa-ayuda_backup-data`, si se activa |
+docs/ALMACENAMIENTO.md:34:docker volume inspect mesa-ayuda_api-data
+docs/ALMACENAMIENTO.md:40:archivos desde **Volumes → mesa-ayuda_api-data**. Para copiarlos fuera de Docker
+
+Fin (Lima): 2026-11-18T21:14:39.819217-05:00
+Codigo de salida: 0

@@ -43,7 +43,7 @@ def responder_ayuda(pregunta):
     if concepto and re.search(r'guias?.*(?:valorad|utilidad)|valoracion.*guia', texto):
         return 'Las guías se comparan por sus valoraciones de utilidad y por cuántas personas votaron. Sin votos significa «Sin datos», no cero. Son valoraciones acumuladas; no demuestran por sí solas que una guía resolviera un ticket.'
     if concepto and 'auditoria' in texto:
-        return 'La auditoría conserva quién realizó un cambio, qué registro afectó y cuándo. Esta consulta es exclusiva de administradores y muestra los últimos 15 días conservados, sin valores privados de los cambios. Si no hay registros antiguos, no puedo reconstruirlos ni afirmar que no hubo cambios.'
+        return 'La auditoría conserva quién realizó un cambio, qué registro afectó y cuándo. Esta consulta es exclusiva de administradores y muestra los movimientos conservados en el periodo que consultes, sin valores privados de los cambios. Si no hay registros antiguos, no puedo reconstruirlos ni afirmar que no hubo cambios.'
     importacion = _ayuda_importacion_relevo(texto)
     if importacion:
         return importacion

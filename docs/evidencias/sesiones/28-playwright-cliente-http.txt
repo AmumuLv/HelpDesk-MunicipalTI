@@ -1,0 +1,11 @@
+Inicio (Lima): 2026-11-19T00:18:17.754251-05:00
+Commit: 86930d7ea6f0107f5e3310e766c4ba309d43efc1
+Directorio: frontend
+Comando: node ./node_modules/.cache/helpdesk-sesiones-comprobacion.mjs
+
+Chromium: login real, cookie HttpOnly y contrato sin refresh en JSON.
+Chromium: access vencido y renovado en dos pestañas con CSRF.
+Chromium: logout revocó access y refresh. Cliente real verificado.
+
+Fin (Lima): 2026-11-19T00:19:47.227572-05:00
+Codigo de salida: 0

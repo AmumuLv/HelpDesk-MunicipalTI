@@ -1,0 +1,31 @@
+Inicio (Lima): 2026-11-18T19:10:04.697624-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: rg -n \bomtidos\b|\bomitidos\b backend/app/services/import_service.py backend/tests/test_importacion_omitidos.py docs/PLANTILLA_INVENTARIO.md frontend/src/paginas/panel/ImportarInventario.tsx
+
+backend/tests/test_importacion_omitidos.py:1:"""Regresión: el lote de importación guarda las filas omitidas bajo "omitidos".
+backend/tests/test_importacion_omitidos.py:3:El servicio guardaba la lista con la clave mal escrita "omtidos" (tanto al
+backend/tests/test_importacion_omitidos.py:4:subir como al confirmar), distinta del contrato que usan `resumen.omitidos`,
+backend/tests/test_importacion_omitidos.py:5:la respuesta de confirmar y el frontend. Nadie leía "omtidos", así que la lista
+backend/tests/test_importacion_omitidos.py:21:        {"nombre": "Admin Omitidos", "email": "omitidos@imp.local", "password": PASSWORD, "rol": "administrador"},
+backend/tests/test_importacion_omitidos.py:25:    inicio = await api.post("/api/auth/login", json={"correo": "omitidos@imp.local", "password": PASSWORD})
+backend/tests/test_importacion_omitidos.py:43:    assert "omtidos" not in recien, 'el lote nace con la clave mal escrita "omtidos"'
+backend/tests/test_importacion_omitidos.py:44:    assert isinstance(recien.get("omitidos"), list), 'el lote nace sin la clave "omitidos"'
+backend/tests/test_importacion_omitidos.py:54:    assert "omtidos" not in lote, 'confirmar guarda la lista con la clave mal escrita "omtidos"'
+backend/tests/test_importacion_omitidos.py:55:    assert isinstance(lote.get("omitidos"), list), 'confirmar no guarda la clave "omitidos"'
+backend/tests/test_importacion_omitidos.py:57:    assert resumen.get("omitidos") == len(lote["omitidos"]), (
+backend/app/services/import_service.py:438:        "omitidos": [],
+backend/app/services/import_service.py:1075:    omitidos: list[str] = []
+backend/app/services/import_service.py:1109:                        omitidos.append(str(fila["numero"]))
+backend/app/services/import_service.py:1117:            omitidos.append(str(fila["numero"]))
+backend/app/services/import_service.py:1126:                "omitidos": omitidos,
+backend/app/services/import_service.py:1130:                    "omitidos": len(omitidos),
+backend/app/services/import_service.py:1157:            f"{lote_id}: {len(creados)} creados, {len(actualizados)} actualizados, {len(omitidos)} omitidos"
+backend/app/services/import_service.py:1162:            "omitidos": len(omitidos),
+backend/app/services/import_service.py:1170:        "omitidos": len(omitidos),
+frontend/src/paginas/panel/ImportarInventario.tsx:86:  omitidos: number
+frontend/src/paginas/panel/ImportarInventario.tsx:191:        if (resultado.omitidos > 0) partes.push(`${numero(resultado.omitidos)} omitidos`)
+frontend/src/paginas/panel/ImportarInventario.tsx:1022:            <Cifra etiqueta="Filas omitidas" valor={resultado.omitidos} />
+
+Fin (Lima): 2026-11-18T19:10:05.795335-05:00
+Codigo de salida: 0

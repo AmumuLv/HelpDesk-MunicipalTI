@@ -1,0 +1,44 @@
+Fecha (Lima): 2026-11-19T15:02:45.7517959-05:00
+Commit: b41976b995dcb4be57b36473ea59daa9fd47cece
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -rA --tb=short --show-capture=no -p no:cacheprovider tests/test_importacion_formatos.py tests/test_importacion_omitidos.py tests/test_importacion_excel.py tests/test_reportes_flujos.py
+ Container helpdesk-importaciones-ficticias-tests-run-b39200df26fa Creating 
+ Container helpdesk-importaciones-ficticias-tests-run-b39200df26fa Created 
+...................                                                      [100%]
+==================================== PASSES ====================================
+_________ test_subida_rechaza_archivo_demasiado_grande_sin_crear_lote __________
+_____ test_csv_valido_conserva_previsualizacion_confirmacion_y_patrimonio ______
+__________________ test_el_lote_guarda_la_lista_bajo_omitidos __________________
+____________ test_lee_omitidos_de_lotes_antiguos_sin_reescribirlos _____________
+________________ test_importacion_crea_dos_zonas_y_sus_oficinas ________________
+______________________ test_reimportacion_es_idempotente _______________________
+__________________________ test_deshacer_importacion ___________________________
+____________________ test_plantilla_oficial_es_descargable _____________________
+__________________ test_ver_un_lote_exige_permiso_de_importar __________________
+__________ test_tickets_exporta_mas_de_500_con_equipo_fechas_y_notas ___________
+___________ test_pdf_horizontal_legible_identifica_equipo_y_filtros ____________
+___________ test_inventario_completo_en_hojas_por_zona_y_paginas_pdf ___________
+________ test_auditoria_importante_fecha_final_y_exportacion_coinciden _________
+______ test_carga_y_analitica_exportan_su_formato_real_y_validan_filtros _______
+____________ test_excel_nombres_de_hoja_seguros_y_celdas_son_datos _____________
+=========================== short test summary info ============================
+PASSED tests/test_importacion_formatos.py::test_subida_rechaza_archivo_demasiado_grande_sin_crear_lote
+PASSED tests/test_importacion_formatos.py::test_inventario_rechaza_el_exceso_de_filas[csv]
+PASSED tests/test_importacion_formatos.py::test_inventario_rechaza_el_exceso_de_filas[xlsx]
+PASSED tests/test_importacion_formatos.py::test_los_libros_de_inventario_conservan_texto_literal
+PASSED tests/test_importacion_formatos.py::test_tablas_csv_y_excel_neutralizan_texto_incluso_con_espacios
+PASSED tests/test_importacion_formatos.py::test_csv_valido_conserva_previsualizacion_confirmacion_y_patrimonio
+PASSED tests/test_importacion_omitidos.py::test_el_lote_guarda_la_lista_bajo_omitidos
+PASSED tests/test_importacion_omitidos.py::test_lee_omitidos_de_lotes_antiguos_sin_reescribirlos
+PASSED tests/test_importacion_excel.py::test_importacion_crea_dos_zonas_y_sus_oficinas
+PASSED tests/test_importacion_excel.py::test_reimportacion_es_idempotente
+PASSED tests/test_importacion_excel.py::test_deshacer_importacion
+PASSED tests/test_importacion_excel.py::test_plantilla_oficial_es_descargable
+PASSED tests/test_importacion_excel.py::test_ver_un_lote_exige_permiso_de_importar
+PASSED tests/test_reportes_flujos.py::test_tickets_exporta_mas_de_500_con_equipo_fechas_y_notas
+PASSED tests/test_reportes_flujos.py::test_pdf_horizontal_legible_identifica_equipo_y_filtros
+PASSED tests/test_reportes_flujos.py::test_inventario_completo_en_hojas_por_zona_y_paginas_pdf
+PASSED tests/test_reportes_flujos.py::test_auditoria_importante_fecha_final_y_exportacion_coinciden
+PASSED tests/test_reportes_flujos.py::test_carga_y_analitica_exportan_su_formato_real_y_validan_filtros
+PASSED tests/test_reportes_flujos.py::test_excel_nombres_de_hoja_seguros_y_celdas_son_datos
+19 passed in 61.53s (0:01:01)
+Codigo de salida: 0

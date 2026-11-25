@@ -33,6 +33,7 @@ from app.services import (
     reportes_service,
     ticket_service,
 )
+from starlette.concurrency import run_in_threadpool
 
 logger = logging.getLogger(__name__)
 
@@ -50,10 +51,11 @@ TIPOS = {
 UMBRAL_ASINCRONO = 200
 
 
-def _directorio() -> Path:
-    ruta = Path(settings.export_dir)
-    ruta.mkdir(parents=True, exist_ok=True)
-    return ruta
+def _guardar_archivo(nombre: str, contenido: bytes) -> Path:
+    destino = Path(settings.export_dir) / nombre
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_bytes(contenido)
+    return destino
 
 
 async def _crear_registro(
@@ -161,7 +163,7 @@ async def _generar_pendientes(filtros: dict[str, Any], formato: str, usuario: di
     filas = [{etiqueta: ', '.join(pdf_service.etiqueta_campo(c) for c in p[campo]) if campo == 'campos_faltantes' else p.get(campo) for etiqueta, campo in campos} for p in pendientes]
     if formato == "csv":
         return excel_service.a_csv(filas, columnas)
-    return excel_service.escribir_tablas({"Pendientes": filas}, {"Pendientes": columnas})
+    return await run_in_threadpool(excel_service.escribir_tablas, {"Pendientes": filas}, {"Pendientes": columnas})
 
 
 async def _generar_campana(campana_id: ObjectId, formato: str, usuario: dict[str, Any]) -> bytes:
@@ -178,7 +180,9 @@ async def _generar_campana(campana_id: ObjectId, formato: str, usuario: dict[str
     filas = [{columna: _excel_valor(i.get(columna)) for columna in columnas} for i in items]
     if formato == "csv":
         return excel_service.a_csv(filas, columnas)
-    return excel_service.escribir_tablas({f"Campana {campana['anio']}": filas}, {f"Campana {campana['anio']}": columnas})
+    return await run_in_threadpool(
+        excel_service.escribir_tablas, {f"Campana {campana['anio']}": filas}, {f"Campana {campana['anio']}": columnas}
+    )
 
 
 async def _generar_analitica(filtros: dict[str, Any], formato: str, usuario: dict[str, Any]) -> bytes:
@@ -287,7 +291,7 @@ async def _generar_analitica(filtros: dict[str, Any], formato: str, usuario: dic
         filas = [{'Seccion': seccion, **fila} for seccion, registros in hojas.items() for fila in registros]
         columnas = list(dict.fromkeys(['Seccion'] + [c for columnas in titulos.values() for c in columnas]))
         return excel_service.a_csv(filas, columnas)
-    return excel_service.escribir_tablas(hojas, titulos)
+    return await run_in_threadpool(excel_service.escribir_tablas, hojas, titulos)
 
 
 async def _generar_auditoria(filtros: dict[str, Any], formato: str, usuario: dict[str, Any]) -> bytes:
@@ -301,7 +305,7 @@ async def _generar_equipo(activo_id: ObjectId, formato: str, usuario: dict[str, 
         columnas = ["campo", "valor", "estado"]
         if formato == "csv":
             return excel_service.a_csv(filas, columnas)
-        return excel_service.escribir_tablas({"Equipo": filas}, {"Equipo": columnas})
+        return await run_in_threadpool(excel_service.escribir_tablas, {"Equipo": filas}, {"Equipo": columnas})
     return await pdf_service.ficha_equipo(activo, generado_por=usuario.get("nombre", ""))
 
 
@@ -317,9 +321,9 @@ async def exportar(solicitud: dict[str, Any], *, usuario: dict[str, Any], ip: st
         raise Validacion(f"Tipo de exportacion no soportado: {tipo}")
     if not tiene_permiso(usuario, "exportar"):
         raise Prohibido("No tienes permiso para exportar informacion.")
+    if tipo == "auditoria" and usuario.get("rol") != "administrador":
+        raise Prohibido("Solo un administrador puede exportar auditoría.")
     filtros = await reportes_service.preparar_filtros(tipo, solicitud.get("filtros") or {})
-    if tipo == "auditoria" and not tiene_permiso(usuario, "reportes.ver"):
-        raise Prohibido("No tienes permiso para consultar auditoria.")
     if tipo == "analitica" and not tiene_permiso(usuario, "analitica.ver"):
         raise Prohibido("No tienes permiso para consultar analitica.")
     if tipo == "ticket_individual" and formato != "pdf":
@@ -339,8 +343,7 @@ async def exportar(solicitud: dict[str, Any], *, usuario: dict[str, Any], ip: st
             {"_id": registro["id"]}, {"$set": {"estado": "error", "error": str(exc), "completado_en": utcnow()}}
         )
         raise
-    destino = _directorio() / f"{registro['id']}_{nombre}"
-    destino.write_bytes(contenido)
+    destino = await run_in_threadpool(_guardar_archivo, f"{registro['id']}_{nombre}", contenido)
     await get_db()["exportaciones"].update_one(
         {"_id": registro["id"]},
         {
@@ -404,6 +407,7 @@ async def listar(usuario: dict[str, Any], limite: int = 25) -> list[dict[str, An
     consulta: dict[str, Any] = {}
     if usuario.get("rol") != "administrador":
         consulta["usuario_id"] = usuario.get("_id")
+        consulta["tipo"] = {"$ne": "auditoria"}
     documentos = await (
         get_db()["exportaciones"].find(consulta).sort("creado_en", -1).limit(limite).to_list(None)
     )
@@ -418,12 +422,14 @@ async def descargar(exportacion_id: ObjectId, usuario: dict[str, Any]) -> tuple[
     documento = await get_db()["exportaciones"].find_one({"_id": exportacion_id})
     if documento is None:
         raise NoEncontrado("La exportacion no existe.")
+    if documento.get("tipo") == "auditoria" and usuario.get("rol") != "administrador":
+        raise Prohibido("Solo un administrador puede descargar auditoría.")
     if usuario.get("rol") != "administrador" and documento.get("usuario_id") != usuario.get("_id"):
         raise Prohibido("Esa exportacion pertenece a otra persona.")
     if documento.get("estado") != "listo" or not documento.get("ruta"):
         raise Validacion(f"La exportacion esta en estado '{documento.get('estado')}'.")
     ruta = Path(documento["ruta"])
-    if not ruta.exists():
+    if not await run_in_threadpool(ruta.exists):
         raise NoEncontrado("El archivo ya no esta disponible. Genera la exportacion de nuevo.")
     return ruta, documento.get("nombre_archivo") or ruta.name
 
@@ -433,21 +439,23 @@ async def limpiar_antiguos(dias: int = 7) -> dict[str, Any]:
     db = get_db()
     limite = utcnow() - timedelta(days=dias)
     documentos = await (db["exportaciones"].find({"creado_en": {"$lt": limite}}).to_list(None))
-    borrados = 0
-    for documento in documentos:
-        ruta = documento.get("ruta")
-        if ruta:
-            try:
-                Path(ruta).unlink(missing_ok=True)
-            except OSError:  # pragma: no cover
-                pass
-        borrados += 1
+    rutas = [documento["ruta"] for documento in documentos if documento.get("ruta")]
+    await run_in_threadpool(_borrar_del_disco, rutas)
     await db["exportaciones"].delete_many({"creado_en": {"$lt": limite}})
-    return {"eliminados": borrados}
+    return {"eliminados": len(documentos)}
+
+
+def _borrar_del_disco(rutas: list[str]) -> None:
+    """Borra del disco los archivos vencidos, fuera del bucle de eventos."""
+    for ruta in rutas:
+        try:
+            Path(ruta).unlink(missing_ok=True)
+        except OSError:  # pragma: no cover
+            pass
 
 
 async def eliminar_archivos(usuario: dict[str, Any], exportacion_id: ObjectId | None = None) -> dict:
-    consulta = {} if usuario.get('rol') == 'administrador' else {'usuario_id': usuario['_id']}
+    consulta = {} if usuario.get('rol') == 'administrador' else {'usuario_id': usuario['_id'], 'tipo': {'$ne': 'auditoria'}}
     if exportacion_id:
         consulta['_id'] = exportacion_id
     documentos = await get_db()['exportaciones'].find(consulta).to_list(None)
@@ -462,7 +470,7 @@ async def eliminar_archivos(usuario: dict[str, Any], exportacion_id: ObjectId | 
             ruta = Path(doc['ruta']).resolve()
             if not ruta.is_relative_to(base):
                 raise Validacion('La ruta del reporte está fuera de la carpeta de exportaciones.')
-            ruta.unlink(missing_ok=True)
+            await run_in_threadpool(ruta.unlink, missing_ok=True)
         await get_db()['exportaciones'].delete_one({'_id': doc['_id']})
         eliminados += 1
     return {'eliminados': eliminados}

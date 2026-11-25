@@ -1,0 +1,19 @@
+Fecha de ejecución 2026-11-21, America/Lima
+Rama de origen tickets/flujo-y-conjuntos; archivos locales con cambios previos.
+Base elegida infra/rendimiento-guia.
+
+$ git worktree add -b integracion/tickets-ia <árbol separado> infra/rendimiento-guia
+HEAD is now at 0a7d3e2 Registrar mediciones y guia de instalacion institucional
+
+$ git status --short --branch
+## integracion/tickets-ia
+
+$ git rev-parse HEAD
+0a7d3e221b2c238a86fb512951220125390e91ff
+
+$ npm.cmd --prefix frontend run typecheck
+
+> mesa-ayuda-web@1.0.0 typecheck
+> tsc -b --noEmit
+
+Salida 0.

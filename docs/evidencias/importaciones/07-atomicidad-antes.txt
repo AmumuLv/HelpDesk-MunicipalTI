@@ -1,0 +1,308 @@
+Fecha (Lima): 2026-11-19T15:02:05.1098271-05:00
+Commit: b41976b995dcb4be57b36473ea59daa9fd47cece
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -rA --tb=short -p no:cacheprovider tests/test_importacion_atomicidad.py
+ Container helpdesk-importaciones-ficticias-tests-run-95ad66426ce3 Creating 
+ Container helpdesk-importaciones-ficticias-tests-run-95ad66426ce3 Created 
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+________________ test_fallo_de_asignacion_revierte_solo_su_fila ________________
+tests/test_importacion_atomicidad.py:47: in test_fallo_de_asignacion_revierte_solo_su_fila
+    assert huellas == {"equipo": 0, "conjunto": 0, "usuario": 0}
+E   AssertionError: assert {'equipo': 1,... 'usuario': 1} == {'equipo': 0,... 'usuario': 0}
+E     
+E     Omitting 1 identical items, use -vv to show
+E     Differing items:
+E     {'usuario': 1} != {'usuario': 0}
+E     {'equipo': 1} != {'equipo': 0}
+E     Use -v to get more diff
+----------------------------- Captured stdout call -----------------------------
+2026-11-19T20:02:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:02:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+2026-11-19T20:02:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T20:02:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:02:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:02:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:02:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:02:18+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:02:19+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+2026-11-19T20:02:19+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/IMP-20261119200219-28df6841/previsualizar "HTTP/1.1 200 OK"
+2026-11-19T20:02:19+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/IMP-20261119200219-28df6841/confirmar "HTTP/1.1 200 OK"
+Incrementos por colección: {'activos': 2, 'oficinas': 0, 'conjuntos': 0, 'usuarios': 2, 'historial_responsables': 1, 'auditoria': 4}
+Persistencia de la fila fallida: {'equipo': 1, 'conjunto': 0, 'usuario': 1}
+Resumen HTTP: {'creados': 1, 'errores': 1, 'omitidos': 1}
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/IMP-20261119200219-28df6841/previsualizar "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/IMP-20261119200219-28df6841/confirmar "HTTP/1.1 200 OK"
+________ test_fallo_al_crear_equipo_revierte_oficina_conjunto_y_perfil _________
+tests/test_importacion_atomicidad.py:73: in test_fallo_al_crear_equipo_revierte_oficina_conjunto_y_perfil
+    assert all(fila["es_conjunto"] for fila in previa.json()["filas"])
+E   assert False
+E    +  where False = all(<generator object test_fallo_al_crear_equipo_revierte_oficina_conjunto_y_perfil.<locals>.<genexpr> at 0x7b827dad3e00>)
+---------------------------- Captured stdout setup -----------------------------
+2026-11-19T20:02:20+0000 INFO    app.migrations.runner :: Migracion 001_infraestructura: aplicando Creacion de colecciones, validadores de esquema e indices
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 002_catalogos: aplicando Catalogos iniciales, esquemas por tipo y categorias de ticket
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 003_configuracion: aplicando Configuracion inicial de SLA, calendario laboral, IA y notificaciones
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 004_validadores_null: aplicando Validadores que admiten null en campos opcionales (codigo, zona, oficina)
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 005_indice_codigo_activo: aplicando Indice parcial de codigo patrimonial solo para valores de texto
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 006_calidad_inventario: aplicando Persistir faltantes y ordenar inventario de forma estable
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 007_color_zonas: aplicando Asignar un color estable a cada zona
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 008_esquema_campos_equipo: aplicando Alinear los campos esperados de CPU con sus características
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 009_codigo_patrimonial_no_unico: aplicando Permitir registrar códigos patrimoniales repetidos
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 010_esquemas_tipos_nuevos: aplicando Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 011_esquema_impresora_sin_pantalla: aplicando Quita el tamaño de pantalla del esquema de la impresora
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 012_un_solo_estado_final: aplicando Los tickets en estado resuelto pasan a cerrado
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 013_asignar_es_trabajar: aplicando Los tickets en estado asignado pasan a en progreso
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 014_sla_dos_dias: aplicando El SLA baja a un maximo de 2 dias laborables
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 015_tipo_equipo_en_tickets: aplicando Los tickets guardan el tipo del equipo para la columna Equipo
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 016_calendario_laboral: aplicando El calendario laboral vuelve a ser de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 017_indice_items_parcial: aplicando El indice unico de items de campana deja de aplicar a los equipos aun sin registrar
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 018_horario_base_ti: aplicando Horario inicial TI de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 019_horario_institucion: aplicando Corrige el cierre general inicial de 18:00 a 17:00
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 020_archivo_anual: aplicando Evita duplicar la misma carga de inventario anual
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 021_limite_conexiones: aplicando Conserva como máximo las tres conexiones vigentes más recientes por cuenta
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 022_retencion_auditoria: aplicando Auditoría de administradores y técnicos, retención de 15 días
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 023_numero_equipo: aplicando Numera los equipos de cada conjunto y reserva los números usados
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 024_historial_conjunto: aplicando Historial de tickets por conjunto
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 025_categoria_formateo: aplicando Categoría Formateo en el catálogo común de tickets
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 026_historial_chatbot: aplicando Conversaciones del chatbot ordenadas por cuenta y actualización
+2026-11-19T20:02:22+0000 INFO    app.migrations.runner :: Migracion 027_administrador_principal: aplicando Cuenta principal protegida y única; primera cuenta administrativa activa existente
+------------------------------ Captured log setup ------------------------------
+INFO     app.migrations.runner:runner.py:52 Migracion 001_infraestructura: aplicando Creacion de colecciones, validadores de esquema e indices
+INFO     app.migrations.runner:runner.py:52 Migracion 002_catalogos: aplicando Catalogos iniciales, esquemas por tipo y categorias de ticket
+INFO     app.migrations.runner:runner.py:52 Migracion 003_configuracion: aplicando Configuracion inicial de SLA, calendario laboral, IA y notificaciones
+INFO     app.migrations.runner:runner.py:52 Migracion 004_validadores_null: aplicando Validadores que admiten null en campos opcionales (codigo, zona, oficina)
+INFO     app.migrations.runner:runner.py:52 Migracion 005_indice_codigo_activo: aplicando Indice parcial de codigo patrimonial solo para valores de texto
+INFO     app.migrations.runner:runner.py:52 Migracion 006_calidad_inventario: aplicando Persistir faltantes y ordenar inventario de forma estable
+INFO     app.migrations.runner:runner.py:52 Migracion 007_color_zonas: aplicando Asignar un color estable a cada zona
+INFO     app.migrations.runner:runner.py:52 Migracion 008_esquema_campos_equipo: aplicando Alinear los campos esperados de CPU con sus características
+INFO     app.migrations.runner:runner.py:52 Migracion 009_codigo_patrimonial_no_unico: aplicando Permitir registrar códigos patrimoniales repetidos
+INFO     app.migrations.runner:runner.py:52 Migracion 010_esquemas_tipos_nuevos: aplicando Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros
+INFO     app.migrations.runner:runner.py:52 Migracion 011_esquema_impresora_sin_pantalla: aplicando Quita el tamaño de pantalla del esquema de la impresora
+INFO     app.migrations.runner:runner.py:52 Migracion 012_un_solo_estado_final: aplicando Los tickets en estado resuelto pasan a cerrado
+INFO     app.migrations.runner:runner.py:52 Migracion 013_asignar_es_trabajar: aplicando Los tickets en estado asignado pasan a en progreso
+INFO     app.migrations.runner:runner.py:52 Migracion 014_sla_dos_dias: aplicando El SLA baja a un maximo de 2 dias laborables
+INFO     app.migrations.runner:runner.py:52 Migracion 015_tipo_equipo_en_tickets: aplicando Los tickets guardan el tipo del equipo para la columna Equipo
+INFO     app.migrations.runner:runner.py:52 Migracion 016_calendario_laboral: aplicando El calendario laboral vuelve a ser de lunes a viernes, 08:00-13:00 y 14:00-17:00
+INFO     app.migrations.runner:runner.py:52 Migracion 017_indice_items_parcial: aplicando El indice unico de items de campana deja de aplicar a los equipos aun sin registrar
+INFO     app.migrations.runner:runner.py:52 Migracion 018_horario_base_ti: aplicando Horario inicial TI de lunes a viernes, 08:00-13:00 y 14:00-17:00
+INFO     app.migrations.runner:runner.py:52 Migracion 019_horario_institucion: aplicando Corrige el cierre general inicial de 18:00 a 17:00
+INFO     app.migrations.runner:runner.py:52 Migracion 020_archivo_anual: aplicando Evita duplicar la misma carga de inventario anual
+INFO     app.migrations.runner:runner.py:52 Migracion 021_limite_conexiones: aplicando Conserva como máximo las tres conexiones vigentes más recientes por cuenta
+INFO     app.migrations.runner:runner.py:52 Migracion 022_retencion_auditoria: aplicando Auditoría de administradores y técnicos, retención de 15 días
+INFO     app.migrations.runner:runner.py:52 Migracion 023_numero_equipo: aplicando Numera los equipos de cada conjunto y reserva los números usados
+INFO     app.migrations.runner:runner.py:52 Migracion 024_historial_conjunto: aplicando Historial de tickets por conjunto
+INFO     app.migrations.runner:runner.py:52 Migracion 025_categoria_formateo: aplicando Categoría Formateo en el catálogo común de tickets
+INFO     app.migrations.runner:runner.py:52 Migracion 026_historial_chatbot: aplicando Conversaciones del chatbot ordenadas por cuenta y actualización
+INFO     app.migrations.runner:runner.py:52 Migracion 027_administrador_principal: aplicando Cuenta principal protegida y única; primera cuenta administrativa activa existente
+----------------------------- Captured stdout call -----------------------------
+2026-11-19T20:02:23+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:02:23+0000 INFO    httpx :: HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+2026-11-19T20:02:23+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T20:02:23+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:02:23+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:02:23+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:02:23+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:02:23+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:02:23+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+2026-11-19T20:02:23+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/IMP-20261119200223-18e95bc1/previsualizar "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/IMP-20261119200223-18e95bc1/previsualizar "HTTP/1.1 200 OK"
+_____________ test_reintenta_error_transitorio_sin_duplicar_equipo _____________
+tests/test_importacion_atomicidad.py:117: in test_reintenta_error_transitorio_sin_duplicar_equipo
+    assert intentos == 2
+E   assert 1 == 2
+---------------------------- Captured stdout setup -----------------------------
+2026-11-19T20:02:23+0000 INFO    app.migrations.runner :: Migracion 001_infraestructura: aplicando Creacion de colecciones, validadores de esquema e indices
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 002_catalogos: aplicando Catalogos iniciales, esquemas por tipo y categorias de ticket
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 003_configuracion: aplicando Configuracion inicial de SLA, calendario laboral, IA y notificaciones
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 004_validadores_null: aplicando Validadores que admiten null en campos opcionales (codigo, zona, oficina)
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 005_indice_codigo_activo: aplicando Indice parcial de codigo patrimonial solo para valores de texto
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 006_calidad_inventario: aplicando Persistir faltantes y ordenar inventario de forma estable
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 007_color_zonas: aplicando Asignar un color estable a cada zona
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 008_esquema_campos_equipo: aplicando Alinear los campos esperados de CPU con sus características
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 009_codigo_patrimonial_no_unico: aplicando Permitir registrar códigos patrimoniales repetidos
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 010_esquemas_tipos_nuevos: aplicando Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 011_esquema_impresora_sin_pantalla: aplicando Quita el tamaño de pantalla del esquema de la impresora
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 012_un_solo_estado_final: aplicando Los tickets en estado resuelto pasan a cerrado
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 013_asignar_es_trabajar: aplicando Los tickets en estado asignado pasan a en progreso
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 014_sla_dos_dias: aplicando El SLA baja a un maximo de 2 dias laborables
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 015_tipo_equipo_en_tickets: aplicando Los tickets guardan el tipo del equipo para la columna Equipo
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 016_calendario_laboral: aplicando El calendario laboral vuelve a ser de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 017_indice_items_parcial: aplicando El indice unico de items de campana deja de aplicar a los equipos aun sin registrar
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 018_horario_base_ti: aplicando Horario inicial TI de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 019_horario_institucion: aplicando Corrige el cierre general inicial de 18:00 a 17:00
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 020_archivo_anual: aplicando Evita duplicar la misma carga de inventario anual
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 021_limite_conexiones: aplicando Conserva como máximo las tres conexiones vigentes más recientes por cuenta
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 022_retencion_auditoria: aplicando Auditoría de administradores y técnicos, retención de 15 días
+2026-11-19T20:02:25+0000 INFO    app.migrations.runner :: Migracion 023_numero_equipo: aplicando Numera los equipos de cada conjunto y reserva los números usados
+2026-11-19T20:02:26+0000 INFO    app.migrations.runner :: Migracion 024_historial_conjunto: aplicando Historial de tickets por conjunto
+2026-11-19T20:02:26+0000 INFO    app.migrations.runner :: Migracion 025_categoria_formateo: aplicando Categoría Formateo en el catálogo común de tickets
+2026-11-19T20:02:26+0000 INFO    app.migrations.runner :: Migracion 026_historial_chatbot: aplicando Conversaciones del chatbot ordenadas por cuenta y actualización
+2026-11-19T20:02:26+0000 INFO    app.migrations.runner :: Migracion 027_administrador_principal: aplicando Cuenta principal protegida y única; primera cuenta administrativa activa existente
+------------------------------ Captured log setup ------------------------------
+INFO     app.migrations.runner:runner.py:52 Migracion 001_infraestructura: aplicando Creacion de colecciones, validadores de esquema e indices
+INFO     app.migrations.runner:runner.py:52 Migracion 002_catalogos: aplicando Catalogos iniciales, esquemas por tipo y categorias de ticket
+INFO     app.migrations.runner:runner.py:52 Migracion 003_configuracion: aplicando Configuracion inicial de SLA, calendario laboral, IA y notificaciones
+INFO     app.migrations.runner:runner.py:52 Migracion 004_validadores_null: aplicando Validadores que admiten null en campos opcionales (codigo, zona, oficina)
+INFO     app.migrations.runner:runner.py:52 Migracion 005_indice_codigo_activo: aplicando Indice parcial de codigo patrimonial solo para valores de texto
+INFO     app.migrations.runner:runner.py:52 Migracion 006_calidad_inventario: aplicando Persistir faltantes y ordenar inventario de forma estable
+INFO     app.migrations.runner:runner.py:52 Migracion 007_color_zonas: aplicando Asignar un color estable a cada zona
+INFO     app.migrations.runner:runner.py:52 Migracion 008_esquema_campos_equipo: aplicando Alinear los campos esperados de CPU con sus características
+INFO     app.migrations.runner:runner.py:52 Migracion 009_codigo_patrimonial_no_unico: aplicando Permitir registrar códigos patrimoniales repetidos
+INFO     app.migrations.runner:runner.py:52 Migracion 010_esquemas_tipos_nuevos: aplicando Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros
+INFO     app.migrations.runner:runner.py:52 Migracion 011_esquema_impresora_sin_pantalla: aplicando Quita el tamaño de pantalla del esquema de la impresora
+INFO     app.migrations.runner:runner.py:52 Migracion 012_un_solo_estado_final: aplicando Los tickets en estado resuelto pasan a cerrado
+INFO     app.migrations.runner:runner.py:52 Migracion 013_asignar_es_trabajar: aplicando Los tickets en estado asignado pasan a en progreso
+INFO     app.migrations.runner:runner.py:52 Migracion 014_sla_dos_dias: aplicando El SLA baja a un maximo de 2 dias laborables
+INFO     app.migrations.runner:runner.py:52 Migracion 015_tipo_equipo_en_tickets: aplicando Los tickets guardan el tipo del equipo para la columna Equipo
+INFO     app.migrations.runner:runner.py:52 Migracion 016_calendario_laboral: aplicando El calendario laboral vuelve a ser de lunes a viernes, 08:00-13:00 y 14:00-17:00
+INFO     app.migrations.runner:runner.py:52 Migracion 017_indice_items_parcial: aplicando El indice unico de items de campana deja de aplicar a los equipos aun sin registrar
+INFO     app.migrations.runner:runner.py:52 Migracion 018_horario_base_ti: aplicando Horario inicial TI de lunes a viernes, 08:00-13:00 y 14:00-17:00
+INFO     app.migrations.runner:runner.py:52 Migracion 019_horario_institucion: aplicando Corrige el cierre general inicial de 18:00 a 17:00
+INFO     app.migrations.runner:runner.py:52 Migracion 020_archivo_anual: aplicando Evita duplicar la misma carga de inventario anual
+INFO     app.migrations.runner:runner.py:52 Migracion 021_limite_conexiones: aplicando Conserva como máximo las tres conexiones vigentes más recientes por cuenta
+INFO     app.migrations.runner:runner.py:52 Migracion 022_retencion_auditoria: aplicando Auditoría de administradores y técnicos, retención de 15 días
+INFO     app.migrations.runner:runner.py:52 Migracion 023_numero_equipo: aplicando Numera los equipos de cada conjunto y reserva los números usados
+INFO     app.migrations.runner:runner.py:52 Migracion 024_historial_conjunto: aplicando Historial de tickets por conjunto
+INFO     app.migrations.runner:runner.py:52 Migracion 025_categoria_formateo: aplicando Categoría Formateo en el catálogo común de tickets
+INFO     app.migrations.runner:runner.py:52 Migracion 026_historial_chatbot: aplicando Conversaciones del chatbot ordenadas por cuenta y actualización
+INFO     app.migrations.runner:runner.py:52 Migracion 027_administrador_principal: aplicando Cuenta principal protegida y única; primera cuenta administrativa activa existente
+----------------------------- Captured stdout call -----------------------------
+2026-11-19T20:02:26+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:02:26+0000 INFO    httpx :: HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+2026-11-19T20:02:26+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T20:02:26+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:02:26+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:02:26+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:02:26+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:02:26+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:02:26+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+2026-11-19T20:02:26+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/IMP-20261119200226-db6843be/previsualizar "HTTP/1.1 200 OK"
+2026-11-19T20:02:26+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/IMP-20261119200226-db6843be/confirmar "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/IMP-20261119200226-db6843be/previsualizar "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/IMP-20261119200226-db6843be/confirmar "HTTP/1.1 200 OK"
+______ test_confirmacion_concurrente_reserva_estado_y_aplica_solo_una_vez ______
+tests/test_importacion_atomicidad.py:147: in test_confirmacion_concurrente_reserva_estado_y_aplica_solo_una_vez
+    assert reservado["estado"] == "confirmando"
+E   AssertionError: assert 'previsualizado' == 'confirmando'
+E     
+E     - confirmando
+E     + previsualizado
+---------------------------- Captured stdout setup -----------------------------
+2026-11-19T20:02:27+0000 INFO    app.migrations.runner :: Migracion 001_infraestructura: aplicando Creacion de colecciones, validadores de esquema e indices
+2026-11-19T20:02:28+0000 INFO    app.migrations.runner :: Migracion 002_catalogos: aplicando Catalogos iniciales, esquemas por tipo y categorias de ticket
+2026-11-19T20:02:28+0000 INFO    app.migrations.runner :: Migracion 003_configuracion: aplicando Configuracion inicial de SLA, calendario laboral, IA y notificaciones
+2026-11-19T20:02:28+0000 INFO    app.migrations.runner :: Migracion 004_validadores_null: aplicando Validadores que admiten null en campos opcionales (codigo, zona, oficina)
+2026-11-19T20:02:28+0000 INFO    app.migrations.runner :: Migracion 005_indice_codigo_activo: aplicando Indice parcial de codigo patrimonial solo para valores de texto
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 006_calidad_inventario: aplicando Persistir faltantes y ordenar inventario de forma estable
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 007_color_zonas: aplicando Asignar un color estable a cada zona
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 008_esquema_campos_equipo: aplicando Alinear los campos esperados de CPU con sus características
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 009_codigo_patrimonial_no_unico: aplicando Permitir registrar códigos patrimoniales repetidos
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 010_esquemas_tipos_nuevos: aplicando Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 011_esquema_impresora_sin_pantalla: aplicando Quita el tamaño de pantalla del esquema de la impresora
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 012_un_solo_estado_final: aplicando Los tickets en estado resuelto pasan a cerrado
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 013_asignar_es_trabajar: aplicando Los tickets en estado asignado pasan a en progreso
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 014_sla_dos_dias: aplicando El SLA baja a un maximo de 2 dias laborables
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 015_tipo_equipo_en_tickets: aplicando Los tickets guardan el tipo del equipo para la columna Equipo
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 016_calendario_laboral: aplicando El calendario laboral vuelve a ser de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 017_indice_items_parcial: aplicando El indice unico de items de campana deja de aplicar a los equipos aun sin registrar
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 018_horario_base_ti: aplicando Horario inicial TI de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 019_horario_institucion: aplicando Corrige el cierre general inicial de 18:00 a 17:00
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 020_archivo_anual: aplicando Evita duplicar la misma carga de inventario anual
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 021_limite_conexiones: aplicando Conserva como máximo las tres conexiones vigentes más recientes por cuenta
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 022_retencion_auditoria: aplicando Auditoría de administradores y técnicos, retención de 15 días
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 023_numero_equipo: aplicando Numera los equipos de cada conjunto y reserva los números usados
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 024_historial_conjunto: aplicando Historial de tickets por conjunto
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 025_categoria_formateo: aplicando Categoría Formateo en el catálogo común de tickets
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 026_historial_chatbot: aplicando Conversaciones del chatbot ordenadas por cuenta y actualización
+2026-11-19T20:02:29+0000 INFO    app.migrations.runner :: Migracion 027_administrador_principal: aplicando Cuenta principal protegida y única; primera cuenta administrativa activa existente
+------------------------------ Captured log setup ------------------------------
+INFO     app.migrations.runner:runner.py:52 Migracion 001_infraestructura: aplicando Creacion de colecciones, validadores de esquema e indices
+INFO     app.migrations.runner:runner.py:52 Migracion 002_catalogos: aplicando Catalogos iniciales, esquemas por tipo y categorias de ticket
+INFO     app.migrations.runner:runner.py:52 Migracion 003_configuracion: aplicando Configuracion inicial de SLA, calendario laboral, IA y notificaciones
+INFO     app.migrations.runner:runner.py:52 Migracion 004_validadores_null: aplicando Validadores que admiten null en campos opcionales (codigo, zona, oficina)
+INFO     app.migrations.runner:runner.py:52 Migracion 005_indice_codigo_activo: aplicando Indice parcial de codigo patrimonial solo para valores de texto
+INFO     app.migrations.runner:runner.py:52 Migracion 006_calidad_inventario: aplicando Persistir faltantes y ordenar inventario de forma estable
+INFO     app.migrations.runner:runner.py:52 Migracion 007_color_zonas: aplicando Asignar un color estable a cada zona
+INFO     app.migrations.runner:runner.py:52 Migracion 008_esquema_campos_equipo: aplicando Alinear los campos esperados de CPU con sus características
+INFO     app.migrations.runner:runner.py:52 Migracion 009_codigo_patrimonial_no_unico: aplicando Permitir registrar códigos patrimoniales repetidos
+INFO     app.migrations.runner:runner.py:52 Migracion 010_esquemas_tipos_nuevos: aplicando Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros
+INFO     app.migrations.runner:runner.py:52 Migracion 011_esquema_impresora_sin_pantalla: aplicando Quita el tamaño de pantalla del esquema de la impresora
+INFO     app.migrations.runner:runner.py:52 Migracion 012_un_solo_estado_final: aplicando Los tickets en estado resuelto pasan a cerrado
+INFO     app.migrations.runner:runner.py:52 Migracion 013_asignar_es_trabajar: aplicando Los tickets en estado asignado pasan a en progreso
+INFO     app.migrations.runner:runner.py:52 Migracion 014_sla_dos_dias: aplicando El SLA baja a un maximo de 2 dias laborables
+INFO     app.migrations.runner:runner.py:52 Migracion 015_tipo_equipo_en_tickets: aplicando Los tickets guardan el tipo del equipo para la columna Equipo
+INFO     app.migrations.runner:runner.py:52 Migracion 016_calendario_laboral: aplicando El calendario laboral vuelve a ser de lunes a viernes, 08:00-13:00 y 14:00-17:00
+INFO     app.migrations.runner:runner.py:52 Migracion 017_indice_items_parcial: aplicando El indice unico de items de campana deja de aplicar a los equipos aun sin registrar
+INFO     app.migrations.runner:runner.py:52 Migracion 018_horario_base_ti: aplicando Horario inicial TI de lunes a viernes, 08:00-13:00 y 14:00-17:00
+INFO     app.migrations.runner:runner.py:52 Migracion 019_horario_institucion: aplicando Corrige el cierre general inicial de 18:00 a 17:00
+INFO     app.migrations.runner:runner.py:52 Migracion 020_archivo_anual: aplicando Evita duplicar la misma carga de inventario anual
+INFO     app.migrations.runner:runner.py:52 Migracion 021_limite_conexiones: aplicando Conserva como máximo las tres conexiones vigentes más recientes por cuenta
+INFO     app.migrations.runner:runner.py:52 Migracion 022_retencion_auditoria: aplicando Auditoría de administradores y técnicos, retención de 15 días
+INFO     app.migrations.runner:runner.py:52 Migracion 023_numero_equipo: aplicando Numera los equipos de cada conjunto y reserva los números usados
+INFO     app.migrations.runner:runner.py:52 Migracion 024_historial_conjunto: aplicando Historial de tickets por conjunto
+INFO     app.migrations.runner:runner.py:52 Migracion 025_categoria_formateo: aplicando Categoría Formateo en el catálogo común de tickets
+INFO     app.migrations.runner:runner.py:52 Migracion 026_historial_chatbot: aplicando Conversaciones del chatbot ordenadas por cuenta y actualización
+INFO     app.migrations.runner:runner.py:52 Migracion 027_administrador_principal: aplicando Cuenta principal protegida y única; primera cuenta administrativa activa existente
+----------------------------- Captured stdout call -----------------------------
+2026-11-19T20:02:29+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:02:29+0000 INFO    httpx :: HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+2026-11-19T20:02:29+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T20:02:29+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:02:29+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:02:29+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T20:02:29+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:02:30+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T20:02:30+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+2026-11-19T20:02:30+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/IMP-20261119200230-685d928a/previsualizar "HTTP/1.1 200 OK"
+2026-11-19T20:02:30+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/IMP-20261119200230-685d928a/confirmar "HTTP/1.1 409 Conflict"
+2026-11-19T20:02:30+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/IMP-20261119200230-685d928a/confirmar "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/IMP-20261119200230-685d928a/previsualizar "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/IMP-20261119200230-685d928a/confirmar "HTTP/1.1 409 Conflict"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/IMP-20261119200230-685d928a/confirmar "HTTP/1.1 200 OK"
+=========================== short test summary info ============================
+FAILED tests/test_importacion_atomicidad.py::test_fallo_de_asignacion_revierte_solo_su_fila
+FAILED tests/test_importacion_atomicidad.py::test_fallo_al_crear_equipo_revierte_oficina_conjunto_y_perfil
+FAILED tests/test_importacion_atomicidad.py::test_reintenta_error_transitorio_sin_duplicar_equipo
+FAILED tests/test_importacion_atomicidad.py::test_confirmacion_concurrente_reserva_estado_y_aplica_solo_una_vez
+4 failed in 21.72s
+System.Management.Automation.RemoteException
+Codigo de salida: 1

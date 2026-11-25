@@ -121,13 +121,13 @@ async def test_listados_excluyen_borrados_cerrados_y_respeta_fecha_ubicacion_y_l
     ahora = utcnow()
     inicio = analitica_service._a_utc(local_date())
     ids = (await _tickets(db, [
-        {'codigo': 'OP-1', 'creado_en': inicio, 'oficina_id': oficina, 'estado': 'nuevo', 'sla_resolver_en': ahora - timedelta(hours=2)},
-        {'codigo': 'OP-2', 'creado_en': inicio, 'oficina_id': oficina, 'estado': 'nuevo', 'sla_resolver_en': ahora - timedelta(hours=1)},
+        {'codigo': 'OP-1', 'creado_en': inicio, 'oficina_id': oficina, 'estado': 'nuevo', 'sla_responder_en': ahora - timedelta(hours=2)},
+        {'codigo': 'OP-2', 'creado_en': inicio, 'oficina_id': oficina, 'estado': 'nuevo', 'sla_responder_en': ahora - timedelta(hours=1)},
         {'codigo': 'OP-SIN-PLAZO', 'creado_en': inicio, 'oficina_id': oficina, 'estado': 'nuevo'},
         {'codigo': 'OP-CERRADO', 'creado_en': inicio, 'oficina_id': oficina, 'estado': 'cerrado', 'sla_resolver_en': ahora - timedelta(hours=3)},
-        {'codigo': 'OP-BORRADO', 'creado_en': inicio, 'oficina_id': oficina, 'estado': 'nuevo', 'eliminado': True, 'sla_resolver_en': ahora - timedelta(hours=4)},
-        {'codigo': 'OP-ANTERIOR', 'creado_en': inicio - timedelta(days=100), 'oficina_id': oficina, 'estado': 'nuevo', 'sla_resolver_en': ahora - timedelta(hours=5)},
-        {'codigo': 'OP-OTRA', 'creado_en': inicio, 'oficina_id': ObjectId(), 'estado': 'nuevo', 'sla_resolver_en': ahora - timedelta(hours=6)},
+        {'codigo': 'OP-BORRADO', 'creado_en': inicio, 'oficina_id': oficina, 'estado': 'nuevo', 'eliminado': True, 'sla_responder_en': ahora - timedelta(hours=4)},
+        {'codigo': 'OP-ANTERIOR', 'creado_en': inicio - timedelta(days=100), 'oficina_id': oficina, 'estado': 'nuevo', 'sla_responder_en': ahora - timedelta(hours=5)},
+        {'codigo': 'OP-OTRA', 'creado_en': inicio, 'oficina_id': ObjectId(), 'estado': 'nuevo', 'sla_responder_en': ahora - timedelta(hours=6)},
     ])).inserted_ids
     usuario = {'_id': ObjectId(mundo['tecnico_id']), 'rol': 'tecnico'}
     filtros = {'desde': local_date(), 'hasta': local_date(), 'oficina_id': oficina}

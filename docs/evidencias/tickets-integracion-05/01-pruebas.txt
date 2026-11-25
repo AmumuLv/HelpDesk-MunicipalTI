@@ -1,0 +1,82 @@
+Fecha 2026-11-25, America/Lima. Referencia 51d5c71 y candidato del paso 5.
+Cada pytest se ejecutó con docker compose -p helpdesk-integracion-tickets
+-f <worktree>/compose.pruebas.yml -f "$env:TEMP/helpdesk-integracion-tickets-pruebas.yml"
+run -T --no-deps --name <nombre> -e TEST_REDIS_URL=redis://redis:6379/<db> tests <comando>.
+El comando exacto de pytest y su código de salida figuran en docker inspect.
+Los contenedores "antes", "contexto-base" y "pdf-base" usan la referencia.
+Los contenedores "integracion" y "final" usan el candidato. Redis de pruebas 10, 10, 12, 10 y 11 respectivamente.
+
+Primer recorrido del candidato: 60 aprobadas y un fallo preexistente. El montaje
+del escenario asignaba al ticket el ID de COMUNA con nombre histórico Archivo.
+El criterio acordado en el paso 3 agrupa por ID. Se creó una oficina ficticia
+Archivo con su propio ID para preservar el propósito y las afirmaciones de
+continuidad, fuentes, enlaces, periodo y permisos de esa prueba.
+Segundo recorrido: 8 aprobadas, incluida la prueba corregida. En la referencia, la
+selección de MAE/PDF deja fuera las dos primeras pruebas, ejecutadas por separado.
+
+$ docker inspect -f '{{.Name}} {{.State.Status}} {{.State.ExitCode}} {{json .Config.Cmd}}' <contenedor>
+$ docker logs <contenedor>
+/helpdesk-ti-c5-antes exited 1 ["python","-m","pytest","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_predictivos_integracion.py"]
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+______ test_historia_breve_no_publica_proyeccion_sin_validacion_temporal _______
+tests/test_predictivos_integracion.py:13: in test_historia_breve_no_publica_proyeccion_sin_validacion_temporal
+    assert not resultado["proyectado"]
+E   AssertionError: assert not [{'fecha': '2026-01-21', 'valor': 1, 'minimo': 1, 'maximo': 1}, {'fecha': '2026-01-22', 'valor': 1, 'minimo': 1, 'maxi...2026-01-25', 'valor': 1, 'minimo': 1, 'maximo': 1}, {'fecha': '2026-01-26', 'valor': 1, 'minimo': 1, 'maximo': 1}, ...]
+___________ test_riesgo_sin_modelo_publicado_no_muestra_probabilidad ___________
+tests/test_predictivos_integracion.py:23: in test_riesgo_sin_modelo_publicado_no_muestra_probabilidad
+    assert resultado["probabilidad"] is None
+E   assert 0.1 is None
+=========================== short test summary info ============================
+FAILED tests/test_predictivos_integracion.py::test_historia_breve_no_publica_proyeccion_sin_validacion_temporal
+FAILED tests/test_predictivos_integracion.py::test_riesgo_sin_modelo_publicado_no_muestra_probabilidad
+2 failed in 23.16s
+/helpdesk-ti-c5-contexto-base exited 1 ["python","-m","pytest","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_analisis_flujos.py::test_asistente_sin_proveedor_conserva_conversacion_fuentes_y_periodo"]
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____ test_asistente_sin_proveedor_conserva_conversacion_fuentes_y_periodo _____
+tests/test_analisis_flujos.py:93: in test_asistente_sin_proveedor_conserva_conversacion_fuentes_y_periodo
+    assert 'Archivo' in datos['texto'] and '1 tickets' in datos['texto']
+E   AssertionError: assert ('Archivo' in 'COMUNA registra 1 tickets, entre el 26/11/2025 y el 25/11/2026.\nLa comparación por equipo y por usuario ayuda a considerar el tamaño de cada oficina; el volumen de tickets por sí solo no mide la gravedad de las fallas.')
+=========================== short test summary info ============================
+FAILED tests/test_analisis_flujos.py::test_asistente_sin_proveedor_conserva_conversacion_fuentes_y_periodo
+1 failed in 23.56s
+/helpdesk-ti-c5-pdf-base exited 1 ["python","-m","pytest","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_predictivos_integracion.py","-k","pdf or mae_por_horizonte"]
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_________ test_mae_por_horizonte_con_ceros_y_un_pico_fuera_del_ajuste __________
+tests/test_predictivos_integracion.py:41: in test_mae_por_horizonte_con_ceros_y_un_pico_fuera_del_ajuste
+    assert [fila["dia"] for fila in salida["mae_por_horizonte"]] == list(range(1, 8))
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'mae_por_horizonte'
+_ test_ficha_pdf_solo_muestra_probabilidad_validada[datos_insuficientes-None-False] _
+tests/test_predictivos_integracion.py:77: in test_ficha_pdf_solo_muestra_probabilidad_validada
+    assert ("Sin estimación" in cuerpo) is (not visible)
+E   assert ('Sin estimación' in '<div class="kpis"><div class="kpi"><div class="valor">0%</div><div class="etiqueta">Completitud</div></div><div class...de fallas</h2><div class="aviso">Probabilidad de falla en 90 dias: 0% (confianza None, nivel None). Metodo: -. -</div>') is not False
+__ test_ficha_pdf_solo_muestra_probabilidad_validada[no_validado-0.42-False] ___
+tests/test_predictivos_integracion.py:77: in test_ficha_pdf_solo_muestra_probabilidad_validada
+    assert ("Sin estimación" in cuerpo) is (not visible)
+E   assert ('Sin estimación' in '<div class="kpis"><div class="kpi"><div class="valor">0%</div><div class="etiqueta">Completitud</div></div><div class...e fallas</h2><div class="aviso">Probabilidad de falla en 90 dias: 42% (confianza None, nivel None). Metodo: -. -</div>') is not False
+____ test_ficha_pdf_solo_muestra_probabilidad_validada[validado-0.42-True] _____
+tests/test_predictivos_integracion.py:75: in test_ficha_pdf_solo_muestra_probabilidad_validada
+    assert ("Predicción validada" in cuerpo) is visible
+E   assert ('Predicción validada' in '<div class="kpis"><div class="kpi"><div class="valor">0%</div><div class="etiqueta">Completitud</div></div><div class...e fallas</h2><div class="aviso">Probabilidad de falla en 90 dias: 42% (confianza None, nivel None). Metodo: -. -</div>') is True
+=========================== short test summary info ============================
+FAILED tests/test_predictivos_integracion.py::test_mae_por_horizonte_con_ceros_y_un_pico_fuera_del_ajuste
+FAILED tests/test_predictivos_integracion.py::test_ficha_pdf_solo_muestra_probabilidad_validada[datos_insuficientes-None-False]
+FAILED tests/test_predictivos_integracion.py::test_ficha_pdf_solo_muestra_probabilidad_validada[no_validado-0.42-False]
+FAILED tests/test_predictivos_integracion.py::test_ficha_pdf_solo_muestra_probabilidad_validada[validado-0.42-True]
+4 failed, 2 deselected in 10.86s
+/helpdesk-ti-c5-integracion exited 1 ["python","-m","pytest","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_predictivos_integracion.py","tests/test_modelo_validado.py","tests/test_datos_predictivos.py","tests/test_analisis_flujos.py","tests/test_auditoria_ia_integrada.py","tests/test_conteos_tickets.py","tests/test_worker_auditoria.py"]
+.......................F.....................................            [100%]
+=================================== FAILURES ===================================
+_____ test_asistente_sin_proveedor_conserva_conversacion_fuentes_y_periodo _____
+tests/test_analisis_flujos.py:93: in test_asistente_sin_proveedor_conserva_conversacion_fuentes_y_periodo
+    assert 'Archivo' in datos['texto'] and '1 tickets' in datos['texto']
+E   AssertionError: assert ('Archivo' in 'COMUNA registra 1 tickets, entre el 26/11/2025 y el 25/11/2026.\nLa comparación por equipo y por usuario ayuda a considerar el tamaño de cada oficina; el volumen de tickets por sí solo no mide la gravedad de las fallas.')
+=========================== short test summary info ============================
+FAILED tests/test_analisis_flujos.py::test_asistente_sin_proveedor_conserva_conversacion_fuentes_y_periodo
+1 failed, 60 passed in 283.50s (0:04:43)
+/helpdesk-ti-c5-final exited 0 ["python","-m","pytest","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_predictivos_integracion.py","tests/test_analisis_flujos.py::test_asistente_sin_proveedor_conserva_conversacion_fuentes_y_periodo","tests/test_gobernanza_y_reportes.py::test_prediccion_de_fallas_declara_su_metodo"]
+........                                                                 [100%]
+8 passed in 56.79s

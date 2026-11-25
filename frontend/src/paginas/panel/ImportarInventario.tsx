@@ -734,7 +734,8 @@ export function ImportarInventario() {
             {historial.data?.items.slice(0, 8).map((lote) => {
               const nuevos = lote.creados?.length ?? 0
               const tocados = lote.actualizados?.length ?? 0
-              const confirmado = lote.estado === 'confirmado'
+              const parcial = lote.estado === 'confirmado_con_errores'
+              const confirmado = lote.estado === 'confirmado' || parcial
               return (
                 <li key={lote.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
                   <FileSpreadsheet
@@ -744,7 +745,7 @@ export function ImportarInventario() {
                   />
                   <span className="min-w-0 flex-1 truncate font-medium">{lote.nombre_archivo}</span>
                   <span className={confirmado ? 'text-success-strong' : 'text-muted-foreground'}>
-                    {confirmado ? 'aplicada' : 'solo vista previa'}
+                    {parcial ? 'con errores' : confirmado ? 'aplicada' : lote.estado === 'confirmando' ? 'en proceso' : 'solo vista previa'}
                   </span>
                   {confirmado ? (
                     <span className="text-muted-foreground">

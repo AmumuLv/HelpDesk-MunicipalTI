@@ -166,8 +166,7 @@ def rango_fechas(periodo: str | None, referencia: date) -> tuple[date, date]:
     if periodo == "mes":
         return month_bounds(hoy)
     if periodo == "mes_anterior":
-        _, fin_prev = month_bounds(hoy)
-        return month_bounds(_dias_mes(fin_prev))
+        return month_bounds(hoy.replace(day=1) - _dias(1))
     if periodo == "anio":
         return hoy.replace(month=1, day=1), hoy
     return hoy - _dias(29), hoy
@@ -178,9 +177,3 @@ def _dias(n: int):
     from datetime import timedelta
 
     return timedelta(days=n)
-
-
-def _dias_mes(dia: date) -> date:
-    from datetime import timedelta
-
-    return dia - timedelta(days=1)

@@ -1,0 +1,8 @@
+Inicio (Lima): 2026-11-18T21:26:28.826777-05:00
+Commit: 206a95337d9c92124d38c04eb5218b9c385fd31e
+Directorio: .
+Comando: python -m py_compile tools/respaldos.py tools/verificar_restauracion.py tools/test_respaldos.py
+
+
+Fin (Lima): 2026-11-18T21:26:29.485405-05:00
+Codigo de salida: 0

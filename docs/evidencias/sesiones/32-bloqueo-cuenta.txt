@@ -1,0 +1,12 @@
+Inicio (Lima): 2026-11-19T00:26:47.565115-05:00
+Commit: 7607be1f02150b524ef68e0ddd61bf3ec27ad4b3
+Directorio: .
+Comando: docker compose -p helpdesk-sesiones-ficticias -f compose.pruebas.yml run --no-deps --rm -e TEST_REDIS_URL=redis://redis:6379/10 tests python -m pytest tests/test_sesiones_gracia.py::test_bloqueo_de_cuenta_persiste_con_redis -ra --tb=no --show-capture=no -p no:cacheprovider
+
+ Container helpdesk-sesiones-ficticias-tests-run-a7f806276663 Creating 
+ Container helpdesk-sesiones-ficticias-tests-run-a7f806276663 Created 
+.                                                                        [100%]
+1 passed in 72.02s (0:01:12)
+
+Fin (Lima): 2026-11-19T00:28:18.508027-05:00
+Codigo de salida: 0

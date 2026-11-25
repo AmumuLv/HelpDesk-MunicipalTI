@@ -1,0 +1,21 @@
+Inicio (Lima): 2026-11-18T19:08:17.667422-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: docker run --rm --network none mesa-ayuda-mongo mongod --version
+
+db version v8.0.34
+Build Info: {
+    "version": "8.0.34",
+    "gitVersion": "51db4515a6597aedcf6188ee4e48a27e65b065ae",
+    "openSSLVersion": "OpenSSL 3.0.13 30 Jan 2024",
+    "modules": [],
+    "allocator": "tcmalloc-google",
+    "environment": {
+        "distmod": "ubuntu2404",
+        "distarch": "x86_64",
+        "target_arch": "x86_64"
+    }
+}
+
+Fin (Lima): 2026-11-18T19:08:19.442205-05:00
+Codigo de salida: 0

@@ -1,0 +1,15 @@
+Inicio (Lima): 2026-11-18T23:56:24.568796-05:00
+Commit: 057e89771eb12b8c1de458faf633918a95a3ca65
+Directorio: .
+Comando: docker compose -p helpdesk-sesiones-ficticias -f compose.pruebas.yml --profile navegador run --no-deps -d --service-ports --name helpdesk-sesiones-ficticias-navegador -e JWT_ACCESS_TTL_MINUTES=1 api
+
+ Volume helpdesk-sesiones-ficticias_datos-api Creating 
+ Volume helpdesk-sesiones-ficticias_datos-api Creating 
+ Volume helpdesk-sesiones-ficticias_datos-api Created 
+ Volume helpdesk-sesiones-ficticias_datos-api Created 
+ Container helpdesk-sesiones-ficticias-navegador Creating 
+ Container helpdesk-sesiones-ficticias-navegador Created 
+b08e962bd791527022ef2d158cefa41bfff6cb4038a13125c280c5fad5dcbd7b
+
+Fin (Lima): 2026-11-18T23:56:31.452938-05:00
+Codigo de salida: 0

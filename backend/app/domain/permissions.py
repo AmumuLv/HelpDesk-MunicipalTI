@@ -136,7 +136,7 @@ PERMISOS_DELEGABLES: dict[str, dict[str, str]] = {
     },
     "reportes.ver": {
         "etiqueta": "Ver Reportes, Tickets cerrados y Auditoria",
-        "descripcion": "Acceder a los apartados de reportes, historial cerrado y auditoria.",
+        "descripcion": "Acceder a los apartados de reportes e historial cerrado.",
         "grupo": "Analisis",
     },
     "exportar": {

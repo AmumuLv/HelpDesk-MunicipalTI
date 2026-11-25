@@ -1,0 +1,9 @@
+Fecha de ejecución 2026-11-22, America/Lima
+
+$ git status -sb
+## integracion/tickets-ia
+
+$ git log -1 --oneline
+3a0dec8 Integra filtros y fechas de tickets sobre la base de integridad
+
+Se replicó el mismo archivo de regresión en un árbol separado en 3a0dec8. El grupo Docker de verificación fue helpdesk-integracion-tickets, con MongoDB en réplica, Redis de pruebas y registros ficticios.

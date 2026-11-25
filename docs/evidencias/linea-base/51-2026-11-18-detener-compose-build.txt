@@ -1,0 +1,9 @@
+Inicio (Lima): 2026-11-18T19:23:31.642224-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: powershell -NoProfile -Command "$target = @(Get-CimInstance Win32_Process -Filter \"Name = 'docker-compose.exe'\" | Where-Object { $_.CommandLine -match 'compose -p helpdesk-linea-base-1811 -f compose\.pruebas\.yml run --build --rm tests' }); if ($target.Count -gt 1) { throw 'Mas de un proceso coincide' }; if ($target.Count -eq 1) { Stop-Process -Id $target[0].ProcessId -ErrorAction Stop; Write-Output 'Proceso de Compose detenido' } else { Write-Output 'El proceso de Compose ya habia terminado' }"
+
+Proceso de Compose detenido
+
+Fin (Lima): 2026-11-18T19:23:33.966204-05:00
+Codigo de salida: 0

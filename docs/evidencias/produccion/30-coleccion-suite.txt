@@ -1,0 +1,96 @@
+﻿Fecha (Lima): 2026-11-19T17:50:56.6627492-05:00
+Commit: 6a056773df9b28bef769a0edffa1b77cfbc1c03e
+Comando: docker compose -p helpdesk-produccion-suite -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -q --collect-only -p no:cacheprovider
+docker :  Container helpdesk-produccion-suite-tests-run-526c1ed4a426 Creating 
+En línea: 5 Carácter: 1
++ docker compose -p helpdesk-produccion-suite -f compose.pruebas.yml ru ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...4a426 Creating :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-produccion-suite-tests-run-526c1ed4a426 Created 
+tests/test_adjuntos_seguridad.py: 26
+tests/test_analisis_consultas_ampliadas.py: 3
+tests/test_analisis_flujos.py: 8
+tests/test_archivo_anual_revision.py: 17
+tests/test_archivo_usuarios.py: 2
+tests/test_asistente_ampliado_flujo.py: 3
+tests/test_audio_limites.py: 4
+tests/test_auditoria_ia_integrada.py: 30
+tests/test_ayuda_analisis.py: 2
+tests/test_borrado_organizacion.py: 5
+tests/test_cambio_masivo_validacion.py: 4
+tests/test_campana_claves_duplicadas.py: 1
+tests/test_catalogo_analisis.py: 31
+tests/test_catalogo_reporte.py: 2
+tests/test_chat_multimedia.py: 1
+tests/test_chatbot_ti.py: 14
+tests/test_cierre_y_reapertura.py: 13
+tests/test_comprobador_integridad.py: 2
+tests/test_config_produccion.py: 13
+tests/test_conocimiento_relevo_ia.py: 34
+tests/test_consultas_chatbot.py: 18
+tests/test_consultas_ia_regresiones.py: 15
+tests/test_contexto_roles.py: 4
+tests/test_conversacion_analisis.py: 8
+tests/test_conversaciones_chatbot.py: 4
+tests/test_correcciones_pdf.py: 6
+tests/test_descarga_y_borrado.py: 7
+tests/test_destinos_reales_ticket.py: 11
+tests/test_diagnostico.py: 5
+tests/test_equipo_personal.py: 3
+tests/test_equipo_ti_flujos.py: 5
+tests/test_explain_tickets_inventario.py: 1
+tests/test_flujos_combinados_roles.py: 7
+tests/test_gobernanza_y_reportes.py: 22
+tests/test_historial_herencia_componentes.py: 2
+tests/test_ia_aplicar_permisos.py: 11
+tests/test_ia_conocimiento_ampliado.py: 35
+tests/test_ia_inventario_ampliado.py: 37
+tests/test_ia_operacion_ampliada.py: 43
+tests/test_ia_textos.py: 3
+tests/test_imagenes_webp.py: 10
+tests/test_importacion_atomicidad.py: 8
+tests/test_importacion_excel.py: 5
+tests/test_importacion_formatos.py: 6
+tests/test_importacion_omitidos.py: 2
+tests/test_importacion_permiso_perfiles.py: 5
+tests/test_importacion_relevo.py: 9
+tests/test_importacion_y_perfiles.py: 3
+tests/test_impresora_usb.py: 4
+tests/test_integridad_tickets_inventario.py: 31
+tests/test_inventario_anual.py: 7
+tests/test_inventario_consultas.py: 3
+tests/test_jerarquia_cuentas.py: 14
+tests/test_lectura_analisis.py: 8
+tests/test_m009_codigo_patrimonial_no_unico.py: 2
+tests/test_mas_flujos.py: 6
+tests/test_mejoras_historial.py: 3
+tests/test_numero_equipo.py: 2
+tests/test_oficina_responsables.py: 4
+tests/test_orden_recientes.py: 1
+tests/test_org_listas_completas.py: 1
+tests/test_organizacion_desactivar.py: 4
+tests/test_organizacion_inventario.py: 10
+tests/test_personas_excel.py: 1
+tests/test_plantilla_reglas.py: 7
+tests/test_portal_accesos.py: 13
+tests/test_presentacion_analisis.py: 7
+tests/test_presentacion_ticket.py: 2
+tests/test_puesta_en_marcha.py: 3
+tests/test_redisenio_general.py: 4
+tests/test_regresiones_permisos_asignacion.py: 11
+tests/test_reportes_calidad.py: 12
+tests/test_reportes_flujos.py: 6
+tests/test_resiliencia_concurrencia.py: 11
+tests/test_seguridad_publicacion.py: 12
+tests/test_sincronizacion.py: 2
+tests/test_sla_horas_de_trabajo.py: 6
+tests/test_sla_lecturas_por_operacion.py: 2
+tests/test_sla_personalizado.py: 1
+tests/test_tickets_horarios.py: 11
+tests/test_usuarios_flujos.py: 4
+tests/test_usuarios_foto.py: 8
+tests/test_usuarios_permisos.py: 7
+
+Codigo de salida: 0

@@ -14,7 +14,7 @@
  * docs/BACKEND_GAPS.md.
  */
 
-import type { components } from './esquema-api'
+import type { components, paths } from './esquema-api'
 import type * as Respuestas from './respuestas-api'
 
 type Esquemas = components['schemas']
@@ -70,9 +70,14 @@ export type RespuestaLogin = UsuarioSesion & {
  * comas. `ConsultaTickets` sale de la forma observada en la API viva y no los
  * recoge, así que se declaran aquí; el archivo generado no se edita a mano.
  */
-export type FiltrosTicket = Respuestas.ConsultaTickets & {
+type OrdenBandeja = NonNullable<paths['/api/tickets']['get']['parameters']['query']>['orden']
+
+export type FiltrosTicket = Omit<Respuestas.ConsultaTickets, 'orden'> & {
+  orden?: OrdenBandeja
   conjunto_id?: string
   direccion?: 'asc' | 'desc'
+  fecha_por?: 'creacion' | 'cierre'
+  sin_asignar?: boolean
   estado?: string | string[]
   prioridad?: string | string[]
   categoria?: string | string[]
@@ -85,7 +90,7 @@ export type ResumenTickets = Respuestas.RespuestaTicketsResumen & {
   resueltos: number
 }
 export type ListaTickets = Omit<Respuestas.RespuestaTickets, 'items'> & { items: TicketResumen[] }
-export type TicketResumen = Respuestas.RespuestaTickets['items'][number] & { reporte_para?: 'propio' | 'companero' | 'oficina' | null }
+export type TicketResumen = Respuestas.RespuestaTickets['items'][number] & { reporte_para?: 'propio' | 'companero' | 'oficina' | null; cerrado_en?: string | null; afectado_tiene_foto?: boolean; tecnico_tiene_foto?: boolean }
 export type TicketCreado = {
   ticket: Pick<TicketResumen, 'id' | 'codigo' | 'estado' | 'prioridad' | 'tiene_chat'>
   mensaje?: string
@@ -118,6 +123,9 @@ export type DecisionIA = {
  * el servidor le respondía con un 403.
  */
 export type TicketDetalle = Respuestas.RespuestaTicketsPorticket_id & {
+  reportante_tiene_foto?: boolean
+  tecnico_tiene_foto?: boolean
+  afectado_tiene_foto?: boolean
   reporte_para?: 'propio' | 'companero' | 'oficina' | null
   alcance_incidencia?: 'equipo' | 'conjunto' | 'programa' | 'servicio' | 'pendiente'
   sistema_afectado?: string | null
@@ -141,9 +149,42 @@ export type VistaGuardada = NonNullable<VistasGuardadas['items']>[number]
 
 export type FiltrosActivos = Omit<Respuestas.ConsultaActivos, 'orden'> & {
   responsables_pendientes?: boolean
+  conjunto_id?: string
   orden?: 'ubicacion' | 'nombre_equipo' | 'tipo' | 'marca' | 'estado' | 'actualizado_en' | 'creado_en'
 }
-export type ActivoDetalle = Respuestas.RespuestaActivosPoractivo_id & {
+export type EstadoPrediccion = 'datos_insuficientes' | 'no_validado' | 'validado'
+
+export type CalidadModeloPredictivo = {
+  fecha: string
+  muestras_entrenamiento: number
+  muestras_evaluacion: number
+  metricas?: { brier: number; precision: number; recall: number; f1: number; pr_auc: number; roc_auc: number }
+}
+
+type EstadoModeloPredictivo = {
+  estado: EstadoPrediccion
+  motivo: string
+  version: string | null
+  calidad_modelo: CalidadModeloPredictivo | null
+  confianza: null
+}
+
+type PrediccionActivo = EstadoModeloPredictivo & Omit<Respuestas.RespuestaActivosPoractivo_id['prediccion'],
+  'probabilidad' | 'confianza' | 'nivel' | 'dias_activo' | 'garantia_vigente' | 'metodo' | 'factores'> & {
+  probabilidad: number | null
+  probabilidad_estimada: number | null
+  hasta: string | null
+  nivel: string | null
+  dias_activo: number | null
+  garantia_vigente: boolean | null
+  metodo: string | null
+  factores: string[]
+}
+
+export type ActivoDetalle = Omit<Respuestas.RespuestaActivosPoractivo_id, 'prediccion' | 'alertas'> & {
+  prediccion: PrediccionActivo
+  alertas: { tipo: string; nivel: string; mensaje: string }[]
+  version?: number
   numero_equipo?: number | null
   detalle_avanzado?: Record<string, unknown> | null
 }
@@ -168,7 +209,7 @@ export type EstadoCampoCatalogo = Respuestas.RespuestaCalidadInventarioEstadosCa
 export type EsquemaEquipo = Respuestas.RespuestaCalidadInventarioEsquemaMonitor
 export type ConjuntosRespuesta = Respuestas.RespuestaConjuntos
 export type Conjunto = NonNullable<ConjuntosRespuesta['items']>[number]
-export type FiltrosConjuntos = Respuestas.ConsultaConjuntos
+export type FiltrosConjuntos = Respuestas.ConsultaConjuntos & { resumen?: boolean; incluir_inactivos?: boolean }
 export type SugerenciaNombreConjunto = Respuestas.RespuestaConjuntosSiguienteNombre
 export type FiltrosNombreConjunto = Respuestas.ConsultaConjuntosSiguienteNombre
 export type EstadoLote = Respuestas.RespuestaImportacion
@@ -263,12 +304,48 @@ export type MiHorarioPermiso = Respuestas.RespuestaEquipoTiMiHorarioPermiso
 
 export type ResumenAnalitica = Respuestas.RespuestaAnaliticaResumen
 export type FiltrosAnalitica = Respuestas.ConsultaAnaliticaPanel
-export type PanelAnalitica = Omit<Respuestas.RespuestaAnaliticaPanel, 'riesgo_sla_oficina'> & {
+type ProyeccionVolumen = Omit<Respuestas.RespuestaAnaliticaPanel['tendencia']['proyeccion'],
+  'proyectado' | 'tendencia' | 'pendiente'> & {
+  estado: EstadoPrediccion
+  horizonte_dias: number
+  desde_observado: string | null
+  hasta_observado: string | null
+  desde_proyeccion: string | null
+  hasta_proyeccion: string | null
+  proyectado: { fecha: string; valor: number; minimo: null; maximo: null }[]
+  banda: never[]
+  metodo: string | null
+  mae: Record<string, number>
+  mae_por_horizonte: { dia: number; mae: Record<string, number> }[]
+  tramos: { desde: string; hasta: string; mae: Record<string, number> }[]
+  mensaje: string
+  limitacion: string
+  tendencia: string | null
+  pendiente: number | null
+}
+
+export type PanelAnalitica = Omit<Respuestas.RespuestaAnaliticaPanel, 'riesgo_sla_oficina' | 'tendencia' | 'familias_equipos'> & {
+  tendencia: Omit<Respuestas.RespuestaAnaliticaPanel['tendencia'], 'proyeccion'> & { proyeccion: ProyeccionVolumen }
+  familias_equipos: PrediccionEquipos['familias']
   kpis: Respuestas.RespuestaAnaliticaPanel['kpis'] & { muestras_tiempo?: number; muestras_satisfaccion?: number; cerrados_a_tiempo?: number; retroalimentaciones_clasificacion?: number }
   riesgo_sla_oficina: Omit<Respuestas.RespuestaAnaliticaPanel['riesgo_sla_oficina'], 'items'> & { items: (Respuestas.RespuestaAnaliticaPanel['riesgo_sla_oficina']['items'][number] & { sin_plazo?: number })[] }
   ranking_conjuntos?: { items: { id: string; nombre: string; oficina: string; oficina_id: string | null; responsable: string; responsable_id: string | null; total: number; programas: number; abiertos: number }[] }
 }
-export type PrediccionEquipos = Respuestas.RespuestaAnaliticaEquiposPrediccion
+type FamiliaObservada = Omit<Respuestas.RespuestaAnaliticaEquiposPrediccion['familias'][number],
+  'probabilidad' | 'confianza' | 'nivel' | 'minimo_requerido'> & {
+  estado: 'no_validado'
+  probabilidad: null
+  probabilidad_estimada: null
+  confianza: null
+  nivel: null
+  minimo_requerido: null
+  calidad_modelo: null
+}
+
+export type PrediccionEquipos = EstadoModeloPredictivo & Omit<Respuestas.RespuestaAnaliticaEquiposPrediccion, 'familias'> & {
+  familias: FamiliaObservada[]
+  probabilidad_estimada: null
+}
 export type PreguntasAsistente = Respuestas.RespuestaIaAsistentePreguntas & { grupos?: Record<string, string> }
 export type Conversaciones = { items: { id: string; titulo: string; actualizado_en?: string; version?: number }[]; hay_mas?: boolean }
 export type Conversacion = NonNullable<Conversaciones['items']>[number]
@@ -286,9 +363,16 @@ export type RespuestaRapida = NonNullable<RespuestasRapidasRespuesta['items']>[n
 
 /* ══ Administración ════════════════════════════════════════ */
 
-export type FiltrosAuditoria = Respuestas.ConsultaAuditoria
-export type AuditoriaRespuesta = Respuestas.RespuestaAuditoria
-export type RegistroAuditoria = NonNullable<AuditoriaRespuesta['items']>[number]
+export type FiltrosAuditoria = Respuestas.ConsultaAuditoria & { cursor?: string }
+export type RegistroAuditoria = Omit<Respuestas.RespuestaAuditoria['items'][number], 'ip' | 'user_agent'> & {
+  fuera_plazo_revision: boolean
+}
+export type AuditoriaRespuesta = Omit<Respuestas.RespuestaAuditoria, 'items' | 'total'> & {
+  items: RegistroAuditoria[]
+  total: number | null
+  siguiente_cursor: string | null
+  plazo_revision_dias: number | null
+}
 export type MatrizPermisos = Respuestas.RespuestaPermisosMatriz
 export type PermisosTecnicos = Respuestas.RespuestaPermisosTecnicos
 export type PanelConfiguracion = Respuestas.RespuestaConfiguracion

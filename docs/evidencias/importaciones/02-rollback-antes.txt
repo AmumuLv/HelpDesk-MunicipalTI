@@ -1,0 +1,57 @@
+Fecha (Lima): 2026-11-19T14:56:31.0816686-05:00
+Commit: a40023edd403ed9206c16d087ea6360fc621282c
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml exec -T mongo mongosh --quiet --eval replica
+{
+  set: 'rs0',
+  primary: true
+}
+Codigo de salida: 0
+Fecha (Lima): 2026-11-19T14:56:33.5988506-05:00
+Commit: a40023edd403ed9206c16d087ea6360fc621282c
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -rA --tb=short -p no:cacheprovider tests/test_importacion_atomicidad.py
+ Container helpdesk-importaciones-ficticias-tests-run-bb27f7096ab1 Creating 
+ Container helpdesk-importaciones-ficticias-tests-run-bb27f7096ab1 Created 
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________________ test_fallo_de_asignacion_revierte_solo_su_fila ________________
+tests/test_importacion_atomicidad.py:41: in test_fallo_de_asignacion_revierte_solo_su_fila
+    assert huellas == {"equipo": 0, "conjunto": 0, "usuario": 0}
+E   AssertionError: assert {'equipo': 1,... 'usuario': 1} == {'equipo': 0,... 'usuario': 0}
+E     
+E     Omitting 1 identical items, use -vv to show
+E     Differing items:
+E     {'usuario': 1} != {'usuario': 0}
+E     {'equipo': 1} != {'equipo': 0}
+E     Use -v to get more diff
+----------------------------- Captured stdout call -----------------------------
+2026-11-19T19:57:06+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T19:57:07+0000 INFO    httpx :: HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+2026-11-19T19:57:07+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-19T19:57:07+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T19:57:07+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T19:57:07+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-19T19:57:07+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T19:57:08+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-19T19:57:08+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+2026-11-19T19:57:08+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/IMP-20261119195708-c216d121/previsualizar "HTTP/1.1 200 OK"
+2026-11-19T19:57:08+0000 INFO    httpx :: HTTP Request: POST http://test/api/importacion/IMP-20261119195708-c216d121/confirmar "HTTP/1.1 200 OK"
+Incrementos por colección: {'activos': 2, 'oficinas': 0, 'conjuntos': 0, 'usuarios': 2, 'historial_responsables': 1, 'auditoria': 4}
+Persistencia de la fila fallida: {'equipo': 1, 'conjunto': 0, 'usuario': 1}
+Resumen HTTP: {'creados': 1, 'errores': 1, 'omitidos': 1}
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/subir "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/IMP-20261119195708-c216d121/previsualizar "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/importacion/IMP-20261119195708-c216d121/confirmar "HTTP/1.1 200 OK"
+=========================== short test summary info ============================
+FAILED tests/test_importacion_atomicidad.py::test_fallo_de_asignacion_revierte_solo_su_fila
+1 failed in 28.64s
+System.Management.Automation.RemoteException
+Codigo de salida: 1

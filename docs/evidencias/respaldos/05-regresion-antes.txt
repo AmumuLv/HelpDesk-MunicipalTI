@@ -1,0 +1,28 @@
+Inicio (Lima): 2026-11-18T21:12:45.563053-05:00
+Commit: dce05291d12d61a21aff7835ddb0d367777a56e2
+Directorio: .
+Comando: python -m unittest discover -s tools -p test_respaldos.py -k parcial
+
+E
+======================================================================
+ERROR: test_publicar_no_borra_un_parcial_preexistente (test_respaldos.TestRespaldos.test_publicar_no_borra_un_parcial_preexistente)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-respaldos\tools\test_respaldos.py", line 72, in test_publicar_no_borra_un_parcial_preexistente
+    respaldos.publicar(origen, destino)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-respaldos\tools\respaldos.py", line 242, in publicar
+    with origen.open("rb") as src, temporal.open("xb") as dst:
+                                   ~~~~~~~~~~~~~^^^^^^
+  File "C:\Python314\Lib\pathlib\__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileExistsError: [Errno 17] File exists: 'C:\\Users\\LEYVAC~1\\AppData\\Local\\Temp\\tmpzh5owupw\\final.helpdesk.gpg.parcial'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.135s
+
+FAILED (errors=1)
+
+Fin (Lima): 2026-11-18T21:12:48.537232-05:00
+Codigo de salida: 1

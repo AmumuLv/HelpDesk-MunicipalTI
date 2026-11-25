@@ -1,0 +1,10 @@
+Fecha: 2026-11-20T08:38:24.6588203-05:00 Commit: fac222719326363cbe43e9e4138b8d2e05fbcfb7
+Comando: py -u tools/laboratorio_rendimiento.py expandir <directorio de secretos del laboratorio>
+MongoDB autenticado: 5000 equipos y 1000 tickets ficticios
+POST /api/auth/login -> 200 (2.237 s)
+GET /api/tickets?pagina=1&por_pagina=25&solo_abiertos=true -> 200 (2.188 s)
+POST /api/exportaciones -> 200 (3.971 s)
+GET /api/exportaciones/6b004d5a0f9e9f82dc3e4886/descargar -> 200 (2.349 s)
+POST /api/exportaciones -> 200 (6.019 s)
+GET /api/exportaciones/6b004d600f9e9f82dc3e4887/descargar -> 200 (2.093 s)
+Salida: 0

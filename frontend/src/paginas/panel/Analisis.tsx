@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { DataTable, Paginacion } from '../../componentes/dominio/DataTable'
 
+import type { PanelAnalitica } from '../../api/tipos'
 import { useEstadoIa, usePanelAnalitica, usePrediccionEquipos } from '../../api/hooks'
 import { AsistenteAnalisis } from '../../componentes/dominio/AsistenteAnalisis'
 import { KpiCard, KpiPorcentaje } from '../../componentes/dominio/KpiCard'
@@ -53,13 +54,20 @@ export function Analisis() {
   }, [])
 
   const kpis = panel.data?.kpis
+  const rango = kpis?.periodo
 
 
-  const panelFamilias = (<BloqueLectura significado="Una familia es un tipo de dispositivo: laptop, monitor, impresora, etc." calculo="Equipos de ese tipo con al menos una incidencia ÷ equipos de ese tipo × 100. Varios tickets de un equipo cuentan una sola vez." limite="Usa los últimos doce meses, no el periodo del selector. No predice qué equipo fallará después."><Panel titulo="Incidencias por familia de equipos" descripcion="Qué tipos de dispositivos tuvieron problemas en los últimos 12 meses.">
+  const panelFamilias = (<BloqueLectura significado="Una familia es un tipo de dispositivo: laptop, monitor, impresora, etc." calculo="Equipos de ese tipo con al menos una incidencia ÷ equipos de ese tipo × 100. Varios tickets de un equipo cuentan una sola vez." limite="Usa los últimos doce meses, con independencia del periodo seleccionado. Un ticket de Hardware no confirma una avería física. La cantidad de tickets depende también de cuánto reportan los usuarios."><Panel titulo="Incidencias por familia de equipos" descripcion="Historial observado de incidencias en los últimos 12 meses.">
             {prediccion.isPending ? <SkeletonPanel filas={3} /> : prediccion.isError ? <ErrorState compacto mensaje="No pudimos cargar el historial de equipos." alReintentar={() => void prediccion.refetch()} /> : !prediccion.data?.familias.length ? <SinDatos titulo="Sin equipos para analizar" descripcion="Registra equipos y vincula sus incidencias para consultar este historial." /> : <>
               <BarrasCampos unidad="%" sufijo="%" maximo={100} anchoEtiqueta="w-2/5" datos={prediccion.data.familias.map((f) => ({ etiqueta: f.tipo || 'Sin tipo', valor: Math.round(f.tasa_falla * 1000) / 10, detalle: `${f.tickets_12m} tickets / ${f.activos} equipos` }))} pie="Porcentaje de equipos con al menos una incidencia. Varios tickets del mismo equipo cuentan una sola vez en este porcentaje." />
               <p className="mt-3 text-xs text-muted-foreground">Consulta los equipos con incidencias antes de planificar su mantenimiento.</p>
             </>}
+            {prediccion.data?.estado ? (
+              <p className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground">
+                {prediccion.data.estado === 'validado' ? 'Predicción validada (modelo). Consulta la estimación en la ficha de cada equipo.'
+                  : prediccion.data.estado === 'datos_insuficientes' ? 'Datos insuficientes para una predicción validada por equipo.' : 'El modelo de equipos aún no tiene una versión publicada y validada.'}
+              </p>
+            ) : null}
           </Panel></BloqueLectura>)
 
   return (
@@ -122,10 +130,10 @@ export function Analisis() {
           <div className="analisis-section-title"><h2>Explora dónde y por qué ocurre</h2><p>Cada gráfico incluye sus datos y una guía para leerlo.</p></div>
 
           <MosaicoGraficos>
-            <BloqueLectura significado="Muestra las PC de escritorio con más reportes vinculados." calculo="Agrupa cada ticket una vez en su conjunto, incluidos los componentes y programas vinculados." limite="Las laptops y los equipos independientes no se convierten en conjuntos. Solo incluye vínculos registrados."><Panel titulo="Computadoras con más incidencias" descripcion="PC de escritorio: componentes y programas vinculados. Cada ticket cuenta una vez.">
+            <BloqueLectura significado="Muestra las PC de escritorio con más reportes vinculados." calculo="Agrupa cada ticket una vez en su conjunto, incluidos los componentes y programas vinculados." limite="Las laptops y los equipos independientes no se convierten en conjuntos. Usa el vínculo registrado y el historial fechado cuando existe."><Panel titulo="Computadoras con más incidencias" descripcion="PC de escritorio: componentes y programas vinculados. Cada ticket cuenta una vez.">
               <DataTable datos={conjuntos.slice((paginaConjuntos - 1) * 10, paginaConjuntos * 10)} claveFila={c => c.id} permitirOrdenar={false} columnas={[
                 { accessorKey: 'nombre', header: 'Computadora', cell: ({ row }) => <div><p className="font-semibold">{row.original.nombre}</p><p className="text-xs text-muted-foreground">{row.original.oficina}</p><p className="text-xs">{row.original.responsable_id ? <Link to={`/panel/usuarios/${row.original.responsable_id}`} className="text-primary-strong hover:underline">{row.original.responsable}</Link> : row.original.responsable}</p></div> },
-                { accessorKey: 'total', header: 'Tickets' }, { accessorKey: 'programas', header: 'Programas' }, { accessorKey: 'abiertos', header: 'Abiertos' },
+                { accessorKey: 'total', header: 'Tickets', cell: ({ row }) => <Link className="text-primary-strong hover:underline" to={enlaceBandeja('conjunto_id', row.original.id, rango)}>{row.original.total}</Link> }, { accessorKey: 'programas', header: 'Programas' }, { accessorKey: 'abiertos', header: 'Abiertos' },
               ]} />
               <Paginacion pagina={paginaConjuntos} totalPaginas={Math.ceil(conjuntos.length / 10)} total={conjuntos.length} porPagina={10} alCambiar={setPaginaConjuntos} />
             </Panel></BloqueLectura>
@@ -134,10 +142,13 @@ export function Analisis() {
               descripcion="Casos registrados en el periodo"
               unidad="tickets"
               datos={lineaDelPanel(panel.data)}
-            /></BloqueLectura>
+            />
+              <ProyeccionVolumen datos={panel.data?.tendencia?.proyeccion} />
+            </BloqueLectura>
             <RankingAnalisis
               titulo="Oficinas con más tickets"
               destino="oficinas"
+              rango={rango}
               datos={(panel.data?.ranking_oficinas?.items ?? []).map((fila) => ({
                 id: fila.id || undefined,
                 etiqueta: fila.oficina ?? 'Sin oficina',
@@ -148,6 +159,7 @@ export function Analisis() {
             <RankingAnalisis
               titulo="Zonas con más tickets"
               destino="zonas"
+              rango={rango}
               datos={(panel.data?.ranking_zonas?.items ?? []).map((fila) => ({
                 id: fila.id || undefined,
                 etiqueta: fila.zona,
@@ -195,6 +207,36 @@ export function Analisis() {
 
 
 /** Serie diaria, manteniendo la fecha completa en los datos accesibles. */
+const METODOS_VOLUMEN: Record<string, string> = {
+  ultimo_valor: 'Último valor',
+  promedio_historico: 'Promedio histórico',
+  promedio_movil_28d: 'Promedio móvil de 28 días',
+  mediana_movil_28d: 'Mediana móvil de 28 días',
+  tendencia_lineal: 'Tendencia lineal',
+  estacional_365d: 'Estacional de 365 días',
+}
+
+function ProyeccionVolumen({ datos }: { datos?: PanelAnalitica['tendencia']['proyeccion'] }) {
+  if (!datos?.estado) return null
+  return (
+    <details className="mt-2 rounded-md border border-border px-3 py-2 text-sm">
+      <summary className="cursor-pointer font-semibold">Proyección de volumen · {datos.estado === 'validado' ? 'Evaluada retrospectivamente' : 'Datos insuficientes'}</summary>
+      <p className="mt-2 text-muted-foreground">{datos.mensaje}</p>
+      {datos.estado === 'validado' && datos.metodo ? (
+        <>
+          <p className="mt-2">Historia del {fechaNumerica(datos.desde_observado)} al {fechaNumerica(datos.hasta_observado)}.</p>
+          <p>{datos.horizonte_dias} días proyectados, del {fechaNumerica(datos.desde_proyeccion)} al {fechaNumerica(datos.hasta_proyeccion)}.</p>
+          <p>{METODOS_VOLUMEN[datos.metodo] ?? datos.metodo}. Error medio de {new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(datos.mae[datos.metodo])} tickets por día.</p>
+          <p className="mt-2 text-muted-foreground">{datos.limitacion}</p>
+          <ul className="mt-2 grid gap-1 sm:grid-cols-2" aria-label="Tickets proyectados por día">
+            {datos.proyectado.map((punto) => <li key={punto.fecha}>{fechaNumerica(punto.fecha)} · {punto.valor} tickets</li>)}
+          </ul>
+        </>
+      ) : null}
+    </details>
+  )
+}
+
 function lineaDelPanel(panel: { tendencia?: { serie?: { fecha?: string; valor?: number }[] } } | undefined) {
   return (panel?.tendencia?.serie ?? []).map((punto) => ({ etiqueta: punto.fecha ?? '', valor: Number(punto.valor ?? 0) }))
 }
@@ -207,9 +249,22 @@ function etiquetaCausa(categoria: string, problema: string | null) {
   return !problema || clave(categoria) === clave(problema) ? categoria : `${categoria} · ${problema}`
 }
 
-function RankingAnalisis({ titulo, destino, datos }: { titulo: string; destino: 'oficinas' | 'zonas'; datos: { id?: string; etiqueta: string; valor: number; detalle?: string }[] }) {
+type RangoBandeja = { desde: string; hasta: string }
+
+function enlaceBandeja(campo: string, id: string, rango?: RangoBandeja) {
+  const parametros = new URLSearchParams({ vista: 'todos_estados', [campo]: id })
+  if (rango) {
+    parametros.set('fecha_desde', rango.desde)
+    parametros.set('fecha_hasta', rango.hasta)
+  }
+  return `/panel/tickets?${parametros}`
+}
+
+function RankingAnalisis({ titulo, destino, datos, rango }: { titulo: string; destino: 'oficinas' | 'zonas'; rango?: RangoBandeja; datos: { id?: string; etiqueta: string; valor: number; detalle?: string }[] }) {
   const navegar = useNavigate()
-  return <BloqueLectura significado={`Compara cuántos tickets se registraron en cada ${destino === 'oficinas' ? 'oficina' : 'zona'}.`} calculo="Agrupa por ubicación los tickets creados dentro del intervalo. Las barras muestran hasta ocho resultados; la tabla conserva el listado completo." limite="El tamaño de cada ubicación puede ser distinto. Más tickets no demuestra por sí solo peor desempeño."><ChartCard titulo={titulo} descripcion="Abre una barra para revisar su detalle. La tabla contiene el listado completo." tabla={datos} sufijo="tickets">
-    <BarrasCampos datos={datos.slice(0, 8)} unidad="tickets" anchoEtiqueta="w-2/5" descripcionSeleccion="Abrir detalle." alSeleccionar={(fila) => navegar(`/panel/${destino}/${fila.id}`)} pie={`${numero(datos.reduce((suma, fila) => suma + fila.valor, 0))} tickets en total en este periodo.`} />
+  return <BloqueLectura significado={`Compara cuántos tickets se registraron en cada ${destino === 'oficinas' ? 'oficina' : 'zona'}.`} calculo="Agrupa por ubicación los tickets creados dentro del intervalo. Las barras muestran hasta ocho resultados; la tabla conserva el listado completo." limite="El tamaño de cada ubicación puede ser distinto. Más tickets no demuestra por sí solo peor desempeño."><ChartCard titulo={titulo} descripcion="Abre una barra para ver los tickets de ese mismo periodo." tabla={datos} sufijo="tickets">
+    <BarrasCampos datos={datos.slice(0, 8)} unidad="tickets" anchoEtiqueta="w-2/5" descripcionSeleccion="Ver tickets del mismo periodo." alSeleccionar={(fila) => {
+      if (fila.id) navegar(enlaceBandeja(destino === 'oficinas' ? 'oficina_id' : 'zona_id', fila.id, rango))
+    }} pie={`${numero(datos.reduce((suma, fila) => suma + fila.valor, 0))} tickets en total en este periodo.`} />
   </ChartCard></BloqueLectura>
 }

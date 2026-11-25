@@ -1,0 +1,26 @@
+Inicio (Lima): 2026-11-18T20:15:42.279031-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: powershell -NoProfile -Command "$project = 'helpdesk-linea-base-cache-1811'; $json = docker compose -p $project -f compose.pruebas.yml --profile '*' config --format json; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; $config = $json | ConvertFrom-Json; if ($config.name -ne $project) { throw 'Proyecto inesperado' }; foreach ($volume in $config.volumes.PSObject.Properties) { if ($volume.Value.external -or -not $volume.Value.name.StartsWith($project + '_')) { throw 'Volumen ajeno al proyecto' } }; docker compose -p $project -f compose.pruebas.yml --profile '*' down --volumes --remove-orphans; exit $LASTEXITCODE"
+
+ Container helpdesk-linea-base-cache-1811-mongo-init-1 Stopping 
+ Container helpdesk-linea-base-cache-1811-redis-1 Stopping 
+ Container helpdesk-linea-base-cache-1811-mongo-init-1 Stopped 
+ Container helpdesk-linea-base-cache-1811-mongo-init-1 Removing 
+ Container helpdesk-linea-base-cache-1811-mongo-init-1 Removed 
+ Container helpdesk-linea-base-cache-1811-mongo-1 Stopping 
+ Container helpdesk-linea-base-cache-1811-redis-1 Stopped 
+ Container helpdesk-linea-base-cache-1811-redis-1 Removing 
+ Container helpdesk-linea-base-cache-1811-redis-1 Removed 
+ Container helpdesk-linea-base-cache-1811-mongo-1 Stopped 
+ Container helpdesk-linea-base-cache-1811-mongo-1 Removing 
+ Container helpdesk-linea-base-cache-1811-mongo-1 Removed 
+ Volume helpdesk-linea-base-cache-1811_mongo-pruebas Removing 
+ Network helpdesk-linea-base-cache-1811_default Removing 
+ Volume helpdesk-linea-base-cache-1811_config-mongo-pruebas Removing 
+ Network helpdesk-linea-base-cache-1811_default Removed 
+ Volume helpdesk-linea-base-cache-1811_mongo-pruebas Removed 
+ Volume helpdesk-linea-base-cache-1811_config-mongo-pruebas Removed 
+
+Fin (Lima): 2026-11-18T20:15:52.733201-05:00
+Codigo de salida: 0

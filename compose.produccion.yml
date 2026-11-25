@@ -1,0 +1,174 @@
+# Aplicar sobre docker-compose.yml. Los archivos de secretos se crean fuera del repo.
+x-confinado: &confinado
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+
+x-datos-privados: &datos-privados
+  MONGO_APP_PASSWORD_FILE: /run/secrets/mongo_app_password
+  REDIS_PASSWORD_FILE: /run/secrets/redis_password
+
+services:
+  mongo:
+    <<: *confinado
+    user: "999:999"
+    entrypoint: ["/bin/sh", "/opt/helpdesk/mongo-autenticado.sh"]
+    command: []
+    environment:
+      HOME: /tmp
+      MONGO_DB: ${MONGO_DB:-mesa_ayuda}
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,mode=1777,size=64m"]
+    volumes:
+      - ./deploy/mongo-autenticado.sh:/opt/helpdesk/mongo-autenticado.sh:ro
+      - ./deploy/mongo-salud.js:/opt/helpdesk/mongo-salud.js:ro
+    secrets: [mongo_keyfile, mongo_app_password]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--norc", "--host", "127.0.0.1", "--file", "/opt/helpdesk/mongo-salud.js"]
+
+  mongo-init:
+    <<: *confinado
+    user: "999:999"
+    networks: !reset []
+    network_mode: service:mongo
+    depends_on: !override
+      mongo:
+        condition: service_started
+    environment:
+      HOME: /tmp
+      MONGO_DB: ${MONGO_DB:-mesa_ayuda}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for i in $$(seq 1 60); do
+          if mongosh --quiet --norc --host 127.0.0.1 --eval 'quit(db.hello().ok === 1 ? 0 : 1)' >/dev/null 2>&1; then
+            exec mongosh --quiet --norc --host 127.0.0.1 --file /opt/helpdesk/mongo-usuarios.js
+          fi
+          sleep 1
+        done
+        echo 'MongoDB no está disponible para la inicialización.' >&2
+        exit 1
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,mode=1777,size=64m"]
+    secrets: [mongo_admin_password, mongo_app_password, mongo_migracion_password]
+    volumes:
+      - ./deploy/mongo-usuarios.js:/opt/helpdesk/mongo-usuarios.js:ro
+
+  mongo-migrar:
+    <<: *confinado
+    image: "${COMPOSE_PROJECT_NAME:-mesa-ayuda}-api"
+    restart: "no"
+    command: ["python", "-m", "app.scripts.migraciones"]
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_DB: ${MONGO_DB:-mesa_ayuda}
+      SECRET_KEY: "${SECRET_KEY:?Define SECRET_KEY para la aplicacion y el migrador}"
+      MONGO_MIGRACION_PASSWORD_FILE: /run/secrets/mongo_migracion_password
+    secrets: [mongo_migracion_password]
+    networks: [datos]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,mode=1777,size=32m"]
+
+  redis:
+    <<: *confinado
+    user: "999:1000"
+    entrypoint: ["/bin/sh", "/opt/helpdesk/redis-autenticado.sh"]
+    command: []
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,mode=1777,size=16m"]
+    secrets: [redis_password]
+    volumes:
+      - ./deploy/redis-autenticado.sh:/opt/helpdesk/redis-autenticado.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/redis_password) redis-cli ping | grep -qx PONG"]
+
+  api:
+    <<: *confinado
+    ports: !reset []
+    environment:
+      <<: *datos-privados
+      MIGRACIONES_EXTERNAS: "true"
+      FORWARDED_ALLOW_IPS: "${CADDY_PROXY_IP:-10.243.248.10}"
+    secrets: [mongo_app_password, redis_password]
+    depends_on:
+      mongo:
+        condition: service_healthy
+      mongo-migrar:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *confinado
+    environment: *datos-privados
+    secrets: [mongo_app_password, redis_password]
+    depends_on:
+      mongo:
+        condition: service_healthy
+      mongo-migrar:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from app.core.config import WORKER_HEALTH_KEY, settings; from redis import Redis; raise SystemExit(0 if Redis.from_url(settings.redis_url, socket_timeout=3).exists(WORKER_HEALTH_KEY) else 1)"]
+
+  web:
+    <<: *confinado
+    user: "101:101"
+    ports: !reset []
+    entrypoint: ["nginx"]
+    command: ["-g", "daemon off;"]
+    tmpfs:
+      - "/run:rw,noexec,nosuid,nodev,uid=101,gid=101,mode=0755,size=4m"
+      - "/var/cache/nginx:rw,noexec,nosuid,nodev,uid=101,gid=101,mode=0755,size=64m"
+
+  proxy:
+    <<: *confinado
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,mode=1777,size=16m"]
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2018/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      red:
+        ipv4_address: "${CADDY_PROXY_IP:-10.243.248.10}"
+
+  clamav:
+    <<: *confinado
+    user: "100:101"
+    entrypoint: ["/sbin/tini", "--", "/bin/sh", "/opt/helpdesk/clamav-confinado.sh"]
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,mode=1777,size=256m"
+      - "/run/clamav:rw,noexec,nosuid,nodev,uid=100,gid=101,mode=0755,size=4m"
+    volumes:
+      - ./deploy/clamav-confinado.sh:/opt/helpdesk/clamav-confinado.sh:ro
+
+  backup:
+    <<: *confinado
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_BACKUP_CONFIG: /run/secrets/mongo_backup_config
+    secrets: [mongo_backup_config]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,mode=1777,size=32m"]
+
+secrets:
+  mongo_keyfile:
+    file: ${MONGO_KEYFILE_PATH:?Indica el archivo externo con el keyFile}
+  mongo_admin_password:
+    file: ${MONGO_ADMIN_PASSWORD_PATH:?Indica el archivo externo con la clave administrativa}
+  mongo_app_password:
+    file: ${MONGO_APP_PASSWORD_PATH:?Indica el archivo externo con la clave de la aplicación}
+  mongo_migracion_password:
+    file: ${MONGO_MIGRACION_PASSWORD_PATH:?Indica el archivo externo con la clave del migrador}
+  redis_password:
+    file: ${REDIS_PASSWORD_PATH:?Indica el archivo externo con la clave Redis}
+  mongo_backup_config:
+    file: ${MONGO_BACKUP_CONFIG_PATH:-/dev/null}
+
+networks:
+  red:
+    ipam:
+      config:
+        - subnet: "${PROXY_SUBNET:-10.243.248.0/24}"

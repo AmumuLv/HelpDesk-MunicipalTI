@@ -1,0 +1,25 @@
+Fecha: 2026-11-20T08:17:43.7517426-05:00
+Comandos: git status --short --branch, git rev-parse HEAD, git merge-base, docker version, docker compose version, docker info, consultas CIM de Windows y Get-PhysicalDisk
+## infra/rendimiento-guia
+?? docs/evidencias/rendimiento-guia/
+da90981e3b9f1bb5782548cfcfc597ade832460b
+dce05291d12d61a21aff7835ddb0d367777a56e2
+a40023edd403ed9206c16d087ea6360fc621282c
+9a8063c0cef6143f779fb765b9a5b6b168669c11
+da90981e3b9f1bb5782548cfcfc597ade832460b
+29.8.1
+Docker Compose version v5.5.1
+Docker=Docker Desktop CPUs=8 BytesRAM=8221052928
+
+Name                                           NumberOfCores NumberOfLogicalProcessors
+----                                           ------------- -------------------------
+11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz             4                         8
+                                                                                      
+                                                                                      
+  NAME              STATE           VERSION
+
+* docker-desktop    Running         2
+
+
+
+

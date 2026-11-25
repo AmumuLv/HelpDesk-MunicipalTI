@@ -1,0 +1,33 @@
+Inicio (Lima): 2026-11-18T21:22:11.557548-05:00
+Commit: 227da78025320a7a1521ca8ac924087e883b108c
+Directorio: .
+Comando: python -m unittest discover -s tools -p test_respaldos.py -k gzip
+
+F
+======================================================================
+FAIL: test_un_volcado_gzip_sin_contenido_tambien_se_rechaza (test_respaldos.TestRespaldos.test_un_volcado_gzip_sin_contenido_tambien_se_rechaza)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-respaldos\tools\test_respaldos.py", line 119, in test_un_volcado_gzip_sin_contenido_tambien_se_rechaza
+    respaldos.respaldar(args)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-respaldos\tools\respaldos.py", line 334, in respaldar
+    cifrar(args.gpg, args.clave_publica.resolve(), zip_path, privado)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\unittest\mock.py", line 1176, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\unittest\mock.py", line 1180, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\unittest\mock.py", line 1241, in _execute_mock_call
+    raise effect
+AssertionError: Intentó cifrar un volcado vacío
+
+----------------------------------------------------------------------
+Ran 1 test in 0.595s
+
+FAILED (failures=1)
+
+Fin (Lima): 2026-11-18T21:22:15.499544-05:00
+Codigo de salida: 1

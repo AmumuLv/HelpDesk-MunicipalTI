@@ -148,7 +148,7 @@ faltantes y responsables del inventario, PC de escritorio incompletas, años de
 inventario guardados y comparación entre dos años explícitos. Expone carga, muestras
 de tiempos/valoraciones y programación de mañana; horas programadas no son horas
 trabajadas. Consulta guías y sus valoraciones acumuladas sin sumar lecturas. Solo
-administradores consultan la auditoría conservada de 15 días; nunca valores privados.
+administradores consultan la auditoría del período solicitado y ven campos minimizados.
 Cada lectura respeta permisos y filtros; no inventa estados antiguos ni datos ausentes.
 Base de conocimiento contiene guías públicas o internas según permisos, pasos y
 valoraciones. Reportes exporta Excel o PDF: tickets por periodo, inventario por zona,

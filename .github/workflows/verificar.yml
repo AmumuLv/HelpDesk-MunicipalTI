@@ -69,3 +69,44 @@ jobs:
       - run: python tools/verificar_rutas.py
       - run: python tools/verificar_manuales.py
       - run: python -m unittest discover -s tools -p 'test_*.py'
+
+  seguridad-informativa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preparar herramientas de diagnóstico
+        continue-on-error: true
+        run: |
+          mkdir -p resultados-ci
+          python -m pip install ruff==0.15.7 pip-audit==2.10.0
+      - name: Ruff y auditoría de dependencias Python
+        continue-on-error: true
+        run: |
+          codigo_ruff=0
+          python -m ruff check backend tools > resultados-ci/ruff.txt 2>&1 || codigo_ruff=$?
+          echo "Ruff: $codigo_ruff" >> resultados-ci/ruff.txt
+          printf '%s\n' '-c constraints.txt' '-r requirements.txt' > backend/.requirements-audit.txt
+          codigo_audit=0
+          python -m pip_audit -r backend/.requirements-audit.txt --format json --output resultados-ci/pip-audit.json > resultados-ci/pip-audit.txt 2>&1 || codigo_audit=$?
+          echo "pip-audit: $codigo_audit" >> resultados-ci/pip-audit.txt
+          test "$codigo_ruff" -eq 0 && test "$codigo_audit" -eq 0
+      - name: Análisis de secretos con salida redactada
+        continue-on-error: true
+        run: |
+          codigo_secretos=0
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.28.0 git /repo --redact=100 --no-banner > resultados-ci/secretos.txt 2>&1 || codigo_secretos=$?
+          echo "Gitleaks: $codigo_secretos" >> resultados-ci/secretos.txt
+          exit "$codigo_secretos"
+      - name: Guardar resultados informativos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostico-seguridad
+          path: resultados-ci/

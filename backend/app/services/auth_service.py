@@ -2,19 +2,24 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
+from hmac import compare_digest
 from typing import Any
 
 from bson import ObjectId
 
 from app.core import ratelimit
 from app.core.audit import registrar
+from app.core.config import settings
 from app.core.db import get_db
-from app.core.errors import NoAutorizado, Prohibido, Validacion
+from app.core.errors import Conflicto, NoAutorizado, Prohibido, Validacion
 from app.core.ids import normalizar_texto
 from app.core.security import (
+    HASH_SOMBRA,
     crear_access_token,
     crear_refresh_token,
     decodificar_token,
+    en_hilo_argon2,
     generar_csrf,
     hash_password,
     hash_token,
@@ -39,46 +44,37 @@ def _ip(headers: Any) -> str | None:
     return None
 
 
-async def _crear_sesion(usuario: dict[str, Any], ip: str | None, user_agent: str | None, *, reemplazar: dict | None = None) -> dict[str, Any]:
-    db = get_db()
-    session_id = reemplazar['session_id'] if reemplazar else token_aleatorio(12)
-    refresh_token, expira = crear_refresh_token(
-        usuario_id=str(usuario["_id"]), session_id=session_id
-    )
-    access_token, _ = crear_access_token(
+def _credenciales(usuario: dict[str, Any], session_id: str, refresh: str, csrf: str, expira: datetime) -> dict[str, Any]:
+    acceso, _ = crear_access_token(
         usuario_id=str(usuario["_id"]), rol=usuario.get("rol", "usuario"), session_id=session_id
     )
+    return {"access_token": acceso, "refresh_token": refresh, "csrf": csrf, "expira": expira}
+
+
+async def _crear_sesion(usuario: dict[str, Any], ip: str | None, user_agent: str | None) -> dict[str, Any]:
+    db = get_db()
+    session_id = token_aleatorio(12)
+    refresh, expira = crear_refresh_token(usuario_id=str(usuario["_id"]), session_id=session_id)
     csrf = generar_csrf()
+    ahora = utcnow()
     documento = {
-            "usuario_id": usuario["_id"],
-            "session_id": session_id,
-            "refresh_hash": hash_token(refresh_token),
-            "csrf": csrf,
-            "ip": ip,
-            "user_agent": (user_agent or "")[:300],
-            "creado_en": utcnow(),
-            "expira": expira,
-            "ultimo_uso": utcnow(),
-            "revocado": False,
-            "token_version": int(usuario.get("token_version", 1)),
-        }
-    if reemplazar:
-        cambios = {k: v for k, v in documento.items() if k not in {'creado_en', 'usuario_id', 'session_id'}}
-        resultado = await db['sesiones'].update_one({'_id': reemplazar['_id'], 'refresh_hash': reemplazar['refresh_hash'], 'revocado': False}, {'$set': cambios})
-        if not resultado.matched_count:
-            raise NoAutorizado('La sesión ya fue renovada o cerrada. Ingresa nuevamente.')
-    else:
-        # La lista se actualiza atómicamente: dos inicios simultáneos no pueden
-        # superar el límite. La cuarta conexión sustituye a la más antigua.
-        anteriores = await db['sesiones'].find({'usuario_id': usuario['_id'], 'revocado': False, 'expira': {'$gt': utcnow()}}, {'session_id': 1}).sort('creado_en', 1).to_list(None)
-        await db['usuarios'].update_one({'_id': usuario['_id'], 'sesiones_activas': {'$exists': False}}, {'$set': {'sesiones_activas': [s['session_id'] for s in anteriores]}})
-        previo = await db['usuarios'].find_one_and_update({'_id': usuario['_id']}, {'$push': {'sesiones_activas': {'$each': [session_id], '$slice': -3}}})
-        expulsadas = (previo or {}).get('sesiones_activas', [])[:-2]
-        if expulsadas:
-            await db['sesiones'].update_many({'usuario_id': usuario['_id'], 'session_id': {'$in': expulsadas}}, {'$set': {'revocado': True, 'revocado_en': utcnow()}})
-        await db['sesiones'].insert_one(documento)
+        "usuario_id": usuario["_id"], "session_id": session_id,
+        "refresh_hash": hash_token(refresh), "csrf": csrf, "ip": ip,
+        "user_agent": (user_agent or "")[:300], "creado_en": ahora,
+        "expira": expira, "ultimo_uso": ahora, "revocado": False,
+        "token_version": int(usuario.get("token_version", 1)),
+    }
+    # La lista se actualiza atómicamente: dos inicios simultáneos no pueden
+    # superar el límite. La cuarta conexión sustituye a la más antigua.
+    anteriores = await db['sesiones'].find({'usuario_id': usuario['_id'], 'revocado': False, 'expira': {'$gt': utcnow()}}, {'session_id': 1}).sort('creado_en', 1).to_list(None)
+    await db['usuarios'].update_one({'_id': usuario['_id'], 'sesiones_activas': {'$exists': False}}, {'$set': {'sesiones_activas': [s['session_id'] for s in anteriores]}})
+    previo = await db['usuarios'].find_one_and_update({'_id': usuario['_id']}, {'$push': {'sesiones_activas': {'$each': [session_id], '$slice': -3}}})
+    expulsadas = (previo or {}).get('sesiones_activas', [])[:-2]
+    if expulsadas:
+        await db['sesiones'].update_many({'usuario_id': usuario['_id'], 'session_id': {'$in': expulsadas}}, {'$set': {'revocado': True, 'revocado_en': utcnow()}})
+    await db['sesiones'].insert_one(documento)
     await db["usuarios"].update_one({"_id": usuario["_id"]}, {"$set": {"ultimo_acceso": utcnow()}})
-    return {"access_token": access_token, "refresh_token": refresh_token, "csrf": csrf, "expira": expira}
+    return _credenciales(usuario, session_id, refresh, csrf, expira)
 
 
 async def ingresar(
@@ -95,6 +91,7 @@ async def ingresar(
     clave_bloqueo = f"{correo}|{ip or 'local'}"
     bloqueado = await ratelimit.esta_bloqueado(clave_bloqueo)
     if bloqueado:
+        await registrar("auth.bloqueo", entidad="sesion", resultado="bloqueado", resumen="Acceso temporalmente bloqueado")
         raise Prohibido(
             f"Demasiados intentos fallidos. Intenta en {bloqueado // 60 + 1} minuto(s).",
             codigo="cuenta_bloqueada",
@@ -102,10 +99,13 @@ async def ingresar(
         )
     usuario = await db["usuarios"].find_one({"email_normalizado": correo})
     if usuario is None:
+        # Iguala el costo de la verificación: comparar contra el hash falso toma
+        # lo mismo que contra uno real, de modo que un correo inexistente no se
+        # distingue de una contraseña incorrecta por el tiempo de respuesta.
+        await en_hilo_argon2(verify_password, password, HASH_SOMBRA)
         await ratelimit.registrar_intento_fallido(clave_bloqueo)
         await registrar(
             "auth.login_fallido",
-            usuario_nombre=correo,
             entidad="usuario",
             resultado="error",
             resumen="Correo inexistente",
@@ -113,7 +113,9 @@ async def ingresar(
             user_agent=user_agent,
         )
         raise NoAutorizado("Correo o contrasena incorrectos.")
-    if not verify_password(password, usuario.get("password_hash")):
+    guardado = usuario.get("password_hash")
+    coincide = await en_hilo_argon2(verify_password, password, guardado or HASH_SOMBRA)
+    if not guardado or not coincide:
         intentos = await ratelimit.registrar_intento_fallido(clave_bloqueo)
         await registrar(
             "auth.login_fallido",
@@ -129,6 +131,8 @@ async def ingresar(
         )
         raise NoAutorizado("Correo o contrasena incorrectos.")
     if not usuario.get("activo", True):
+        await registrar("auth.login_fallido", usuario_id=usuario["_id"], rol=usuario.get("rol", ""),
+                        entidad="sesion", resultado="denegado", resumen="Cuenta inactiva")
         raise Prohibido("Esta cuenta esta desactivada. Contacta al área de soporte.")
 
     if acceso == 'ti' and usuario.get('rol') not in {'tecnico', 'administrador'}:
@@ -153,31 +157,86 @@ async def ingresar(
     return {"usuario": usuario, **sesion}
 
 
+async def _resolver_rotado(db: Any, consulta: dict, huella: str, usuario: dict, csrf: str) -> dict:
+    """Recupera una renovación concurrente o revoca la familia si el uso se repite."""
+    ahora = utcnow()
+    gracia = settings.jwt_refresh_grace_seconds
+    sesion = None
+    if gracia:
+        sesion = await db["sesiones"].find_one_and_update(
+            {**consulta, "hash_previo": huella, "gracia_usada": False,
+             "rotado_en": {"$gte": ahora - timedelta(seconds=gracia), "$lte": ahora},
+             "rotacion_nonce": {"$exists": True}, "expira": {"$gt": ahora}, "csrf": csrf},
+            {"$set": {"gracia_usada": True}},
+        )
+    if sesion:
+        refresh, expira = crear_refresh_token(
+            usuario_id=str(usuario["_id"]), session_id=sesion["session_id"],
+            emitido=sesion["rotado_en"], vence=sesion["expira"], nonce=sesion["rotacion_nonce"],
+        )
+        if compare_digest(hash_token(refresh), sesion["refresh_hash"]):
+            return _credenciales(usuario, sesion["session_id"], refresh, csrf, expira)
+
+    # El JWT ya fue autenticado y su propietario y sid identifican la familia.
+    # Esto reconoce generaciones anteriores sin almacenar todos sus hashes.
+    revocada = await db["sesiones"].find_one_and_update(
+        consulta, {"$set": {"revocado": True, "revocado_en": ahora}}
+    )
+    if revocada:
+        await db["usuarios"].update_one(
+            {"_id": usuario["_id"]}, {"$pull": {"sesiones_activas": revocada["session_id"]}}
+        )
+        await registrar(
+            "auth.refresh_reutilizado", usuario_id=usuario["_id"], rol=usuario.get("rol", ""),
+            entidad="sesion", resultado="error", resumen="Se revocó una sesión por reutilización",
+        )
+        raise NoAutorizado(
+            "Por seguridad se cerró la sesión. Ingresa nuevamente.", codigo="refresh_reutilizado"
+        )
+    raise NoAutorizado("La sesión ya no es válida. Ingresa nuevamente.", codigo="refresh_invalido")
+
+
 async def refrescar(*, refresh_token: str, csrf_enviado: str | None, ip: str | None = None) -> dict[str, Any]:
-    """Rota el refresh token: el anterior queda invalidado de inmediato."""
     db = get_db()
     payload = decodificar_token(refresh_token, tipo="refresh")
-    hash_enviado = hash_token(refresh_token)
-    sesion = await db["sesiones"].find_one({"refresh_hash": hash_enviado, "revocado": False})
-    if sesion is None:
-        raise NoAutorizado("La sesion ya no es valida. Ingresa nuevamente.", codigo="refresh_invalido")
-    if not verificar_csrf(csrf_enviado, sesion.get("csrf")):
+    sid, propietario = payload.get("sid"), payload.get("sub")
+    if not isinstance(sid, str) or not sid or not ObjectId.is_valid(propietario):
+        raise NoAutorizado("La sesión no es válida.", codigo="refresh_invalido")
+    consulta = {"session_id": sid, "usuario_id": ObjectId(propietario), "revocado": False}
+    huella = hash_token(refresh_token)
+    sesion = await db["sesiones"].find_one(consulta)
+    if not sesion:
+        raise NoAutorizado("La sesión ya no es válida. Ingresa nuevamente.", codigo="refresh_invalido")
+    csrf = sesion.get("csrf")
+    if not verificar_csrf(csrf_enviado, csrf):
         raise Prohibido("Token de seguridad invalido. Recarga la pagina.", codigo="csrf_invalido")
-    if sesion.get("expira") and sesion["expira"] < utcnow():
-        await db["sesiones"].update_one({"_id": sesion["_id"]}, {"$set": {"revocado": True}})
+    ahora = utcnow()
+    if sesion["expira"] <= ahora:
         raise NoAutorizado("La sesion expiro. Ingresa nuevamente.", codigo="token_expirado")
-
     usuario = await db["usuarios"].find_one({"_id": sesion["usuario_id"]})
     if usuario is None or not usuario.get("activo", True):
         raise Prohibido("La cuenta ya no esta disponible.")
     if 'sesiones_activas' in usuario and sesion['session_id'] not in usuario['sesiones_activas']:
         raise NoAutorizado('La conexión se cerró al iniciar sesión en otro dispositivo.')
     if int(usuario.get("token_version", 1)) != int(sesion.get("token_version", 1)):
-        await db["sesiones"].update_one({"_id": sesion["_id"]}, {"$set": {"revocado": True}})
+        await db["sesiones"].update_one(consulta, {"$set": {"revocado": True}})
         raise NoAutorizado("Las credenciales cambiaron. Ingresa nuevamente.", codigo="token_invalido")
 
-    nueva = await _crear_sesion(usuario, ip, sesion.get("user_agent"), reemplazar=sesion)
-    return {"usuario": usuario, **nueva}
+    if compare_digest(huella, sesion["refresh_hash"]):
+        nonce = token_aleatorio(16)
+        refresh, expira = crear_refresh_token(
+            usuario_id=str(usuario["_id"]), session_id=sesion["session_id"], emitido=ahora, nonce=nonce,
+        )
+        rotacion = await db["sesiones"].update_one(
+            {**consulta, "refresh_hash": huella},
+            {"$set": {"refresh_hash": hash_token(refresh), "hash_previo": huella,
+                      "rotado_en": ahora, "rotacion_nonce": nonce, "gracia_usada": False,
+                      "expira": expira, "ip": ip, "ultimo_uso": ahora}},
+        )
+        if rotacion.matched_count:
+            await db["usuarios"].update_one({"_id": usuario["_id"]}, {"$set": {"ultimo_acceso": ahora}})
+            return {"usuario": usuario, **_credenciales(usuario, sesion["session_id"], refresh, csrf, expira)}
+    return {"usuario": usuario, **await _resolver_rotado(db, consulta, huella, usuario, csrf)}
 
 
 async def cerrar(usuario_id: ObjectId, session_id: str | None = None) -> None:
@@ -209,7 +268,7 @@ async def payload_sesion(access_token: str) -> dict[str, Any]:
         raise NoAutorizado("La cuenta ya no existe.")
     if not usuario.get("activo", True):
         raise Prohibido("Esta cuenta esta desactivada.")
-    sesion = await db["sesiones"].find_one({"session_id": datos.get("sid"), "revocado": False})
+    sesion = await db["sesiones"].find_one({"session_id": datos.get("sid"), "usuario_id": usuario["_id"], "revocado": False})
     if sesion is None:
         raise NoAutorizado("La sesion no es valida. Ingresa nuevamente.")
     if 'sesiones_activas' in usuario and sesion['session_id'] not in usuario['sesiones_activas']:
@@ -232,17 +291,23 @@ async def crear_admin_inicial(datos: dict[str, Any], *, ip: str | None = None) -
     ya_hay = await db["usuarios"].count_documents({"rol": "administrador"})
     if ya_hay:
         raise Prohibido("Ya existe un administrador. Ingresa con tu cuenta.")
-    admin = await usuario_service.crear(
-        {
-            "nombre": datos["nombre"],
-            "email": datos["email"],
-            "password": datos["password"],
-            "telefono": datos.get("telefono"),
-            "rol": "administrador",
-        },
-        usuario={"nombre": "Instalador", "rol": "sistema", "_id": None},
-        es_primer_admin=True,
-    )
+    try:
+        admin = await usuario_service.crear(
+            {
+                "nombre": datos["nombre"],
+                "email": datos["email"],
+                "password": datos["password"],
+                "telefono": datos.get("telefono"),
+                "rol": "administrador",
+            },
+            usuario={"nombre": "Instalador", "rol": "sistema", "_id": None},
+            es_primer_admin=True,
+        )
+    except Conflicto:
+        # El índice único parcial del administrador principal decide la carrera.
+        if await db["usuarios"].count_documents({"rol": "administrador"}):
+            raise Prohibido("Ya existe un administrador. Ingresa con tu cuenta.") from None
+        raise
     await db["usuarios"].update_one({"_id": admin["_id"]}, {"$set": {"debe_cambiar_password": False}})
     await registrar(
         "usuario.crear",
@@ -285,7 +350,9 @@ async def validar_cambio_password(password_nuevo: str, confirmacion: str) -> Non
 
 
 async def fijar_password_inicial(usuario_id: ObjectId, password: str) -> None:
+    # Argon2 (64 MiB y 3 pasadas) es CPU-pesado: se calcula fuera del bucle de eventos.
+    hash_guardado = await en_hilo_argon2(hash_password, password)
     await get_db()["usuarios"].update_one(
         {"_id": usuario_id},
-        {"$set": {"password_hash": hash_password(password), "debe_cambiar_password": False, "actualizado_en": utcnow()}},
+        {"$set": {"password_hash": hash_guardado, "debe_cambiar_password": False, "actualizado_en": utcnow()}},
     )

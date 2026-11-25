@@ -6,7 +6,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app.api.deps import DependeUsuario, DependeUsuarioCsrf, id_opcional, requiere
 from app.core.config import settings
@@ -87,11 +87,28 @@ async def crear_ticket_usuario(
     }
 
 
+@router.get('/tickets/{ticket_id}/tecnico-foto')
+async def foto_tecnico_asignado(ticket_id: str, sesion: DependeUsuario):
+    from app.core.db import get_db
+    from app.core.errors import NoEncontrado
+    from app.services import usuario_service
+
+    ticket = await ticket_service.obtener_autorizado(id_requerido(ticket_id, 'ticket'), usuario=sesion.usuario)
+    if not ticket.get('tecnico_id'):
+        raise NoEncontrado('Este reporte no tiene un técnico asignado.')
+    objetivo = id_requerido(str(ticket['tecnico_id']), 'técnico')
+    tecnico = await get_db().usuarios.find_one({'_id': objetivo, 'rol': {'$in': ['tecnico', 'administrador']}}, {'foto': 1})
+    ruta = usuario_service.archivo_foto(tecnico) if tecnico else None
+    if ruta is None:
+        raise NoEncontrado('El técnico no tiene una foto disponible.')
+    return FileResponse(ruta, media_type=tecnico['foto']['mime'], headers={'Cache-Control': 'private, no-store'})
+
+
 @router.get('/tickets/{ticket_id}/tecnico-perfil')
 async def perfil_tecnico_asignado(ticket_id: str, sesion: DependeUsuario):
     from app.core.db import get_db
     from app.core.errors import NoEncontrado
-    ticket = await ticket_service.obtener(id_requerido(ticket_id, 'ticket'), usuario=sesion.usuario)
+    ticket = await ticket_service.obtener_autorizado(id_requerido(ticket_id, 'ticket'), usuario=sesion.usuario)
     if not ticket.get('tecnico_id'):
         raise NoEncontrado('Este reporte todavía no tiene un técnico asignado.')
     tecnico_id = id_requerido(str(ticket['tecnico_id']), 'tecnico')
@@ -205,6 +222,13 @@ async def listar_tickets(sesion: DependeUsuario, filtros: Annotated[FiltrosTicke
     return await ticket_service.listar(filtros.model_dump(), usuario=sesion.usuario)
 
 
+@router.get("/tickets/categorias-filtro")
+async def categorias_filtro(sesion: DependeUsuario):
+    from app.services.categorias_ticket_service import categorias_para_filtro
+
+    return {"items": await categorias_para_filtro(usuario=sesion.usuario)}
+
+
 @router.get("/tickets/resumen")
 async def resumen_bandeja(sesion: DependeUsuario):
     if sesion.rol == "usuario":
@@ -232,7 +256,10 @@ async def resumen_bandeja(sesion: DependeUsuario):
     )
     riesgo = await ticket_service.listar({**base, "sla": "riesgo"}, usuario=sesion.usuario)
     criticos = await ticket_service.listar({**base, "vista": "criticos"}, usuario=sesion.usuario)
-    mios = await ticket_service.listar({**base, "solo_mios": True}, usuario=sesion.usuario)
+    mios = await ticket_service.listar({**base, "tecnico_id": sesion.id}, usuario=sesion.usuario)
+    reportados = await ticket_service.listar(
+        {"pagina": 1, "por_pagina": 1, "vista": "reportados_por_mi"}, usuario=sesion.usuario,
+    )
     cerrados = await ticket_service.listar(
         {"pagina": 1, "por_pagina": 1, "estado": list(ESTADOS_CERRADOS), "periodo": None}, usuario=sesion.usuario
     )
@@ -244,6 +271,7 @@ async def resumen_bandeja(sesion: DependeUsuario):
         "sla_riesgo": riesgo["total"],
         "criticos": criticos["total"],
         "mios": mios["total"],
+        "reportados_por_mi": reportados["total"],
         "cerrados": cerrados["total"],
         "resueltos": cerrados["total"],
         "puede_ver_reportes": sesion.tiene("reportes.ver"),
@@ -361,10 +389,13 @@ async def eliminar_nota(nota_id: str, sesion: DependeUsuarioCsrf, _: DependeElim
 # ── Adjuntos ─────────────────────────────────────────────────
 @router.post("/adjuntos", status_code=201)
 async def subir_adjunto(
+    request: Request,
     sesion: DependeUsuarioCsrf,
     archivo: Annotated[UploadFile, File()],
     ambito: str = Query("ticket", pattern="^(ticket|kb|nota)$"),
 ):
+    if ambito == "nota":
+        sesion.exigir_tecnico()
     contenido = await archivo.read()
     if len(contenido) > settings.max_upload_bytes:
         raise Validacion(
@@ -377,6 +408,7 @@ async def subir_adjunto(
         mime_declarado=archivo.content_type or "application/octet-stream",
         usuario=sesion.usuario,
         ambito=ambito,
+        solicitud_id=_datos_envio({}, request).get("_solicitud_id"),
     )
     return {
         "id": str(documento["id"]),
@@ -391,18 +423,9 @@ async def descargar_adjunto(adjunto_id: str, sesion: DependeUsuario):
     from fastapi.responses import FileResponse
 
     documento = await adjuntos_service.obtener(id_requerido(adjunto_id, "adjunto"))
-    if documento.get("ambito") == "ticket" and not documento.get("ticket_id") and documento.get("subido_por") != sesion.usuario.get("_id"):
-        raise Prohibido("No tienes acceso a este archivo.")
-    if documento.get("nota_id") and sesion.rol == "usuario":
-        raise Prohibido("Las notas internas son del equipo de soporte.")
-    if sesion.rol == "usuario" and documento.get("ticket_id"):
-        await ticket_service.obtener(documento["ticket_id"], usuario=sesion.usuario)
-    if documento.get("ambito") == "ticket" and documento.get("ticket_id"):
-        await ticket_service.obtener(documento["ticket_id"], usuario=sesion.usuario)
-    ruta = documento.get("ruta")
-    if not ruta:
-        raise Validacion("El archivo no esta disponible.")
-    return FileResponse(ruta, media_type=documento["mime"], filename=documento["nombre_original"])
+    await adjuntos_service.exigir_descarga(documento, usuario=sesion.usuario)
+    ruta, nombre, mime = adjuntos_service.archivo_para_descarga(documento)
+    return FileResponse(ruta, media_type=mime, filename=nombre, headers={"Cache-Control": "private, no-store"})
 
 
 # ── IA en el ticket ──────────────────────────────────────────

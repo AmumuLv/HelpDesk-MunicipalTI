@@ -49,7 +49,7 @@ def _sin_filtros(filtros, campos, mensaje):
 
 def _consulta_guias(filtros, usuario, argumentos):
     _autorizar(usuario, 'kb.ver')
-    _sin_filtros(filtros, ('oficina_id', 'zona_id', 'tecnico_id', 'tipo_activo', 'equipo_id'),
+    _sin_filtros(filtros, ('oficina_id', 'zona_id', 'tecnico_id', 'tipo_activo', 'equipo_id', 'conjunto_id'),
                  'Las guías no están asignadas a una oficina, zona, técnico ni equipo. Consulta sin esos filtros.')
     if argumentos.get('periodo_explicito') or filtros.get('desde') or filtros.get('hasta'):
         raise Validacion('Las lecturas y valoraciones de guías son acumuladas. No hay una serie histórica de lecturas para calcularlas solo en esas fechas.')
@@ -130,7 +130,7 @@ async def brechas_guias(filtros, argumentos, *, usuario=None):
     _argumentos(argumentos, set())
     desde, hasta, _, _ = analitica_service.resolver_periodo(filtros)
     categorias = await agregar('tickets', [
-        {'$match': analitica_service._match(filtros, desde, hasta)},
+        {'$match': await analitica_service._match(filtros, desde, hasta)},
         {'$group': {'_id': '$categoria', 'total': {'$sum': 1}}},
         {'$sort': {'total': -1, '_id': 1}}, {'$limit': 501},
     ])
@@ -189,40 +189,36 @@ async def _auditoria(filtros, argumentos, usuario, *, responsables=False):
     _sin_filtros(filtros, ('categoria', 'tecnico_id', 'tipo_activo'),
                  'La auditoría no admite filtros de categoría de ticket, técnico asignado ni tipo de equipo.')
     if not responsables:
-        _sin_filtros(filtros, ('oficina_id', 'zona_id', 'equipo_id'),
+        _sin_filtros(filtros, ('oficina_id', 'zona_id', 'equipo_id', 'conjunto_id'),
                      'La auditoría general no tiene ubicación de todos los eventos. Para un equipo, pide sus cambios de responsable indicando el nombre exacto.')
     desde, hasta, _, _ = analitica_service.resolver_periodo(filtros)
     consulta = consulta_movimientos(desde=desde, hasta=hasta)
     equipo = await _equipo_auditoria(filtros, argumentos) if responsables else None
     if equipo:
         consulta.update({'accion': 'activo.responsable', 'entidad_id': str(equipo['_id'])})
-    inicio = consulta['fecha']['$gte'].astimezone(business_tz())
-    fin = consulta['fecha'].get('$lt')
-    fuera_retencion = bool(fin and fin <= consulta['fecha']['$gte'])
     db = get_db()
     total = await db['auditoria'].count_documents(consulta)
     # Proyección positiva. No se leen resumen, antes/después, contexto, IP o UA.
     documentos = await db['auditoria'].find(consulta, {
-        'fecha': 1, 'accion': 1, 'entidad': 1, 'usuario_nombre': 1,
+        'fecha': 1, 'accion': 1, 'entidad': 1, 'usuario_nombre': 1, 'rol': 1,
     }).sort([('fecha', -1), ('_id', -1)]).limit(20).to_list(20)
     entidades = {'activo': 'Equipo', 'activos': 'Equipo', 'conjunto': 'Conjunto', 'conjuntos': 'Conjunto',
                  'ticket': 'Ticket', 'usuario': 'Cuenta', 'oficina': 'Oficina', 'zona': 'Zona',
                  'articulo': 'Guía', 'configuracion': 'Configuración', 'importacion': 'Importación',
                  'campana': 'Campaña', 'inventario': 'Inventario', 'permiso': 'Permisos'}
     filas = [{'fecha': f['fecha'].astimezone(business_tz()).strftime('%d/%m/%Y %H:%M') if f.get('fecha') else 'Sin fecha',
-              'persona': _nombre_actor(f.get('usuario_nombre')),
+              'persona': 'Cuenta de trabajador' if f.get('rol') == 'usuario' else _nombre_actor(f.get('usuario_nombre')),
               'accion': accion_legible(f.get('accion', ''), f.get('entidad', '')) if f.get('accion') in ACCIONES else 'Otro cambio registrado',
               'entidad': entidades.get(f.get('entidad'), 'Registro del sistema')} for f in documentos]
     rango = f"del {desde.strftime('%d/%m/%Y')} al {hasta.strftime('%d/%m/%Y')}"
-    texto = (f'El periodo solicitado ({rango}) queda fuera de los 15 días de auditoría conservados. No puedo reconstruir esos cambios.' if fuera_retencion else
-             f'Hay {total} movimientos relevantes conservados para la consulta ({rango}). Muestro hasta 20, del más reciente al más antiguo.')
-    texto += f"\n\nLa auditoría conserva 15 días; la lectura disponible empieza el {inicio.strftime('%d/%m/%Y %H:%M')} (hora de Lima) o la fecha inicial solicitada si es posterior. No se muestran valores privados de los cambios."
+    texto = f'Hay {total} movimientos relevantes registrados para la consulta ({rango}). Muestro hasta 20, del más reciente al más antiguo.'
+    texto += '\n\nLa lectura cubre el periodo solicitado. La ausencia de registros no demuestra que nunca ocurriera un movimiento. No se muestran valores privados.'
     if responsables:
         texto += '\n\nSolo se incluyen eventos registrados como cambio de responsable de este equipo; no se infieren cambios de otros flujos sin ese registro.'
     return {'texto': texto, 'tabla': _tabla([('fecha', 'Fecha (Lima)'), ('persona', 'Quién realizó el cambio'), ('accion', 'Acción'), ('entidad', 'Registro afectado')], filas),
             'enlaces': [{'texto': 'Abrir auditoría', 'href': '/panel/auditoria'}],
-            'alcance': ('Cambios del equipo identificado' if equipo else 'Movimientos relevantes de administradores y técnicos'),
-            'periodo_label': 'Auditoría conservada (máximo 15 días)', 'suficiente_datos': not fuera_retencion}
+            'alcance': ('Cambios del equipo identificado' if equipo else 'Movimientos relevantes registrados'),
+            'periodo_label': 'Periodo solicitado de auditoría', 'suficiente_datos': bool(total)}
 
 
 async def auditoria_cambios(filtros, argumentos, *, usuario=None):
@@ -277,13 +273,13 @@ CONSULTAS = {
     'auditoria_cambios': {
         'funcion': auditoria_cambios, 'descripcion': 'Movimientos relevantes conservados en auditoría, sin payload de cambios ni credenciales.',
         'permiso': 'auditoria.ver', 'solo_admin': True, 'esquema': {'type': 'object', 'properties': {}},
-        'lectura': ('Muestra quién realizó cambios relevantes y cuándo, dentro de la auditoría conservada.', 'Abre Auditoría para una revisión autorizada de los movimientos.', 'Solo se conservan 15 días de auditoría; la ausencia de registros antiguos no demuestra que no hubiera cambios.'),
+        'lectura': ('Muestra quién realizó cambios relevantes y cuándo, dentro de la auditoría conservada.', 'Abre Auditoría para una revisión autorizada de los movimientos.', 'Se consulta el período solicitado. La ausencia de registros antiguos no demuestra que no hubiera cambios.'),
         'preguntas': ['¿Qué cambios se registraron en el periodo?'], 'grupo': 'Entender', 'ambito': 'periodo',
     },
     'auditoria_responsables': {
         'funcion': auditoria_responsables, 'descripcion': 'Actor y fecha de cambios de responsable registrados para un equipo identificado de manera única.',
         'permiso': 'auditoria.ver', 'solo_admin': True, 'esquema': {'type': 'object', 'properties': {'equipo': {'type': 'string', 'minLength': 2, 'maxLength': 160}}},
-        'lectura': ('Identifica quién registró un cambio de responsable de un equipo concreto.', 'Indica su nombre exacto, código patrimonial o precisa la oficina si hay coincidencias.', 'Solo se muestran eventos activo.responsable conservados en los últimos 15 días; no se reconstruyen cambios ausentes.'),
+        'lectura': ('Identifica quién registró un cambio de responsable de un equipo concreto.', 'Indica su nombre exacto, código patrimonial o precisa la oficina si hay coincidencias.', 'Se muestran movimientos de responsabilidad que se conservan; no se reconstruyen cambios ausentes.'),
         'preguntas': ['¿Quién cambió el responsable de un equipo?'], 'grupo': 'Entender', 'ambito': 'periodo',
     },
 }

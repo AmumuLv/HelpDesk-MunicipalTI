@@ -1,0 +1,78 @@
+﻿[2026-11-19T11:09:40.7668565-05:00] Commit 6708733544031d887085ecc9c99ad85e151ff742 | git diff --check seguridad/autorizacion..HEAD -- backend
+Codigo de salida: 0
+[2026-11-19T11:09:41.2190535-05:00] Commit 6708733544031d887085ecc9c99ad85e151ff742 | docker compose -p helpdesk-rendimiento-candidato -f compose.pruebas.yml run --rm --no-deps tests python -m pytest -ra -v --tb=short --show-capture=no -p no:cacheprovider tests/test_salud_bucle_evento.py tests/test_reportes_flujos.py tests/test_importacion_excel.py tests/test_importacion_omitidos.py tests/test_campana_claves_duplicadas.py tests/test_inventario_anual.py tests/test_sesiones_seguridad.py tests/test_sesiones_gracia.py tests/test_politica_autorizacion.py tests/test_seguridad_publicacion.py
+ Container helpdesk-rendimiento-candidato-tests-run-fde6f6f47a12 Creating 
+ Container helpdesk-rendimiento-candidato-tests-run-fde6f6f47a12 Created 
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.7.0
+rootdir: /app
+configfile: pytest.ini
+plugins: asyncio-1.4.0, anyio-4.15.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 61 items
+
+tests/test_salud_bucle_evento.py FF.                                     [  4%]
+tests/test_reportes_flujos.py .......                                    [ 16%]
+tests/test_importacion_excel.py .....                                    [ 24%]
+tests/test_importacion_omitidos.py .                                     [ 26%]
+tests/test_campana_claves_duplicadas.py .                                [ 27%]
+tests/test_inventario_anual.py .......                                   [ 39%]
+tests/test_sesiones_seguridad.py ...............                         [ 63%]
+tests/test_sesiones_gracia.py ....F                                      [ 72%]
+tests/test_politica_autorizacion.py .F.F.                                [ 80%]
+tests/test_seguridad_publicacion.py ............                         [100%]
+
+=================================== FAILURES ===================================
+____________ test_veinte_logins_concurrentes_no_superan_1s_en_salud ____________
+tests/test_salud_bucle_evento.py:138: in test_veinte_logins_concurrentes_no_superan_1s_en_salud
+    assert metrica["maximo"] < UMBRAL_SEGUNDOS, _mensaje(metrica, f"con {LOGINS_CONCURRENTES} logins concurrentes")
+E   AssertionError: con 20 logins concurrentes: GET /api/health tardo 3.66s como maximo (p95 0.33s, mediana 0.17s en 136 muestras). Umbral: 1.0s. El bucle de eventos se congela con la operacion pesada.
+E   assert 3.6555222589959158 < 1.0
+_______________________ test_pdf_grande_no_bloquea_salud _______________________
+tests/test_salud_bucle_evento.py:172: in test_pdf_grande_no_bloquea_salud
+    assert metrica["maximo"] < UMBRAL_SEGUNDOS, _mensaje(metrica, f"generando un PDF de {FILAS_PDF} filas")
+E   AssertionError: generando un PDF de 3000 filas: GET /api/health tardo 1.02s como maximo (p95 0.21s, mediana 0.08s en 2566 muestras). Umbral: 1.0s. El bucle de eventos se congela con la operacion pesada.
+E   assert 1.020054958993569 < 1.0
+__________________ test_bloqueo_de_cuenta_persiste_con_redis ___________________
+tests/test_sesiones_gracia.py:98: in test_bloqueo_de_cuenta_persiste_con_redis
+    assert intento.status_code == 401
+E   assert 403 == 401
+E    +  where 403 = <Response [403 Forbidden]>.status_code
+________________ test_salud_publica_minima_y_detalle_solo_admin ________________
+tests/test_politica_autorizacion.py:72: in test_salud_publica_minima_y_detalle_solo_admin
+    cab = await _sesion(api, "admin@prueba.local")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_autorizacion_matriz.py:32: in _sesion
+    assert respuesta.status_code == 200, respuesta.text
+E   AssertionError: {"codigo":"cuenta_bloqueada","mensaje":"Demasiados intentos fallidos. Intenta en 15 minuto(s).","detalles":{"segundos":877}}
+E   assert 403 == 200
+E    +  where 403 = <Response [403 Forbidden]>.status_code
+_______________ test_operadores_json_rechazados_y_texto_literal ________________
+tests/test_politica_autorizacion.py:106: in test_operadores_json_rechazados_y_texto_literal
+    cab = await _sesion(api, "admin@prueba.local")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_autorizacion_matriz.py:32: in _sesion
+    assert respuesta.status_code == 200, respuesta.text
+E   AssertionError: {"codigo":"cuenta_bloqueada","mensaje":"Demasiados intentos fallidos. Intenta en 15 minuto(s).","detalles":{"segundos":841}}
+E   assert 403 == 200
+E    +  where 403 = <Response [403 Forbidden]>.status_code
+=============================== warnings summary ===============================
+tests/test_sesiones_seguridad.py::test_reutilizacion_fuera_de_gracia_revoca_la_sesion_y_registra
+tests/test_sesiones_seguridad.py::test_reutilizacion_de_una_generacion_anterior_tambien_revoca
+tests/test_sesiones_seguridad.py::test_dos_pestanas_legitimas_que_renuevan_a_la_vez_no_cierran_la_sesion
+tests/test_sesiones_seguridad.py::test_logout_invalida_refresh_y_access
+tests/test_sesiones_seguridad.py::test_cambio_de_contrasena_invalida_refresh_y_access
+tests/test_sesiones_seguridad.py::test_cierre_remoto_de_dispositivo_invalida_refresh_y_access
+  /usr/local/lib/python3.12/site-packages/httpx/_client.py:1859: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return await self.request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_salud_bucle_evento.py::test_veinte_logins_concurrentes_no_superan_1s_en_salud
+FAILED tests/test_salud_bucle_evento.py::test_pdf_grande_no_bloquea_salud - A...
+FAILED tests/test_sesiones_gracia.py::test_bloqueo_de_cuenta_persiste_con_redis
+FAILED tests/test_politica_autorizacion.py::test_salud_publica_minima_y_detalle_solo_admin
+FAILED tests/test_politica_autorizacion.py::test_operadores_json_rechazados_y_texto_literal
+============ 5 failed, 56 passed, 6 warnings in 1430.28s (0:23:50) =============
+System.Management.Automation.RemoteException
+Codigo de salida: 1

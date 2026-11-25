@@ -1,0 +1,744 @@
+﻿Fecha: 2026-11-20T08:19:56.8109058-05:00 Commit: c578d19c849a8cd156cf314877e51f004627b2ab
+Comando: docker compose -p helpdesk-rendimiento-ficticio -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml config --quiet
+Comando: docker compose -p helpdesk-rendimiento-ficticio -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml build
+ Image helpdesk-rendimiento-ficticio-api Building 
+ Image mesa-ayuda-mongo Building 
+ Image helpdesk-rendimiento-ficticio-web Building 
+ Image helpdesk-rendimiento-ficticio-worker Building 
+ Image mesa-ayuda-clamav Building 
+ Image mesa-ayuda-proxy Building 
+ Image mesa-ayuda-mongo Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 4.14kB 0.1s done
+#1 DONE 0.1s
+
+#2 [worker internal] load build definition from Dockerfile
+#2 transferring dockerfile: 9.53kB 0.1s done
+#2 DONE 0.3s
+
+#3 [web internal] load build definition from Dockerfile
+#3 transferring dockerfile: 1.52kB 0.0s done
+#3 DONE 0.3s
+
+#4 [proxy internal] load build definition from Dockerfile.proxy
+#4 transferring dockerfile: 2.21kB 0.0s done
+#4 DONE 0.3s
+
+#5 [api internal] load metadata for docker.io/library/python:3.12.16-slim-trixie@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54
+#5 ...
+
+#6 [clamav internal] load build definition from Dockerfile.clamav
+#6 transferring dockerfile: 2.28kB 0.0s done
+#6 DONE 0.3s
+
+#7 [mongo internal] load build definition from Dockerfile.mongo
+#7 transferring dockerfile: 3.39kB 0.0s done
+#7 DONE 0.4s
+
+#8 [web internal] load metadata for docker.io/library/nginx:1.30.6-alpine
+#8 DONE 0.2s
+
+#5 [worker internal] load metadata for docker.io/library/python:3.12.16-slim-trixie@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54
+#5 ...
+
+#9 [clamav internal] load metadata for docker.io/clamav/clamav:1.4
+#9 DONE 0.2s
+
+#10 [mongo internal] load metadata for docker.io/library/golang:1.26.9-alpine
+#10 DONE 0.2s
+
+#11 [web internal] load metadata for docker.io/library/node:22-alpine
+#11 DONE 0.3s
+
+#12 [web internal] load .dockerignore
+#12 transferring context: 166B 0.0s done
+#12 DONE 0.1s
+
+#13 [clamav internal] load .dockerignore
+#13 transferring context: 2B 0.0s done
+#13 DONE 0.1s
+
+#14 [mongo internal] load metadata for docker.io/library/mongo:8.0.34
+#14 ...
+
+#15 [web deps 1/4] FROM docker.io/library/node:22-alpine@sha256:ce8d97f7cfc7c5386421eb932df20a29df99b1a7f469f6157d5c9956702ffadc
+#15 resolve docker.io/library/node:22-alpine@sha256:ce8d97f7cfc7c5386421eb932df20a29df99b1a7f469f6157d5c9956702ffadc 0.3s done
+#15 DONE 0.3s
+
+#16 [clamav xml-security 1/2] FROM docker.io/clamav/clamav:1.4@sha256:3bba6dd5ac6663d55b80f86a3126e146612d93b593cc2617188d13f637d91260
+#16 resolve docker.io/clamav/clamav:1.4@sha256:3bba6dd5ac6663d55b80f86a3126e146612d93b593cc2617188d13f637d91260 0.2s done
+#16 CACHED
+
+#17 [clamav xml-security 2/2] RUN apk add --no-cache build-base curl patch xz zlib-dev xz-dev     && mkdir /build && cd /build     && curl -fsSL https://download.gnome.org/sources/libxml2/2.13/libxml2-2.13.9.tar.xz -o xml.tar.xz     && echo 'a2c9ae7b770da34860050c309f903221c67830c86e4a7e760692b803df95143a  xml.tar.xz' | sha256sum -c -     && curl -fsSL https://github.com/GNOME/libxml2/commit/d1686f91dbda141a752200419d35639fd6b38340.patch -o xml.patch     && echo '5e51f8dcadfe3294a15d9e8644d61e8d92bd5b9e72c10cf13ef010eccfbfa4df  xml.patch' | sha256sum -c -     && curl -fsSL https://gitlab.alpinelinux.org/alpine/aports/-/raw/3.24-stable/main/libxml2/CVE-2026-6732.patch -o alpine.patch     && echo '42d45b35f36bf29229e39a9e5349d7347e51d92099573b5a509f448dbf0e34d7  alpine.patch' | sha256sum -c -     && curl -fsSL https://gitlab.alpinelinux.org/alpine/aports/-/raw/3.24-stable/main/libxml2/CVE-2026-6732-test.patch -o alpine-test.patch     && echo '7c93e102dfdeaaf5d7adeda70c0dec6bfc492dbe9a14a29d42512a6c3f39a6c2  alpine-test.patch' | sha256sum -c -     && tar xf xml.tar.xz && cd libxml2-2.13.9     && patch -p1 < ../alpine.patch && patch -p1 < ../alpine-test.patch && patch -p1 < ../xml.patch     && ./configure --prefix=/usr --without-python --without-icu --with-legacy --with-lzma --with-zlib     && make -j2 && make check && make DESTDIR=/patched install
+#17 CACHED
+
+#18 [web prod 1/5] FROM docker.io/library/nginx:1.30.6-alpine@sha256:47928bf67eb62a1863cb08d9ecb52d3e704304ba614eaee17884204677702951
+#18 resolve docker.io/library/nginx:1.30.6-alpine@sha256:47928bf67eb62a1863cb08d9ecb52d3e704304ba614eaee17884204677702951 0.3s done
+#18 CACHED
+
+#19 [web internal] load build context
+#19 ...
+
+#20 [auth] library/alpine:pull token for registry-1.docker.io
+#20 DONE 0.0s
+
+#21 [auth] library/python:pull token for registry-1.docker.io
+#21 DONE 0.0s
+
+#22 [auth] library/mongo:pull token for registry-1.docker.io
+#22 DONE 0.0s
+
+#19 [web internal] load build context
+#19 transferring context: 3.90MB 2.2s done
+#19 DONE 2.2s
+
+#23 [web deps 3/4] COPY package.json package-lock.json ./
+#23 CACHED
+
+#24 [web deps 4/4] RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund --fetch-retries=3 --fetch-retry-mintimeout=10000 --fetch-retry-maxtimeout=60000
+#24 CACHED
+
+#25 [web deps 2/4] WORKDIR /app
+#25 CACHED
+
+#26 [web build 1/3] WORKDIR /app
+#26 CACHED
+
+#27 [web prod 2/5] RUN apk upgrade --no-cache     && apk add --no-cache 'zlib>=1.4-r0'     && apk del curl nginx-module-xslt nginx-module-njs nginx-module-image-filter nginx-module-geoip nginx-module-acme
+#27 ...
+
+#28 [web build 2/3] COPY . .
+#28 DONE 0.3s
+
+#13 [mongo internal] load .dockerignore
+#13 transferring context: 2B 0.0s done
+#13 DONE 0.1s
+
+#14 [mongo internal] load metadata for docker.io/library/mongo:8.0.34
+#14 DONE 3.1s
+
+#5 [worker internal] load metadata for docker.io/library/python:3.12.16-slim-trixie@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54
+#5 DONE 3.2s
+
+#29 [api internal] load .dockerignore
+#29 transferring context: 229B 0.1s done
+#29 DONE 0.1s
+
+#30 [mongo-init herramientas  1/10] FROM docker.io/library/golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade
+#30 resolve docker.io/library/golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade
+#30 resolve docker.io/library/golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade 0.1s done
+#30 DONE 0.1s
+
+#31 [mongo-init herramientas  4/10] RUN git clone --depth 1 --branch 100.19.1 https://github.com/mongodb/mongo-tools.git tools
+#31 CACHED
+
+#32 [mongo-init herramientas  3/10] WORKDIR /src
+#32 CACHED
+
+#33 [mongo-init herramientas  9/10] RUN git clone --depth 1 --branch 1.19 https://github.com/tianon/gosu.git gosu     && cd gosu && test "$(git rev-parse HEAD)" = 6456aaa0f3c854d199d0f037f068eb97515b7513 && go build -mod=mod -p=2 -trimpath -ldflags="-s -w" -o /out/gosu .
+#33 CACHED
+
+#34 [mongo-init herramientas  7/10] RUN set -e; test "$(git rev-parse HEAD)" = 9348e032419d906e40966f477278cce647b9b1eb; for herramienta in bsondump mongodump mongoexport mongofiles mongoimport mongorestore mongostat mongotop; do /out/$herramienta --version >/dev/null; done
+#34 CACHED
+
+#35 [mongo-init herramientas  6/10] RUN go mod edit -require=golang.org/x/net@v0.62.0     && go mod edit -require=github.com/klauspost/compress@v1.20.2     && for herramienta in bsondump mongodump mongoexport mongofiles mongoimport mongorestore mongostat mongotop; do          go build -mod=mod -p=2 -trimpath -ldflags="-s -w -X main.VersionStr=100.19.1 -X main.GitCommit=9348e032419d906e40966f477278cce647b9b1eb"            -o /out/$herramienta ./$herramienta/main;        done
+#35 CACHED
+
+#36 [mongo-init herramientas  8/10] WORKDIR /src
+#36 CACHED
+
+#37 [mongo-init herramientas  2/10] RUN apk add --no-cache git
+#37 CACHED
+
+#38 [mongo-init herramientas  5/10] WORKDIR /src/tools
+#38 CACHED
+
+#39 [mongo-init herramientas 10/10] RUN mkdir -p /out/js-yaml && wget -q https://registry.npmjs.org/js-yaml/-/js-yaml-3.15.2.tgz -O /tmp/js-yaml.tgz     && echo "7f005cf0b8ee639b4557e0e321dc067c1f2aa0a442d096e03f2ab53353738794  /tmp/js-yaml.tgz" | sha256sum -c -     && tar -xzf /tmp/js-yaml.tgz --strip-components=1 -C /out/js-yaml
+#39 CACHED
+
+#40 [mongo-init runtime 1/6] FROM docker.io/library/mongo:8.0.34@sha256:b9924c330a8bbc5800fe9c69f04a84e221eca7b28fd049a0354147d9908fa142
+#40 resolve docker.io/library/mongo:8.0.34@sha256:b9924c330a8bbc5800fe9c69f04a84e221eca7b28fd049a0354147d9908fa142 0.1s done
+#40 CACHED
+
+#41 [worker native-security  1/13] FROM docker.io/library/python:3.12.16-slim-trixie@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54
+#41 resolve docker.io/library/python:3.12.16-slim-trixie@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54 0.1s done
+#41 DONE 0.1s
+
+#42 [worker internal] load build context
+#42 ...
+
+#13 [proxy internal] load .dockerignore
+#13 transferring context: 2B 0.0s done
+#13 DONE 0.1s
+
+#30 [proxy herramientas  1/10] FROM docker.io/library/golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade
+#30 resolve docker.io/library/golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade 0.1s done
+#30 DONE 0.1s
+
+#43 [proxy internal] load metadata for docker.io/library/alpine:3.24
+#43 DONE 3.5s
+
+#42 [worker internal] load build context
+#42 ...
+
+#30 [proxy herramientas  1/10] FROM docker.io/library/golang:1.26.9-alpine@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade
+#30 CACHED
+
+#42 [worker internal] load build context
+#42 ...
+
+#44 [proxy stage-1 1/7] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#44 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.2s done
+#44 CACHED
+
+#42 [worker internal] load build context
+#42 ...
+
+#45 [proxy internal] load build context
+#45 transferring context: 6.67kB 0.2s done
+#45 DONE 0.4s
+
+#42 [worker internal] load build context
+#42 transferring context: 2.18MB 1.6s done
+#42 DONE 1.6s
+
+#46 [api base  7/14] COPY --from=native-security /licenses/ /usr/local/share/helpdesk/licenses/
+#46 CACHED
+
+#47 [api native-security  4/13] COPY security/patches/libxml2-bounds.patch /build/xml.patch
+#47 CACHED
+
+#48 [api base  6/14] COPY --from=native-security /probe/bin/ffprobe /usr/local/bin/ffprobe
+#48 CACHED
+
+#49 [api base  2/14] RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends         libpango-1.0-0         libpangoft2-1.0-0         libharfbuzz-subset0         libcairo2         libgdk-pixbuf-2.0-0         libicu76         shared-mime-info         fonts-liberation         fonts-dejavu-core         curl         tini         bash     && rm -rf /var/lib/apt/lists/*
+#49 CACHED
+
+#50 [api base  5/14] RUN python /opt/helpdesk-native/install.py && rm -rf /opt/helpdesk-native && ldconfig
+#50 CACHED
+
+#51 [api native-security 11/13] RUN printf 'deb-src http://deb.debian.org/debian-security trixie-security main\n' > /etc/apt/sources.list.d/expat-security.list     && apt-get update && apt-get install -y --no-install-recommends cmake     && apt-get source expat=2.9.0-1~deb13u1     && echo '96ea42cc30d4fd99ea62a7fd84d339bef7dc01135f5774b094a09274a0a54f49  expat-empty.patch' | sha256sum -c -     && echo '3b78184a2176ce725d21b233912033fa333466f4a5a2a17a10128002826f99fb  expat-prefix.patch' | sha256sum -c -     && echo '28ebac139e59e1909e50eecfd834fc4baf9dcf7dc627b4e3a81af872fd818f15  expat-attributes.patch' | sha256sum -c -
+#51 CACHED
+
+#52 [api native-security  5/13] RUN apt-get source libxml2     && curl -fsSL https://download.gnome.org/sources/libxml2/2.9/libxml2-2.9.14.tar.xz -o xml-tests.tar.xz     && echo '60d74a257d1ccec0475e749cba2f21559e48139efba6ff28224357c7c798dfee  xml-tests.tar.xz' | sha256sum -c -     && mkdir /xml-tests && tar xf xml-tests.tar.xz -C /xml-tests     && echo '5e51f8dcadfe3294a15d9e8644d61e8d92bd5b9e72c10cf13ef010eccfbfa4df  xml.patch' | sha256sum -c -     && cd libxml2-*/ && patch --batch --forward --fuzz=0 -p1 < ../xml.patch && autoreconf -fi     && cp -rn /xml-tests/libxml2-2.9.14/test /xml-tests/libxml2-2.9.14/result .     && ./configure --prefix=/usr --libdir=/usr/lib --without-python --with-icu     && make -j2 && make check     && make DESTDIR=/patched install
+#52 CACHED
+
+#53 [api base  4/14] COPY security/install_backports.py /opt/helpdesk-native/install.py
+#53 CACHED
+
+#54 [api native-security  6/13] RUN curl -fsSL https://codeload.github.com/madler/zlib/tar.gz/df84af25dc1942490e1d1c899a07619152a46148 -o zlib.tar.gz     && echo '03a76732cfaa124c58b67600699d935d081604385c03aa282f81a101b7536161  zlib.tar.gz' | sha256sum -c -     && tar xzf zlib.tar.gz && cd zlib-*/     && ./configure --prefix=/usr --libdir=/usr/lib     && make -j2 && make check && make DESTDIR=/patched install
+#54 CACHED
+
+#55 [api native-security  2/13] RUN printf 'deb-src http://deb.debian.org/debian trixie main\n' > /etc/apt/sources.list.d/helpdesk-source.list     && apt-get update && apt-get install -y --no-install-recommends         build-essential curl ca-certificates patch dpkg-dev pkg-config file automake autoconf libtool         libicu-dev liblzma-dev zlib1g-dev xz-utils
+#55 CACHED
+
+#56 [api native-security 13/13] RUN test "$(python -c 'import platform; print(platform.python_version())')" = 3.12.16     && mkdir -p /build/cpython-expat/clinic     && curl -fsSL https://raw.githubusercontent.com/python/cpython/v3.12.16/Modules/pyexpat.c -o /build/cpython-expat/pyexpat.c     && echo 'fbde9f72de2e8eb0f8d2edcfb73276d4b4473834c1c3620908bc2e71ebec04ae  /build/cpython-expat/pyexpat.c' | sha256sum -c -     && curl -fsSL https://raw.githubusercontent.com/python/cpython/v3.12.16/Modules/clinic/pyexpat.c.h -o /build/cpython-expat/clinic/pyexpat.c.h     && echo '5e730198b2e3b644a96b411d5e594654d23146110b880a6ee9961fc919d90acb  /build/cpython-expat/clinic/pyexpat.c.h' | sha256sum -c -     && sed -n '/^#define XML_/p' /patched/usr/include/expat_config.h > /build/cpython-expat/expat_config.h     && cc -shared -fPIC -DPy_BUILD_CORE_MODULE $(python3-config --includes)          -I/usr/local/include/python3.12/internal -I/patched/usr/include -I/build/expat-2.9.0/expat/build          -L/patched/usr/lib -O2 -fstack-protector-strong -D_FORTIFY_SOURCE=3 -Wl,-z,relro,-z,now -o /artifacts/pyexpat.so /build/cpython-expat/pyexpat.c -lexpat     && curl -fsSL https://raw.githubusercontent.com/python/cpython/v3.12.16/LICENSE -o /licenses/CPython-LICENSE     && echo '3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf  /licenses/CPython-LICENSE' | sha256sum -c -
+#56 CACHED
+
+#57 [api native-security  3/13] WORKDIR /build
+#57 CACHED
+
+#58 [api native-security  7/13] RUN mkdir /artifacts && cp -L /patched/usr/lib/libxml2.so.2 /artifacts/libxml2.so.2     && cp -L /patched/usr/lib/libz.so.1 /artifacts/libz.so.1
+#58 CACHED
+
+#59 [api base  9/14] WORKDIR /app
+#59 CACHED
+
+#60 [api native-security 10/13] COPY security/patches/expat-empty.patch security/patches/expat-prefix.patch     security/patches/expat-attributes.patch /build/
+#60 CACHED
+
+#61 [api base  3/14] COPY --from=native-security /artifacts/ /opt/helpdesk-native/
+#61 CACHED
+
+#62 [api base 10/14] COPY requirements.txt constraints.txt ./
+#62 CACHED
+
+#63 [api native-security  8/13] RUN curl -4 -fsSL --retry 2 --retry-all-errors --connect-timeout 20 --max-time 180         https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/refs/tags/n9.0.2 -o ffmpeg.tar.gz     && echo '6e374ed621e48faa40639307dff48ba6fe574a509977956d2cce9669b7cc27e9  ffmpeg.tar.gz' | sha256sum -c -     && tar xzf ffmpeg.tar.gz && cd FFmpeg-n9.0.2     && ./configure --prefix=/probe --disable-everything --disable-autodetect --disable-network         --disable-doc --disable-debug --disable-x86asm --disable-ffmpeg         --disable-ffplay --disable-avdevice         --disable-avfilter --disable-swscale --enable-swresample         --enable-ffprobe --enable-protocol=file         --enable-demuxer=aac,flac,matroska,mov,mp3,ogg,wav         --enable-parser=aac,flac,mpegaudio,opus,vorbis         --enable-decoder=aac,flac,mp3,opus,vorbis,pcm_s16le,pcm_s24le,pcm_s32le,pcm_u8     && make -j2 && make install
+#63 CACHED
+
+#64 [api native-security  9/13] RUN mkdir /licenses     && cp /build/FFmpeg-n9.0.2/COPYING.LGPLv2.1 /licenses/ffmpeg-LGPL-2.1.txt     && cp /build/libxml2-*/Copyright /licenses/libxml2-Copyright.txt     && cp /build/zlib-*/README /licenses/zlib-README.txt
+#64 CACHED
+
+#65 [api native-security 12/13] RUN cd expat-*/expat && patch --batch --forward --fuzz=0 -p2 < ../../expat-empty.patch     && patch --batch --forward --fuzz=0 -p2 < ../../expat-prefix.patch && patch --batch --forward --fuzz=0 -p2 < ../../expat-attributes.patch     && cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib          -DEXPAT_BUILD_DOCS=OFF -DEXPAT_BUILD_EXAMPLES=OFF -DEXPAT_BUILD_TOOLS=OFF          -DEXPAT_BUILD_TESTS=ON -DEXPAT_SHARED_LIBS=ON     && cmake --build build -j2 && ctest --test-dir build --output-on-failure     && DESTDIR=/patched cmake --install build     && cp -L /patched/usr/lib/libexpat.so.1 /artifacts/libexpat.so.1     && cp COPYING /licenses/Expat-COPYING
+#65 CACHED
+
+#66 [api base  8/14] RUN ffprobe -version
+#66 CACHED
+
+#67 [api base 11/14] RUN python -m pip install --no-cache-dir --upgrade -c constraints.txt pip     && pip install --no-cache-dir -c constraints.txt -r requirements.txt
+#67 CACHED
+
+#68 [api base 12/14] COPY . .
+#68 DONE 0.1s
+
+#69 [api base 13/14] RUN useradd --create-home --uid 10001 --shell /bin/bash appuser     && mkdir -p /data/uploads /data/exports /data/backups     && chown -R appuser:appuser /app /data
+#69 DONE 4.9s
+
+#70 [worker base 14/14] RUN python security/verify_backports.py
+#70 ...
+
+#71 [clamav stage-1 2/4] RUN apk upgrade --no-cache && apk add --no-cache xz-libs 'zlib>=1.4-r0' && apk del curl     && apk info -v | grep -qx 'libxml2-2.13.9-r2'
+#71 6.994 Preupgrading:
+#71 6.994 (1/2) Upgrading libapk (3.0.8-r0 -> 3.0.9-r0)
+#71 8.272 (2/2) Upgrading apk-tools (3.0.8-r0 -> 3.0.9-r0)
+#71 9.098 Executing busybox-1.37.0-r31.trigger
+#71 9.252 Continuing with the main upgrade transaction:
+#71 ...
+
+#72 [mongo-init runtime 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade libbrotli1 apt     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge '2.8.4ubuntu0.1'     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libbrotli1)" ge '1.1.0-2ubuntu0.1'     && rm -rf /var/lib/apt/lists/*
+#72 2.111 Get:1 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+#72 2.518 Get:2 http://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 InRelease [3005 B]
+#72 2.880 Get:3 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+#72 3.065 Get:4 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+#72 3.363 Get:5 http://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0/multiverse amd64 Packages [102 kB]
+#72 3.457 Get:6 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+#72 3.646 Get:7 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [331 kB]
+#72 3.950 Get:8 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+#72 4.582 Get:9 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2216 kB]
+#72 4.844 Get:10 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+#72 9.070 Get:11 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1560 kB]
+#72 ...
+
+#73 [proxy compilacion 2/6] RUN apk add --no-cache patch
+#73 7.682 (1/1) Installing patch (2.8.1-r0)
+#73 8.303 Executing busybox-1.37.0-r31.trigger
+#73 8.384 OK: 8539 KiB in 18 packages
+#73 DONE 9.0s
+
+#27 [web prod 2/5] RUN apk upgrade --no-cache     && apk add --no-cache 'zlib>=1.4-r0'     && apk del curl nginx-module-xslt nginx-module-njs nginx-module-image-filter nginx-module-geoip nginx-module-acme
+#27 4.612 Preupgrading:
+#27 4.612 (1/2) Upgrading libapk (3.0.8-r0 -> 3.0.9-r0)
+#27 4.971 (2/2) Upgrading apk-tools (3.0.8-r0 -> 3.0.9-r0)
+#27 5.311 Executing busybox-1.37.0-r31.trigger
+#27 5.436 Continuing with the main upgrade transaction:
+#27 ...
+
+#74 [proxy compilacion 3/6] COPY security/go-jose-v3-security.patch /security/go-jose-v3-security.patch
+#74 ...
+
+#75 [web build 3/3] RUN npm run build
+#75 3.284 
+#75 3.284 > mesa-ayuda-web@1.0.0 build
+#75 3.284 > tsc -b && vite build
+#75 3.284 
+#75 ...
+
+#76 [proxy stage-1 2/7] RUN apk upgrade --no-cache     && apk add --no-cache ca-certificates tzdata 'zlib>=1.4-r0'     && mkdir -p /etc/caddy /config/caddy /data/caddy /srv
+#76 7.023 (1/3) Upgrading libcrypto3 (3.5.9-r0 -> 3.5.9-r1)
+#76 ...
+
+#74 [proxy compilacion 3/6] COPY security/go-jose-v3-security.patch /security/go-jose-v3-security.patch
+#74 DONE 0.8s
+
+#77 [proxy compilacion 4/6] RUN go mod download github.com/go-jose/go-jose/v3@v3.0.5     && cp -a /go/pkg/mod/github.com/go-jose/go-jose/v3@v3.0.5 /patched-jose-v3     && chmod -R u+w /patched-jose-v3     && cd /patched-jose-v3 && patch -p1 --fuzz=0 < /security/go-jose-v3-security.patch     && gofmt -w jwk.go shared.go helpdesk_security_test.go     && go test -p=2 ./...     && mkdir /security-evidence     && printf '%s\n' 'go-jose/v3 v3.0.5: backport of upstream a0111f82742fa92bceec9ede40845e73319e6230; RSA bounds and public-only header parsing; upstream suite and four regression tests passed.' > /security-evidence/proxy-security.txt     && sha256sum jwk.go shared.go /security/go-jose-v3-security.patch >> /security-evidence/proxy-security.txt
+#77 ...
+
+#72 [mongo-init runtime 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade libbrotli1 apt     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge '2.8.4ubuntu0.1'     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libbrotli1)" ge '1.1.0-2ubuntu0.1'     && rm -rf /var/lib/apt/lists/*
+#72 15.58 Get:12 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+#72 15.61 Get:13 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2184 kB]
+#72 16.04 Get:14 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1822 kB]
+#72 16.85 Get:15 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [61.7 kB]
+#72 16.87 Get:16 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2371 kB]
+#72 ...
+
+#70 [worker base 14/14] RUN python security/verify_backports.py
+#70 9.719 PASS: hashes, loaded libraries, XML/DTD, patched Python Expat/entity regression, absent cJSON/Python SAX, zlib, PDF, Excel and ffprobe WAV
+#70 DONE 10.5s
+
+#78 [api prod 1/1] RUN python -m pip uninstall -y pip
+#78 ...
+
+#76 [proxy stage-1 2/7] RUN apk upgrade --no-cache     && apk add --no-cache ca-certificates tzdata 'zlib>=1.4-r0'     && mkdir -p /etc/caddy /config/caddy /data/caddy /srv
+#76 9.964 (2/3) Upgrading libssl3 (3.5.9-r0 -> 3.5.9-r1)
+#76 11.63 (3/3) Upgrading zlib (1.3.2-r1 -> 1.4-r0)
+#76 12.40 OK: 8216 KiB in 16 packages
+#76 ...
+
+#71 [clamav stage-1 2/4] RUN apk upgrade --no-cache && apk add --no-cache xz-libs 'zlib>=1.4-r0' && apk del curl     && apk info -v | grep -qx 'libxml2-2.13.9-r2'
+#71 15.36 ( 1/12) Upgrading musl (1.2.6-r2 -> 1.2.6-r3)
+#71 16.35 ( 2/12) Upgrading alpine-release (3.24.2-r0 -> 3.24.4-r0)
+#71 17.19 ( 3/12) Upgrading libcrypto3 (3.5.9-r0 -> 3.5.9-r1)
+#71 19.56 ( 4/12) Upgrading libssl3 (3.5.9-r0 -> 3.5.9-r1)
+#71 20.31 ( 5/12) Upgrading zlib (1.3.2-r1 -> 1.4-r0)
+#71 20.76 ( 6/12) Upgrading ca-certificates-bundle (20260909-r0 -> 20261020-r0)
+#71 21.26 ( 7/12) Upgrading brotli-libs (1.2.0-r1 -> 1.2.1-r0)
+#71 22.28 ( 8/12) Upgrading c-ares (1.34.8-r0 -> 1.34.9-r0)
+#71 22.74 ( 9/12) Upgrading libcurl (8.22.0-r0 -> 8.23.0-r0)
+#71 ...
+
+#27 [web prod 2/5] RUN apk upgrade --no-cache     && apk add --no-cache 'zlib>=1.4-r0'     && apk del curl nginx-module-xslt nginx-module-njs nginx-module-image-filter nginx-module-geoip nginx-module-acme
+#27 14.71 ( 1/11) Upgrading alpine-release (3.24.3-r0 -> 3.24.4-r0)
+#27 15.69 ( 2/11) Upgrading libcrypto3 (3.5.9-r0 -> 3.5.9-r1)
+#27 17.84 ( 3/11) Upgrading libssl3 (3.5.9-r0 -> 3.5.9-r1)
+#27 19.38 ( 4/11) Upgrading zlib (1.3.2-r1 -> 1.4-r0)
+#27 20.17 ( 5/11) Upgrading brotli-libs (1.2.0-r1 -> 1.2.1-r0)
+#27 20.76 ( 6/11) Upgrading libcurl (8.22.0-r0 -> 8.23.0-r0)
+#27 21.40 ( 7/11) Upgrading curl (8.22.0-r0 -> 8.23.0-r0)
+#27 22.17 ( 8/11) Upgrading libexpat (2.9.0-r0 -> 2.10.0-r0)
+#27 22.63 ( 9/11) Upgrading libxml2 (2.13.9-r2 -> 2.13.9-r3)
+#27 23.26 (10/11) Upgrading libxslt (1.1.43-r3 -> 1.1.43-r4)
+#27 ...
+
+#71 [clamav stage-1 2/4] RUN apk upgrade --no-cache && apk add --no-cache xz-libs 'zlib>=1.4-r0' && apk del curl     && apk info -v | grep -qx 'libxml2-2.13.9-r2'
+#71 23.40 (10/12) Upgrading libxml2 (2.13.9-r2 -> 2.13.9-r3)
+#71 24.21 (11/12) Upgrading musl-utils (1.2.6-r2 -> 1.2.6-r3)
+#71 24.63 (12/12) Upgrading tzdata (2026e-r0 -> 2026f-r0)
+#71 ...
+
+#76 [proxy stage-1 2/7] RUN apk upgrade --no-cache     && apk add --no-cache ca-certificates tzdata 'zlib>=1.4-r0'     && mkdir -p /etc/caddy /config/caddy /data/caddy /srv
+#76 20.58 (1/2) Installing ca-certificates (20261020-r0)
+#76 21.18 (2/2) Installing tzdata (2026f-r0)
+#76 21.77 Executing busybox-1.37.0-r31.trigger
+#76 21.78 Executing ca-certificates-20261020-r0.trigger
+#76 21.90 OK: 8865 KiB in 18 packages
+#76 DONE 22.3s
+
+#71 [clamav stage-1 2/4] RUN apk upgrade --no-cache && apk add --no-cache xz-libs 'zlib>=1.4-r0' && apk del curl     && apk info -v | grep -qx 'libxml2-2.13.9-r2'
+#71 25.45 Executing busybox-1.37.0-r31.trigger
+#71 25.49 OK: 18.9 MiB in 41 packages
+#71 ...
+
+#78 [worker prod 1/1] RUN python -m pip uninstall -y pip
+#78 5.311 Found existing installation: pip 26.2.2
+#78 5.838 Uninstalling pip-26.2.2:
+#78 8.255   Successfully uninstalled pip-26.2.2
+#78 8.323 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#78 DONE 9.1s
+
+#79 [api] exporting to image
+#79 exporting layers
+#79 ...
+
+#72 [mongo-init runtime 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade libbrotli1 apt     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge '2.8.4ubuntu0.1'     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libbrotli1)" ge '1.1.0-2ubuntu0.1'     && rm -rf /var/lib/apt/lists/*
+#72 17.62 Get:17 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.0 kB]
+#72 17.62 Get:18 http://archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [669 B]
+#72 17.62 Get:19 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [49.0 kB]
+#72 18.65 Get:20 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [55.6 kB]
+#72 19.95 Get:21 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1475 kB]
+#72 21.84 Fetched 34.1 MB in 21s (1650 kB/s)
+#72 21.84 Reading package lists...
+#72 26.36 Reading package lists...
+#72 ...
+
+#80 [worker] exporting to image
+#80 exporting layers 3.2s done
+#80 exporting manifest sha256:b3c6cb3467dc2a8f201df61d6d214d8a24d8ab40cf3d3f4a175780bd3cb194c4
+#80 exporting manifest sha256:b3c6cb3467dc2a8f201df61d6d214d8a24d8ab40cf3d3f4a175780bd3cb194c4 0.2s done
+#80 exporting config sha256:2b1d69531bc6c183329daa1f45333565b7f2f4dd9f4d7b6a9576bcd24b4763f6
+#80 exporting config sha256:2b1d69531bc6c183329daa1f45333565b7f2f4dd9f4d7b6a9576bcd24b4763f6 0.3s done
+#80 exporting attestation manifest sha256:9cf3706ed9266eb7c46303d6000b5de336050a2bd2bd2128e7236b8b14f731bb
+#80 exporting attestation manifest sha256:9cf3706ed9266eb7c46303d6000b5de336050a2bd2bd2128e7236b8b14f731bb 0.1s done
+#80 exporting manifest list sha256:00a587223515c0b63339ed2a5bda98a7682042ca85d1c7ae4359a6c029def19a
+#80 exporting manifest list sha256:00a587223515c0b63339ed2a5bda98a7682042ca85d1c7ae4359a6c029def19a 0.1s done
+#80 naming to docker.io/library/helpdesk-rendimiento-ficticio-worker:latest
+#80 naming to docker.io/library/helpdesk-rendimiento-ficticio-worker:latest 0.0s done
+#80 unpacking to docker.io/library/helpdesk-rendimiento-ficticio-worker:latest
+#80 unpacking to docker.io/library/helpdesk-rendimiento-ficticio-worker:latest 0.6s done
+#80 ...
+
+#27 [web prod 2/5] RUN apk upgrade --no-cache     && apk add --no-cache 'zlib>=1.4-r0'     && apk del curl nginx-module-xslt nginx-module-njs nginx-module-image-filter nginx-module-geoip nginx-module-acme
+#27 23.74 (11/11) Upgrading tzdata (2026e-r0 -> 2026f-r0)
+#27 24.41 Executing busybox-1.37.0-r31.trigger
+#27 24.43 Executing ca-certificates-20261020-r0.trigger
+#27 24.60 OK: 59.1 MiB in 71 packages
+#27 33.29 OK: 59.1 MiB in 71 packages
+#27 ...
+
+#79 [api] exporting to image
+#79 exporting layers 3.1s done
+#79 exporting manifest sha256:551077468bde59074a8b27d9f2c8e282a138b852b45fc8ac2e5e70b25dd3e685 0.2s done
+#79 exporting config sha256:3db2c408b298646493e2fc193634146b236f0b384e6f68c97e1e9ec0d5285cef 0.2s done
+#79 exporting attestation manifest sha256:e9f43ad7235801372704cf44780c5cc3bbab26a80499004be6bb0110e171d2e9 0.1s done
+#79 exporting manifest list sha256:fc7a96a26cdfb091b86b7deefc1e19baae9b0e9c78f251d09f682932c2177c64 0.1s done
+#79 naming to docker.io/library/helpdesk-rendimiento-ficticio-api:latest 0.0s done
+#79 unpacking to docker.io/library/helpdesk-rendimiento-ficticio-api:latest 0.6s done
+#79 DONE 4.7s
+
+#72 [mongo-init runtime 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade libbrotli1 apt     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge '2.8.4ubuntu0.1'     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libbrotli1)" ge '1.1.0-2ubuntu0.1'     && rm -rf /var/lib/apt/lists/*
+#72 26.36 Reading package lists...
+#72 31.10 Building dependency tree...
+#72 ...
+
+#80 [worker] exporting to image
+#80 DONE 4.8s
+
+#71 [clamav stage-1 2/4] RUN apk upgrade --no-cache && apk add --no-cache xz-libs 'zlib>=1.4-r0' && apk del curl     && apk info -v | grep -qx 'libxml2-2.13.9-r2'
+#71 31.95 OK: 18.9 MiB in 41 packages
+#71 ...
+
+#77 [proxy compilacion 4/6] RUN go mod download github.com/go-jose/go-jose/v3@v3.0.5     && cp -a /go/pkg/mod/github.com/go-jose/go-jose/v3@v3.0.5 /patched-jose-v3     && chmod -R u+w /patched-jose-v3     && cd /patched-jose-v3 && patch -p1 --fuzz=0 < /security/go-jose-v3-security.patch     && gofmt -w jwk.go shared.go helpdesk_security_test.go     && go test -p=2 ./...     && mkdir /security-evidence     && printf '%s\n' 'go-jose/v3 v3.0.5: backport of upstream a0111f82742fa92bceec9ede40845e73319e6230; RSA bounds and public-only header parsing; upstream suite and four regression tests passed.' > /security-evidence/proxy-security.txt     && sha256sum jwk.go shared.go /security/go-jose-v3-security.patch >> /security-evidence/proxy-security.txt
+#77 11.49 patching file jwk.go
+#77 11.49 patching file shared.go
+#77 11.49 patching file helpdesk_security_test.go
+#77 ...
+
+#72 [mongo-init runtime 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade libbrotli1 apt     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge '2.8.4ubuntu0.1'     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libbrotli1)" ge '1.1.0-2ubuntu0.1'     && rm -rf /var/lib/apt/lists/*
+#72 31.10 Building dependency tree...
+#72 31.79 Reading state information...
+#72 ...
+
+#81 [worker] resolving provenance for metadata file
+#81 DONE 0.2s
+
+#82 [api] resolving provenance for metadata file
+#82 DONE 0.2s
+
+#71 [clamav stage-1 2/4] RUN apk upgrade --no-cache && apk add --no-cache xz-libs 'zlib>=1.4-r0' && apk del curl     && apk info -v | grep -qx 'libxml2-2.13.9-r2'
+#71 ...
+
+#77 [proxy compilacion 4/6] RUN go mod download github.com/go-jose/go-jose/v3@v3.0.5     && cp -a /go/pkg/mod/github.com/go-jose/go-jose/v3@v3.0.5 /patched-jose-v3     && chmod -R u+w /patched-jose-v3     && cd /patched-jose-v3 && patch -p1 --fuzz=0 < /security/go-jose-v3-security.patch     && gofmt -w jwk.go shared.go helpdesk_security_test.go     && go test -p=2 ./...     && mkdir /security-evidence     && printf '%s\n' 'go-jose/v3 v3.0.5: backport of upstream a0111f82742fa92bceec9ede40845e73319e6230; RSA bounds and public-only header parsing; upstream suite and four regression tests passed.' > /security-evidence/proxy-security.txt     && sha256sum jwk.go shared.go /security/go-jose-v3-security.patch >> /security-evidence/proxy-security.txt
+#77 22.90 go: downloading github.com/stretchr/testify v1.7.0
+#77 23.31 go: downloading golang.org/x/crypto v0.19.0
+#77 23.35 go: downloading github.com/google/go-cmp v0.5.9
+#77 24.12 go: downloading github.com/davecgh/go-spew v1.1.0
+#77 24.13 go: downloading github.com/pmezard/go-difflib v1.0.0
+#77 24.13 go: downloading gopkg.in/yaml.v3 v3.0.0-20200313102051-9f266ea9e77c
+#77 ...
+
+#72 [mongo-init runtime 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade libbrotli1 apt     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge '2.8.4ubuntu0.1'     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libbrotli1)" ge '1.1.0-2ubuntu0.1'     && rm -rf /var/lib/apt/lists/*
+#72 32.68 libbrotli1 is already the newest version (1.1.0-2ubuntu0.1).
+#72 32.68 Suggested packages:
+#72 32.68   apt-doc aptitude | synaptic | wajig dpkg-dev gnupg | gnupg2 | gnupg1
+#72 32.68   powermgmt-base
+#72 32.79 The following packages will be upgraded:
+#72 32.79   apt libapt-pkg6.0t64
+#72 33.44 2 upgraded, 0 newly installed, 0 to remove and 16 not upgraded.
+#72 33.44 Need to get 2382 kB of archives.
+#72 33.44 After this operation, 1024 B of additional disk space will be used.
+#72 33.44 Get:1 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libapt-pkg6.0t64 amd64 2.8.4ubuntu0.1 [985 kB]
+#72 48.12 Get:2 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 apt amd64 2.8.4ubuntu0.1 [1397 kB]
+#72 ...
+
+#75 [web build 3/3] RUN npm run build
+#75 56.98 vite v6.4.5 building for production...
+#75 57.36 transforming...
+#75 ...
+
+#72 [mongo-init runtime 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade libbrotli1 apt     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge '2.8.4ubuntu0.1'     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libbrotli1)" ge '1.1.0-2ubuntu0.1'     && rm -rf /var/lib/apt/lists/*
+#72 63.38 debconf: delaying package configuration, since apt-utils is not installed
+#72 63.70 Fetched 2382 kB in 29s (81.5 kB/s)
+#72 64.17 (Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 5653 files and directories currently installed.)
+#72 64.54 Preparing to unpack .../libapt-pkg6.0t64_2.8.4ubuntu0.1_amd64.deb ...
+#72 64.67 Unpacking libapt-pkg6.0t64:amd64 (2.8.4ubuntu0.1) over (2.8.3) ...
+#72 65.75 Setting up libapt-pkg6.0t64:amd64 (2.8.4ubuntu0.1) ...
+#72 66.80 (Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 5653 files and directories currently installed.)
+#72 66.94 Preparing to unpack .../apt_2.8.4ubuntu0.1_amd64.deb ...
+#72 67.45 Unpacking apt (2.8.4ubuntu0.1) over (2.8.3) ...
+#72 ...
+
+#71 [clamav stage-1 2/4] RUN apk upgrade --no-cache && apk add --no-cache xz-libs 'zlib>=1.4-r0' && apk del curl     && apk info -v | grep -qx 'libxml2-2.13.9-r2'
+#71 67.64 OK: 18.9 MiB in 41 packages
+#71 ERROR: process "/bin/sh -c apk upgrade --no-cache && apk add --no-cache xz-libs 'zlib>=1.4-r0' && apk del curl     && apk info -v | grep -qx 'libxml2-2.13.9-r2'" did not complete successfully: exit code: 1
+
+#27 [web prod 2/5] RUN apk upgrade --no-cache     && apk add --no-cache 'zlib>=1.4-r0'     && apk del curl nginx-module-xslt nginx-module-njs nginx-module-image-filter nginx-module-geoip nginx-module-acme
+#27 ...
+
+#72 [mongo-init runtime 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade libbrotli1 apt     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge '2.8.4ubuntu0.1'     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libbrotli1)" ge '1.1.0-2ubuntu0.1'     && rm -rf /var/lib/apt/lists/*
+#72 ...
+
+#27 [web prod 2/5] RUN apk upgrade --no-cache     && apk add --no-cache 'zlib>=1.4-r0'     && apk del curl nginx-module-xslt nginx-module-njs nginx-module-image-filter nginx-module-geoip nginx-module-acme
+#27 CANCELED
+
+#72 [mongo runtime 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade libbrotli1 apt     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge '2.8.4ubuntu0.1'     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libbrotli1)" ge '1.1.0-2ubuntu0.1'     && rm -rf /var/lib/apt/lists/*
+#72 CANCELED
+
+#77 [proxy compilacion 4/6] RUN go mod download github.com/go-jose/go-jose/v3@v3.0.5     && cp -a /go/pkg/mod/github.com/go-jose/go-jose/v3@v3.0.5 /patched-jose-v3     && chmod -R u+w /patched-jose-v3     && cd /patched-jose-v3 && patch -p1 --fuzz=0 < /security/go-jose-v3-security.patch     && gofmt -w jwk.go shared.go helpdesk_security_test.go     && go test -p=2 ./...     && mkdir /security-evidence     && printf '%s\n' 'go-jose/v3 v3.0.5: backport of upstream a0111f82742fa92bceec9ede40845e73319e6230; RSA bounds and public-only header parsing; upstream suite and four regression tests passed.' > /security-evidence/proxy-security.txt     && sha256sum jwk.go shared.go /security/go-jose-v3-security.patch >> /security-evidence/proxy-security.txt
+#77 ...
+
+#75 [web build 3/3] RUN npm run build
+#75 CANCELED
+
+#77 [proxy compilacion 4/6] RUN go mod download github.com/go-jose/go-jose/v3@v3.0.5     && cp -a /go/pkg/mod/github.com/go-jose/go-jose/v3@v3.0.5 /patched-jose-v3     && chmod -R u+w /patched-jose-v3     && cd /patched-jose-v3 && patch -p1 --fuzz=0 < /security/go-jose-v3-security.patch     && gofmt -w jwk.go shared.go helpdesk_security_test.go     && go test -p=2 ./...     && mkdir /security-evidence     && printf '%s\n' 'go-jose/v3 v3.0.5: backport of upstream a0111f82742fa92bceec9ede40845e73319e6230; RSA bounds and public-only header parsing; upstream suite and four regression tests passed.' > /security-evidence/proxy-security.txt     && sha256sum jwk.go shared.go /security/go-jose-v3-security.patch >> /security-evidence/proxy-security.txt
+#77 CANCELED
+------
+ > [clamav stage-1 2/4] RUN apk upgrade --no-cache && apk add --no-cache xz-libs 'zlib>=1.4-r0' && apk del curl     && apk info -v | grep -qx 'libxml2-2.13.9-r2':
+21.26 ( 7/12) Upgrading brotli-libs (1.2.0-r1 -> 1.2.1-r0)
+22.28 ( 8/12) Upgrading c-ares (1.34.8-r0 -> 1.34.9-r0)
+22.74 ( 9/12) Upgrading libcurl (8.22.0-r0 -> 8.23.0-r0)
+23.40 (10/12) Upgrading libxml2 (2.13.9-r2 -> 2.13.9-r3)
+24.21 (11/12) Upgrading musl-utils (1.2.6-r2 -> 1.2.6-r3)
+24.63 (12/12) Upgrading tzdata (2026e-r0 -> 2026f-r0)
+25.45 Executing busybox-1.37.0-r31.trigger
+25.49 OK: 18.9 MiB in 41 packages
+31.95 OK: 18.9 MiB in 41 packages
+67.64 OK: 18.9 MiB in 41 packages
+------
+Dockerfile.clamav:23
+System.Management.Automation.RemoteException
+--------------------
+System.Management.Automation.RemoteException
+  22 |     # No admitir de nuevo la versión señalada por CVE-2026-4738.
+System.Management.Automation.RemoteException
+  23 | >>> RUN apk upgrade --no-cache && apk add --no-cache xz-libs 'zlib>=1.4-r0' && apk del curl \
+System.Management.Automation.RemoteException
+  24 | >>>     && apk info -v | grep -qx 'libxml2-2.13.9-r2'
+System.Management.Automation.RemoteException
+  25 |     COPY --from=xml-security /patched/usr/lib/libxml2.so* /usr/lib/
+System.Management.Automation.RemoteException
+--------------------
+System.Management.Automation.RemoteException
+target clamav: failed to solve: process "/bin/sh -c apk upgrade --no-cache && apk add --no-cache xz-libs 'zlib>=1.4-r0' && apk del curl     && apk info -v | grep -qx 'libxml2-2.13.9-r2'" did not complete successfully: exit code: 1
+System.Management.Automation.RemoteException
+106  /usr/local/bin/dockerd --config-file /run/config/docker/daemon.json
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/executor/runcexecutor.exitError
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/executor/runcexecutor/executor.go:449
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/executor/runcexecutor.(*runcExecutor).Run
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/executor/runcexecutor/executor.go:397
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/solver/llbsolver/ops.(*ExecOp).Exec
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/llbsolver/ops/exec.go:525
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/solver.(*sharedOp).Exec.func2
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/jobs.go:1248
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/util/flightcontrol.(*call[...]).run
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/util/flightcontrol/flightcontrol.go:122
+System.Management.Automation.RemoteException
+sync.(*Once).doSlow
+System.Management.Automation.RemoteException
+	/usr/local/go/src/sync/once.go:78
+System.Management.Automation.RemoteException
+sync.(*Once).Do
+System.Management.Automation.RemoteException
+	/usr/local/go/src/sync/once.go:69
+System.Management.Automation.RemoteException
+runtime.goexit
+System.Management.Automation.RemoteException
+	/usr/local/go/src/runtime/asm_amd64.s:1771
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+7724 v0.37.1 C:\Program Files\Docker\cli-plugins\docker-buildx.exe bake --file - --progress rawjson --metadata-file C:\Users\LEYVAC~1\AppData\Local\Temp\compose-build-metadataFile-9e710012-e2f9-4b97-ae5f-6bbc8d8adad2.json --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\backend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\frontend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\backend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy
+System.Management.Automation.RemoteException
+google.golang.org/grpc.(*ClientConn).Invoke
+System.Management.Automation.RemoteException
+	google.golang.org/grpc@v1.83.2/call.go:35
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/api/services/control.(*controlClient).Solve
+System.Management.Automation.RemoteException
+	github.com/moby/buildkit@v0.33.0/api/services/control/control_grpc.pb.go:88
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/client.(*Client).solve.func2
+System.Management.Automation.RemoteException
+	github.com/moby/buildkit@v0.33.0/client/solve.go:337
+System.Management.Automation.RemoteException
+golang.org/x/sync/errgroup.(*Group).Go.func1
+System.Management.Automation.RemoteException
+	golang.org/x/sync@v0.22.0/errgroup/errgroup.go:93
+System.Management.Automation.RemoteException
+runtime.goexit
+System.Management.Automation.RemoteException
+	runtime/asm_amd64.s:1771
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+7724 v0.37.1 C:\Program Files\Docker\cli-plugins\docker-buildx.exe bake --file - --progress rawjson --metadata-file C:\Users\LEYVAC~1\AppData\Local\Temp\compose-build-metadataFile-9e710012-e2f9-4b97-ae5f-6bbc8d8adad2.json --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\backend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\frontend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\backend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy
+System.Management.Automation.RemoteException
+github.com/docker/buildx/build.BuildWithResultHandler.func2.5.2
+System.Management.Automation.RemoteException
+	github.com/docker/buildx/build/build.go:824
+System.Management.Automation.RemoteException
+github.com/docker/buildx/build.BuildWithResultHandler.func2.5
+System.Management.Automation.RemoteException
+	github.com/docker/buildx/build/build.go:830
+System.Management.Automation.RemoteException
+golang.org/x/sync/errgroup.(*Group).Go.func1
+System.Management.Automation.RemoteException
+	golang.org/x/sync@v0.22.0/errgroup/errgroup.go:93
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+106  /usr/local/bin/dockerd --config-file /run/config/docker/daemon.json
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/solver.(*edge).execOp
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/edge.go:979
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/solver/internal/pipe.NewWithFunction[...].func2
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/internal/pipe/pipe.go:78
+System.Management.Automation.RemoteException
+runtime.goexit
+System.Management.Automation.RemoteException
+	/usr/local/go/src/runtime/asm_amd64.s:1771
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+7724 v0.37.1 C:\Program Files\Docker\cli-plugins\docker-buildx.exe bake --file - --progress rawjson --metadata-file C:\Users\LEYVAC~1\AppData\Local\Temp\compose-build-metadataFile-9e710012-e2f9-4b97-ae5f-6bbc8d8adad2.json --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\backend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\frontend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\backend --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy --allow fs.read=C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\deploy
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/client.(*Client).solve.func2
+System.Management.Automation.RemoteException
+	github.com/moby/buildkit@v0.33.0/client/solve.go:339
+System.Management.Automation.RemoteException
+golang.org/x/sync/errgroup.(*Group).Go.func1
+System.Management.Automation.RemoteException
+	golang.org/x/sync@v0.22.0/errgroup/errgroup.go:93
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+106  /usr/local/bin/dockerd --config-file /run/config/docker/daemon.json
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/solver/llbsolver/ops.(*ExecOp).Exec
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/llbsolver/ops/exec.go:556
+System.Management.Automation.RemoteException
+github.com/moby/buildkit/solver.(*sharedOp).Exec.func2
+System.Management.Automation.RemoteException
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/jobs.go:1248
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+System.Management.Automation.RemoteException
+View build details: docker-desktop://dashboard/build/default/default/5d9c07620zaes3hkwglsf8sap
+System.Management.Automation.RemoteException
+Salida: 1

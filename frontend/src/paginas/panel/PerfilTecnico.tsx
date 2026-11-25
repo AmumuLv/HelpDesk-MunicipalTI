@@ -1,3 +1,4 @@
+import { FechasTicket } from '../../componentes/dominio/FechasTicket'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BriefcaseBusiness, Building2, ContactRound, Mail, MapPin, Phone } from 'lucide-react'
@@ -79,10 +80,10 @@ function ContenidoPerfil({ id }: { id?: string }) {
           <p className="mt-4 text-sm text-muted-foreground">Especialidades: {t.perfil.especialidades.join(', ') || 'Sin especialidades registradas'}</p>
         </Panel>
       </ContenidoTab>
-      {sesion.puede('tickets.operar') ? <ContenidoTab valor="tickets"><Panel titulo="Trabajo pendiente" descripcion="Tickets abiertos asignados a esta persona, de diez en diez.">
+      {sesion.puede('tickets.operar') ? <ContenidoTab valor="tickets"><Panel titulo="Trabajo pendiente" descripcion="Tickets abiertos asignados a esta persona." acciones={<Button asChild variante="secundario"><Link to={`/panel/tickets?vista=todos_estados&tecnico_id=${t.id}`}>Ver abiertos y cerrados</Link></Button>}>
         {cola.isError ? <ErrorState mensaje="No pudimos cargar la cola." alReintentar={() => void cola.refetch()} /> : cola.isPending ? <SkeletonPanel /> : !cola.data?.items.length ? <p className="text-sm text-muted-foreground">No hay tickets pendientes asignados.</p> : <>
           <ul className="divide-y divide-border">{cola.data.items.map((ticket) => <li key={ticket.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <Link className="text-sm font-semibold text-warning-strong hover:underline" to={`/panel/tickets/${ticket.id}`}>{ticket.codigo} · {ticket.asunto}</Link><EstadoBadge estado={ticket.estado} />
+            <Link className="text-sm font-semibold text-warning-strong hover:underline" to={`/panel/tickets/${ticket.id}`}>{ticket.codigo} · {ticket.asunto}</Link><EstadoBadge estado={ticket.estado} /><FechasTicket ticket={ticket} />
           </li>)}</ul>
           <div className="mt-4"><Paginacion pagina={cola.data.pagina} totalPaginas={cola.data.total_paginas} total={cola.data.total} porPagina={10} alCambiar={setPagina} /></div>
         </>}

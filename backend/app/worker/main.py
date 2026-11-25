@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from app.core.config import settings
+from app.core.config import WORKER_HEALTH_KEY, settings
 from app.core.db import close_connections, get_db
 from app.core.logging_config import configurar_logging
 from app.services import campana_service, catalogo_service, export_service, horario_service, inventario_service, ml_service, sla_service
@@ -17,7 +17,6 @@ async def startup(ctx: dict[str, Any]) -> None:
     configurar_logging(settings.log_level)
     logger.info("Worker ARQ iniciado")
     await archivar_cuentas(ctx)
-    await ml_service.invalidar_cache()
 
 
 async def shutdown(ctx: dict[str, Any]) -> None:
@@ -54,9 +53,8 @@ async def refrescar_sugerencias(ctx: dict[str, Any]) -> dict[str, Any]:
 
 
 async def refrescar_modelos(ctx: dict[str, Any]) -> dict[str, Any]:
-    await ml_service.invalidar_cache()
     familias = await ml_service.predecir_familias()
-    logger.info("Modelo de fallas recalculado (%s familias)", len(familias))
+    logger.info("Estadísticas históricas recalculadas (%s familias)", len(familias))
     return {"familias": len(familias), "suficiente_datos": familias[0]["suficiente_datos"] if familias else False}
 
 
@@ -77,13 +75,6 @@ async def archivar_cuentas(ctx: dict[str, Any]) -> dict[str, int]:
     return await archivar_desactivados()
 
 
-async def limpiar_auditoria(ctx: dict[str, Any]) -> dict[str, Any]:
-    from datetime import timedelta
-    from app.core.time import utcnow
-    resultado = await get_db()['auditoria'].delete_many({'fecha': {'$lt': utcnow() - timedelta(days=15)}})
-    return {'eliminados': resultado.deleted_count}
-
-
 from arq import cron  # noqa: E402
 from arq.connections import RedisSettings  # noqa: E402
 
@@ -100,7 +91,6 @@ class WorkerSettings:
         refrescar_modelos,
         limpiar_exportaciones,
         limpiar_sesiones,
-        limpiar_auditoria,
     ]
     cron_jobs = [
         # SLA cada 5 minutos
@@ -112,9 +102,10 @@ class WorkerSettings:
         cron(limpiar_exportaciones, hour={4}, minute=0),
         cron(archivar_cuentas, minute=15),
         cron(limpiar_sesiones, hour={4}, minute=30),
-        cron(limpiar_auditoria, hour={4}, minute=45),
     ]
     redis_settings = redis_settings_from_url(settings.redis_url)
+    health_check_key = WORKER_HEALTH_KEY
+    health_check_interval = 15
     max_jobs = 10
     job_timeout = 600
     keep_result = 3600

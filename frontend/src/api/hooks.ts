@@ -174,6 +174,14 @@ export function useTickets(filtros: FiltrosTicket = {}, enabled = true) {
   })
 }
 
+export function useCategoriasTicket(habilitado = true) {
+  return useQuery({
+    queryKey: ['tickets', 'categorias-filtro'],
+    enabled: habilitado,
+    queryFn: () => api.obtener<{ items: string[] }>('/tickets/categorias-filtro'),
+  })
+}
+
 export function useMisTickets(filtros: FiltrosMisTickets = {}) {
   return useQuery({
     queryKey: ['mis-tickets', filtros],

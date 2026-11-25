@@ -1,0 +1,41 @@
+Inicio (Lima): 2026-11-18T19:20:34.358505-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: docker compose -p helpdesk-linea-base-cache-1811 -f compose.pruebas.yml run --rm tests
+
+ Volume helpdesk-linea-base-cache-1811_config-mongo-pruebas Creating 
+ Volume helpdesk-linea-base-cache-1811_config-mongo-pruebas Creating 
+ Network helpdesk-linea-base-cache-1811_default Creating 
+ Volume helpdesk-linea-base-cache-1811_mongo-pruebas Creating 
+ Volume helpdesk-linea-base-cache-1811_mongo-pruebas Creating 
+ Network helpdesk-linea-base-cache-1811_default Creating 
+ Volume helpdesk-linea-base-cache-1811_config-mongo-pruebas Created 
+ Volume helpdesk-linea-base-cache-1811_config-mongo-pruebas Created 
+ Volume helpdesk-linea-base-cache-1811_mongo-pruebas Created 
+ Volume helpdesk-linea-base-cache-1811_mongo-pruebas Created 
+ Network helpdesk-linea-base-cache-1811_default Created 
+ Network helpdesk-linea-base-cache-1811_default Created 
+ Container helpdesk-linea-base-cache-1811-redis-1 Creating 
+ Container helpdesk-linea-base-cache-1811-mongo-1 Creating 
+ Container helpdesk-linea-base-cache-1811-redis-1 Created 
+ Container helpdesk-linea-base-cache-1811-mongo-1 Created 
+ Container helpdesk-linea-base-cache-1811-mongo-init-1 Creating 
+ Container helpdesk-linea-base-cache-1811-mongo-init-1 Created 
+ Container helpdesk-linea-base-cache-1811-redis-1 Starting 
+ Container helpdesk-linea-base-cache-1811-mongo-1 Starting 
+ Container helpdesk-linea-base-cache-1811-redis-1 Started 
+ Container helpdesk-linea-base-cache-1811-mongo-1 Started 
+ Container helpdesk-linea-base-cache-1811-mongo-1 Waiting 
+ Container helpdesk-linea-base-cache-1811-mongo-1 Healthy 
+ Container helpdesk-linea-base-cache-1811-mongo-init-1 Starting 
+ Container helpdesk-linea-base-cache-1811-mongo-init-1 Started 
+ Container helpdesk-linea-base-cache-1811-mongo-init-1 Waiting 
+ Container helpdesk-linea-base-cache-1811-redis-1 Waiting 
+ Container helpdesk-linea-base-cache-1811-redis-1 Healthy 
+ Container helpdesk-linea-base-cache-1811-mongo-init-1 Exited 
+ Container helpdesk-linea-base-cache-1811-tests-run-0cd6438c5501 Creating 
+ Container helpdesk-linea-base-cache-1811-tests-run-0cd6438c5501 Created 
+..............................................................
+
+Fin (Lima): 2026-11-18T19:30:17.821658-05:00
+Codigo de salida: 143

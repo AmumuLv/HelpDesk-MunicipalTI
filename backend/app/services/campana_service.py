@@ -18,6 +18,7 @@ from app.core.time import a_fecha, business_tz, fecha_iso, utcnow
 from app.domain.constants import CAMPO_PENDIENTE, CAMPOS_BASE
 from app.domain.schemas_db import CONTADOR_CAMPANAS
 from app.services import excel_service, import_service, inventario_service, org_service
+from starlette.concurrency import run_in_threadpool
 
 ESTADOS_ITEM = {
     "pendiente",
@@ -566,7 +567,7 @@ async def importar_excel(
     if not nombre.lower().endswith((".xlsx", ".xlsm", ".csv")):
         raise Validacion("Sube un archivo .xlsx o .csv con la plantilla oficial.")
 
-    hojas = excel_service.leer_archivo(contenido, nombre)
+    hojas = await run_in_threadpool(excel_service.leer_archivo, contenido, nombre)
     oficinas_permitidas = []
     zonas_permitidas = []
     if campana.get("alcance") == "zonas":
@@ -777,8 +778,6 @@ async def importar_excel(
                     "hoja": nombre_hoja,
                     "item_id": str(item["_id"]),
                     "activo_id": None,
-                    "activo_nombre": item.get("activo_nombre"),
-                    "activo_codigo": item.get("activo_codigo"),
                     "estado": "nuevo",
                     "descripcion": "Equipo que no existe en el inventario actual.",
                     "activo_nombre": fila.get("nombre_equipo") or fila.get("modelo") or tipo,

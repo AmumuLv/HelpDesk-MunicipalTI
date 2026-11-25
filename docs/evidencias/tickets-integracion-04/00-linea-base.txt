@@ -1,0 +1,17 @@
+Fecha 2026-11-22, America/Lima.
+Rama integracion/tickets-ia. Referencia e4b4a05.
+Árbol de integración limpio al iniciar. Proyecto Docker aislado, MongoDB en réplica y Redis de pruebas, datos ficticios.
+
+$ git branch --show-current
+integracion/tickets-ia
+
+$ git rev-parse --short HEAD
+e4b4a05
+
+$ git status --short
+Sin salida al iniciar.
+
+$ git rev-parse --short main
+328e12d
+
+Los archivos integrados proceden de la corrección de auditoría en 7f5189d. La rama tiene cambios ajenos a esta etapa y por ello se incorporó solo el alcance de auditoría.

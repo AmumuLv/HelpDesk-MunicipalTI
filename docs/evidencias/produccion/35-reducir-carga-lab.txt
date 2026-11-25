@@ -1,0 +1,12 @@
+﻿Fecha (Lima): 2026-11-19T17:57:18.6586584-05:00
+Commit: f28a01d8b50399ae7c17cd06e6fd6c777bbd0f80
+Comando: detener exclusivamente la réplica de restauración y la copia de migración ficticias
+helpdesk-produccion-oplog-mongo-1
+helpdesk-produccion-copia-proxy-1
+helpdesk-produccion-copia-web-1
+helpdesk-produccion-copia-api-1
+helpdesk-produccion-copia-worker-1
+helpdesk-produccion-copia-clamav-1
+helpdesk-produccion-copia-mongo-1
+helpdesk-produccion-copia-redis-1
+Codigo de salida: 0

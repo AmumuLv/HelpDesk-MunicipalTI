@@ -60,15 +60,33 @@
         ],
         "summary": "Crear Administrador",
         "operationId": "crear_administrador_api_instalacion_administrador_post",
+        "parameters": [
+          {
+            "name": "X-Instalacion-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Instalacion-Token"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AdministradorInicial"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -76,7 +94,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UsuarioSesion"
+                  "$ref": "#/components/schemas/SesionEmitida"
                 }
               }
             }
@@ -116,7 +134,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SesionEmitida"
+                }
               }
             }
           },
@@ -145,7 +165,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SesionEmitida"
+                }
               }
             }
           }
@@ -165,6 +187,22 @@
           }
         ],
         "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
           {
             "name": "ma_csrf",
             "in": "cookie",
@@ -3411,6 +3449,26 @@
                 }
               ],
               "title": "Texto"
+            }
+          },
+          {
+            "name": "resumen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Resumen"
+            }
+          },
+          {
+            "name": "incluir_inactivos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Incluir Inactivos"
             }
           },
           {
@@ -7148,6 +7206,16 @@
             }
           },
           {
+            "name": "sin_asignar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Sin Asignar"
+            }
+          },
+          {
             "name": "activo_id",
             "in": "query",
             "required": false,
@@ -7249,6 +7317,20 @@
             }
           },
           {
+            "name": "fecha_por",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "creacion",
+                "cierre"
+              ],
+              "type": "string",
+              "default": "creacion",
+              "title": "Fecha Por"
+            }
+          },
+          {
             "name": "vista",
             "in": "query",
             "required": false,
@@ -7280,6 +7362,8 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
               "default": 1,
               "title": "Pagina"
             }
@@ -7290,6 +7374,8 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
               "default": 25,
               "title": "Por Pagina"
             }
@@ -7299,9 +7385,34 @@
             "in": "query",
             "required": false,
             "schema": {
+              "enum": [
+                "antiguedad",
+                "actualizacion",
+                "sla",
+                "urgencia",
+                "codigo",
+                "afectado",
+                "estado",
+                "equipo",
+                "tecnico"
+              ],
               "type": "string",
               "default": "antiguedad",
               "title": "Orden"
+            }
+          },
+          {
+            "name": "direccion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "default": "desc",
+              "title": "Direccion"
             }
           },
           {
@@ -7312,6 +7423,67 @@
               "type": "boolean",
               "default": false,
               "title": "Solo Abiertos"
+            }
+          },
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets/{ticket_id}/tecnico-foto": {
+      "get": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Foto Tecnico Asignado",
+        "operationId": "foto_tecnico_asignado_api_tickets__ticket_id__tecnico_foto_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ticket_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ticket Id"
             }
           },
           {
@@ -7500,6 +7672,58 @@
         "summary": "Ajustes Crear",
         "description": "Datos que necesitan los formularios de los dos pasos.",
         "operationId": "ajustes_crear_api_tickets_ajustes_crear_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets/categorias-filtro": {
+      "get": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Categorias Filtro",
+        "operationId": "categorias_filtro_api_tickets_categorias_filtro_get",
         "security": [
           {
             "HTTPBearer": []
@@ -13600,6 +13824,22 @@
             }
           },
           {
+            "name": "conjunto_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conjunto Id"
+            }
+          },
+          {
             "name": "ma_csrf",
             "in": "cookie",
             "required": false,
@@ -14525,69 +14765,20 @@
             }
           },
           {
-            "name": "ma_csrf",
-            "in": "cookie",
+            "name": "cursor",
+            "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 180
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Ma Csrf"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "auditoria"
-        ],
-        "summary": "Vaciar Auditoria",
-        "operationId": "vaciar_auditoria_api_auditoria_delete",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Csrf-Token"
+              "title": "Cursor"
             }
           },
           {
@@ -14974,9 +15165,67 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
+                  "additionalProperties": {
+                    "type": "string"
+                  },
                   "type": "object",
                   "title": "Response Health Api Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health/configuracion": {
+      "get": {
+        "tags": [
+          "sistema"
+        ],
+        "summary": "Salud Configuracion",
+        "operationId": "salud_configuracion_api_health_configuracion_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Salud Configuracion Api Health Configuracion Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -14989,6 +15238,18 @@
     "schemas": {
       "ActivoActualizar": {
         "properties": {
+          "version_esperada": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Esperada"
+          },
           "tipo": {
             "anyOf": [
               {
@@ -17482,7 +17743,31 @@
             "default": "pdf"
           },
           "filtros": {
-            "additionalProperties": true,
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "type": "object",
             "title": "Filtros"
           },
@@ -17638,6 +17923,17 @@
               }
             ],
             "title": "Equipo Id"
+          },
+          "conjunto_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conjunto Id"
           }
         },
         "type": "object",
@@ -18497,6 +18793,138 @@
           "password"
         ],
         "title": "RestablecerPassword"
+      },
+      "SesionEmitida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "administrador_principal": {
+            "type": "boolean",
+            "title": "Administrador Principal",
+            "default": false
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "rol": {
+            "type": "string",
+            "title": "Rol"
+          },
+          "zona_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zona Id"
+          },
+          "zona_nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zona Nombre"
+          },
+          "oficina_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oficina Id"
+          },
+          "oficina_nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oficina Nombre"
+          },
+          "iniciales": {
+            "type": "string",
+            "title": "Iniciales",
+            "default": ""
+          },
+          "permisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Permisos"
+          },
+          "recomendaciones_ia": {
+            "type": "boolean",
+            "title": "Recomendaciones Ia",
+            "default": true
+          },
+          "csrf_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Csrf Token"
+          },
+          "institucion": {
+            "type": "string",
+            "title": "Institucion",
+            "default": ""
+          },
+          "version_password": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Password"
+          },
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "rol",
+          "access_token"
+        ],
+        "title": "SesionEmitida"
       },
       "SugerenciaAplicar": {
         "properties": {

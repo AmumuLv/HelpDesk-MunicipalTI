@@ -1,0 +1,12 @@
+Inicio (Lima): 2026-11-19T00:20:35.049544-05:00
+Commit: 7607be1f02150b524ef68e0ddd61bf3ec27ad4b3
+Directorio: frontend
+Comando: node ./tools/verificar-sesion-navegador.mjs
+
+Chromium: login real, cookie HttpOnly y contrato sin refresh en JSON.
+Chromium: POST, PATCH, PUT, DELETE y refresh rechazados sin CSRF.
+Chromium: access vencido y renovado en dos pestañas con CSRF.
+Chromium: logout revocó access y refresh. Cliente real verificado.
+
+Fin (Lima): 2026-11-19T00:21:52.449299-05:00
+Codigo de salida: 0

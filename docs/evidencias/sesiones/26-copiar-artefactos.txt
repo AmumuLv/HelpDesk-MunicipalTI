@@ -1,0 +1,8 @@
+Inicio (Lima): 2026-11-19T00:25:37.858944-05:00
+Commit: 86930d7ea6f0107f5e3310e766c4ba309d43efc1
+Directorio: .
+Comando: docker cp helpdesk-sesiones-artefactos:/app/dist frontend/node_modules/.cache/helpdesk-sesiones-dist
+
+
+Fin (Lima): 2026-11-19T00:25:44.000899-05:00
+Codigo de salida: 0

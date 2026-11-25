@@ -1,0 +1,14 @@
+Inicio (Lima): 2026-11-18T19:09:16.969842-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: python -m unittest discover -s tools -p test_*.py
+
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 3.112s
+
+OK
+.env creado con una clave aleatoria. Las claves del chatbot se configuran aparte.
+
+Fin (Lima): 2026-11-18T19:09:23.616035-05:00
+Codigo de salida: 0

@@ -1,0 +1,89 @@
+Fecha: 2026-11-20T08:50:40.1994108-05:00 Commit: acfc06068d5db4d3fc1060d181f3b601e2ec86a3
+Comando: docker compose (perfil ficticio) run --rm --no-deps --volume <archivo m030>:/app/app/migrations/m030_indice_antiguedad_tickets.py:ro mongo-migrar, dos veces
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-run-31c4fa70256d Creating 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-run-31c4fa70256d Created 
+
+Mesa de Ayuda TI - Municipalidad
+
+
+Aplicando migraciones...
+
+Aplicadas: 030_indice_antiguedad_tickets
+
+Estado de migraciones:
+  OK 001_infraestructura  Creacion de colecciones, validadores de esquema e indices
+  OK 002_catalogos  Catalogos iniciales, esquemas por tipo y categorias de ticket
+  OK 003_configuracion  Configuracion inicial de SLA, calendario laboral, IA y notificaciones
+  OK 004_validadores_null  Validadores que admiten null en campos opcionales (codigo, zona, oficina)
+  OK 005_indice_codigo_activo  Indice parcial de codigo patrimonial solo para valores de texto
+  OK 006_calidad_inventario  Persistir faltantes y ordenar inventario de forma estable
+  OK 007_color_zonas  Asignar un color estable a cada zona
+  OK 008_esquema_campos_equipo  Alinear los campos esperados de CPU con sus características
+  OK 009_codigo_patrimonial_no_unico  Permitir registrar códigos patrimoniales repetidos
+  OK 010_esquemas_tipos_nuevos  Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros
+  OK 011_esquema_impresora_sin_pantalla  Quita el tamaño de pantalla del esquema de la impresora
+  OK 012_un_solo_estado_final  Los tickets en estado resuelto pasan a cerrado
+  OK 013_asignar_es_trabajar  Los tickets en estado asignado pasan a en progreso
+  OK 014_sla_dos_dias  El SLA baja a un maximo de 2 dias laborables
+  OK 015_tipo_equipo_en_tickets  Los tickets guardan el tipo del equipo para la columna Equipo
+  OK 016_calendario_laboral  El calendario laboral vuelve a ser de lunes a viernes, 08:00-13:00 y 14:00-17:00
+  OK 017_indice_items_parcial  El indice unico de items de campana deja de aplicar a los equipos aun sin registrar
+  OK 018_horario_base_ti  Horario inicial TI de lunes a viernes, 08:00-13:00 y 14:00-17:00
+  OK 019_horario_institucion  Corrige el cierre general inicial de 18:00 a 17:00
+  OK 020_archivo_anual  Evita duplicar la misma carga de inventario anual
+  OK 021_limite_conexiones  Conserva como máximo las tres conexiones vigentes más recientes por cuenta
+  OK 022_retencion_auditoria  Auditoría de administradores y técnicos, retención de 15 días
+  OK 023_numero_equipo  Numera los equipos de cada conjunto y reserva los números usados
+  OK 024_historial_conjunto  Historial de tickets por conjunto
+  OK 025_categoria_formateo  Categoría Formateo en el catálogo común de tickets
+  OK 026_historial_chatbot  Conversaciones del chatbot ordenadas por cuenta y actualización
+  OK 027_administrador_principal  Cuenta principal protegida y única; primera cuenta administrativa activa existente
+  OK 030_indice_antiguedad_tickets  Indice de tickets por fecha de creacion e identificador
+Salida aplicacion 1: 0
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-run-394fc09286c7 Creating 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-run-394fc09286c7 Created 
+
+Mesa de Ayuda TI - Municipalidad
+
+
+Aplicando migraciones...
+
+Aplicadas: ninguna (ya estaban al dia)
+
+Estado de migraciones:
+  OK 001_infraestructura  Creacion de colecciones, validadores de esquema e indices
+  OK 002_catalogos  Catalogos iniciales, esquemas por tipo y categorias de ticket
+  OK 003_configuracion  Configuracion inicial de SLA, calendario laboral, IA y notificaciones
+  OK 004_validadores_null  Validadores que admiten null en campos opcionales (codigo, zona, oficina)
+  OK 005_indice_codigo_activo  Indice parcial de codigo patrimonial solo para valores de texto
+  OK 006_calidad_inventario  Persistir faltantes y ordenar inventario de forma estable
+  OK 007_color_zonas  Asignar un color estable a cada zona
+  OK 008_esquema_campos_equipo  Alinear los campos esperados de CPU con sus características
+  OK 009_codigo_patrimonial_no_unico  Permitir registrar códigos patrimoniales repetidos
+  OK 010_esquemas_tipos_nuevos  Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros
+  OK 011_esquema_impresora_sin_pantalla  Quita el tamaño de pantalla del esquema de la impresora
+  OK 012_un_solo_estado_final  Los tickets en estado resuelto pasan a cerrado
+  OK 013_asignar_es_trabajar  Los tickets en estado asignado pasan a en progreso
+  OK 014_sla_dos_dias  El SLA baja a un maximo de 2 dias laborables
+  OK 015_tipo_equipo_en_tickets  Los tickets guardan el tipo del equipo para la columna Equipo
+  OK 016_calendario_laboral  El calendario laboral vuelve a ser de lunes a viernes, 08:00-13:00 y 14:00-17:00
+  OK 017_indice_items_parcial  El indice unico de items de campana deja de aplicar a los equipos aun sin registrar
+  OK 018_horario_base_ti  Horario inicial TI de lunes a viernes, 08:00-13:00 y 14:00-17:00
+  OK 019_horario_institucion  Corrige el cierre general inicial de 18:00 a 17:00
+  OK 020_archivo_anual  Evita duplicar la misma carga de inventario anual
+  OK 021_limite_conexiones  Conserva como máximo las tres conexiones vigentes más recientes por cuenta
+  OK 022_retencion_auditoria  Auditoría de administradores y técnicos, retención de 15 días
+  OK 023_numero_equipo  Numera los equipos de cada conjunto y reserva los números usados
+  OK 024_historial_conjunto  Historial de tickets por conjunto
+  OK 025_categoria_formateo  Categoría Formateo en el catálogo común de tickets
+  OK 026_historial_chatbot  Conversaciones del chatbot ordenadas por cuenta y actualización
+  OK 027_administrador_principal  Cuenta principal protegida y única; primera cuenta administrativa activa existente
+  OK 030_indice_antiguedad_tickets  Indice de tickets por fecha de creacion e identificador
+Salida aplicacion 2: 0
+Comando: docker exec -i helpdesk-rendimiento-ficticio-api-1 python - con comprobacion en MongoDB autenticado
+Traceback (most recent call last):
+  File "<stdin>", line 9, in <module>
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/database.py", line 234, in __getattr__
+    raise AttributeError(
+AttributeError: Database has no attribute '_migraciones'. To access the _migraciones collection, use database['_migraciones'].
+Salida: 1

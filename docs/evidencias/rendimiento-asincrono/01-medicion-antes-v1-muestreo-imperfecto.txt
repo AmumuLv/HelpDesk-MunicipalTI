@@ -1,0 +1,328 @@
+﻿Comando: docker compose -f compose.pruebas.yml run --rm tests python -m pytest tests/test_salud_bucle_evento.py -s -ra --tb=long   (ANTES de mover a hilos)
+Fecha: 2026-11-14 23:02:52 -05:00
+Commit: 328e12d001f80ec82c9b0bbc52e3518b86dfcf60
+Rama: seguridad/rendimiento-asincrono
+===== SALIDA COMPLETA =====
+ Container helpdesk-verificacion-redis-1 Running 
+ Container helpdesk-verificacion-mongo-1 Running 
+ Container helpdesk-verificacion-mongo-1 Waiting 
+ Container helpdesk-verificacion-mongo-1 Healthy 
+ Container helpdesk-verificacion-mongo-init-1 Starting 
+ Container helpdesk-verificacion-mongo-init-1 Started 
+ Container helpdesk-verificacion-mongo-init-1 Waiting 
+ Container helpdesk-verificacion-redis-1 Waiting 
+ Container helpdesk-verificacion-redis-1 Healthy 
+ Container helpdesk-verificacion-mongo-init-1 Exited 
+ Container helpdesk-verificacion-tests-run-b5a82df3c36b Creating 
+ Container helpdesk-verificacion-tests-run-b5a82df3c36b Created 
+2026-11-15T04:04:47+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:47+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:47+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:47+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:47+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:47+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:48+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:50+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:52+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:54+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:56+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:56+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:56+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:56+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:56+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:56+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:56+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:56+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:56+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:56+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:04:57+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+[medicion] carga=20-logins-concurrentes latencia_salud_max=1.404s p95=1.215s mediana=0.065s muestras=23
+F2026-11-15T04:05:02+0000 INFO    app.migrations.runner :: Migracion 001_infraestructura: aplicando Creacion de colecciones, validadores de esquema e indices
+2026-11-15T04:05:07+0000 INFO    app.migrations.runner :: Migracion 002_catalogos: aplicando Catalogos iniciales, esquemas por tipo y categorias de ticket
+2026-11-15T04:05:07+0000 INFO    app.migrations.runner :: Migracion 003_configuracion: aplicando Configuracion inicial de SLA, calendario laboral, IA y notificaciones
+2026-11-15T04:05:07+0000 INFO    app.migrations.runner :: Migracion 004_validadores_null: aplicando Validadores que admiten null en campos opcionales (codigo, zona, oficina)
+2026-11-15T04:05:07+0000 INFO    app.migrations.runner :: Migracion 005_indice_codigo_activo: aplicando Indice parcial de codigo patrimonial solo para valores de texto
+2026-11-15T04:05:07+0000 INFO    app.migrations.runner :: Migracion 006_calidad_inventario: aplicando Persistir faltantes y ordenar inventario de forma estable
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 007_color_zonas: aplicando Asignar un color estable a cada zona
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 008_esquema_campos_equipo: aplicando Alinear los campos esperados de CPU con sus características
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 009_codigo_patrimonial_no_unico: aplicando Permitir registrar códigos patrimoniales repetidos
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 010_esquemas_tipos_nuevos: aplicando Esquemas de campos de switch, servidor, tablet, celular, UPS, disco externo, audio y otros
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 011_esquema_impresora_sin_pantalla: aplicando Quita el tamaño de pantalla del esquema de la impresora
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 012_un_solo_estado_final: aplicando Los tickets en estado resuelto pasan a cerrado
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 013_asignar_es_trabajar: aplicando Los tickets en estado asignado pasan a en progreso
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 014_sla_dos_dias: aplicando El SLA baja a un maximo de 2 dias laborables
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 015_tipo_equipo_en_tickets: aplicando Los tickets guardan el tipo del equipo para la columna Equipo
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 016_calendario_laboral: aplicando El calendario laboral vuelve a ser de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 017_indice_items_parcial: aplicando El indice unico de items de campana deja de aplicar a los equipos aun sin registrar
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 018_horario_base_ti: aplicando Horario inicial TI de lunes a viernes, 08:00-13:00 y 14:00-17:00
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 019_horario_institucion: aplicando Corrige el cierre general inicial de 18:00 a 17:00
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 020_archivo_anual: aplicando Evita duplicar la misma carga de inventario anual
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 021_limite_conexiones: aplicando Conserva como máximo las tres conexiones vigentes más recientes por cuenta
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 022_retencion_auditoria: aplicando Auditoría de administradores y técnicos, retención de 15 días
+2026-11-15T04:05:08+0000 INFO    app.migrations.runner :: Migracion 023_numero_equipo: aplicando Numera los equipos de cada conjunto y reserva los números usados
+2026-11-15T04:05:09+0000 INFO    app.migrations.runner :: Migracion 024_historial_conjunto: aplicando Historial de tickets por conjunto
+2026-11-15T04:05:09+0000 INFO    app.migrations.runner :: Migracion 025_categoria_formateo: aplicando Categoría Formateo en el catálogo común de tickets
+2026-11-15T04:05:09+0000 INFO    app.migrations.runner :: Migracion 026_historial_chatbot: aplicando Conversaciones del chatbot ordenadas por cuenta y actualización
+2026-11-15T04:05:09+0000 INFO    app.migrations.runner :: Migracion 027_administrador_principal: aplicando Cuenta principal protegida y única; primera cuenta administrativa activa existente
+2026-11-15T04:05:09+0000 INFO    httpx :: HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+2026-11-15T04:05:12+0000 INFO    weasyprint.progress :: Step 2 - Fetching and parsing CSS - CSS string
+2026-11-15T04:05:12+0000 INFO    weasyprint.progress :: Step 2 - Fetching and parsing CSS - CSS string
+2026-11-15T04:05:13+0000 INFO    weasyprint.progress :: Step 2 - Fetching and parsing CSS - CSS string
+2026-11-15T04:05:14+0000 INFO    weasyprint.progress :: Step 1 - Fetching and parsing HTML - HTML string
+2026-11-15T04:05:16+0000 INFO    weasyprint.progress :: Step 2 - Fetching and parsing CSS - CSS string
+2026-11-15T04:05:16+0000 INFO    weasyprint.progress :: Step 3 - Applying CSS
+2026-11-15T04:05:25+0000 INFO    weasyprint.progress :: Step 4 - Creating formatting structure
+2026-11-15T04:05:29+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 1
+2026-11-15T04:05:29+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 2
+2026-11-15T04:05:30+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 3
+2026-11-15T04:05:30+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 4
+2026-11-15T04:05:30+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 5
+2026-11-15T04:05:30+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 6
+2026-11-15T04:05:30+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 7
+2026-11-15T04:05:30+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 8
+2026-11-15T04:05:30+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 9
+2026-11-15T04:05:31+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 10
+2026-11-15T04:05:31+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 11
+2026-11-15T04:05:31+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 12
+2026-11-15T04:05:31+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 13
+2026-11-15T04:05:31+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 14
+2026-11-15T04:05:31+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 15
+2026-11-15T04:05:31+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 16
+2026-11-15T04:05:31+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 17
+2026-11-15T04:05:31+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 18
+2026-11-15T04:05:31+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 19
+2026-11-15T04:05:32+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 20
+2026-11-15T04:05:32+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 21
+2026-11-15T04:05:32+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 22
+2026-11-15T04:05:32+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 23
+2026-11-15T04:05:32+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 24
+2026-11-15T04:05:32+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 25
+2026-11-15T04:05:32+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 26
+2026-11-15T04:05:32+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 27
+2026-11-15T04:05:32+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 28
+2026-11-15T04:05:32+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 29
+2026-11-15T04:05:32+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 30
+2026-11-15T04:05:33+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 31
+2026-11-15T04:05:33+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 32
+2026-11-15T04:05:33+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 33
+2026-11-15T04:05:33+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 34
+2026-11-15T04:05:33+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 35
+2026-11-15T04:05:35+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 36
+2026-11-15T04:05:35+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 37
+2026-11-15T04:05:35+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 38
+2026-11-15T04:05:35+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 39
+2026-11-15T04:05:36+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 40
+2026-11-15T04:05:36+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 41
+2026-11-15T04:05:36+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 42
+2026-11-15T04:05:36+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 43
+2026-11-15T04:05:36+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 44
+2026-11-15T04:05:36+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 45
+2026-11-15T04:05:36+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 46
+2026-11-15T04:05:37+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 47
+2026-11-15T04:05:37+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 48
+2026-11-15T04:05:37+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 49
+2026-11-15T04:05:37+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 50
+2026-11-15T04:05:37+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 51
+2026-11-15T04:05:37+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 52
+2026-11-15T04:05:38+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 53
+2026-11-15T04:05:38+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 54
+2026-11-15T04:05:38+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 55
+2026-11-15T04:05:38+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 56
+2026-11-15T04:05:39+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 57
+2026-11-15T04:05:39+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 58
+2026-11-15T04:05:39+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 59
+2026-11-15T04:05:39+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 60
+2026-11-15T04:05:40+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 61
+2026-11-15T04:05:40+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 62
+2026-11-15T04:05:40+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 63
+2026-11-15T04:05:40+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 64
+2026-11-15T04:05:40+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 65
+2026-11-15T04:05:40+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 66
+2026-11-15T04:05:41+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 67
+2026-11-15T04:05:41+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 68
+2026-11-15T04:05:41+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 69
+2026-11-15T04:05:41+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 70
+2026-11-15T04:05:42+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 71
+2026-11-15T04:05:42+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 72
+2026-11-15T04:05:42+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 73
+2026-11-15T04:05:43+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 74
+2026-11-15T04:05:43+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 75
+2026-11-15T04:05:44+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 76
+2026-11-15T04:05:44+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 77
+2026-11-15T04:05:45+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 78
+2026-11-15T04:05:46+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 79
+2026-11-15T04:05:47+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 80
+2026-11-15T04:05:47+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 81
+2026-11-15T04:05:48+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 82
+2026-11-15T04:05:49+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 83
+2026-11-15T04:05:49+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 84
+2026-11-15T04:05:50+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 85
+2026-11-15T04:05:50+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 86
+2026-11-15T04:05:51+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 87
+2026-11-15T04:05:51+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 88
+2026-11-15T04:05:52+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 89
+2026-11-15T04:05:52+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 90
+2026-11-15T04:05:53+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 91
+2026-11-15T04:05:53+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 92
+2026-11-15T04:05:54+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 93
+2026-11-15T04:05:54+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 94
+2026-11-15T04:05:55+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 95
+2026-11-15T04:05:55+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 96
+2026-11-15T04:05:56+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 97
+2026-11-15T04:05:56+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 98
+2026-11-15T04:05:57+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 99
+2026-11-15T04:05:57+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 100
+2026-11-15T04:05:58+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 101
+2026-11-15T04:05:58+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 102
+2026-11-15T04:05:59+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 103
+2026-11-15T04:05:59+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 104
+2026-11-15T04:05:59+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 105
+2026-11-15T04:05:59+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 106
+2026-11-15T04:06:00+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 107
+2026-11-15T04:06:00+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 108
+2026-11-15T04:06:00+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 109
+2026-11-15T04:06:00+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 110
+2026-11-15T04:06:00+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 111
+2026-11-15T04:06:00+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 112
+2026-11-15T04:06:00+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 113
+2026-11-15T04:06:00+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 114
+2026-11-15T04:06:00+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 115
+2026-11-15T04:06:00+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 116
+2026-11-15T04:06:00+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 117
+2026-11-15T04:06:01+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 118
+2026-11-15T04:06:01+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 119
+2026-11-15T04:06:01+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 120
+2026-11-15T04:06:01+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 121
+2026-11-15T04:06:01+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 122
+2026-11-15T04:06:01+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 123
+2026-11-15T04:06:02+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 124
+2026-11-15T04:06:02+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 125
+2026-11-15T04:06:02+0000 INFO    weasyprint.progress :: Step 5 - Creating layout - Page 126
+2026-11-15T04:06:05+0000 INFO    weasyprint.progress :: Step 6 - Creating PDF
+2026-11-15T04:06:30+0000 INFO    weasyprint.progress :: Step 7 - Adding PDF metadata
+[medicion] carga=pdf-3000-filas latencia_salud_max=0.023s p95=0.023s mediana=0.023s muestras=1
+.
+=================================== FAILURES ===================================
+____________ test_veinte_logins_concurrentes_no_superan_1s_en_salud ____________
+
+api = <httpx.AsyncClient object at 0x794d725a87a0>
+db = AsyncDatabase(AsyncMongoClient(host=['mongo:27017'], document_class=dict, tz_aware=True, connect=True, replicaset='rs0...='Mesa de Ayuda TI', maxpoolsize=50, retrywrites=True, serverselectiontimeoutms=15000), 'helpdesk_test_suite_0c6693a4')
+
+    async def test_veinte_logins_concurrentes_no_superan_1s_en_salud(api: Any, db: Any):
+        from app.services import usuario_service
+    
+        correo = "rendimiento@prueba.local"
+        await usuario_service.crear(
+            {"nombre": "Admin Rendimiento", "email": correo, "password": PASSWORD, "rol": "administrador"},
+            usuario={"nombre": "Pruebas", "rol": "sistema"},
+            es_primer_admin=True,
+        )
+        inicial = await api.post("/api/auth/login", json={"correo": correo, "password": PASSWORD})
+        assert inicial.status_code == 200, inicial.text
+    
+        async def _logins():
+            return await asyncio.gather(
+                *(
+                    api.post("/api/auth/login", json={"correo": correo, "password": PASSWORD})
+                    for _ in range(LOGINS_CONCURRENTES)
+                )
+            )
+    
+        tarea = asyncio.create_task(_logins())
+        metrica = await _muestrear_salud(api, tarea)
+        respuestas = await tarea
+        fallidas = [(r.status_code, r.text[:200]) for r in respuestas if r.status_code != 200]
+        assert not fallidas, f"logins fallidos: {fallidas[:5]}"
+        print(
+            f"[medicion] carga=20-logins-concurrentes latencia_salud_max={metrica['maximo']:.3f}s "
+            f"p95={metrica['p95']:.3f}s mediana={metrica['mediana']:.3f}s muestras={int(metrica['muestras'])}"
+        )
+>       assert metrica["maximo"] < UMBRAL_SEGUNDOS, _mensaje(metrica, f"con {LOGINS_CONCURRENTES} logins concurrentes")
+E       AssertionError: con 20 logins concurrentes: GET /api/salud tardo 1.40s como maximo (p95 1.22s, mediana 0.07s en 23 muestras). Umbral: 1.0s. El bucle de eventos se congela con la operacion pesada.
+E       assert 1.4041803910004091 < 1.0
+
+tests/test_salud_bucle_evento.py:83: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: GET http://test/api/salud "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+../home/appuser/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:469
+  /home/appuser/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:469: PytestCacheWarning: could not create cache path /app/.pytest_cache/v/cache/nodeids: [Errno 30] Read-only file system: '/app/pytest-cache-files-ooq_gc21'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+../home/appuser/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:423
+  /home/appuser/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:423: PytestCacheWarning: could not create cache path /app/.pytest_cache/v/cache/lastfailed: [Errno 30] Read-only file system: '/app/pytest-cache-files-0fo1hnt7'
+    config.cache.set("cache/lastfailed", self.lastfailed)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_salud_bucle_evento.py::test_veinte_logins_concurrentes_no_superan_1s_en_salud
+1 failed, 1 passed, 2 warnings in 182.42s (0:03:02)
+
+
+CÓDIGO DE SALIDA: 1

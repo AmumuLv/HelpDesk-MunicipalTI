@@ -1,0 +1,15 @@
+Inicio (Lima): 2026-11-19T01:39:57.516473-05:00
+Commit: a7a0ae0a1d201b5906059889ba901f0c580f8e23
+Comando: docker compose -p helpdesk-autorizacion-ficticia -f compose.pruebas.yml --profile seguridad --profile navegador stop api api-seguridad mongo redis
+
+ Container helpdesk-autorizacion-ficticia-api-seguridad-1 Stopping 
+ Container helpdesk-autorizacion-ficticia-api-1 Stopping 
+ Container helpdesk-autorizacion-ficticia-api-1 Stopped 
+ Container helpdesk-autorizacion-ficticia-api-seguridad-1 Stopped 
+ Container helpdesk-autorizacion-ficticia-mongo-1 Stopping 
+ Container helpdesk-autorizacion-ficticia-redis-1 Stopping 
+ Container helpdesk-autorizacion-ficticia-redis-1 Stopped 
+ Container helpdesk-autorizacion-ficticia-mongo-1 Stopped 
+
+Fin (Lima): 2026-11-19T01:40:06.419522-05:00
+Codigo de salida: 0

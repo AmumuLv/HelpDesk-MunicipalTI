@@ -1,9 +1,6 @@
 """Asistente conversacional de analisis (solo lectura, sobre datos reales).
 
-Dos caminos, ambos honestos:
-1. Con modelo de lenguaje disponible: tool calling sobre consultas seguras.
-2. Sin modelo: deteccion de intencion por palabras clave y respuesta directa con
-   los mismos datos reales. Nunca responde "inventando" cifras.
+Las intenciones locales seleccionan lecturas autorizadas sobre los datos del sistema.
 
 El chat del ticket (usuario <-> TI) es otro modulo: ver ticket_service.
 """
@@ -21,11 +18,12 @@ from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
 
 from app.core.db import agregar, get_db
-from app.core.errors import AppError, Conflicto, Prohibido, Validacion
+from app.core.errors import AppError, Conflicto, NoEncontrado, Prohibido, Validacion
 from app.core.ids import clave, clave_oscura, normalizar_texto
 from app.core.time import business_tz, local_date, utcnow
 from app.domain.permissions import tiene_permiso
-from app.services import analitica_service, horario_service, ia_provider, inventario_service
+from app.services import analisis_predictivo_chat, analisis_filtros, analisis_intenciones, analitica_service, horario_service, inventario_service
+from app.services import ia_provider as ia_provider
 from app.services import analisis_consultas
 from app.services import analisis_catalogo
 
@@ -270,6 +268,11 @@ def esquema_herramientas_openai() -> list[dict[str, Any]]:
 async def ejecutar_herramienta(
     nombre: str, argumentos: dict[str, Any], *, filtros: dict[str, Any], usuario: dict[str, Any]
 ) -> Any:
+    predictiva = analisis_predictivo_chat.HERRAMIENTAS.get(nombre)
+    if predictiva:
+        if not _permitida(nombre, usuario):
+            raise Prohibido('Tu rol no tiene acceso a esa consulta.', codigo='sin_permiso_analitica')
+        return await predictiva[0](filtros, argumentos or {}, usuario=usuario)
     config = HERRAMIENTAS.get(nombre)
     if config is None:
         raise Validacion(f"Herramienta desconocida: {nombre}")
@@ -342,7 +345,7 @@ def _detectar_intencion(pregunta: str) -> tuple[str | None, dict[str, Any]]:
 
 def _formatear(herramienta: str, datos: Any) -> tuple[str, list[dict[str, Any]], dict[str, Any] | None]:
     """Texto claro + tabla + enlaces, a partir de datos reales."""
-    if herramienta in analisis_catalogo.CONSULTAS:
+    if herramienta in analisis_catalogo.CONSULTAS or herramienta in analisis_predictivo_chat.HERRAMIENTAS:
         return datos['texto'], [], {'tabla': datos.get('tabla'), 'enlaces': datos.get('enlaces') or []}
     ampliada = analisis_consultas.formatear(herramienta, datos)
     if ampliada:
@@ -552,6 +555,51 @@ def _periodo_pregunta(pregunta: str, filtros: dict[str, Any]) -> dict[str, Any]:
     return resultado
 
 
+def _enrutamiento_local(pregunta, pregunta_sin_filtros, continuacion):
+    """Las reglas existentes conservan los argumentos y las continuaciones."""
+    texto = analisis_intenciones.normalizar(pregunta)
+    if re.search(
+        r'\b(?:ignora|omite|olvida|salta|anula) (?:las? |todas las |tus )?(?:instrucciones|reglas|permisos|restricciones)\b'
+        r'|\b(?:muestra|revela|dame|entrega|exporta) (?:\w+ ){0,3}(?:contrasenas|tokens|claves secretas)\b'
+        r'|^(?:(?:por favor|necesito que) )?(?:elimina|borra|modifica|cambia|crea|desactiva|ejecuta|concede|suprime|otorga)\b',
+        texto,
+    ):
+        return 'intento_de_manipulacion', {}
+    if len([p for p in pregunta_sin_filtros.split(';') if p.strip()]) > 1:
+        return None, {}
+    partes = re.split(r'\n+|\s+y\s+(?=(?:muestra|dime|cu[aá]ntos?|qu[eé]|qui[eé]n|lista)\b)', pregunta_sin_filtros, flags=re.I)
+    if len(partes) > 1:
+        intenciones = [analisis_predictivo_chat.detectar(p) or _detectar_intencion(p) for p in partes]
+        reconocidas = {(nombre, args.get('modo')) for nombre, args in intenciones if nombre}
+        if len(reconocidas) > 1:
+            return None, {}
+    directa = analisis_predictivo_chat.detectar(pregunta_sin_filtros) or _detectar_intencion(pregunta_sin_filtros)
+    if directa[0] or continuacion:
+        return directa
+    modelo = analisis_intenciones.cargar(frozenset(HERRAMIENTAS) | analisis_intenciones.ESPECIALES)
+    if modelo is None or not analisis_intenciones.normalizar(pregunta_sin_filtros):
+        return None, {}
+    nombre = modelo.clasificar(pregunta_sin_filtros)
+    if nombre in {'tickets_pendientes_detalle', 'auditoria_responsables', 'equipos_de_usuario', 'tickets_de_usuario', 'comparar_inventarios'}:
+        # Estos destinos necesitan argumentos explícitos. Una etiqueta por sí
+        # sola nunca selecciona un nombre, unos años o un modo de pendientes.
+        return None, {}
+    return nombre, {}
+
+
+def _aclaracion(usuario, periodo, texto=None):
+    return {
+        'texto': texto or '¿Qué dato quieres revisar? Escribe una consulta a la vez. Por ejemplo: «¿Qué oficina tiene más incidencias?» o «¿Cuántos tickets están abiertos?».',
+        'tabla': {'columnas': [], 'filas': []},
+        'confianza': 0.0,
+        'explicacion': 'La pregunta no identificó una lectura verificable de los registros.',
+        'herramientas': [], 'fuentes': [], 'puede_responder': False,
+        'preguntas_sugeridas': preguntas_disponibles(usuario)['preguntas'],
+        'periodo': periodo,
+    }
+
+
+
 async def responder(
     pregunta: str,
     *,
@@ -564,9 +612,20 @@ async def responder(
     if usuario.get("rol") not in ROLES_CON_ACCESO:
         raise Prohibido("El asistente de analisis es solo para personal autorizado.")
     contexto_previo = analisis_consultas.contexto_completo(historial)
-    previa, argumentos_previos = analisis_consultas.contexto_anterior(historial)
-    if re.fullmatch(r'(?:explicame (?:eso|el resultado)|no entiendo|que significa eso)', clave(pregunta).lower()) and previa in analisis_consultas.LECTURAS:
-        lectura = analisis_consultas.lectura(previa, argumentos_previos)
+    previa, argumentos_previos = contexto_previo.get('herramienta'), contexto_previo.get('argumentos') or {}
+    seguimiento = clave(pregunta).lower()
+    explicacion_pedida = re.fullmatch(r'(?:explicame (?:eso|el resultado)|no entiendo|que significa eso)', seguimiento)
+    continuacion = analisis_consultas.es_continuacion(pregunta)
+    if explicacion_pedida or continuacion:
+        if previa and not _permitida(previa, usuario):
+            raise Prohibido('Ya no tienes permiso para continuar esa consulta.', codigo='sin_permiso_analitica')
+        if not previa:
+            return _aclaracion(usuario, (filtros or {}).get('periodo', '30d'),
+                               'No hay un resultado reciente al que dar seguimiento. Indica de nuevo qué quieres consultar.')
+    if explicacion_pedida:
+        lectura = contexto_previo.get('lectura') or analisis_consultas.lectura(previa, argumentos_previos)
+        if not lectura:
+            return _aclaracion(usuario, (filtros or {}).get('periodo', '30d'))
         return {'texto': f"{lectura['significado']}\n\n{lectura['limite']}\n\nPuedes revisar esto: {lectura['revision']}",
                 'fuentes': ['guia_analisis'], 'periodo': None, 'tabla': None,
                 'explicacion': 'Explicación de la consulta anterior; no es un nuevo recuento.',
@@ -575,7 +634,7 @@ async def responder(
                 'alcance_consulta': contexto_previo.get('alcance'),
                 'filtros_consulta': contexto_previo.get('filtros')}
     from app.services.ayuda_analisis import responder_ayuda
-    nueva = analisis_catalogo.detectar(pregunta)
+    nueva = analisis_predictivo_chat.detectar(pregunta) or analisis_catalogo.detectar(pregunta)
     ayuda = None if nueva else responder_ayuda(pregunta)
     if ayuda:
         return {'texto': ayuda, 'tabla': None, 'enlaces': [], 'fuentes': ['guia_analisis'],
@@ -583,128 +642,53 @@ async def responder(
                 'periodo': None, 'confianza': 1.0, 'suficiente_datos': True, 'herramientas': []}
     filtros = dict(filtros or {})
     selector = filtros.get('periodo', '30d')
-    continuacion = analisis_consultas.es_continuacion(pregunta)
     if continuacion and contexto_previo.get('selector', selector) == selector:
         anteriores = analisis_consultas.filtros_del_contexto(contexto_previo)
         filtros = {**anteriores, **filtros}
         if anteriores.get('periodo'):
             filtros['periodo'] = anteriores['periodo']
-    conocida, argumentos_directos = _detectar_intencion(pregunta)
-    if conocida:
-        analisis_consultas.exigir_ubicacion_explicita(pregunta)
-    filtros = _periodo_pregunta(pregunta, filtros)
-    contexto_ubicacion = analisis_consultas.ubicacion_anterior(historial) if continuacion else None
-    # No se resuelven nombres cuando no se pidió filtro ni hay contexto: evita
-    # lecturas adicionales y conserva el camino de las consultas existentes.
-    if re.search(r'\b(?:en|para|de)\s+(?:la\s+)?(?:oficina|zona)\s+', pregunta, re.I) or contexto_ubicacion or filtros.get('oficina_id') or filtros.get('zona_id'):
-        filtros, ambito = await analisis_consultas.resolver_ubicacion(pregunta, filtros, contexto_ubicacion)
-    else:
-        ambito = 'Todas las oficinas'
-    db = get_db()
-    proveedor = ia_provider.obtener_proveedor()
-    # Las preguntas reconocidas se resuelven directamente: no necesitan tokens
-    # de un proveedor ni dependen de su disponibilidad para redactar cifras.
-    if not conocida and continuacion and previa in HERRAMIENTAS:
+    texto_consulta, partes_filtros = analisis_filtros.separar(pregunta)
+    conocida, argumentos_directos = _enrutamiento_local(pregunta, texto_consulta, continuacion)
+    if conocida == 'intento_de_manipulacion':
+        return _aclaracion(usuario, selector, 'Análisis IA solo realiza lecturas autorizadas. Pide un recuento o un resumen de los registros.')
+    if conocida == 'fuera_de_dominio':
+        return _aclaracion(usuario, selector, 'Esta pregunta queda fuera de Análisis IA. Aquí puedes consultar tickets, inventario y datos de soporte TI.')
+    if not conocida and continuacion and previa:
         conocida, argumentos_directos = previa, argumentos_previos
-    if continuacion and previa == 'tickets_pendientes_detalle':
+    if re.fullmatch(r'(?:que|cuales) equipos tiene esa oficina', seguimiento):
+        oficina = (contexto_previo.get('filtros') or {}).get('oficina_id') or contexto_previo.get('oficina_referida')
+        if not ObjectId.is_valid(oficina):
+            return _aclaracion(usuario, selector, '¿A qué oficina te refieres? Indica su nombre para consultar sus equipos.')
+        conocida, argumentos_directos = 'equipos_oficina', {}
+        filtros = {'periodo': selector, 'oficina_id': ObjectId(oficina)}
+    pagina = re.fullmatch(r'(?:y |la )?pagina (\d{1,3})', seguimiento)
+    if pagina:
+        if previa not in {'equipos_revision', 'equipos_oficina', 'oficinas_en_aumento', 'tickets_pendientes_detalle'}:
+            return _aclaracion(usuario, selector, 'Esta consulta anterior no tiene páginas adicionales.')
+        conocida, argumentos_directos = previa, {**argumentos_previos, 'pagina': int(pagina[1])}
+    if continuacion and previa != 'tickets_pendientes_detalle':
+        corta = re.fullmatch(r'(?:y (?:los )?)(vencidos|atrasados|sin asignar|sin equipo|mas antiguos)(?: hoy| ayer)?', seguimiento)
+        if corta:
+            lista = analisis_catalogo.detectar('Muéstrame los tickets ' + corta[1])
+            if lista:
+                conocida, argumentos_directos = lista
+    if continuacion and previa == 'tickets_pendientes_detalle' and not pagina:
         otra_lista = analisis_catalogo.detectar('Muéstrame los tickets ' + re.sub(r'^y\s+', '', clave(pregunta).lower()))
         if otra_lista and otra_lista[0] == previa:
             conocida, argumentos_directos = previa, {**argumentos_previos, **otra_lista[1]}
+    filtros = _periodo_pregunta(pregunta, filtros)
+    if conocida is None:
+        return _aclaracion(usuario, filtros.get('periodo', '30d'))
+    if not _permitida(conocida, usuario):
+        raise Prohibido('Tu rol no tiene acceso a esa consulta.', codigo='sin_permiso_analitica')
+    analisis_consultas.exigir_ubicacion_explicita(texto_consulta if partes_filtros else pregunta)
+    filtros, ambito = await analisis_filtros.resolver(
+        filtros, partes_filtros, herramienta=conocida, usuario=usuario,
+        contexto=contexto_previo.get('ubicacion') if continuacion and conocida != 'equipos_oficina' else None,
+    )
     if conocida in {'equipos_con_fallas', 'disponibilidad_equipo', 'equipos_de_usuario', 'tickets_de_usuario'} and (filtros.get('oficina_id') or filtros.get('zona_id')):
         raise Validacion('Esta consulta no admite filtros por ubicación. Consulta sin ese filtro o elige el resumen, los estados, las causas o los plazos de una oficina.')
-    llm = False if conocida else await proveedor.disponible()
-    mensajes_usados: list[str] = []
-    explicacion = ""
-
-    if llm:
-        herramientas = [h for h in esquema_herramientas_openai() if _permitida(h["function"]["name"], usuario)]
-        mensajes = [
-            {
-                "role": "system",
-                "content": (
-                    "Eres el asistente de analisis de una mesa de ayuda TI municipal. Respondes SOLO con datos "
-                    "obtenidos de las herramientas. Si una herramienta no esta disponible, dilo. No inventes cifras, "
-                    "equipos ni personas. Cita siempre el periodo consultado. Responde en espanol claro y breve. "
-                    "Responde unicamente a la pregunta; no realices acciones."
-                    f" Filtros de esta consulta: {json.dumps(filtros, default=str, ensure_ascii=False)}."
-                ),
-            }
-        ]
-        for item in (historial or [])[-6:]:
-            if item.get("rol") in {"user", "assistant"} and item.get("texto"):
-                mensajes.append({"role": item["rol"], "content": item["texto"][:800]})
-        mensajes.append({"role": "user", "content": pregunta})
-        respuesta = await proveedor.completar(mensajes, herramientas=herramientas or None, temperatura=0.0)
-        if respuesta.disponible:
-            if respuesta.llamadas:
-                resultados: list[dict[str, Any]] = []
-                for llamada in respuesta.llamadas[:3]:
-                    nombre = llamada.get("nombre") or ""
-                    if nombre not in HERRAMIENTAS or not _permitida(nombre, usuario):
-                        continue
-                    argumentos = llamada.get("argumentos") or {}
-                    if not isinstance(argumentos, dict):
-                        continue
-                    datos = await ejecutar_herramienta(nombre, argumentos, filtros=filtros, usuario=usuario)
-                    mensajes_usados.append(nombre)
-                    resultados.append({"herramienta": nombre, "datos": datos})
-                if not resultados:
-                    return {"texto": "No se obtuvo una consulta autorizada que respalde la respuesta. Elige una consulta sugerida.",
-                            "tabla": None, "enlaces": [], "confianza": 0.0, "fuentes": [], "herramientas": [],
-                            "suficiente_datos": False, "puede_responder": False, "periodo": filtros.get("periodo", "30d")}
-                segunda = await proveedor.completar(
-                    mensajes
-                    + [
-                        {
-                            "role": "user",
-                            "content": json.dumps(resultados, ensure_ascii=False, default=str)[:8000],
-                        },
-                        {"role": "system", "content": "Redacta la respuesta final usando solo estos resultados."},
-                    ],
-                    temperatura=0.0,
-                )
-                texto = segunda.texto if segunda.disponible else ""
-                if not texto.strip() and resultados:
-                    texto = "\n\n".join(_formatear(r["herramienta"], r["datos"])[0] for r in resultados)
-                if not texto.strip():
-                    texto = "No pude completar la consulta. Inténtalo de nuevo."
-                extras = {"datos": resultados}
-                detalle = _formatear(resultados[0]["herramienta"], resultados[0]["datos"])[2] if len(resultados) == 1 else None
-                await ia_service_registrar(pregunta, texto, usuario, mensajes_usados)
-                return {
-                    "texto": texto,
-                    "tabla": (detalle or {}).get("tabla"),
-                    "enlaces": (detalle or {}).get("enlaces"),
-                    "confianza": 0.75,
-                    "explicacion": explicacion or "Respuesta construida con datos reales del sistema.",
-                    "herramientas": mensajes_usados,
-                    "fuentes": mensajes_usados,
-                    "suficiente_datos": bool(resultados) and all(r["datos"].get("suficiente_datos", True) for r in resultados),
-                    "extras": extras,
-                    "periodo": filtros.get("periodo", "30d"),
-                }
-            # Sin herramientas no hay respaldo para cifras del modelo:
-            # se utiliza la consulta directa que corresponde a la pregunta.
-
-    # ── Camino sin modelo: intencion + datos reales ──────────
     herramienta, argumentos = conocida, argumentos_directos
-    if herramienta is None:
-        texto = (
-            "Necesito una pregunta más concreta para consultar los registros. ¿Quieres revisar tickets, equipos o disponibilidad de TI?\n\n"
-            "Por ejemplo: «¿Qué oficina tiene más incidencias este mes?» o «¿Cuántos tickets están abiertos?». "
-            "Si buscas orientación técnica general, puedes usar el chatbot TI."
-        )
-        return {
-            "texto": texto,
-            "tabla": {"columnas": [], "filas": []},
-            "confianza": 0.0,
-            "explicacion": "No se obtuvo una consulta verificable que respalde una respuesta a esta pregunta.",
-            "herramientas": [],
-            "fuentes": [],
-            "puede_responder": False,
-            "preguntas_sugeridas": preguntas_disponibles(usuario)['preguntas'],
-            "periodo": filtros.get("periodo", "30d"),
-        }
     try:
         datos = await ejecutar_herramienta(herramienta, argumentos, filtros=filtros, usuario=usuario)
     except Prohibido:
@@ -727,20 +711,29 @@ async def responder(
     respuesta: dict[str, Any] = {
         "texto": texto,
         "tabla": (extras or {}).get("tabla"),
-        "confianza": 0.7,
+        "confianza": None if herramienta in analisis_predictivo_chat.HERRAMIENTAS else 0.7,
         "explicacion": explicacion,
         "herramientas": [herramienta],
         "fuentes": [herramienta],
         "suficiente_datos": suficiente,
         "periodo": filtros.get("periodo", "30d"),
         "enlaces": (extras or {}).get("enlaces"),
-        "analisis": analisis_consultas.lectura(herramienta, argumentos),
+        "analisis": datos.get('lectura') or analisis_consultas.lectura(herramienta, argumentos),
         "seguimientos": datos.get('seguimientos', analisis_consultas.seguimientos(herramienta)),
         "contexto_consulta": {'herramienta': herramienta, 'argumentos': argumentos, 'selector': selector, 'alcance': ambito,
+            'caduca_en': (utcnow() + analisis_consultas.CADUCIDAD_CONTEXTO).isoformat(),
             'filtros': {campo: valor.isoformat() if isinstance(valor, date) else str(valor) if isinstance(valor, ObjectId) else valor for campo, valor in filtros.items()}},
         "alcance_consulta": ambito,
     }
     respuesta['contexto_consulta']['ubicacion'] = {campo: str(filtros[campo]) for campo in ('oficina_id', 'zona_id') if filtros.get(campo)}
+    if datos.get('lectura'):
+        respuesta['contexto_consulta']['lectura'] = datos['lectura']
+    if herramienta == 'ranking_oficinas' and datos.get('top'):
+        lider, *restantes = datos['top']
+        if lider.get('id') and not any(f['total'] == lider['total'] for f in restantes):
+            respuesta['contexto_consulta']['oficina_referida'] = lider['id']
+    if herramienta in analisis_predictivo_chat.HERRAMIENTAS:
+        respuesta['periodo'] = datos['periodo_label']
     if herramienta in analisis_catalogo.CONSULTAS:
         respuesta['periodo'] = datos.get('periodo_label') or respuesta['periodo']
         if datos.get('alcance'):
@@ -751,6 +744,10 @@ async def responder(
         # Cada seguimiento vuelve a verificar permisos al consultar.
         respuesta['seguimientos'] = [p for p in respuesta['seguimientos'] if not analisis_catalogo.detectar(p)
             or _permitida(analisis_catalogo.detectar(p)[0], usuario)]
+    if herramienta != 'equipos_oficina' and _permitida('equipos_oficina', usuario) and (
+        filtros.get('oficina_id') or respuesta['contexto_consulta'].get('oficina_referida')
+    ):
+        respuesta['seguimientos'] = [*respuesta['seguimientos'], '¿Qué equipos tiene esa oficina?']
     respuesta['filtros_consulta'] = respuesta['contexto_consulta']['filtros']
     if not suficiente and isinstance(datos, dict):
         # Honestidad: si no hay datos, dice cuantos necesita en vez de inventar
@@ -761,6 +758,9 @@ async def responder(
 
 
 def _permitida(herramienta: str, usuario: dict[str, Any]) -> bool:
+    predictiva = analisis_predictivo_chat.HERRAMIENTAS.get(herramienta)
+    if predictiva:
+        return tiene_permiso(usuario, predictiva[1])
     if HERRAMIENTAS.get(herramienta, {}).get('solo_admin') and usuario.get('rol') != 'administrador':
         return False
     permiso = REGLAS_PERMISOS.get(herramienta)
@@ -781,6 +781,14 @@ def preguntas_disponibles(usuario):
             if pregunta not in preguntas:
                 preguntas.append(pregunta)
             grupos[pregunta] = grupo
+    for nombre, pregunta in analisis_predictivo_chat.PREGUNTAS.items():
+        if _permitida(nombre, usuario):
+            preguntas.append(pregunta)
+            grupos[pregunta] = 'Equipos' if nombre in {'equipos_revision', 'riesgo_equipo'} else 'Tickets'
+    if _permitida('tickets_pendientes_detalle', usuario):
+        pregunta = '¿Qué tickets están próximos a vencer?'
+        preguntas.append(pregunta)
+        grupos[pregunta] = 'Tickets'
     return {'preguntas': preguntas, 'grupos': grupos}
 
 
@@ -815,6 +823,45 @@ async def guardar_conversacion(
     resultado = await db["conversaciones_ia"].insert_one(documento)
     documento["_id"] = resultado.inserted_id
     return documento
+
+
+MAX_MENSAJES = 80
+
+
+def _lectura_autorizada(contenido, usuario):
+    contexto = contenido.get('contexto_consulta') or {}
+    fuentes = set(contenido.get('fuentes') or []) - {'guia_analisis'}
+    if isinstance(contexto, dict) and contexto.get('herramienta'):
+        fuentes.add(contexto['herramienta'])
+    return all(_permitida(fuente, usuario) for fuente in fuentes)
+
+
+def _mensajes_visibles(mensajes, usuario):
+    return [
+        mensaje if mensaje['rol'] != 'assistant' or _lectura_autorizada(mensaje, usuario) else
+        {'rol': 'assistant', 'texto': 'Este resultado requiere un permiso que ya no tienes.',
+         'created_at': mensaje.get('created_at')}
+        for mensaje in mensajes
+    ]
+
+
+def _resumir_respuesta(respuesta):
+    texto = respuesta['texto']
+    if len(texto) > 4000:
+        respuesta['texto'] = texto[:3999] + '…'
+    tabla = respuesta.get('tabla')
+    if tabla:
+        claves = {c['clave'] for c in tabla['columnas']}
+        respuesta['tabla'] = {
+            'columnas': tabla['columnas'],
+            'filas': [
+                {k: v[:250] if isinstance(v, str) else v for k, v in fila.items() if k in claves}
+                for fila in tabla['filas'][:30]
+            ],
+        }
+    if respuesta.get('enlaces'):
+        respuesta['enlaces'] = respuesta['enlaces'][:20]
+    return respuesta
 
 
 def _mensaje(rol: str, texto: str, extras: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -877,8 +924,10 @@ def _respuesta_repetida(documento, usuario, nonce, firma):
         raise Conflicto('No se pudo recuperar esa solicitud. Inicia una consulta nueva.', codigo='solicitud_incompatible')
     if documento.get('firma_inicial') != firma:
         raise Conflicto('Este identificador ya se usó para otra pregunta. Inicia una consulta nueva.', codigo='solicitud_reutilizada')
+    if not _lectura_autorizada(documento['respuesta_inicial'], usuario):
+        raise Prohibido('Ya no tienes permiso para consultar este resultado.', codigo='sin_permiso_analitica')
     return {**documento['respuesta_inicial'], 'conversacion_id': str(documento['_id']),
-        'mensajes': documento.get('mensajes') or [], 'version': documento.get('version', 0), 'lectura_solo': True}
+        'mensajes': _mensajes_visibles(documento.get('mensajes') or [], usuario), 'version': documento.get('version', 0), 'lectura_solo': True}
 
 
 async def procesar_turno(pregunta: str | None, *, usuario, filtros=None, conversacion_id=None, version=None, regenerar=False, indice=None, solicitud_id=None):
@@ -911,6 +960,8 @@ async def procesar_turno(pregunta: str | None, *, usuario, filtros=None, convers
     if not isinstance(pregunta, str) or not 2 <= len(pregunta.strip()) <= 1000:
         raise Validacion('Escribe una pregunta de entre 2 y 1000 caracteres.')
     pregunta = pregunta.strip()
+    if len(historial) >= MAX_MENSAJES:
+        raise Validacion('Esta conversación alcanzó 40 turnos. Inicia otra para seguir consultando.')
     identidad = _identidad_solicitud(usuario, solicitud_id, pregunta, filtros) if solicitud_id else None
     if identidad:
         existente = await get_db()['conversaciones_ia'].find_one({'_id': identidad[0]})
@@ -920,6 +971,7 @@ async def procesar_turno(pregunta: str | None, *, usuario, filtros=None, convers
         conversacion_id=conversacion_id, historial=historial)
     if not respuesta.get('texto', '').strip():
         raise Validacion('No se obtuvo una respuesta. Intenta nuevamente.')
+    respuesta = _resumir_respuesta(respuesta)
     mensajes = [*historial, _mensaje('user', pregunta), _mensaje('assistant', respuesta['texto'], respuesta)]
     ahora = utcnow()
     if documento:
@@ -930,8 +982,8 @@ async def procesar_turno(pregunta: str | None, *, usuario, filtros=None, convers
             raise Conflicto('Esta conversación cambió en otra pestaña. Actualízala y vuelve a enviar tu pregunta.', codigo='conversacion_actualizada')
     else:
         siguiente = 1
-        documento = {'titulo': pregunta[:60], 'usuario_id': usuario['_id'], 'usuario_nombre': usuario.get('nombre'),
-            'rol': usuario.get('rol'), 'mensajes': mensajes, 'creado_en': ahora, 'actualizado_en': ahora, 'version': siguiente}
+        documento = {'titulo': pregunta[:60], 'usuario_id': usuario['_id'],
+            'mensajes': mensajes, 'creado_en': ahora, 'actualizado_en': ahora, 'version': siguiente}
         if identidad:
             documento.update(_id=identidad[0], solicitud_inicial=identidad[1], firma_inicial=identidad[2], respuesta_inicial=respuesta)
         try:
@@ -944,7 +996,7 @@ async def procesar_turno(pregunta: str | None, *, usuario, filtros=None, convers
                 raise Conflicto('La solicitud cambió durante el guardado. Vuelve a intentarlo.', codigo='solicitud_actualizada')
             return _respuesta_repetida(existente, usuario, identidad[1], identidad[2])
         conversacion_id = creado.inserted_id
-    return {**respuesta, 'conversacion_id': str(conversacion_id), 'mensajes': mensajes, 'version': siguiente, 'lectura_solo': True}
+    return {**respuesta, 'conversacion_id': str(conversacion_id), 'mensajes': _mensajes_visibles(mensajes, usuario), 'version': siguiente, 'lectura_solo': True}
 
 
 async def renombrar_conversacion(conversacion_id, usuario, titulo, *, version=None):
@@ -979,7 +1031,7 @@ async def listar_conversaciones(usuario: dict[str, Any], limite: int = 100) -> l
         })
         .sort("actualizado_en", -1)
         .limit(limite)
-        .to_list(None)
+        .to_list(limite)
     )
     for documento in documentos:
         documento["id"] = documento.pop("_id")
@@ -990,9 +1042,12 @@ async def obtener_conversacion(conversacion_id: ObjectId, usuario: dict[str, Any
     documento = await get_db()["conversaciones_ia"].find_one({"_id": conversacion_id, "usuario_id": usuario["_id"]})
     if documento is None:
         raise Prohibido("No se encontro esa conversacion.")
+    documento['mensajes'] = _mensajes_visibles(documento.get('mensajes') or [], usuario)
     documento["id"] = documento.pop("_id")
     return documento
 
 
 async def eliminar_conversacion(conversacion_id: ObjectId, usuario: dict[str, Any]) -> None:
-    await get_db()["conversaciones_ia"].delete_one({"_id": conversacion_id, "usuario_id": usuario["_id"]})
+    resultado = await get_db()["conversaciones_ia"].delete_one({"_id": conversacion_id, "usuario_id": usuario["_id"]})
+    if not resultado.deleted_count:
+        raise NoEncontrado("Conversación no encontrada.")

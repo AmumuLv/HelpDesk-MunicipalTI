@@ -1,0 +1,89 @@
+Fecha: 2026-11-20T08:34:24.1790588-05:00 Commit: c578d19c849a8cd156cf314877e51f004627b2ab
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/app/app/scripts/migraciones.py", line 16, in <module>
+    from app.core.config import settings
+  File "/app/app/core/config.py", line 218, in <module>
+    settings = get_settings()
+               ^^^^^^^^^^^^^^
+  File "/app/app/core/config.py", line 215, in get_settings
+    return Settings()
+           ^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pydantic_settings/main.py", line 292, in __init__
+    super().__init__(**__pydantic_self__.__class__._settings_build_values(sources, init_kwargs))
+  File "/usr/local/lib/python3.12/site-packages/pydantic/main.py", line 280, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for Settings
+  Value error, SECRET_KEY no es segura para produccion: define por entorno una clave de al menos 32 caracteres, distinta del valor por defecto y del ejemplo de .env.example. El sistema se niega a arrancar con la actual. [type=value_error]
+    For further information visit https://errors.pydantic.dev/2.14/v/value_error
+Comando: docker compose -p helpdesk-rendimiento-ficticio -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f compose.rendimiento.yml up -d --no-build --wait --wait-timeout 180
+ Container helpdesk-rendimiento-ficticio-mongo-1 Running 
+ Container helpdesk-rendimiento-ficticio-redis-1 Running 
+ Container helpdesk-rendimiento-ficticio-clamav-1 Running 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-1 Recreate 
+ Container helpdesk-rendimiento-ficticio-web-1 Creating 
+ Container helpdesk-rendimiento-ficticio-web-1 Created 
+ Container helpdesk-rendimiento-ficticio-proxy-1 Creating 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-1 Recreated 
+ Container helpdesk-rendimiento-ficticio-proxy-1 Created 
+ Container helpdesk-rendimiento-ficticio-mongo-init-1 Starting 
+ Container helpdesk-rendimiento-ficticio-mongo-init-1 Started 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-mongo-init-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-mongo-init-1 Exited 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-1 Starting 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-1 Started 
+ Container helpdesk-rendimiento-ficticio-redis-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-mongo-init-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-clamav-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-mongo-init-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-redis-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-clamav-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-redis-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-redis-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-mongo-init-1 Exited 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-mongo-init-1 Exited 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-1 Exited 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-1 Exited 
+ Container helpdesk-rendimiento-ficticio-worker-1 Starting 
+ Container helpdesk-rendimiento-ficticio-api-1 Starting 
+ Container helpdesk-rendimiento-ficticio-worker-1 Started 
+ Container helpdesk-rendimiento-ficticio-api-1 Started 
+ Container helpdesk-rendimiento-ficticio-api-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-api-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-web-1 Starting 
+ Container helpdesk-rendimiento-ficticio-web-1 Started 
+ Container helpdesk-rendimiento-ficticio-web-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-api-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-api-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-web-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-proxy-1 Starting 
+ Container helpdesk-rendimiento-ficticio-proxy-1 Started 
+ Container helpdesk-rendimiento-ficticio-api-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-web-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-worker-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-proxy-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-clamav-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-mongo-init-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-redis-1 Waiting 
+ Container helpdesk-rendimiento-ficticio-api-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-redis-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-worker-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-web-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-mongo-init-1 Exited 
+ Container helpdesk-rendimiento-ficticio-clamav-1 Healthy 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-1 Exited 
+ Container helpdesk-rendimiento-ficticio-proxy-1 Healthy 
+Salida: 0

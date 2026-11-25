@@ -1,0 +1,33 @@
+Inicio (Lima): 2026-11-19T01:15:44.181486-05:00
+Commit: dcd194258553e44e31414956dc33d1da55f3331a
+Comando: docker compose -p helpdesk-autorizacion-ficticia -f compose.pruebas.yml --profile navegador up -d --no-build --wait --wait-timeout 210 api
+
+ Container helpdesk-autorizacion-ficticia-redis-1 Running 
+ Container helpdesk-autorizacion-ficticia-mongo-1 Running 
+ Volume helpdesk-autorizacion-ficticia_datos-api Creating 
+ Volume helpdesk-autorizacion-ficticia_datos-api Creating 
+ Volume helpdesk-autorizacion-ficticia_datos-api Created 
+ Volume helpdesk-autorizacion-ficticia_datos-api Created 
+ Container helpdesk-autorizacion-ficticia-api-1 Creating 
+ Container helpdesk-autorizacion-ficticia-api-1 Created 
+ Container helpdesk-autorizacion-ficticia-mongo-1 Waiting 
+ Container helpdesk-autorizacion-ficticia-mongo-1 Healthy 
+ Container helpdesk-autorizacion-ficticia-mongo-init-1 Starting 
+ Container helpdesk-autorizacion-ficticia-mongo-init-1 Started 
+ Container helpdesk-autorizacion-ficticia-mongo-init-1 Waiting 
+ Container helpdesk-autorizacion-ficticia-redis-1 Waiting 
+ Container helpdesk-autorizacion-ficticia-redis-1 Healthy 
+ Container helpdesk-autorizacion-ficticia-mongo-init-1 Exited 
+ Container helpdesk-autorizacion-ficticia-api-1 Starting 
+ Container helpdesk-autorizacion-ficticia-api-1 Started 
+ Container helpdesk-autorizacion-ficticia-redis-1 Waiting 
+ Container helpdesk-autorizacion-ficticia-mongo-1 Waiting 
+ Container helpdesk-autorizacion-ficticia-mongo-init-1 Waiting 
+ Container helpdesk-autorizacion-ficticia-api-1 Waiting 
+ Container helpdesk-autorizacion-ficticia-mongo-init-1 Exited 
+ Container helpdesk-autorizacion-ficticia-mongo-1 Healthy 
+ Container helpdesk-autorizacion-ficticia-redis-1 Healthy 
+ Container helpdesk-autorizacion-ficticia-api-1 Healthy 
+
+Fin (Lima): 2026-11-19T01:18:43.897188-05:00
+Codigo de salida: 0

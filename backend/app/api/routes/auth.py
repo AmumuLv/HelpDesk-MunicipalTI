@@ -4,17 +4,18 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Body, Depends, Request, Response
+from fastapi import APIRouter, Body, Depends, Header, Request, Response
 
 from app.api.deps import (
     DependeUsuario,
     SesionActual,
     exigir_csrf,
     limite_estricto,
+    limite_instalacion,
     obtener_sesion,
 )
 from app.core.config import settings
-from app.core.errors import Prohibido
+from app.core.errors import DependenciaNoDisponible, Prohibido
 from app.core.security import (
     cookie_csrf_params,
     cookie_nombre_csrf,
@@ -24,7 +25,7 @@ from app.core.security import (
 )
 from app.db.estado import estado_instalacion
 from app.schemas.common import RespuestaMensaje
-from app.schemas.org import AdministradorInicial, CambioPassword, PreferenciaIA, UsuarioSesion
+from app.schemas.org import AdministradorInicial, CambioPassword, PreferenciaIA, SesionEmitida, UsuarioSesion
 from app.services import auth_service, config_service, ia_service, usuario_service
 
 router = APIRouter(tags=["autenticacion"])
@@ -52,20 +53,31 @@ async def instalacion() -> dict[str, Any]:
     return await estado_instalacion()
 
 
-@router.post("/instalacion/administrador", response_model=UsuarioSesion)
+@router.post(
+    "/instalacion/administrador", response_model=SesionEmitida,
+    dependencies=[Depends(limite_instalacion)],
+)
 async def crear_administrador(
-    datos: AdministradorInicial, request: Request, response: Response
+    datos: AdministradorInicial, request: Request, response: Response,
+    token: Annotated[str | None, Header(alias="X-Instalacion-Token")] = None,
 ):
-    admin = await auth_service.crear_admin_inicial(datos.model_dump(), ip=_ip(request))
+    esperado = settings.instalacion_token.strip()
+    if len(esperado) < 32:
+        raise DependenciaNoDisponible("Configura el token de instalación en el servidor antes de continuar.")
+    if not verificar_csrf(token, esperado):
+        raise Prohibido("Token de instalación inválido.", codigo="instalacion_token_invalido")
+    await auth_service.crear_admin_inicial(datos.model_dump(), ip=_ip(request))
     sesion = await auth_service.ingresar(
         correo=datos.email, password=datos.password, ip=_ip(request), user_agent=request.headers.get("user-agent")
     )
     _poner_cookies(response, sesion["refresh_token"], sesion["csrf"])
     estado = await auth_service.estado_sesion(sesion["usuario"], sesion["csrf"])
-    return {**estado, "access_token": sesion["access_token"], "refresh_token": sesion["refresh_token"]}
+    # El refresh token viaja SOLO en la cookie HttpOnly: si se devolviera en el
+    # JSON, el JavaScript podria leerlo y el HttpOnly no protegeria nada.
+    return {**estado, "access_token": sesion["access_token"]}
 
 
-@router.post("/auth/login")
+@router.post("/auth/login", response_model=SesionEmitida)
 async def login(
     response: Response,
     request: Request,
@@ -83,16 +95,21 @@ async def login(
     )
     _poner_cookies(response, sesion["refresh_token"], sesion["csrf"])
     estado = await auth_service.estado_sesion(sesion["usuario"], sesion["csrf"])
-    return {**estado, "access_token": sesion["access_token"], "refresh_token": sesion["refresh_token"]}
+    # El refresh token viaja SOLO en la cookie HttpOnly, nunca en el JSON.
+    return {**estado, "access_token": sesion["access_token"]}
 
 
-@router.post("/auth/refresh")
+@router.post("/auth/refresh", response_model=SesionEmitida)
 async def refresh(
     response: Response, request: Request
 ):
     refresh_token = request.cookies.get(cookie_nombre_refresh())
     csrf_cookie = request.cookies.get(cookie_nombre_csrf())
-    csrf_header = request.headers.get("X-CSRF-Token") or csrf_cookie
+    # El header es obligatorio: el respaldo anterior (usar la cookie cuando el
+    # header faltaba) comparaba la cookie consigo misma y no protegia nada.
+    # La cookie solo sirve para que JavaScript —que la lee a proposito, es la
+    # mitad legible del doble envio— rellene el header tras recargar la pagina.
+    csrf_header = request.headers.get("X-CSRF-Token")
     if not refresh_token:
         raise Prohibido("No hay sesion activa.")
     if not verificar_csrf(csrf_header, csrf_cookie):
@@ -100,11 +117,12 @@ async def refresh(
     sesion = await auth_service.refrescar(refresh_token=refresh_token, csrf_enviado=csrf_header, ip=_ip(request))
     _poner_cookies(response, sesion["refresh_token"], sesion["csrf"])
     estado = await auth_service.estado_sesion(sesion["usuario"], sesion["csrf"])
-    return {**estado, "access_token": sesion["access_token"], "refresh_token": sesion["refresh_token"]}
+    # El refresh token viaja SOLO en la cookie HttpOnly, nunca en el JSON.
+    return {**estado, "access_token": sesion["access_token"]}
 
 
 @router.post("/auth/logout")
-async def logout(response: Response, sesion: DependeUsuario) -> RespuestaMensaje:
+async def logout(response: Response, sesion: DependeUsuarioCsrf) -> RespuestaMensaje:
     await auth_service.cerrar(sesion.id, sesion.sesion.get("session_id"))
     response.delete_cookie(cookie_nombre_refresh(), path="/")
     response.delete_cookie(cookie_nombre_csrf(), path="/")

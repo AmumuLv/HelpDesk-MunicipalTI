@@ -1,0 +1,48 @@
+Fecha (Lima): 2026-11-19T15:32:21.7381786-05:00
+Commit: 1b0772712de41f734a4f60ab5dbe662c076e0dca
+Comando: git status --short --branch; git log -1 --oneline; git worktree list
+## integridad/tickets-inventario
+?? docs/evidencias/tickets-inventario/
+1b07727 Registra las pruebas finales de integridad del inventario
+C:/Users/Leyva Calderon/Desktop/helpdesk-municipal            328e12d [tickets/flujo-y-conjuntos]
+C:/Users/Leyva Calderon/Desktop/helpdesk-auditoria            67f8a40 [auditoria/conservacion]
+C:/Users/Leyva Calderon/Desktop/helpdesk-autorizacion         9951b99 [seguridad/autorizacion]
+C:/Users/Leyva Calderon/Desktop/helpdesk-importaciones        1b07727 [integridad/importaciones]
+C:/Users/Leyva Calderon/Desktop/helpdesk-importaciones-fase-a 705edb4 (detached HEAD)
+C:/Users/Leyva Calderon/Desktop/helpdesk-linea-base           dce0529 [estabilizacion/linea-base]
+C:/Users/Leyva Calderon/Desktop/helpdesk-rendimiento          9a8063c [seguridad/rendimiento-asincrono]
+C:/Users/Leyva Calderon/Desktop/helpdesk-rendimiento-base     9951b99 (detached HEAD)
+C:/Users/Leyva Calderon/Desktop/helpdesk-respaldos            a40023e [infra/respaldos]
+C:/Users/Leyva Calderon/Desktop/helpdesk-sesiones             e128e79 [seguridad/sesiones]
+C:/Users/Leyva Calderon/Desktop/helpdesk-tickets-inventario   1b07727 [integridad/tickets-inventario]
+Codigo de salida: 0
+Fecha (Lima): 2026-11-19T15:32:22.0827693-05:00
+Commit: 1b0772712de41f734a4f60ab5dbe662c076e0dca
+Comando: docker compose -p helpdesk-tickets-inventario-ficticios -f compose.pruebas.yml up -d --no-build mongo-init redis
+ Network helpdesk-tickets-inventario-ficticios_default Creating 
+ Volume helpdesk-tickets-inventario-ficticios_config-mongo-pruebas Creating 
+ Volume helpdesk-tickets-inventario-ficticios_mongo-pruebas Creating 
+ Network helpdesk-tickets-inventario-ficticios_default Creating 
+ Volume helpdesk-tickets-inventario-ficticios_config-mongo-pruebas Creating 
+ Volume helpdesk-tickets-inventario-ficticios_mongo-pruebas Creating 
+ Volume helpdesk-tickets-inventario-ficticios_config-mongo-pruebas Created 
+ Volume helpdesk-tickets-inventario-ficticios_config-mongo-pruebas Created 
+ Volume helpdesk-tickets-inventario-ficticios_mongo-pruebas Created 
+ Volume helpdesk-tickets-inventario-ficticios_mongo-pruebas Created 
+ Network helpdesk-tickets-inventario-ficticios_default Created 
+ Network helpdesk-tickets-inventario-ficticios_default Created 
+ Container helpdesk-tickets-inventario-ficticios-redis-1 Creating 
+ Container helpdesk-tickets-inventario-ficticios-mongo-1 Creating 
+ Container helpdesk-tickets-inventario-ficticios-mongo-1 Created 
+ Container helpdesk-tickets-inventario-ficticios-mongo-init-1 Creating 
+ Container helpdesk-tickets-inventario-ficticios-redis-1 Created 
+ Container helpdesk-tickets-inventario-ficticios-mongo-init-1 Created 
+ Container helpdesk-tickets-inventario-ficticios-redis-1 Starting 
+ Container helpdesk-tickets-inventario-ficticios-mongo-1 Starting 
+ Container helpdesk-tickets-inventario-ficticios-redis-1 Started 
+ Container helpdesk-tickets-inventario-ficticios-mongo-1 Started 
+ Container helpdesk-tickets-inventario-ficticios-mongo-1 Waiting 
+ Container helpdesk-tickets-inventario-ficticios-mongo-1 Healthy 
+ Container helpdesk-tickets-inventario-ficticios-mongo-init-1 Starting 
+ Container helpdesk-tickets-inventario-ficticios-mongo-init-1 Started 
+Codigo de salida: 0

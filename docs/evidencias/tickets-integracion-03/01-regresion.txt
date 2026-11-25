@@ -1,0 +1,46 @@
+Fecha de ejecución 2026-11-22, America/Lima
+Proyecto Docker aislado helpdesk-integracion-tickets
+Base 44cee07, candidato integracion/tickets-ia antes de confirmar.
+
+helpdesk-ti-c3-base
+Comando dentro del contenedor ["python","-m","pytest","-q","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_conteos_tickets.py"]
+Estado, codigo de salida y termino UTC exited 1 2026-11-22T06:19:06.784129825Z
+$ docker logs helpdesk-ti-c3-base
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_mismo_conjunto_en_bandeja_exportacion_y_analisis _____________
+tests/test_conteos_tickets.py:58: in test_mismo_conjunto_en_bandeja_exportacion_y_analisis
+    assert (await bandeja(conjunto_id=str(destino)))['total'] == 0
+E   assert 13 == 0
+=========================== short test summary info ============================
+FAILED tests/test_conteos_tickets.py::test_mismo_conjunto_en_bandeja_exportacion_y_analisis
+
+helpdesk-ti-c3-evidencia-base
+Comando dentro del contenedor ["python","-m","pytest","-q","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_conteos_tickets.py","tests/test_analisis_flujos.py::test_riesgo_cuenta_plazos_reales_y_soporta_tickets_sin_sla"]
+Estado, codigo de salida y termino UTC exited 1 2026-11-22T06:24:21.876423957Z
+$ docker logs helpdesk-ti-c3-evidencia-base
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+____________ test_mismo_conjunto_en_bandeja_exportacion_y_analisis _____________
+tests/test_conteos_tickets.py:61: in test_mismo_conjunto_en_bandeja_exportacion_y_analisis
+    assert resumen.json()['tickets_abiertos'] == 12
+E   assert 13 == 12
+_______ test_asignados_reportados_y_notificaciones_son_conteos_distintos _______
+tests/test_conteos_tickets.py:104: in test_asignados_reportados_y_notificaciones_son_conteos_distintos
+    assert (resumen.json()['mios'], resumen.json()['reportados_por_mi']) == (1, 1)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'reportados_por_mi'
+__________ test_riesgo_cuenta_plazos_reales_y_soporta_tickets_sin_sla __________
+tests/test_analisis_flujos.py:63: in test_riesgo_cuenta_plazos_reales_y_soporta_tickets_sin_sla
+    assert datos['items'][0]['sin_plazo'] == 1
+E   assert 0 == 1
+=========================== short test summary info ============================
+FAILED tests/test_conteos_tickets.py::test_mismo_conjunto_en_bandeja_exportacion_y_analisis
+FAILED tests/test_conteos_tickets.py::test_asignados_reportados_y_notificaciones_son_conteos_distintos
+FAILED tests/test_analisis_flujos.py::test_riesgo_cuenta_plazos_reales_y_soporta_tickets_sin_sla
+
+helpdesk-ti-c3-evidencia-candidato
+Comando dentro del contenedor ["python","-m","pytest","-q","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_conteos_tickets.py","tests/test_bandeja_sla_orden.py","tests/test_bandeja_fechas_roles.py","tests/test_analisis_flujos.py::test_riesgo_cuenta_plazos_reales_y_soporta_tickets_sin_sla"]
+Estado, codigo de salida y termino UTC exited 0 2026-11-22T06:25:27.349690966Z
+$ docker logs helpdesk-ti-c3-evidencia-candidato
+......                                                                   [100%]

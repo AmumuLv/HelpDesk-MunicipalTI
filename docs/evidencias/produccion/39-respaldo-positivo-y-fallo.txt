@@ -1,0 +1,47 @@
+﻿Fecha (Lima): 2026-11-19T18:01:09.3961172-05:00
+Commit: 33b1ac84a0674eb5e83dbb1877344be515215c84
+Comandos: docker compose -p helpdesk-produccion-ficticio [perfil] up -d --wait mongo mongo-init; respaldo --una-vez con y sin su archivo de credenciales
+docker :  Container helpdesk-produccion-ficticio-mongo-1 Starting 
+En línea: 5 Carácter: 1
++ docker @dc up -d --no-build --wait --wait-timeout 160 mongo mongo-ini ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...ngo-1 Starting :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-produccion-ficticio-mongo-1 Started 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Starting 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Started 
+ Container helpdesk-produccion-ficticio-mongo-1 Waiting 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Waiting 
+ Container helpdesk-produccion-ficticio-mongo-init-1 Healthy 
+ Container helpdesk-produccion-ficticio-mongo-1 Healthy 
+Codigo de salida del arranque: 0
+docker :  Container helpdesk-produccion-ficticio-backup-run-bb22ce17a762 Creating 
+En línea: 9 Carácter: 1
++ docker @dc --profile backup run --no-deps --rm backup --una-vez 2>&1  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...7a762 Creating :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-produccion-ficticio-backup-run-bb22ce17a762 Created 
+[backup 2026-11-19T23:01:58Z] Respaldo de MongoDB: 16K
+Codigo de salida del respaldo: 0
+docker :  Container helpdesk-produccion-ficticio-backup-run-6dec671b7b5c Creating 
+En línea: 13 Carácter: 1
++ docker @dc --profile backup run --no-deps --rm -e MONGO_BACKUP_CONFIG ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...b7b5c Creating :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-produccion-ficticio-backup-run-6dec671b7b5c Created 
+ERROR: falta el archivo de credenciales de mongodump
+
+Codigo de salida sin credenciales: 1 (debe ser distinto de cero)
+docker :  Container helpdesk-produccion-ficticio-mongo-1 Stopping 
+En línea: 17 Carácter: 1
++ docker @dc stop mongo 2>&1 | Out-File $log -Append -Encoding utf8
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...ngo-1 Stopping :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-produccion-ficticio-mongo-1 Stopped 

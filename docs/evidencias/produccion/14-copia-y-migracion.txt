@@ -1,0 +1,69 @@
+﻿Fecha (Lima): 2026-11-19T17:30:14.4893061-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Ensayo sobre volúmenes ficticios de la restauración 09. El original permanece apagado.
+docker compose -p helpdesk-produccion-copia -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-produccion-ficticio-1119\copia.yml create --no-build
+docker :  Network helpdesk-produccion-copia_datos Creating 
+En línea: 32 Carácter: 5
++     docker @orden 2>&1 | Out-File $log -Append -Encoding utf8
++     ~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Network helpde...datos Creating :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Network helpdesk-produccion-copia_datos Creating 
+ Volume helpdesk-produccion-copia_redis-data Creating 
+ Volume helpdesk-produccion-copia_redis-data Creating 
+ Network helpdesk-produccion-copia_escaneo Creating 
+ Network helpdesk-produccion-copia_escaneo Creating 
+ Volume helpdesk-produccion-copia_caddy-config Creating 
+ Volume helpdesk-produccion-copia_caddy-config Creating 
+ Volume helpdesk-produccion-copia_mongo-config Creating 
+ Volume helpdesk-produccion-copia_mongo-config Creating 
+ Network helpdesk-produccion-copia_red Creating 
+ Volume helpdesk-produccion-copia_clamav-data Creating 
+ Volume helpdesk-produccion-copia_clamav-data Creating 
+ Network helpdesk-produccion-copia_red Creating 
+ Volume helpdesk-produccion-copia_api-data Creating 
+ Volume helpdesk-produccion-copia_api-data Creating 
+ Volume helpdesk-produccion-copia_caddy-data Creating 
+ Volume helpdesk-produccion-copia_caddy-data Creating 
+ Volume helpdesk-produccion-copia_mongo-data Creating 
+ Volume helpdesk-produccion-copia_mongo-data Creating 
+ Volume helpdesk-produccion-copia_mongo-data Created 
+ Volume helpdesk-produccion-copia_mongo-data Created 
+ Volume helpdesk-produccion-copia_mongo-config Created 
+ Volume helpdesk-produccion-copia_mongo-config Created 
+ Volume helpdesk-produccion-copia_caddy-config Created 
+ Volume helpdesk-produccion-copia_caddy-config Created 
+ Volume helpdesk-produccion-copia_redis-data Created 
+ Volume helpdesk-produccion-copia_redis-data Created 
+ Network helpdesk-produccion-copia_datos Created 
+ Network helpdesk-produccion-copia_datos Created 
+ Container helpdesk-produccion-copia-redis-1 Creating 
+ Container helpdesk-produccion-copia-mongo-1 Creating 
+ Volume helpdesk-produccion-copia_caddy-data Created 
+ Volume helpdesk-produccion-copia_caddy-data Created 
+ Volume helpdesk-produccion-copia_api-data Created 
+ Volume helpdesk-produccion-copia_api-data Created 
+ Volume helpdesk-produccion-copia_clamav-data Created 
+ Volume helpdesk-produccion-copia_clamav-data Created 
+ Network helpdesk-produccion-copia_escaneo Created 
+ Network helpdesk-produccion-copia_escaneo Created 
+ Container helpdesk-produccion-copia-clamav-1 Creating 
+ Network helpdesk-produccion-copia_red Created 
+ Network helpdesk-produccion-copia_red Created 
+ Container helpdesk-produccion-copia-mongo-1 Created 
+ Container helpdesk-produccion-copia-mongo-init-1 Creating 
+ Container helpdesk-produccion-copia-redis-1 Created 
+ Container helpdesk-produccion-copia-mongo-init-1 Created 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Creating 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Created 
+ Container helpdesk-produccion-copia-worker-1 Creating 
+ Container helpdesk-produccion-copia-clamav-1 Created 
+ Container helpdesk-produccion-copia-api-1 Creating 
+ Container helpdesk-produccion-copia-worker-1 Created 
+ Container helpdesk-produccion-copia-api-1 Created 
+ Container helpdesk-produccion-copia-web-1 Creating 
+ Container helpdesk-produccion-copia-web-1 Created 
+ Container helpdesk-produccion-copia-proxy-1 Creating 
+ Container helpdesk-produccion-copia-proxy-1 Created 
+Codigo de salida: 0

@@ -1,0 +1,46 @@
+Fecha (Lima): 2026-11-19T14:58:23.9987572-05:00
+Commit: a40023edd403ed9206c16d087ea6360fc621282c
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -rA --tb=short --show-capture=no -p no:cacheprovider tests/test_importacion_formatos.py
+ Container helpdesk-importaciones-ficticias-tests-run-06606a868298 Creating 
+ Container helpdesk-importaciones-ficticias-tests-run-06606a868298 Created 
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+_________ test_subida_rechaza_archivo_demasiado_grande_sin_crear_lote __________
+tests/test_importacion_formatos.py:24: in test_subida_rechaza_archivo_demasiado_grande_sin_crear_lote
+    assert respuesta.status_code == 413, respuesta.status_code
+E   AssertionError: 200
+E   assert 200 == 413
+E    +  where 200 = <Response [200 OK]>.status_code
+_______________ test_inventario_rechaza_el_exceso_de_filas[csv] ________________
+tests/test_importacion_formatos.py:41: in test_inventario_rechaza_el_exceso_de_filas
+    with pytest.raises(Validacion, match="filas"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE Validacion
+_______________ test_inventario_rechaza_el_exceso_de_filas[xlsx] _______________
+tests/test_importacion_formatos.py:41: in test_inventario_rechaza_el_exceso_de_filas
+    with pytest.raises(Validacion, match="filas"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE Validacion
+____________ test_los_libros_de_inventario_conservan_texto_literal _____________
+tests/test_importacion_formatos.py:52: in test_los_libros_de_inventario_conservan_texto_literal
+    assert [(c.value, c.data_type) for c in celdas] == [(v, "s") for v in valores]
+E   AssertionError: assert [('=2+2', 'f'...@Marca', 's')] == [('=2+2', 's'...@Marca', 's')]
+E     
+E     At index 0 diff: ('=2+2', 'f') != ('=2+2', 's')
+E     Use -v to get more diff
+________ test_tablas_csv_y_excel_neutralizan_texto_incluso_con_espacios ________
+tests/test_importacion_formatos.py:61: in test_tablas_csv_y_excel_neutralizan_texto_incluso_con_espacios
+    assert list(csv.reader(io.StringIO(csv_texto), delimiter=";")) == [
+E   assert [['=Cabecera'...arca", '-10']] == [["'=Cabecera...arca", '-10']]
+E     
+E     At index 0 diff: ['=Cabecera', 'b', 'c', 'd', 'e'] != ["'=Cabecera", 'b', 'c', 'd', 'e']
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_importacion_formatos.py::test_subida_rechaza_archivo_demasiado_grande_sin_crear_lote
+FAILED tests/test_importacion_formatos.py::test_inventario_rechaza_el_exceso_de_filas[csv]
+FAILED tests/test_importacion_formatos.py::test_inventario_rechaza_el_exceso_de_filas[xlsx]
+FAILED tests/test_importacion_formatos.py::test_los_libros_de_inventario_conservan_texto_literal
+FAILED tests/test_importacion_formatos.py::test_tablas_csv_y_excel_neutralizan_texto_incluso_con_espacios
+5 failed in 12.78s
+System.Management.Automation.RemoteException
+Codigo de salida: 1

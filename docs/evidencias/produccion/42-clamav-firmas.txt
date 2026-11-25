@@ -1,0 +1,15 @@
+﻿Fecha (Lima): 2026-11-19T18:07:59.1537428-05:00
+Commit: 33b1ac84a0674eb5e83dbb1877344be515215c84
+Comando: python -u helpdesk-validar-firmas.py
+docker run --rm --name helpdesk-produccion-firmas-ficticio --read-only --cap-drop ALL --security-opt no-new-privileges --user 100:101 --tmpfs /tmp:rw,noexec,nosuid,nodev,mode=1777,size=128m --mount type=volume,src=helpdesk-produccion-limpio_clamav-data,dst=/var/lib/clamav --entrypoint sh mesa-ayuda-clamav -ec "sed '/^UpdateLogFile /d; /^NotifyClamd /d' /etc/clamav/freshclam.conf >/tmp/prueba.conf; exec timeout 45 freshclam --foreground --stdout --config-file=/tmp/prueba.conf"
+ClamAV update process started at Thu Nov 19 23:08:01 2026
+WARNING: Your ClamAV installation is OUTDATED!
+WARNING: Local version: 1.4.6 Recommended version: 1.4.7
+DON'T PANIC! Read https://docs.clamav.net/manual/Installing.html
+daily database available for update (local version: 28157, remote version: 28188)
+Testing database: '/var/lib/clamav/tmp.6b2bbec3cc/clamav-3dc6cb03d269999eaf97aeb4549f48b0.tmp-daily.cld' ...
+Database test passed.
+daily.cld updated (version: 28188, sigs: 355875, f-level: 90, builder: svc.clamav-publisher)
+main.cvd database is up-to-date (version: 63, sigs: 3287027, f-level: 90, builder: tomjudge)
+bytecode.cvd database is up-to-date (version: 339, sigs: 80, f-level: 90, builder: nrandolp)
+Codigo de salida: 0

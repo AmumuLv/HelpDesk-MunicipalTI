@@ -99,22 +99,20 @@ async def test_sin_herramientas_autorizadas_no_hay_redaccion_ni_cifras(db, monke
     assert respuesta['confianza'] == 0
 
 
-async def test_tickets_eliminados_no_entrenan_ni_aumentan_indicador(db, monkeypatch):
+async def test_tickets_eliminados_no_aumentan_indicadores_predictivos(db):
     activo = {'_id': ObjectId(), 'tipo': 'Laptop', 'tipo_normalizado': 'laptop', 'oficina_id': ObjectId(), 'campos_estado': {}, 'creado_en': utcnow() - timedelta(days=800), 'clave_natural': 'auditoria-ia'}
     await db.activos.insert_one(activo)
     await db.tickets.insert_many([
         {'codigo': 'AUD-1', 'asunto': 'Prueba ficticia', 'origen': 'tecnico', 'estado': 'nuevo', 'activo_id': activo['_id'], 'categoria': 'Hardware', 'creado_en': utcnow(), 'eliminado': True},
         {'codigo': 'AUD-2', 'asunto': 'Prueba ficticia', 'origen': 'tecnico', 'estado': 'nuevo', 'activo_id': activo['_id'], 'categoria': 'Hardware', 'creado_en': utcnow()},
     ])
-    entrenamiento = await ml_service._datos_entrenamiento()
-    assert entrenamiento['referencia'][activo['_id']] == 1
-    async def sin_modelo():
-        return {'modelo': None, 'suficiente': {'suficiente_datos': True, 'muestras': 30}}
-    monkeypatch.setattr(ml_service, '_modelo', sin_modelo)
+    familia = next(item for item in await ml_service.predecir_familias() if item['tipo'] == 'Laptop')
+    assert familia['tickets_12m'] == 1
     riesgo = await ml_service.predecir_falla(activo)
     assert riesgo['tickets_historia'] == 1
     assert riesgo['suficiente_datos'] is False
-    assert 'no es una probabilidad' in riesgo['aviso'].lower()
+    assert riesgo['estado'] == 'datos_insuficientes'
+    assert riesgo['probabilidad'] is riesgo['probabilidad_estimada'] is riesgo['confianza'] is None
 
 
 async def test_estado_local_no_presenta_fallo_de_conexion(monkeypatch):

@@ -1,0 +1,46 @@
+﻿Comando: docker compose -f compose.pruebas.yml run --rm tests   (comando por defecto: python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider)
+Fecha: 2026-11-15 00:15:31 -05:00
+Commit: 328e12d001f80ec82c9b0bbc52e3518b86dfcf60 (arbol con correcciones sin confirmar)
+Rama: seguridad/rendimiento-asincrono
+Nota: la unica falla esperada es tests/test_catalogo_analisis.py, preexistente y fuera del alcance de esta tarea (trabajo sin confirmar de la tarea seguridad/rendimiento-asincrono, modulo IA).
+===== SALIDA COMPLETA =====
+ Container helpdesk-verificacion-mongo-1 Running 
+ Container helpdesk-verificacion-redis-1 Running 
+ Container helpdesk-verificacion-mongo-1 Waiting 
+ Container helpdesk-verificacion-mongo-1 Healthy 
+ Container helpdesk-verificacion-mongo-init-1 Starting 
+ Container helpdesk-verificacion-mongo-init-1 Started 
+ Container helpdesk-verificacion-mongo-init-1 Waiting 
+ Container helpdesk-verificacion-redis-1 Waiting 
+ Container helpdesk-verificacion-redis-1 Healthy 
+ Container helpdesk-verificacion-mongo-init-1 Exited 
+ Container helpdesk-verificacion-tests-run-a6f14006ab22 Creating 
+ Container helpdesk-verificacion-tests-run-a6f14006ab22 Created 
+........................................................................ [ 10%]
+..................................................F..................... [ 20%]
+.................................................................... [ 30%]
+......................................................... [ 38%]
+................................................................. [ 48%]
+........................................................................ [ 58%]
+........................................................................ [ 68%]
+........................................................................ [ 79%]
+...................................................... [ 87%]
+........................................................................ [ 97%]
+.................                                                        [100%]
+=================================== FAILURES ===================================
+_ test_cada_sugerencia_nueva_consulta_su_herramienta_sin_modelo[\xbfQu\xe9 equipos est\xe1n sin responsable?-responsables_inventario-Equipos] _
+tests/test_catalogo_analisis.py:32: in test_cada_sugerencia_nueva_consulta_su_herramienta_sin_modelo
+    resultado = await analitica_chat.responder(pregunta, usuario=ADMIN)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/services/analitica_chat.py:769: in responder
+    grafico_inventario(herramienta, {**datos, 'tabla': respuesta['tabla']})
+app/services/analisis_exploracion.py:48: in grafico_inventario
+    i = datos['indicadores']
+        ^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'indicadores'
+=========================== short test summary info ============================
+FAILED tests/test_catalogo_analisis.py::test_cada_sugerencia_nueva_consulta_su_herramienta_sin_modelo[\xbfQu\xe9 equipos est\xe1n sin responsable?-responsables_inventario-Equipos]
+1 failed, 692 passed, 44 subtests passed in 3383.73s (0:56:23)
+
+
+CÓDIGO DE SALIDA: 1

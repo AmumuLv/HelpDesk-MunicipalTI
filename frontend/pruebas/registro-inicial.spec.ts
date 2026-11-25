@@ -14,10 +14,13 @@ test.beforeAll(async ({ request }) => {
     try { return (await request.get('/api/instalacion', { timeout: 5000 })).status() }
     catch { return 0 }
   }, { timeout: 60_000, message: 'Esperando la API de la instalacion vacia' }).toBe(200)
+  const token = process.env.INSTALACION_TOKEN
+  if (!token) throw new Error('La API aislada requiere INSTALACION_TOKEN.')
   const creada = await request.post('/api/instalacion/administrador', {
+    headers: { 'X-Instalacion-Token': token },
     data: { nombre: 'Administrador Demo', email: 'admin@demo.local', password: 'Demo12345' },
   })
-  expect(creada.ok(), await creada.text()).toBe(true)
+  expect(creada.status()).toBe(200)
 })
 
 test('primera laptop: crea zona y oficina desde el registro sin perder los datos', async ({ page }) => {

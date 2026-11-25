@@ -21,6 +21,9 @@ import { defineConfig, devices } from '@playwright/test'
  */
 const PUERTO = 4321
 const BASE = `http://127.0.0.1:${PUERTO}`
+const compilado = process.env.PRUEBA_FRONTEND_COMPILADO
+const servidor = compilado ? 'preview' : 'dev'
+const carpetaCompilada = compilado === 'linux' ? ' --outDir node_modules/.cache/helpdesk-sesiones-dist' : ''
 
 export default defineConfig({
   testDir: './pruebas',
@@ -52,7 +55,7 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ].filter(p => (process.env.PRUEBA_NAVEGADORES?.split(',') ?? ['chromium']).includes(p.name)),
   webServer: {
-    command: `npm run dev -- --port ${PUERTO} --strictPort`,
+    command: `npm run ${servidor} -- --port ${PUERTO} --strictPort${carpetaCompilada}`,
     env: { VITE_API_TARGET: process.env.PRUEBA_API_URL ?? 'http://127.0.0.1:8100' },
     url: BASE,
     // Solo se reutiliza si lo que escucha es el servidor de Vite de este proyecto,

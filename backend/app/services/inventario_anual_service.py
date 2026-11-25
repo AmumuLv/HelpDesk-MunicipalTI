@@ -13,6 +13,7 @@ from app.core.time import utcnow
 from app.core.audit import registrar
 from app.domain.constants import CAMPOS_BASE
 from app.services import excel_service, import_service, catalogo_service
+from starlette.concurrency import run_in_threadpool
 
 
 def identidad(item: dict) -> str:
@@ -49,7 +50,7 @@ async def importar(anio: int, contenido: bytes, nombre: str, zona_csv: str | Non
             'instantanea.0.zona': {'$regex': '^' + re.escape(zona_csv) + '$', '$options': 'i'}}, {'instantanea': 0})
     if previo:
         return {**previo, 'id': str(previo['_id']), 'ya_registrado': True}
-    hojas = excel_service.leer_archivo(contenido, nombre)
+    hojas = await run_in_threadpool(excel_service.leer_archivo, contenido, nombre)
     if es_csv:
         if not normalizar_texto(zona_csv):
             raise Validacion('Indica la zona a la que pertenece el CSV. Para varias zonas usa Excel con una hoja por zona.')

@@ -12,16 +12,16 @@ from typing import Any
 from app.core.db import agregar, get_db
 from app.core.errors import Prohibido, Validacion
 from app.core.ids import clave, id_requerido
-from app.core.time import local_date, to_utc, utcnow
-from app.domain.constants import ESTADOS_CERRADOS
+from app.core.time import business_tz, local_date, to_utc, utcnow
+from app.domain.constants import ESTADOS_CERRADOS, ESTADOS_TICKET
 from app.domain.permissions import tiene_permiso
-from app.services import analitica_service, horario_service, ticket_service
+from app.services import analitica_service, horario_service, sla_service, ticket_service
 
 
 LIMITE = 10
 MAXIMO = 20
-MODOS = {'vencidos', 'antiguos', 'sin_asignar', 'sin_equipo', 'reabiertos'}
-FILTROS = {'periodo', 'desde', 'hasta', 'oficina_id', 'zona_id', 'tecnico_id', 'equipo_id', 'categoria', 'tipo_activo'}
+MODOS = {'proximos', 'vencidos', 'antiguos', 'sin_asignar', 'sin_equipo', 'reabiertos'}
+FILTROS = {'periodo', 'desde', 'hasta', 'oficina_id', 'zona_id', 'tecnico_id', 'equipo_id', 'categoria', 'tipo_activo', 'conjunto_id', 'estado'}
 
 
 def _autorizar(usuario, permiso):
@@ -42,7 +42,10 @@ def _filtros(filtros):
     if not isinstance(filtros, dict) or set(filtros) - FILTROS:
         raise Validacion('La consulta no admite alguno de los filtros seleccionados.')
     seguros = dict(filtros)
-    for campo in ('oficina_id', 'zona_id', 'tecnico_id', 'equipo_id'):
+    estado = seguros.get('estado')
+    if estado is not None and (not isinstance(estado, str) or estado not in (*ESTADOS_TICKET, 'abierto')):
+        raise Validacion('El filtro de estado no es válido.')
+    for campo in ('oficina_id', 'zona_id', 'tecnico_id', 'equipo_id', 'conjunto_id'):
         if seguros.get(campo):
             seguros[campo] = id_requerido(seguros[campo], campo)
     for campo in ('categoria', 'tipo_activo'):
@@ -80,46 +83,54 @@ def _texto(valor, alternativa='Sin registrar'):
 
 async def tickets_pendientes(filtros, argumentos, *, usuario=None):
     _autorizar(usuario, 'tickets.ver_propios')
-    limite = _argumentos(argumentos, {'modo', 'limite', 'historial_completo'})
+    limite = _argumentos(argumentos, {'modo', 'limite', 'historial_completo', 'pagina'})
+    pagina = argumentos.get('pagina', 1)
+    if type(pagina) is not int or not 1 <= pagina <= 50:
+        raise Validacion('Elige una página entre 1 y 50.')
     modo = argumentos.get('modo', 'vencidos')
     if not isinstance(modo, str) or modo not in MODOS:
-        raise Validacion('Elige vencidos, antiguos, sin asignar, sin equipo o reabiertos.')
+        raise Validacion('Elige próximos a vencer, vencidos, antiguos, sin asignar, sin equipo o reabiertos.')
     completo = argumentos.get('historial_completo', False)
     if type(completo) is not bool:
         raise Validacion('Indica si deseas todo el historial con una opción válida.')
     seguros = _filtros(filtros)
     desde, hasta, _, _ = analitica_service.resolver_periodo(seguros)
     # Mantiene el mismo alcance de lectura de la bandeja, sin llamadas de detalle.
-    consulta = ticket_service.consulta_listado({}, usuario=usuario)
-    consulta.update(analitica_service._match(seguros, desde, hasta))
-    if completo:
-        consulta.pop('creado_en', None)
-    if modo != 'reabiertos':
-        consulta['estado'] = {'$nin': list(ESTADOS_CERRADOS)}
     ahora = utcnow()
+    consulta = await analitica_service._match(
+        {**seguros, 'solo_abiertos': modo != 'reabiertos'},
+        None if completo else desde, None if completo else hasta, usuario=usuario, momento=ahora,
+    )
     orden = [('creado_en', 1), ('_id', 1)]
-    if modo == 'vencidos':
-        consulta['sla_resolver_en'] = {'$lt': ahora}
-        orden = [('sla_resolver_en', 1), ('creado_en', 1), ('_id', 1)]
+    if modo in {'vencidos', 'proximos'}:
+        rango = {'$lte': ahora} if modo == 'vencidos' else {
+            '$gt': ahora, '$lt': ahora + timedelta(hours=24),
+        }
+        consulta.setdefault('$and', []).append(sla_service.filtro_plazo_activo(rango))
+        orden = [('_plazo_activo', 1), ('creado_en', 1), ('_id', 1)]
     elif modo == 'sin_asignar':
         if seguros.get('tecnico_id'):
             raise Validacion('Un listado sin asignar no puede filtrar por un técnico asignado.')
-        consulta['tecnico_id'] = None
+        consulta.setdefault('$and', []).append({'tecnico_id': None})
     elif modo == 'sin_equipo':
-        if seguros.get('equipo_id'):
-            raise Validacion('Un listado sin equipo no puede filtrar por un equipo específico.')
+        if seguros.get('equipo_id') or seguros.get('conjunto_id'):
+            raise Validacion('Un listado sin equipo no puede filtrar por un equipo específico ni por un conjunto.')
         consulta['activo_id'] = None
         consulta['conjunto_id'] = None
     elif modo == 'reabiertos':
         consulta['veces_reabierto'] = {'$gt': 0}
         orden = [('veces_reabierto', -1), ('creado_en', 1), ('_id', 1)]
     db = get_db()
-    total = await db['tickets'].count_documents(consulta)
-    documentos = await db['tickets'].find(consulta, {
-        'codigo': 1, 'asunto': 1, 'estado': 1, 'prioridad': 1, 'creado_en': 1,
-        'oficina_nombre': 1, 'tecnico_nombre': 1, 'sla_resolver_en': 1,
-        'veces_reabierto': 1, 'reportante_id': 1, 'afectado_id': 1,
-    }).sort(orden).limit(limite).to_list(limite)
+    total = await db['tickets'].count_documents(consulta, maxTimeMS=8000)
+    campos = {campo: 1 for campo in (
+        'codigo', 'asunto', 'estado', 'prioridad', 'creado_en', 'oficina_nombre',
+        'tecnico_nombre', 'veces_reabierto', 'reportante_id', 'afectado_id',
+    )}
+    etapas = [{'$match': consulta}]
+    if modo in {'vencidos', 'proximos'}:
+        etapas.append({'$set': {'_plazo_activo': sla_service.expresion_plazo_activo()}})
+    etapas.extend([{'$sort': dict(orden)}, {'$skip': (pagina - 1) * limite}, {'$limit': limite}, {'$project': campos}])
+    documentos = await agregar('tickets', etapas, maxTimeMS=8000)
     filas, enlaces = [], []
     for documento in documentos:
         ticket_service._verificar_acceso(documento, usuario)
@@ -134,13 +145,15 @@ async def tickets_pendientes(filtros, argumentos, *, usuario=None):
             'reaperturas': documento.get('veces_reabierto', 0),
         })
         enlaces.append({'texto': filas[-1]['codigo'], 'href': f"/panel/tickets/{documento['_id']}"})
-    etiquetas = {'vencidos': 'con plazo vencido', 'antiguos': 'pendientes, del más antiguo al más reciente',
+    etiquetas = {'proximos': 'con plazo registrado en las próximas 24 horas', 'vencidos': 'con plazo vencido', 'antiguos': 'pendientes, del más antiguo al más reciente',
                  'sin_asignar': 'sin técnico asignado', 'sin_equipo': 'sin dispositivo ni conjunto vinculado',
                  'reabiertos': 'con reaperturas registradas'}
     fechas = 'de todo el historial' if completo else f'creados del {_fecha(desde)} al {_fecha(hasta)}'
     texto = f"Hay {total} tickets {etiquetas[modo]} {fechas}. Muestro {len(filas)} de {total}."
     texto += (' Los reabiertos pueden estar cerrados actualmente; el orden usa la cantidad de reaperturas.'
               if modo == 'reabiertos' else ' Se incluyen únicamente los que siguen abiertos al consultar.')
+    if modo == 'proximos':
+        texto = 'Alerta por reglas. ' + texto + ' El criterio es el plazo registrado, consultado el ' + ahora.astimezone(business_tz()).strftime('%d/%m/%Y a las %H:%M') + '.'
     if modo == 'vencidos':
         texto += ' Los abiertos sin fecha límite no se consideran vencidos.'
     if modo == 'sin_equipo':
@@ -150,7 +163,8 @@ async def tickets_pendientes(filtros, argumentos, *, usuario=None):
         ('tecnico', 'Técnico'), ('antiguedad_dias', 'Días desde su creación'), ('reaperturas', 'Reaperturas'),
     ], filas), 'enlaces': enlaces, 'total': total, 'mostrados': len(filas),
         'periodo_label': 'Historial completo · estado actual' if completo else f'{_fecha(desde)}–{_fecha(hasta)} · estado actual',
-        'seguimientos': ['Muéstrame los tickets sin asignar', 'Muéstrame los tickets más antiguos']}
+        'seguimientos': ([f'Página {pagina + 1}'] if pagina < 50 and total > pagina * limite else [])
+            + ['Muéstrame los tickets sin asignar', 'Muéstrame los tickets más antiguos']}
 
 
 async def resumen_equipo(filtros, argumentos, *, usuario=None):
@@ -158,7 +172,7 @@ async def resumen_equipo(filtros, argumentos, *, usuario=None):
     limite = _argumentos(argumentos, {'limite'})
     seguros = _filtros(filtros)
     desde, hasta, _, _ = analitica_service.resolver_periodo(seguros)
-    consulta = analitica_service._match(seguros, desde, hasta)
+    consulta = await analitica_service._match(seguros, desde, hasta, usuario=usuario)
     consulta.setdefault('$and', []).append({'tecnico_id': {'$ne': None}})
     tiempo_valido = {'$and': [{'$isNumber': '$tiempo_resolucion_min'}, {'$gte': ['$tiempo_resolucion_min', 0]}]}
     valoracion_valida = {'$and': [{'$isNumber': '$satisfaccion'}, {'$gte': ['$satisfaccion', 1]}, {'$lte': ['$satisfaccion', 5]}]}
@@ -174,8 +188,8 @@ async def resumen_equipo(filtros, argumentos, *, usuario=None):
             'reaperturas': {'$sum': {'$cond': [reapertura_valida, '$veces_reabierto', 0]}},
         }},
     ])
-    actual = {**consulta, 'estado': {'$nin': list(ESTADOS_CERRADOS)}}
-    actual.pop('creado_en', None)
+    actual = await analitica_service._match({**seguros, 'solo_abiertos': True}, None, None, usuario=usuario)
+    actual.setdefault('$and', []).append({'tecnico_id': {'$ne': None}})
     pendientes = await agregar('tickets', [{'$match': actual}, {'$group': {'_id': '$tecnico_id', 'total': {'$sum': 1}}}])
     ids = {fila['_id'] for fila in grupos + pendientes}
     consulta_usuarios = {'rol': {'$in': ['administrador', 'tecnico']}, '$or': [{'activo': True}, {'_id': {'$in': list(ids)}}]}
@@ -252,7 +266,7 @@ CONSULTAS = {
         'permiso': 'tickets.ver_propios', 'grupo': 'Tickets', 'ambito': 'periodo',
         'esquema': {'type': 'object', 'additionalProperties': False, 'properties': {
             'modo': {'type': 'string', 'enum': sorted(MODOS)}, 'limite': {'type': 'integer', 'minimum': 1, 'maximum': MAXIMO},
-            'historial_completo': {'type': 'boolean'},
+            'historial_completo': {'type': 'boolean'}, 'pagina': {'type': 'integer', 'minimum': 1, 'maximum': 50},
         }},
         'lectura': ('Lista tickets que cumplen el filtro y muestra cuántos existen en total.', 'Abre el código del ticket para revisar el caso con sus datos completos.', 'El estado se consulta ahora. Por defecto limita la creación al periodo; «historial completo» quita ese límite. Reaperturas puede incluir casos ya cerrados.'),
         'preguntas': ['Muéstrame los tickets vencidos', 'Muéstrame los tickets más antiguos', 'Muéstrame los tickets sin asignar', 'Muéstrame los tickets sin equipo vinculado', 'Muéstrame los tickets con reaperturas'],
@@ -284,7 +298,9 @@ def detectar(pregunta):
         return None
     opciones = {'historial_completo': True} if re.search(r'historial completo|sin limitar (?:por )?fecha|todos los pendientes', texto) else {}
     modo = None
-    if re.search(r'sin asignar|sin tecnico|no tienen tecnico|sin responsable', texto):
+    if re.search(r'proxim[oa]s? a vencer|por vencer|vencen pronto', texto):
+        modo = 'proximos'
+    elif re.search(r'sin asignar|sin tecnico|no tienen tecnico|sin responsable', texto):
         modo = 'sin_asignar'
     elif re.search(r'sin equipo|sin dispositivo|equipo sin identificar|sin identificar (?:el )?equipo|no tienen equipo', texto):
         modo = 'sin_equipo'

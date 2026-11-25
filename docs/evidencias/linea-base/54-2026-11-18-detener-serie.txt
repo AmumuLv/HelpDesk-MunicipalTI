@@ -1,0 +1,16 @@
+Inicio (Lima): 2026-11-18T19:29:59.634423-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: powershell -NoProfile -Command "$testContainer = 'helpdesk-linea-base-cache-1811-tests-run-0cd6438c5501'; $project = docker inspect --format '{{index .Config.Labels \"com.docker.compose.project\"}}' $testContainer; if ($LASTEXITCODE -ne 0 -or $project -ne 'helpdesk-linea-base-cache-1811') { throw 'Contenedor fuera de la suite aislada' }; docker stop -t 10 $testContainer; exit $LASTEXITCODE"
+
+template parsing error: template: :1: function "com" not defined
+Contenedor fuera de la suite aislada
+En línea: 1 Carácter: 259
++ ... e-cache-1811') { throw 'Contenedor fuera de la suite aislada' }; dock ...
++                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Contenedor fuera de la suite aislada:String) [], RuntimeException
+    + FullyQualifiedErrorId : Contenedor fuera de la suite aislada
+ 
+
+Fin (Lima): 2026-11-18T19:30:02.613718-05:00
+Codigo de salida: 1

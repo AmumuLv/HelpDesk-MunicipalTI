@@ -1,0 +1,12 @@
+Fecha (Lima): 2026-11-19T15:45:05.3665353-05:00
+Commit: 1b0772712de41f734a4f60ab5dbe662c076e0dca
+Comando: docker compose -p helpdesk-tickets-inventario-ficticios -f compose.pruebas.yml run --no-deps --rm -e TEST_REDIS_URL=redis://redis:6379/8 tests python -m pytest -rP --tb=short -p no:cacheprovider tests/test_comprobador_integridad.py
+ Container helpdesk-tickets-inventario-ficticios-tests-run-12301dff3f53 Creating 
+ Container helpdesk-tickets-inventario-ficticios-tests-run-12301dff3f53 Created 
+.                                                                        [100%]
+==================================== PASSES ====================================
+__________________ test_comprobador_solo_lee_y_devuelve_0_1_2 __________________
+----------------------------- Captured stdout call -----------------------------
+{"estado": "inconsistencias", "total": 3, "por_codigo": {"intervalos_solapados": 1, "referencia_inexistente": 2}, "hallazgos": [{"codigo": "referencia_inexistente", "coleccion": "adjuntos", "id": "6aff5fe514cb5a7a2bc42fff", "campo": "ticket_id", "referencia": "6aff5fe514cb5a7a2bc42ffd"}, {"codigo": "intervalos_solapados", "coleccion": "historial_responsables", "id": "6aff5fe514cb5a7a2bc43002", "campo": "activo_id", "referencia": "6aff5fe514cb5a7a2bc43000"}, {"codigo": "referencia_inexistente", "coleccion": "ticket_eventos", "id": "6aff5fe514cb5a7a2bc42ffe", "campo": "ticket_id", "referencia": "6aff5fe514cb5a7a2bc42ffd"}]}
+1 passed in 17.27s
+Codigo de salida: 0

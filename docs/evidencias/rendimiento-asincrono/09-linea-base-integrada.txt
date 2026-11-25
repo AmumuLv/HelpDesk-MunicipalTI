@@ -1,0 +1,67 @@
+﻿[2026-11-19T11:02:31.2995863-05:00] Commit 9951b999c3ddfef09d6b6ac4f875c236fe9329f1 | git status --short --branch
+## HEAD (no branch)
+?? docs/evidencias/rendimiento-asincrono/
+Codigo de salida: 0
+[2026-11-19T11:02:31.5139321-05:00] Commit 9951b999c3ddfef09d6b6ac4f875c236fe9329f1 | Get-CimInstance Win32_Processor; docker info; docker image inspect
+11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz
+CPU=8 RAM_BYTES=8221065216
+sha256:1634bdec1a67a0990e5a3eade065ffda7771a7f15700d8319296e2f2f7139481
+Codigo de salida: 0
+[2026-11-19T11:02:33.9368010-05:00] Commit 9951b999c3ddfef09d6b6ac4f875c236fe9329f1 | docker compose -p helpdesk-rendimiento-base -f compose.pruebas.yml -f docs/evidencias/rendimiento-asincrono/compose.medicion.yml --profile navegador up -d --no-build --wait api
+ Container helpdesk-rendimiento-base-mongo-1 Running 
+ Container helpdesk-rendimiento-base-redis-1 Running 
+ Volume helpdesk-rendimiento-base_datos-api Creating 
+ Volume helpdesk-rendimiento-base_datos-api Creating 
+ Volume helpdesk-rendimiento-base_datos-api Created 
+ Volume helpdesk-rendimiento-base_datos-api Created 
+ Container helpdesk-rendimiento-base-api-1 Creating 
+ Container helpdesk-rendimiento-base-api-1 Created 
+ Container helpdesk-rendimiento-base-mongo-1 Waiting 
+ Container helpdesk-rendimiento-base-mongo-1 Healthy 
+ Container helpdesk-rendimiento-base-mongo-init-1 Starting 
+ Container helpdesk-rendimiento-base-mongo-init-1 Started 
+ Container helpdesk-rendimiento-base-redis-1 Waiting 
+ Container helpdesk-rendimiento-base-mongo-init-1 Waiting 
+ Container helpdesk-rendimiento-base-redis-1 Healthy 
+ Container helpdesk-rendimiento-base-mongo-init-1 Exited 
+ Container helpdesk-rendimiento-base-api-1 Starting 
+ Container helpdesk-rendimiento-base-api-1 Started 
+ Container helpdesk-rendimiento-base-redis-1 Waiting 
+ Container helpdesk-rendimiento-base-api-1 Waiting 
+ Container helpdesk-rendimiento-base-mongo-init-1 Waiting 
+ Container helpdesk-rendimiento-base-mongo-1 Waiting 
+ Container helpdesk-rendimiento-base-mongo-init-1 Exited 
+ Container helpdesk-rendimiento-base-redis-1 Healthy 
+ Container helpdesk-rendimiento-base-mongo-1 Healthy 
+ Container helpdesk-rendimiento-base-api-1 Healthy 
+Codigo de salida: 0
+[2026-11-19T11:03:16.0073297-05:00] Commit 9951b999c3ddfef09d6b6ac4f875c236fe9329f1 | docker compose -p helpdesk-rendimiento-base -f compose.pruebas.yml -f docs/evidencias/rendimiento-asincrono/compose.medicion.yml run --rm --no-deps tests python /medicion/medir.py
+ Container helpdesk-rendimiento-base-tests-run-efe0191726c9 Creating 
+ Container helpdesk-rendimiento-base-tests-run-efe0191726c9 Created 
+login HTTP exitosos: 20/20
+{"carga": "20 logins", "duracion_s": 3.778, "muestras": 17, "p50_s": 0.2333, "p95_s": 2.6448, "max_s": 2.6448, "ram_api_antes": {"memory.current": 149454848, "memory.peak": 151609344}, "ram_api_despues": {"memory.current": 150958080, "memory.peak": 221179904}}
+{"carga": "Excel 12000 filas", "duracion_s": 3.819, "muestras": 12, "p50_s": 0.1057, "p95_s": 3.4582, "max_s": 3.4582, "ram_api_antes": {"memory.current": 150704128, "memory.peak": 221179904}, "ram_api_despues": {"memory.current": 161996800, "memory.peak": 221179904}}
+{"carga": "PDF 3000 filas", "duracion_s": 41.256, "muestras": 4, "p50_s": 41.1424, "p95_s": 41.154, "max_s": 41.154, "ram_api_antes": {"memory.current": 178753536, "memory.peak": 221179904}, "ram_api_despues": {"memory.current": 492478464, "memory.peak": 500924416}}
+Planillas invalida/vacia (vacia primero), codigos HTTP: [422, 422]
+Traceback (most recent call last):
+  File "/medicion/medir.py", line 143, in <module>
+    asyncio.run(ejecutar())
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/medicion/medir.py", line 139, in ejecutar
+    assert informe["max_s"] < 1, informe
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'carga': 'PDF 3000 filas', 'duracion_s': 41.256, 'muestras': 4, 'p50_s': 41.1424, 'p95_s': 41.154, 'max_s': 41.154, 'ram_api_antes': {'memory.current': 178753536, 'memory.peak': 221179904}, 'ram_api_despues': {'memory.current': 492478464, 'memory.peak': 500924416}}
+System.Management.Automation.RemoteException
+Codigo de salida: 1
+[2026-11-19T11:04:14.8792874-05:00] Commit 9951b999c3ddfef09d6b6ac4f875c236fe9329f1 | docker compose -p helpdesk-rendimiento-base -f compose.pruebas.yml -f docs/evidencias/rendimiento-asincrono/compose.medicion.yml --profile navegador stop api
+ Container helpdesk-rendimiento-base-api-1 Stopping 
+ Container helpdesk-rendimiento-base-api-1 Stopped 
+Codigo de salida: 0

@@ -2,6 +2,8 @@
 import csv
 import io
 from datetime import timedelta
+from pathlib import Path
+from threading import get_ident
 
 from bson import ObjectId
 from openpyxl import load_workbook
@@ -21,6 +23,26 @@ async def _exportar(api, headers, tipo, formato, filtros=None, **extras):
     archivo = await api.get('/api' + respuesta.json()['descarga_url'], headers=headers)
     assert archivo.status_code == 200, archivo.text
     return archivo
+
+
+async def test_exportacion_crea_su_directorio_fuera_del_bucle(db, api, monkeypatch, tmp_path):
+    destino = tmp_path / "reportes"
+    monkeypatch.setattr(settings, "export_dir", str(destino))
+    mundo = await _mundo(api, "directorio-reporte")
+    hilo_bucle = get_ident()
+    hilos = []
+    mkdir_original = Path.mkdir
+
+    def observar_mkdir(ruta, *args, **kwargs):
+        if ruta == destino:
+            hilos.append(get_ident())
+        return mkdir_original(ruta, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "mkdir", observar_mkdir)
+    archivo = await _exportar(api, mundo["admin"], "tickets", "csv")
+
+    assert archivo.content and destino.is_dir()
+    assert hilos and hilo_bucle not in hilos
 
 
 async def test_tickets_exporta_mas_de_500_con_equipo_fechas_y_notas(db, api, monkeypatch, tmp_path):

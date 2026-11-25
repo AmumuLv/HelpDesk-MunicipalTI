@@ -1,0 +1,12 @@
+Inicio (Lima): 2026-11-19T00:28:55.823249-05:00
+Commit: 052d2b6a43432471ad7da706ca055e19aa6ee081
+Directorio: .
+Comando: docker compose -p helpdesk-sesiones-ficticias -f compose.pruebas.yml stop mongo redis
+
+ Container helpdesk-sesiones-ficticias-mongo-1 Stopping 
+ Container helpdesk-sesiones-ficticias-redis-1 Stopping 
+ Container helpdesk-sesiones-ficticias-redis-1 Stopped 
+ Container helpdesk-sesiones-ficticias-mongo-1 Stopped 
+
+Fin (Lima): 2026-11-19T00:29:05.551213-05:00
+Codigo de salida: 0

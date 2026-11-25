@@ -1,0 +1,22 @@
+﻿[2026-11-19T12:01:30.1184895-05:00] Commit 46aeb0047aa719d0fa0ccfef2e2aad4222ef9fa4 | docker inspect helpdesk-rendimiento-validacion-mongo-1 --format {{json .State.Health}}
+{"Status":"unhealthy","FailingStreak":72,"Log":[{"Start":"2026-11-19T17:00:48.871548707Z","End":"2026-11-19T17:00:54.569370408Z","ExitCode":-1,"Output":"Health check exceeded timeout (5s)"},{"Start":"2026-11-19T17:00:56.57113745Z","End":"2026-11-19T17:01:02.441542868Z","ExitCode":-1,"Output":"Health check exceeded timeout (5s)"},{"Start":"2026-11-19T17:01:04.447785976Z","End":"2026-11-19T17:01:10.080307151Z","ExitCode":-1,"Output":"Health check exceeded timeout (5s)"},{"Start":"2026-11-19T17:01:12.085109337Z","End":"2026-11-19T17:01:18.009786223Z","ExitCode":-1,"Output":"Health check exceeded timeout (5s)"},{"Start":"2026-11-19T17:01:19.993853332Z","End":"2026-11-19T17:01:25.619874316Z","ExitCode":-1,"Output":"Health check exceeded timeout (5s)"}]}
+Codigo de salida: 0
+[2026-11-19T12:01:31.9397708-05:00] Commit 46aeb0047aa719d0fa0ccfef2e2aad4222ef9fa4 | docker logs --tail 16 helpdesk-rendimiento-validacion-api-1
+Instalación ficticia de navegador preparada.
+2026-11-19T16:51:02+0000 INFO    app :: Iniciando Mesa de Ayuda TI (test)
+2026-11-19T16:51:11+0000 INFO    app.services.sincronizacion_service :: Sincronización de datos activa
+INFO:     Started server process [6]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     Shutting down
+INFO:     Waiting for background tasks to complete. (CTRL+C to force quit)
+Codigo de salida: 0
+[2026-11-19T12:01:33.1338988-05:00] Commit 46aeb0047aa719d0fa0ccfef2e2aad4222ef9fa4 | docker compose -p helpdesk-rendimiento-validacion -f compose.pruebas.yml stop mongo redis
+ Container helpdesk-rendimiento-validacion-redis-1 Stopping 
+ Container helpdesk-rendimiento-validacion-mongo-1 Stopping 
+ Container helpdesk-rendimiento-validacion-redis-1 Stopped 
+ Container helpdesk-rendimiento-validacion-mongo-1 Stopped 
+Codigo de salida: 0
+[2026-11-19T12:01:40.6866045-05:00] Commit 46aeb0047aa719d0fa0ccfef2e2aad4222ef9fa4 | docker ps --filter name=helpdesk-rendimiento --format {{.Names}} {{.Status}}
+Codigo de salida: 0

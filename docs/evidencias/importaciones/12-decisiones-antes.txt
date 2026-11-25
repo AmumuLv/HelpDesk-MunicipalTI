@@ -1,0 +1,32 @@
+Fecha (Lima): 2026-11-19T15:13:47.5530564-05:00
+Commit: 705edb4d548a5071aefa5c2ad249468f42be16c1
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -rA --tb=short --show-capture=no -p no:cacheprovider tests/test_importacion_atomicidad.py -k 'zona_solo or fila_invalida or reanuda_lote or deshacer_conserva'
+ Container helpdesk-importaciones-ficticias-tests-run-f9eaeaaeb1e1 Creating 
+ Container helpdesk-importaciones-ficticias-tests-run-f9eaeaaeb1e1 Created 
+FFF.                                                                     [100%]
+=================================== FAILURES ===================================
+______________ test_zona_solo_aparece_con_primera_fila_confirmada ______________
+tests/test_importacion_atomicidad.py:175: in test_zona_solo_aparece_con_primera_fila_confirmada
+    assert await db.zonas.count_documents(filtro_zona) == 0
+E   assert 1 == 0
+__________ test_fila_invalida_se_informa_y_conserva_el_equipo_valido ___________
+tests/test_importacion_atomicidad.py:215: in test_fila_invalida_se_informa_y_conserva_el_equipo_valido
+    assert r["creados"] == 1 and r["actualizados"] == 0 and r["errores"] == r["omitidos"] == 2
+E   assert (1 == 1 and 0 == 0 and 0 == 2)
+___________ test_reanuda_lote_tras_interrupcion_sin_reaplicar_filas ____________
+tests/test_importacion_atomicidad.py:240: in test_reanuda_lote_tras_interrupcion_sin_reaplicar_filas
+    assert progreso["estado"] == "confirmando" and len(progreso["confirmacion_filas"]) == 2
+E   AssertionError: assert ('previsualizado' == 'confirmando'
+E     
+E     - confirmando
+E     + previsualizado)
+==================================== PASSES ====================================
+_____________ test_deshacer_conserva_historial_y_respeta_bloqueos ______________
+=========================== short test summary info ============================
+PASSED tests/test_importacion_atomicidad.py::test_deshacer_conserva_historial_y_respeta_bloqueos
+FAILED tests/test_importacion_atomicidad.py::test_zona_solo_aparece_con_primera_fila_confirmada
+FAILED tests/test_importacion_atomicidad.py::test_fila_invalida_se_informa_y_conserva_el_equipo_valido
+FAILED tests/test_importacion_atomicidad.py::test_reanuda_lote_tras_interrupcion_sin_reaplicar_filas
+3 failed, 1 passed, 4 deselected in 21.33s
+System.Management.Automation.RemoteException
+Codigo de salida: 1

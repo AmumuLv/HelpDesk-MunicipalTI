@@ -6,7 +6,7 @@ import logging
 
 from app.core.config import settings
 from app.core.db import get_redis
-from app.core.errors import DemasiadasPeticiones
+from app.core.errors import DemasiadasPeticiones, DependenciaNoDisponible
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +14,7 @@ _LLAVE_INTENTOS = "login:intentos:{clave}"
 _LLAVE_BLOQUEO = "login:bloqueo:{clave}"
 
 
-async def comprobar_limite(clave: str, limite: int | None = None) -> None:
+async def comprobar_limite(clave: str, limite: int | None = None, *, requerido: bool = False) -> None:
     """Ventana fija de 60 s. Lanza 429 si se excede."""
     maximo = limite or settings.rate_limit_per_minute
     if maximo <= 0:
@@ -34,6 +34,8 @@ async def comprobar_limite(clave: str, limite: int | None = None) -> None:
     except DemasiadasPeticiones:
         raise
     except Exception as exc:  # pragma: no cover - Redis no disponible
+        if requerido:
+            raise DependenciaNoDisponible("La protección de intentos no está disponible. Intenta más tarde.") from None
         logger.warning("No se pudo aplicar el rate limit: %s", exc)
 
 

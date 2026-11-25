@@ -1,0 +1,37 @@
+﻿Comando: npm run build (reintento 2) con TMP/TEMP=C:\Users\Leyva Calderon\AppData\Local\Temp\opencode
+Fecha: 2026-11-14 20:47:00 -05:00 (reescrito 2026-11-14 21:08 por corrupción de codificación del tee)
+Commit: 328e12d001f80ec82c9b0bbc52e3518b86dfcf60
+Rama: estabilizacion/linea-base
+===== SALIDA COMPLETA =====
+
+> mesa-ayuda-web@1.0.0 build
+> tsc -b && vite build
+
+vite v6.4.5 building for production...
+transforming...
+✓ 3254 modules transformed.
+rendering chunks...
+✗ Build failed in 3m 36s
+error during build:
+[vite:esbuild-transpile] remove C:\Users\Leyva Calderon\AppData\Local\Temp\opencode\esbuild-087c02bd5d7e4ec418dea766946d88f17c3029143b9db5132555dac1e48e40f7: Acceso denegado.
+    at C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\main.js:718:38
+    at responseCallbacks.<computed> (C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\main.js:603:9)
+    at Socket.readFromStdout (C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\main.js:657:31)
+    at Socket.emit (node:events:524:28)
+    at addChunk (node:internal/streams/readable:561:12)
+    at readableAddChunkPushByteMode (C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\main.js:600:3)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:191:23)
+
+CÓDIGO DE SALIDA: 1
+
+Conclusión (2026-11-14, commit 328e12d): el mismo fallo se reproduce con dos ubicaciones de
+temporales distintas (%TEMP% del usuario y el directorio de evidencias temporal alternativo):
+- Intento 1: remove ...\AppData\Local\Temp\esbuild-4e24ed...: Acceso denegado (1m 37s)
+- Intento 2: remove ...\AppData\Local\Temp\opencode\esbuild-087c...: Acceso denegado (3m 36s)
+- Intento del 2026-11-13 (02-frontend.txt): remove ...\Temp\vscode-agent-codex-sandbox-...: Acceso denegado (38.14s)
+
+`tsc -b` termina sin errores en los tres intentos; el fallo es del paso de esbuild al ELIMINAR su
+directorio temporal. Clasificación: problema ambiental del anfitrión Windows (patrón típico de un
+antivirus/EDR que retiene los archivos de esbuild), no defecto de código del repositorio. La misma
+compilación (`npm run build`) es paso obligatorio del job frontend en CI (Linux), donde se ejecuta
+sin este error. En el anfitrión queda marcado como NO EJECUTADO (fallo ambiental).

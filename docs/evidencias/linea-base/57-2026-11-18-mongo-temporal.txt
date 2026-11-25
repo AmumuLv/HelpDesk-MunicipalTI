@@ -1,0 +1,9 @@
+Inicio (Lima): 2026-11-18T19:56:33.492304-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: docker run -d --rm --name helpdesk-linea-base-mongo-temporal-1811 --network helpdesk-linea-base-cache-1811_default --label helpdesk.linea-base.temporal=2026-11-18 --tmpfs /data/db:rw,size=768m --tmpfs /data/configdb:rw,size=32m mesa-ayuda-mongo mongod --replSet rs0 --noscripting --bind_ip_all --wiredTigerCacheSizeGB 0.25
+
+21b443b67f4bcf43c5aead904af4ab69ed51255b4d0e9ac343d77111a0eef47e
+
+Fin (Lima): 2026-11-18T19:56:37.493029-05:00
+Codigo de salida: 0

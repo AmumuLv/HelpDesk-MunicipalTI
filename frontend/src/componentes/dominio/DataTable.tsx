@@ -14,6 +14,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type OnChangeFn,
   type RowData,
   type RowSelectionState,
   type SortingState,
@@ -130,6 +131,7 @@ export type PropsTabla<T> = {
   /** Preferencia de columnas guardada para una persona concreta. */
   columnasKey?: string
   permitirOrdenar?: boolean
+  ordenExterno?: { valor: SortingState; alCambiar: OnChangeFn<SortingState> }
   cargando?: boolean
   etiquetaVacia?: string
   /** Contenido en formato tarjeta para móvil; si no se pasa, se generan Fields. */
@@ -170,6 +172,7 @@ export function DataTable<T>({
   ocultasIniciales = [],
   columnasKey,
   permitirOrdenar = true,
+  ordenExterno,
   cargando = false,
   etiquetaVacia = 'No hay nada que mostrar.',
   tarjeta,
@@ -323,11 +326,13 @@ export function DataTable<T>({
   const tabla = useReactTable({
     data: datos,
     columns: columnas,
-    state: { sorting: orden, rowSelection: seleccionadas, columnVisibility: visibles },
+    state: { sorting: ordenExterno?.valor ?? orden, rowSelection: seleccionadas, columnVisibility: visibles },
     enableSorting: permitirOrdenar,
     enableRowSelection: seleccionable,
     getRowId: (fila) => claveFila(fila),
-    onSortingChange: setOrden,
+    onSortingChange: ordenExterno?.alCambiar ?? setOrden,
+    manualSorting: Boolean(ordenExterno),
+    enableMultiSort: !ordenExterno,
     onRowSelectionChange: (cambio) => {
       const siguiente = typeof cambio === 'function' ? cambio(seleccionadas) : cambio
       alCambiarSeleccion?.(siguiente)

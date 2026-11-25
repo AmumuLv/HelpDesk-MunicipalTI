@@ -264,6 +264,7 @@ class ActivoCrear(ActivoBase):
 
 
 class ActivoActualizar(Base):
+    version_esperada: int | None = Field(default=None, ge=1)
     tipo: str | None = None
     oficina_id: Id | None = None
     conjunto_id: Id | None = None
@@ -328,12 +329,20 @@ class CambioComponente(Base):
 
 
 class PrediccionFalla(Base):
-    """Probabilidad con horizonte y confianza. Nunca se presenta como certeza."""
+    """Probabilidad de registrar un ticket, disponible con una versión validada."""
 
-    probabilidad: float
-    nivel: str = "baja"
+    estado: Literal["datos_insuficientes", "no_validado", "validado"] = "datos_insuficientes"
+    motivo: str = ""
+    version: str | None = None
+    calidad_modelo: dict[str, Any] | None = None
+    probabilidad: float | None = None
+    probabilidad_estimada: float | None = None
+    nivel: str | None = None
     horizonte_dias: int = 90
-    confianza: float = 0.0
+    confianza: None = None
+    hasta: datetime | None = None
+    metodo: str | None = None
+    aviso: str | None = None
     factores: list[str] = Field(default_factory=list)
     suficiente_datos: bool = True
     actualizado_en: datetime | None = None

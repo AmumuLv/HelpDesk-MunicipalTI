@@ -1,0 +1,13 @@
+Fecha (Lima): 2026-11-19T15:16:25.2792924-05:00
+Commit: f24abb8373c766f56889db54b0567d896ddfdac2
+Comando: git diff --check 705edb4..HEAD -- backend frontend
+Codigo de salida: 0
+Fecha (Lima): 2026-11-19T15:16:25.4691575-05:00
+Commit: f24abb8373c766f56889db54b0567d896ddfdac2
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_importacion_atomicidad.py tests/test_importacion_excel.py tests/test_importacion_formatos.py tests/test_importacion_omitidos.py tests/test_importacion_permiso_perfiles.py tests/test_importacion_relevo.py tests/test_importacion_y_perfiles.py tests/test_impresora_usb.py tests/test_inventario_anual.py tests/test_reportes_flujos.py tests/test_jerarquia_cuentas.py tests/test_correcciones_pdf.py
+ Container helpdesk-importaciones-ficticias-tests-run-d43faf60a025 Creating 
+ Container helpdesk-importaciones-ficticias-tests-run-d43faf60a025 Created 
+........................................................................ [ 96%]
+...                                                                      [100%]
+75 passed in 264.81s (0:04:24)
+Codigo de salida: 0

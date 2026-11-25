@@ -9,13 +9,15 @@ Todo lo que crea queda marcado con ``demo: True`` y puede eliminarse con
 from __future__ import annotations
 
 from datetime import date, timedelta
+import logging
 from typing import Any
 
 from bson import ObjectId
 
 from app.core.audit import registrar
+from app.core.config import settings
 from app.core.db import get_db
-from app.core.errors import Conflicto, Validacion
+from app.core.errors import Conflicto, Prohibido, Validacion
 from app.core.time import local_date, utcnow
 from app.domain.constants import (
     ESTADO_CERRADO,
@@ -36,6 +38,28 @@ from app.services import (
     ticket_service,
     usuario_service,
 )
+
+
+def rechazar_en_produccion() -> None:
+    """La demostracion trae cuentas con contrasenas publicas (admin@demo.local).
+
+    Cargarla sobre una instalacion real mezclaria esas cuentas con los datos de
+    la institucion. El comando se niega en produccion; en desarrollo y prueba
+    sigue disponible como hasta ahora.
+    """
+    if settings.is_production:
+        raise Prohibido(
+            "Los datos de demostracion no se cargan con APP_ENV=production. "
+            "Usa una instalacion de desarrollo o de prueba."
+        )
+
+
+async def advertir_cuenta_demo() -> None:
+    if settings.is_production and await get_db()["usuarios"].find_one(
+        {"email_normalizado": "admin@demo.local"}, {"_id": 1}
+    ):
+        logging.getLogger(__name__).warning("Existe una cuenta de demostración en la base de producción.")
+
 
 ZONAS_DEMO = [
     {
@@ -190,6 +214,7 @@ async def _limpiar_huerfanos() -> None:
 
 async def cargar() -> dict[str, Any]:
     """Crea zonas, oficinas, usuarios, inventario, tickets y articulos de ejemplo."""
+    rechazar_en_produccion()
     if await hay_demo():
         raise Conflicto("Ya existen datos de demostracion. Eliminalos antes de volver a cargar.")
     await _limpiar_huerfanos()
@@ -972,6 +997,7 @@ async def _crear_feriados_demo(db) -> int:
 
 
 async def eliminar() -> dict[str, Any]:
+    rechazar_en_produccion()
     """Elimina todo lo marcado como demo. No toca datos reales."""
     if not await hay_demo():
         return {"mensaje": "No hay datos de demostracion cargados."}

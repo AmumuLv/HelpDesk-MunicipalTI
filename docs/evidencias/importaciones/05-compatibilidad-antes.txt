@@ -1,0 +1,17 @@
+Fecha (Lima): 2026-11-19T14:59:58.9754416-05:00
+Commit: a40023edd403ed9206c16d087ea6360fc621282c
+Comando: docker compose -p helpdesk-importaciones-ficticias -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -rA --tb=short --show-capture=no -p no:cacheprovider tests/test_importacion_omitidos.py::test_lee_omitidos_de_lotes_antiguos_sin_reescribirlos
+ Container helpdesk-importaciones-ficticias-tests-run-a52cbdfa0194 Creating 
+ Container helpdesk-importaciones-ficticias-tests-run-a52cbdfa0194 Created 
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_lee_omitidos_de_lotes_antiguos_sin_reescribirlos _____________
+tests/test_importacion_omitidos.py:73: in test_lee_omitidos_de_lotes_antiguos_sin_reescribirlos
+    assert primero["omitidos"] == ["3", "8"]
+           ^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'omitidos'
+=========================== short test summary info ============================
+FAILED tests/test_importacion_omitidos.py::test_lee_omitidos_de_lotes_antiguos_sin_reescribirlos
+1 failed in 6.14s
+System.Management.Automation.RemoteException
+Codigo de salida: 1

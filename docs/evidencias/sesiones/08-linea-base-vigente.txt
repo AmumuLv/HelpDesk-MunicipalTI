@@ -1,0 +1,10 @@
+Inicio (Lima): 2026-11-18T23:52:18.939927-05:00
+Commit: 057e89771eb12b8c1de458faf633918a95a3ca65
+Directorio: .
+Comando: git status -sb
+
+## seguridad/sesiones
+?? docs/evidencias/sesiones/08-linea-base-vigente.txt
+
+Fin (Lima): 2026-11-18T23:52:19.155036-05:00
+Codigo de salida: 0

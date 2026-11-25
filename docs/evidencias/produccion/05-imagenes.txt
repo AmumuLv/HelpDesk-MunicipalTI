@@ -1,0 +1,33 @@
+Fecha (Lima): 2026-11-19T17:18:54.7329056-05:00
+Commit: bd47d359bc98bf051e76721b179b46292511b653
+Comando: Get-Command trivy,grype -ErrorAction SilentlyContinue | Select-Object Name; docker image ls --digests; docker run --rm --entrypoint python mesa-ayuda-api -c "import uvicorn,pyexpat,zlib; print(uvicorn.__version__, pyexpat.EXPAT_VERSION, zlib.ZLIB_RUNTIME_VERSION)"; docker run --rm --entrypoint ffprobe mesa-ayuda-api -version
+REPOSITORY                             TAG                  DIGEST                                                                    IMAGE ID       CREATED        SIZE
+helpdesk-tickets-inventario-frontend   latest               sha256:33744b67c1fc3110a73600de3a92daeebdc690e13004dcd2e94d13fcd472d5f4   33744b67c1fc   2 hours ago    649MB
+helpdesk-importaciones-frontend        latest               sha256:6bcf575af86a1b348a56736d282b2a9fef16e484e69bcca2c6e262169f24cbb6   6bcf575af86a   2 hours ago    649MB
+helpdesk-sesiones-frontend-pruebas     latest               sha256:808d08029ef94d66f1b25cbbc84206f935c409deaa4e2bd9048bb8dcd2df67f8   808d08029ef9   17 hours ago   649MB
+helpdesk-pruebas-api                   latest               sha256:1634bdec1a67a0990e5a3eade065ffda7771a7f15700d8319296e2f2f7139481   1634bdec1a67   22 hours ago   1.5GB
+mesa-ayuda-mongo                       latest               sha256:2f8a76b2055663942e4a5511c8f2b7c1481ad1506bc401b5b2ab24114f8d171c   2f8a76b20556   22 hours ago   1.18GB
+mesa-ayuda-api                         latest               sha256:88aa62852f68ebc8c6b6ada8abe8c34cbd5c724a7e1ff211b1152ded9c9d499b   88aa62852f68   9 days ago     909MB
+mesa-ayuda-worker                      latest               sha256:7e2dd62f5e1212f74c682250e819c969564cc267d269031c6a1c3a535851d1c2   7e2dd62f5e12   9 days ago     909MB
+mesa-ayuda-web                         latest               sha256:08d9445c70e5301d5d6620de8f663d672b909e840dbbef67538a81da3eff0d75   08d9445c70e5   9 days ago     106MB
+mesa-ayuda-proxy                       latest               sha256:7635611c4faa742b39178cbf092c0855af7ca532e5c4443e5890392e9105f288   7635611c4faa   12 days ago    94.7MB
+mesa-ayuda-clamav                      latest               sha256:3a247826f8bade7f263a9eb9147897e63712fdf8e62b1b6d99d9b79a0407668f   3a247826f8ba   12 days ago    405MB
+helpdesk-mongo-base                    seguridad-20261029   sha256:1e72924309593e8f1fbfe0cc93f7480652aecb62f54c243b584d045e6c7d8f02   1e7292430959   3 weeks ago    1.18GB
+nginx                                  1.30.6-alpine        sha256:47928bf67eb62a1863cb08d9ecb52d3e704304ba614eaee17884204677702951   47928bf67eb6   4 weeks ago    93.5MB
+caddy                                  2-alpine             sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f   eb4d35b7452d   4 weeks ago    93.1MB
+redis                                  7-alpine             sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541   57e4255cc971   4 weeks ago    57.8MB
+node                                   22-alpine            sha256:ce8d97f7cfc7c5386421eb932df20a29df99b1a7f469f6157d5c9956702ffadc   ce8d97f7cfc7   4 weeks ago    239MB
+python                                 3.12-slim            sha256:a0f57064cbdcd6285fa45f51237ab0b35ea8ebaed06a1f5973e89e19dfb86704   a0f57064cbdc   4 weeks ago    179MB
+clamav/clamav                          1.4                  sha256:3bba6dd5ac6663d55b80f86a3126e146612d93b593cc2617188d13f637d91260   3bba6dd5ac66   4 weeks ago    386MB
+mongo                                  8.0                  sha256:4a4ab5d4834207389e0d7270fac988e21ffedccecba77991a552f755df229907   4a4ab5d48342   4 weeks ago    1.28GB
+mesa-ayuda-api-dev                     latest               sha256:6f348a3b4242fafc82c2842067df0144a619d73f6f3b2b24ad5855394aa59660   6f348a3b4242   5 weeks ago    848MB
+golang                                 1.26.9-alpine        sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade   3082400e369f   6 weeks ago    364MB
+0.54.0 expat_2.9.0 1.3.2.1-motley
+ffprobe version 9.0.2 Copyright (c) 2007-2026 the FFmpeg developers
+built with gcc 14 (Debian 14.2.0-19)
+configuration: --prefix=/probe --disable-everything --disable-autodetect --disable-network --disable-doc --disable-debug --disable-x86asm --disable-ffmpeg --disable-ffplay --disable-avdevice --disable-avfilter --disable-swscale --enable-swresample --enable-ffprobe --enable-protocol=file --enable-demuxer='aac,flac,matroska,mov,mp3,ogg,wav' --enable-parser='aac,flac,mpegaudio,opus,vorbis' --enable-decoder='aac,flac,mp3,opus,vorbis,pcm_s16le,pcm_s24le,pcm_s32le,pcm_u8'
+libavutil      61.  1.102 / 61.  1.102
+libavcodec     63.  1.102 / 63.  1.102
+libavformat    63.  1.102 / 63.  1.102
+libswresample   7.  1.102 /  7.  1.102
+潃楤潧搠⁥慳楬慤›ര

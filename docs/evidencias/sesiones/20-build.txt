@@ -1,0 +1,28 @@
+Inicio (Lima): 2026-11-19T00:18:44.681471-05:00
+Commit: 057e89771eb12b8c1de458faf633918a95a3ca65
+Directorio: frontend
+Comando: cmd.exe /d /c npm run build
+
+
+> mesa-ayuda-web@1.0.0 build
+> tsc -b && vite build
+
+vite v6.4.5 building for production...
+transforming...
+✓ 3253 modules transformed.
+rendering chunks...
+✗ Build failed in 1m 13s
+error during build:
+[vite:esbuild-transpile] remove C:\Users\LEYVAC~1\AppData\Local\Temp\esbuild-15996ce53199e20d838514c55eec1782f85cd339b6a1f5cba1cb1046eaed9a24: Acceso denegado.
+    at C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\main.js:718:38
+    at responseCallbacks.<computed> (C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\main.js:603:9)
+    at handleIncomingPacket (C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\main.js:657:31)
+    at Socket.readFromStdout (C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\frontend\node_modules\esbuild\lib\main.js:581:7)
+    at Socket.emit (node:events:524:28)
+    at addChunk (node:internal/streams/readable:561:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+    at Readable.push (node:internal/streams/readable:392:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:191:23)
+
+Fin (Lima): 2026-11-19T00:21:50.426617-05:00
+Codigo de salida: 1

@@ -1,0 +1,26 @@
+Inicio (Lima): 2026-11-18T23:56:31.463039-05:00
+Commit: 057e89771eb12b8c1de458faf633918a95a3ca65
+Directorio: .
+Comando: docker compose -p helpdesk-sesiones-ficticias -f compose.pruebas.yml run --no-deps --rm -e TEST_REDIS_URL=redis://redis:6379/6 tests python -m pytest tests/test_sesiones_gracia.py tests/test_sesiones_seguridad.py tests/test_redisenio_general.py tests/test_seguridad_publicacion.py tests/test_resiliencia_concurrencia.py tests/test_puesta_en_marcha.py -ra --tb=no --show-capture=no -p no:cacheprovider
+
+ Container helpdesk-sesiones-ficticias-tests-run-248b1a917462 Creating 
+ Container helpdesk-sesiones-ficticias-tests-run-248b1a917462 Created 
+F..............................................                          [100%]
+=============================== warnings summary ===============================
+tests/test_sesiones_seguridad.py::test_reutilizacion_fuera_de_gracia_revoca_la_sesion_y_registra
+tests/test_sesiones_seguridad.py::test_reutilizacion_de_una_generacion_anterior_tambien_revoca
+tests/test_sesiones_seguridad.py::test_dos_pestanas_legitimas_que_renuevan_a_la_vez_no_cierran_la_sesion
+tests/test_sesiones_seguridad.py::test_logout_invalida_refresh_y_access
+tests/test_sesiones_seguridad.py::test_cambio_de_contrasena_invalida_refresh_y_access
+tests/test_sesiones_seguridad.py::test_cierre_remoto_de_dispositivo_invalida_refresh_y_access
+  /usr/local/lib/python3.12/site-packages/httpx/_client.py:1859: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return await self.request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_sesiones_gracia.py::test_gracia_compartida_una_vez_y_revocacion
+1 failed, 46 passed, 6 warnings in 1679.37s (0:27:59)
+
+
+Fin (Lima): 2026-11-19T00:25:14.017000-05:00
+Codigo de salida: 1

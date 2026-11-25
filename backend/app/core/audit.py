@@ -6,12 +6,20 @@ y las escrituras de negocio que la llaman.
 
 from __future__ import annotations
 
+import base64
+import binascii
+import json
 import logging
-from datetime import date, timedelta
+import re
+from datetime import date, datetime, timedelta
 from typing import Any
 
+from bson import ObjectId
+from bson.errors import InvalidId
+from pymongo.asynchronous.client_session import AsyncClientSession
+
 from app.core.db import get_db
-from app.core.time import business_start_of_day, utcnow
+from app.core.time import business_start_of_day, to_utc, utcnow
 from app.core.errors import Validacion
 
 logger = logging.getLogger(__name__)
@@ -24,6 +32,8 @@ ACCIONES = {
     "auth.logout": "Cierre de sesion",
     "auth.login_fallido": "Intento de acceso fallido",
     "auth.bloqueo": "Cuenta bloqueada por intentos",
+    "auth.refresh_concurrente": "Renovación simultánea entre pestañas",
+    "auth.refresh_reutilizado": "Reutilización de un token de sesión ya rotado",
     "usuario.crear": "Creacion de usuario",
     "usuario.editar": "Edicion de usuario",
     "usuario.desactivar": "Desactivacion de usuario",
@@ -98,21 +108,89 @@ def consulta_movimientos(*, desde: date | None = None, hasta: date | None = None
                          usuario_id: Any = None, resultado: str | None = None) -> dict[str, Any]:
     if desde and hasta and hasta < desde:
         raise Validacion("La fecha final debe ser igual o posterior a la inicial.")
-    consulta: dict[str, Any] = {"rol": {"$in": ["administrador", "tecnico"]}, "$or": [
-        {"accion": {"$nin": sorted(ACCIONES_COTIDIANAS)}},
-        {"resultado": {"$in": RESULTADOS_ALERTA}},
-    ]}
+    consulta: dict[str, Any] = {}
+    if not accion:
+        consulta["$or"] = [
+            {"accion": {"$nin": sorted(ACCIONES_COTIDIANAS)}},
+            {"resultado": {"$in": RESULTADOS_ALERTA}},
+        ]
     for campo, valor in (("accion", accion), ("entidad", entidad), ("usuario_id", usuario_id), ("resultado", resultado)):
         if valor:
             consulta[campo] = valor
-    rango = {'$gte': utcnow() - timedelta(days=15)}
+    rango = {}
     if desde:
-        rango['$gte'] = max(rango['$gte'], business_start_of_day(desde))
+        rango["$gte"] = business_start_of_day(desde)
     if hasta:
-        rango['$lt'] = business_start_of_day(hasta + timedelta(days=1))
+        rango["$lt"] = business_start_of_day(hasta + timedelta(days=1))
     if rango:
-        consulta['fecha'] = rango
+        consulta["fecha"] = rango
     return consulta
+
+
+SESIONES = {"auth.login", "auth.logout", "auth.login_fallido", "auth.bloqueo", "auth.refresh_reutilizado"}
+ORDEN_AUDITORIA = [("fecha", -1), ("_id", -1)]
+_PRIVADAS = re.compile(
+    r"password|contrase(?:ñ|n)a|passwd|secret|secreto|token|csrf|cookie|authorization|"
+    r"api[_. -]?key|clave|encryption|credencial|email|correo|tel[eé]fono|celular|"
+    r"(?:^|[_. -])(?:ip|dni|ruc|ua|user_agent)(?:$|[_. -])|"
+    r"apellido|direcci[oó]n|domicilio",
+    re.IGNORECASE,
+)
+_VALORES_PRIVADOS = re.compile(
+    r"\$argon2[^\s]*|\$2[aby]\$[^\s]*|"
+    r"\beyJ[\w-]+\.eyJ[\w-]+\.[\w-]+|\b(?:gsk_|ghp_|github_pat_|sk-)[\w-]+|"
+    r"\bAIza[\w-]{30,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|"
+    r"\b(?:\d{1,3}\.){3}\d{1,3}\b|"
+    r"(?:contrase(?:ñ|n)a|password|token|clave|api[_. -]?key|secret)\s*[:=]\s*[^\s,;]+",
+    re.IGNORECASE,
+)
+CAMPOS_VISIBLES = {
+    "fecha", "accion", "accion_texto", "usuario_id", "usuario_nombre", "rol", "entidad",
+    "entidad_id", "resultado", "resumen", "antes", "despues", "contexto",
+}
+
+
+def minimizar(valor: Any) -> Any:
+    if isinstance(valor, dict):
+        return {k: minimizar(v) for k, v in valor.items() if not _PRIVADAS.search(k)}
+    if isinstance(valor, (list, tuple)):
+        return [minimizar(v) for v in valor]
+    if isinstance(valor, str):
+        return _VALORES_PRIVADOS.sub("[dato reservado]", valor)
+    return valor
+
+
+def movimiento_visible(documento: dict[str, Any]) -> dict[str, Any]:
+    """Oculta también datos sensibles en registros anteriores sin modificarlos."""
+    salida = minimizar({k: documento[k] for k in CAMPOS_VISIBLES if k in documento})
+    if salida.get("accion") in SESIONES or salida.get("rol") == "usuario":
+        salida["usuario_nombre"] = ""
+    salida["usuario_nombre"] = salida.get("usuario_nombre") or (
+        f"Cuenta {salida['usuario_id']}" if salida.get("usuario_id") else "Cuenta no identificada"
+    )
+    return salida
+
+
+def codificar_cursor(documento: dict[str, Any]) -> str:
+    datos = [to_utc(documento["fecha"]).isoformat(), str(documento["_id"])]
+    return base64.urlsafe_b64encode(json.dumps(datos, separators=(",", ":")).encode()).decode().rstrip("=")
+
+
+def despues_de_cursor(consulta: dict[str, Any], cursor: str | None) -> dict[str, Any]:
+    if cursor is None:
+        return consulta
+    try:
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,180}", cursor):
+            raise ValueError
+        fecha, id_texto = json.loads(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
+        fecha = datetime.fromisoformat(fecha)
+        if fecha.tzinfo is None or not isinstance(id_texto, str) or not ObjectId.is_valid(id_texto):
+            raise ValueError
+        oid = ObjectId(id_texto)
+    except (ValueError, TypeError, InvalidId, binascii.Error, UnicodeDecodeError) as error:
+        raise Validacion("El cursor de auditoría no es válido.") from error
+    despues = {"$or": [{"fecha": {"$lt": fecha}}, {"fecha": fecha, "_id": {"$lt": oid}}]}
+    return {"$and": [consulta, despues]} if consulta else despues
 
 
 async def registrar(
@@ -130,41 +208,60 @@ async def registrar(
     contexto: dict[str, Any] | None = None,
     ip: str | None = None,
     user_agent: str | None = None,
+    session: AsyncClientSession | None = None,
 ) -> None:
-    """Escribe una entrada de auditoria. Nunca lanza excepcion hacia el negocio."""
+    """Escribe la auditoria dentro de la sesion cuando una operacion es transaccional."""
     if not rol and usuario_id:
         try:
-            persona = await get_db()['usuarios'].find_one({'_id': usuario_id}, {'rol': 1})
+            persona = await get_db()['usuarios'].find_one({'_id': usuario_id}, {'rol': 1}, session=session)
             rol = (persona or {}).get('rol', '')
         except Exception:
+            if session is not None:
+                raise
             return
-    if rol not in {'administrador', 'tecnico'}:
+    if not rol and accion in {"auth.login_fallido", "auth.bloqueo"}:
+        rol = "anonimo"
+    if rol not in {"administrador", "tecnico", "usuario", "sistema", "anonimo"}:
         return
-    if accion in ACCIONES_COTIDIANAS and resultado not in RESULTADOS_ALERTA:
+    if accion in ACCIONES_COTIDIANAS - SESIONES and resultado not in RESULTADOS_ALERTA:
         return
     if antes is not None and despues is not None and antes == despues and resultado == 'ok':
         return
+    if entidad == "usuario":
+        # Identificar la cuenta por entidad_id. Los datos de contacto y perfil pertenecen a su ficha.
+        campos_personales = {"nombre", "nombre_busqueda", "cargo", "foto", "anexo"}
+        antes = {k: v for k, v in antes.items() if k not in campos_personales} if isinstance(antes, dict) else antes
+        despues = {k: v for k, v in despues.items() if k not in campos_personales} if isinstance(despues, dict) else despues
+        if accion not in SESIONES:
+            resumen = accion_legible(accion, entidad)
+    if entidad == "ticket":
+        campos_libres = {"cuerpo", "mensaje", "descripcion", "observaciones", "motivo", "comentario"}
+        antes = {k: v for k, v in antes.items() if k not in campos_libres} if isinstance(antes, dict) else antes
+        despues = {k: v for k, v in despues.items() if k not in campos_libres} if isinstance(despues, dict) else despues
+        if contexto:
+            contexto = {k: v for k, v in contexto.items() if k not in campos_libres}
     documento = {
         "fecha": utcnow(),
         "accion": accion,
         "accion_texto": accion_legible(accion, entidad),
         "usuario_id": usuario_id,
-        "usuario_nombre": usuario_nombre,
+        "usuario_nombre": "" if accion in SESIONES or rol == "usuario" else minimizar(usuario_nombre),
         "rol": rol,
         "entidad": entidad,
         "entidad_id": str(entidad_id) if entidad_id is not None else None,
         "resultado": resultado,
-        "resumen": resumen,
-        "antes": antes,
-        "despues": despues,
-        "contexto": contexto or {},
-        "ip": ip,
-        "user_agent": user_agent,
+        "resumen": minimizar(resumen),
+        "antes": minimizar(antes),
+        "despues": minimizar(despues),
+        "contexto": minimizar(contexto or {}),
     }
+    if session is not None:
+        await get_db()["auditoria"].insert_one(documento, session=session)
+        return
     try:
         await get_db()["auditoria"].insert_one(documento)
     except Exception as exc:  # pragma: no cover
-        logger.error("No se pudo escribir la auditoria (%s): %s", accion, exc)
+        logger.error("No se pudo escribir la auditoria (%s): %s", accion, type(exc).__name__)
 
 
 async def diff_antes_despues(

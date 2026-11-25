@@ -1,0 +1,29 @@
+Fecha 2026-11-25, America/Lima. Candidato sobre 991dc91.
+
+$ npm.cmd --prefix frontend run typecheck
+
+> mesa-ayuda-web@1.0.0 typecheck
+> tsc -b --noEmit
+
+Salida 0.
+
+Desde frontend:
+$ .\node_modules\.bin\eslint.cmd src/componentes/dominio/AsistenteAnalisis.tsx
+Salida 0. Sin salida del comando.
+
+$ .\node_modules\.bin\playwright.cmd test pruebas/analisis-ampliado.spec.ts --project=chromium -g 'conservan fuentes'
+Running 1 test using 1 worker
+  ok 1 [chromium] › pruebas\analisis-ampliado.spec.ts:94:1 › las respuestas ampliadas conservan fuentes, tabla, seguimiento e historial al recargar (39.0s)
+
+  1 passed (1.1m)
+
+Salida 0. El recorrido usa respuestas simuladas en la interfaz. Vite mostró advertencias de fuentes por usar node_modules compartido con el árbol principal de trabajo.
+
+$ py -m compileall -q backend/app
+Salida 0.
+
+$ py tools/verificar_rutas.py
+161 llamada(s) revisada(s) contra 156 ruta(s) del OpenAPI
+
+OK: todas las llamadas apuntan a una ruta que existe.
+Salida 0.

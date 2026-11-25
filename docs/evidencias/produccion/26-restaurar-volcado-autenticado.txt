@@ -1,0 +1,502 @@
+﻿Fecha (Lima): 2026-11-19T17:35:55.9313284-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: python -u helpdesk-restaurar-oplog.py
+docker volume inspect helpdesk-produccion-ficticio_backup-data
+docker compose -p helpdesk-produccion-oplog -f compose.pruebas.yml up -d --no-build --wait --wait-timeout 160 mongo mongo-init
+python :  Network helpdesk-produccion-oplog_default Creating 
+En línea: 32 Carácter: 1
++ python -u "$env:TEMP/helpdesk-restaurar-oplog.py" 2>&1 | Out-File $lo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Network helpde...fault Creating :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Network helpdesk-produccion-oplog_default Creating 
+ Volume helpdesk-produccion-oplog_config-mongo-pruebas Creating 
+ Volume helpdesk-produccion-oplog_config-mongo-pruebas Creating 
+ Volume helpdesk-produccion-oplog_mongo-pruebas Creating 
+ Volume helpdesk-produccion-oplog_mongo-pruebas Creating 
+ Volume helpdesk-produccion-oplog_config-mongo-pruebas Created 
+ Volume helpdesk-produccion-oplog_config-mongo-pruebas Created 
+ Volume helpdesk-produccion-oplog_mongo-pruebas Created 
+ Volume helpdesk-produccion-oplog_mongo-pruebas Created 
+ Network helpdesk-produccion-oplog_default Created 
+ Network helpdesk-produccion-oplog_default Created 
+ Container helpdesk-produccion-oplog-mongo-1 Creating 
+ Container helpdesk-produccion-oplog-mongo-1 Created 
+ Container helpdesk-produccion-oplog-mongo-init-1 Creating 
+ Container helpdesk-produccion-oplog-mongo-init-1 Created 
+ Container helpdesk-produccion-oplog-mongo-1 Starting 
+ Container helpdesk-produccion-oplog-mongo-1 Started 
+ Container helpdesk-produccion-oplog-mongo-1 Waiting 
+ Container helpdesk-produccion-oplog-mongo-1 Healthy 
+ Container helpdesk-produccion-oplog-mongo-init-1 Starting 
+ Container helpdesk-produccion-oplog-mongo-init-1 Started 
+ Container helpdesk-produccion-oplog-mongo-init-1 Waiting 
+ Container helpdesk-produccion-oplog-mongo-1 Waiting 
+ Container helpdesk-produccion-oplog-mongo-1 Healthy 
+ Container helpdesk-produccion-oplog-mongo-init-1 Healthy 
+docker run --rm --network helpdesk-produccion-oplog_default --mount type=volume,src=helpdesk-produccion-ficticio_backup-data,dst=/respaldo,readonly --entrypoint sh mesa-ayuda-mongo -ec "archivo=$(cat /respaldo/ultimo-respaldo.txt); exec mongorestore --host mongo:27017 --archive=/respaldo/respaldo-${archivo}.gz --gzip --oplogReplay --stopOnError"
+2026-11-19T22:36:13.993+0000	preparing collections to restore from
+2026-11-19T22:36:13.993+0000	don't know what to do with subdirectory `helpdesk_test_restauracion`, skipping...
+2026-11-19T22:36:13.993+0000	don't know what to do with subdirectory ``, skipping...
+2026-11-19T22:36:13.993+0000	don't know what to do with subdirectory `admin`, skipping...
+2026-11-19T22:36:14.142+0000	reading metadata for `helpdesk_test_restauracion.campanas_inventario` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.143+0000	reading metadata for `helpdesk_test_restauracion.notificaciones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.144+0000	reading metadata for `helpdesk_test_restauracion.activos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.169+0000	reading metadata for `helpdesk_test_restauracion.contadores` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.171+0000	reading metadata for `helpdesk_test_restauracion.usuarios` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.173+0000	reading metadata for `helpdesk_test_restauracion.catalogos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.174+0000	reading metadata for `helpdesk_test_restauracion.historial_responsables` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.174+0000	reading metadata for `helpdesk_test_restauracion.sesiones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.174+0000	reading metadata for `helpdesk_test_restauracion.valores_inventario` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.174+0000	reading metadata for `helpdesk_test_restauracion._migraciones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.174+0000	reading metadata for `helpdesk_test_restauracion.chatbot_conversaciones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.174+0000	reading metadata for `helpdesk_test_restauracion.tecnicos_perfil` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.174+0000	reading metadata for `helpdesk_test_restauracion.ausencias` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.174+0000	reading metadata for `helpdesk_test_restauracion.vistas_guardadas` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.175+0000	reading metadata for `helpdesk_test_restauracion.articulos_kb` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.178+0000	reading metadata for `helpdesk_test_restauracion.esquemas_tipos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.178+0000	reading metadata for `helpdesk_test_restauracion.respuestas_rapidas` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.178+0000	reading metadata for `helpdesk_test_restauracion.oficinas` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.179+0000	reading metadata for `helpdesk_test_restauracion.configuracion` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.179+0000	reading metadata for `helpdesk_test_restauracion.feriados` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.179+0000	reading metadata for `helpdesk_test_restauracion.adjuntos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.179+0000	reading metadata for `helpdesk_test_restauracion.auditoria` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.185+0000	reading metadata for `helpdesk_test_restauracion.conjuntos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.186+0000	reading metadata for `helpdesk_test_restauracion.ia_eventos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.186+0000	reading metadata for `helpdesk_test_restauracion.zonas` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.186+0000	reading metadata for `helpdesk_test_restauracion.activos_cambios_componentes` from 
+"archive `/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.186+0000	reading metadata for `helpdesk_test_restauracion.inventario_versiones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.187+0000	reading metadata for `helpdesk_test_restauracion.conversaciones_ia` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.187+0000	reading metadata for `helpdesk_test_restauracion.tickets` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.187+0000	reading metadata for `helpdesk_test_restauracion.notas_internas` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.187+0000	reading metadata for `helpdesk_test_restauracion.exportaciones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.187+0000	reading metadata for `helpdesk_test_restauracion.ticket_eventos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.188+0000	reading metadata for `helpdesk_test_restauracion.ticket_mensajes` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.188+0000	reading metadata for `helpdesk_test_restauracion.importaciones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.188+0000	reading metadata for `helpdesk_test_restauracion.articulos_kb_valoraciones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.188+0000	reading metadata for `helpdesk_test_restauracion.campana_items` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.573+0000	restoring `helpdesk_test_restauracion.catalogos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.775+0000	restoring `helpdesk_test_restauracion.esquemas_tipos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:14.985+0000	finished restoring `helpdesk_test_restauracion.esquemas_tipos` (17 documents, 0 failures)
+2026-11-19T22:36:15.137+0000	finished restoring `helpdesk_test_restauracion.catalogos` (11 documents, 0 failures)
+2026-11-19T22:36:15.244+0000	restoring `helpdesk_test_restauracion.sesiones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:15.273+0000	finished restoring `helpdesk_test_restauracion.sesiones` (8 documents, 0 failures)
+2026-11-19T22:36:15.405+0000	restoring `helpdesk_test_restauracion.auditoria` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:15.570+0000	finished restoring `helpdesk_test_restauracion.auditoria` (4 documents, 0 failures)
+2026-11-19T22:36:15.732+0000	restoring `helpdesk_test_restauracion._migraciones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:15.828+0000	finished restoring `helpdesk_test_restauracion._migraciones` (27 documents, 0 failures)
+2026-11-19T22:36:16.017+0000	restoring `helpdesk_test_restauracion.contadores` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:16.091+0000	finished restoring `helpdesk_test_restauracion.contadores` (5 documents, 0 failures)
+2026-11-19T22:36:16.262+0000	restoring `helpdesk_test_restauracion.usuarios` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:16.326+0000	finished restoring `helpdesk_test_restauracion.usuarios` (2 documents, 0 failures)
+2026-11-19T22:36:16.423+0000	restoring `helpdesk_test_restauracion.ticket_eventos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:16.473+0000	finished restoring `helpdesk_test_restauracion.ticket_eventos` (2 documents, 0 failures)
+2026-11-19T22:36:16.640+0000	restoring `helpdesk_test_restauracion.valores_inventario` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:16.660+0000	finished restoring `helpdesk_test_restauracion.valores_inventario` (2 documents, 0 
+failures)
+2026-11-19T22:36:16.815+0000	restoring `helpdesk_test_restauracion.configuracion` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:16.859+0000	finished restoring `helpdesk_test_restauracion.configuracion` (1 document, 0 failures)
+2026-11-19T22:36:16.991+0000	restoring `helpdesk_test_restauracion.notificaciones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:17.041+0000	finished restoring `helpdesk_test_restauracion.notificaciones` (2 documents, 0 failures)
+2026-11-19T22:36:17.124+0000	restoring `helpdesk_test_restauracion.activos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:17.179+0000	finished restoring `helpdesk_test_restauracion.activos` (1 document, 0 failures)
+2026-11-19T22:36:17.279+0000	restoring `helpdesk_test_restauracion.conversaciones_ia` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:17.291+0000	finished restoring `helpdesk_test_restauracion.conversaciones_ia` (1 document, 0 failures)
+2026-11-19T22:36:17.476+0000	restoring `helpdesk_test_restauracion.ia_eventos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:17.498+0000	finished restoring `helpdesk_test_restauracion.ia_eventos` (2 documents, 0 failures)
+2026-11-19T22:36:17.555+0000	restoring `helpdesk_test_restauracion.zonas` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:17.783+0000	restoring `helpdesk_test_restauracion.oficinas` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:17.837+0000	finished restoring `helpdesk_test_restauracion.oficinas` (1 document, 0 failures)
+2026-11-19T22:36:17.865+0000	finished restoring `helpdesk_test_restauracion.zonas` (1 document, 0 failures)
+2026-11-19T22:36:17.981+0000	restoring `helpdesk_test_restauracion.ticket_mensajes` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:17.995+0000	finished restoring `helpdesk_test_restauracion.ticket_mensajes` (1 document, 0 failures)
+2026-11-19T22:36:18.094+0000	restoring `helpdesk_test_restauracion.adjuntos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:18.112+0000	finished restoring `helpdesk_test_restauracion.adjuntos` (1 document, 0 failures)
+2026-11-19T22:36:18.205+0000	restoring `helpdesk_test_restauracion.tickets` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:18.244+0000	finished restoring `helpdesk_test_restauracion.tickets` (1 document, 0 failures)
+2026-11-19T22:36:18.307+0000	restoring `helpdesk_test_restauracion.historial_responsables` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:18.349+0000	finished restoring `helpdesk_test_restauracion.historial_responsables` (1 document, 0 
+failures)
+2026-11-19T22:36:18.456+0000	restoring `helpdesk_test_restauracion.feriados` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:18.477+0000	finished restoring `helpdesk_test_restauracion.feriados` (0 documents, 0 failures)
+2026-11-19T22:36:18.538+0000	restoring `helpdesk_test_restauracion.inventario_versiones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:18.552+0000	finished restoring `helpdesk_test_restauracion.inventario_versiones` (0 documents, 0 
+failures)
+2026-11-19T22:36:18.624+0000	restoring `helpdesk_test_restauracion.articulos_kb` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:18.643+0000	finished restoring `helpdesk_test_restauracion.articulos_kb` (0 documents, 0 failures)
+2026-11-19T22:36:18.725+0000	restoring `helpdesk_test_restauracion.chatbot_conversaciones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:18.739+0000	finished restoring `helpdesk_test_restauracion.chatbot_conversaciones` (0 documents, 0 
+failures)
+2026-11-19T22:36:18.807+0000	restoring `helpdesk_test_restauracion.tecnicos_perfil` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:18.822+0000	finished restoring `helpdesk_test_restauracion.tecnicos_perfil` (1 document, 0 failures)
+2026-11-19T22:36:18.876+0000	restoring `helpdesk_test_restauracion.conjuntos` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:18.924+0000	finished restoring `helpdesk_test_restauracion.conjuntos` (0 documents, 0 failures)
+2026-11-19T22:36:18.980+0000	restoring `helpdesk_test_restauracion.vistas_guardadas` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:18.993+0000	finished restoring `helpdesk_test_restauracion.vistas_guardadas` (0 documents, 0 failures)
+2026-11-19T22:36:19.093+0000	restoring `helpdesk_test_restauracion.campana_items` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:19.106+0000	finished restoring `helpdesk_test_restauracion.campana_items` (0 documents, 0 failures)
+2026-11-19T22:36:19.212+0000	restoring `helpdesk_test_restauracion.activos_cambios_componentes` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:19.225+0000	finished restoring `helpdesk_test_restauracion.activos_cambios_componentes` (0 documents, 
+0 failures)
+2026-11-19T22:36:19.314+0000	restoring `helpdesk_test_restauracion.exportaciones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:19.331+0000	finished restoring `helpdesk_test_restauracion.exportaciones` (0 documents, 0 failures)
+2026-11-19T22:36:19.452+0000	restoring `helpdesk_test_restauracion.respuestas_rapidas` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:19.469+0000	finished restoring `helpdesk_test_restauracion.respuestas_rapidas` (0 documents, 0 
+failures)
+2026-11-19T22:36:19.604+0000	restoring `helpdesk_test_restauracion.campanas_inventario` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:19.625+0000	finished restoring `helpdesk_test_restauracion.campanas_inventario` (0 documents, 0 
+failures)
+2026-11-19T22:36:19.723+0000	restoring `helpdesk_test_restauracion.importaciones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:19.735+0000	finished restoring `helpdesk_test_restauracion.importaciones` (0 documents, 0 failures)
+2026-11-19T22:36:19.815+0000	restoring `helpdesk_test_restauracion.articulos_kb_valoraciones` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:19.827+0000	finished restoring `helpdesk_test_restauracion.articulos_kb_valoraciones` (0 documents, 0 
+failures)
+2026-11-19T22:36:19.888+0000	restoring `helpdesk_test_restauracion.notas_internas` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:19.905+0000	finished restoring `helpdesk_test_restauracion.notas_internas` (0 documents, 0 failures)
+2026-11-19T22:36:19.978+0000	restoring `helpdesk_test_restauracion.ausencias` from "archive 
+`/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:20.020+0000	finished restoring `helpdesk_test_restauracion.ausencias` (0 documents, 0 failures)
+2026-11-19T22:36:20.021+0000	restoring users from "archive `/respaldo/respaldo-20261119-223221.gz`"
+2026-11-19T22:36:20.216+0000	replaying oplog
+2026-11-19T22:36:20.241+0000	applied 0 oplog entries
+2026-11-19T22:36:20.243+0000	no indexes to restore for collection `helpdesk_test_restauracion.contadores`
+2026-11-19T22:36:20.243+0000	restoring indexes for collection `helpdesk_test_restauracion.valores_inventario` from 
+metadata
+2026-11-19T22:36:20.243+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_valores_marca", "v":2}, 
+Key:bson.D{bson.E{Key:"campo", Value:1}, bson.E{Key:"marca", Value:1}, bson.E{Key:"frecuencia", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.243+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_valores_campo_tipo", "v":2}, 
+Key:bson.D{bson.E{Key:"campo", Value:1}, bson.E{Key:"tipo", Value:1}, bson.E{Key:"frecuencia", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.244+0000	restoring indexes for collection `helpdesk_test_restauracion.oficinas` from metadata
+2026-11-19T22:36:20.244+0000	index: &idx.IndexDocument{Options:bson.M{"name":"uq_oficinas_zona_nombre", "unique":true, 
+"v":2}, Key:bson.D{bson.E{Key:"zona_id", Value:1}, bson.E{Key:"nombre_normalizado", Value:1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.244+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_oficinas_zona", "v":2}, 
+Key:bson.D{bson.E{Key:"zona_id", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.244+0000	restoring indexes for collection `helpdesk_test_restauracion.adjuntos` from metadata
+2026-11-19T22:36:20.244+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_adjuntos_ticket", "v":2}, 
+Key:bson.D{bson.E{Key:"ticket_id", Value:1}, bson.E{Key:"creado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.244+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_adjuntos_mensaje", "v":2}, 
+Key:bson.D{bson.E{Key:"mensaje_id", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.244+0000	restoring indexes for collection `helpdesk_test_restauracion.tickets` from metadata
+2026-11-19T22:36:20.244+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_tickets_afectado", "v":2}, 
+Key:bson.D{bson.E{Key:"afectado_id", Value:1}, bson.E{Key:"creado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.244+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_tickets_zona", "v":2}, 
+Key:bson.D{bson.E{Key:"zona_id", Value:1}, bson.E{Key:"creado_en", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.244+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_tickets_activo", "v":2}, 
+Key:bson.D{bson.E{Key:"activo_id", Value:1}, bson.E{Key:"creado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.245+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_tickets_conjunto", "v":2}, 
+Key:bson.D{bson.E{Key:"conjunto_id", Value:1}, bson.E{Key:"creado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.245+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_tickets_categoria", "v":2}, 
+Key:bson.D{bson.E{Key:"categoria", Value:1}, bson.E{Key:"creado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.245+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_tickets_sla", "v":2}, 
+Key:bson.D{bson.E{Key:"sla_deadline", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.245+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_tickets_conversacion", "v":2}, 
+Key:bson.D{bson.E{Key:"conversacion_id", Value:1}, bson.E{Key:"creado_en", Value:1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.245+0000	index: &idx.IndexDocument{Options:bson.M{"name":"uq_tickets_codigo", "unique":true, 
+"v":2}, Key:bson.D{bson.E{Key:"codigo", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.245+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_tickets_estado", "v":2}, 
+Key:bson.D{bson.E{Key:"estado", Value:1}, bson.E{Key:"actualizado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.245+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_tickets_asignado", "v":2}, 
+Key:bson.D{bson.E{Key:"tecnico_id", Value:1}, bson.E{Key:"estado", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.245+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_tickets_reportante", "v":2}, 
+Key:bson.D{bson.E{Key:"reportante_id", Value:1}, bson.E{Key:"creado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.245+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_tickets_oficina", "v":2}, 
+Key:bson.D{bson.E{Key:"oficina_id", Value:1}, bson.E{Key:"creado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.245+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_tickets_prioridad", "v":2}, 
+Key:bson.D{bson.E{Key:"prioridad", Value:1}, bson.E{Key:"creado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:20.686+0000	restoring indexes for collection `helpdesk_test_restauracion.campanas_inventario` from 
+metadata
+2026-11-19T22:36:20.687+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_campanas_anio", "v":2}, 
+Key:bson.D{bson.E{Key:"anio", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:21.496+0000	restoring indexes for collection `helpdesk_test_restauracion.ausencias` from metadata
+2026-11-19T22:36:21.496+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_ausencias_tecnico", "v":2}, 
+Key:bson.D{bson.E{Key:"tecnico_id", Value:1}, bson.E{Key:"inicio", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:21.499+0000	restoring indexes for collection `helpdesk_test_restauracion.notas_internas` from metadata
+2026-11-19T22:36:21.499+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_notas_ticket", "v":2}, 
+Key:bson.D{bson.E{Key:"ticket_id", Value:1}, bson.E{Key:"creado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:21.500+0000	restoring indexes for collection `helpdesk_test_restauracion.ticket_eventos` from metadata
+2026-11-19T22:36:21.500+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_eventos_ticket", "v":2}, 
+Key:bson.D{bson.E{Key:"ticket_id", Value:1}, bson.E{Key:"fecha", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:21.573+0000	restoring indexes for collection `helpdesk_test_restauracion.notificaciones` from metadata
+2026-11-19T22:36:21.574+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_notif_usuario", "v":2}, 
+Key:bson.D{bson.E{Key:"usuario_id", Value:1}, bson.E{Key:"leida", Value:1}, bson.E{Key:"creado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:21.575+0000	restoring indexes for collection `helpdesk_test_restauracion.historial_responsables` from 
+metadata
+2026-11-19T22:36:21.576+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_hist_activo", "v":2}, 
+Key:bson.D{bson.E{Key:"activo_id", Value:1}, bson.E{Key:"fecha", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:21.576+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_hist_conjunto", "v":2}, 
+Key:bson.D{bson.E{Key:"conjunto_id", Value:1}, bson.E{Key:"fecha", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:21.749+0000	restoring indexes for collection `helpdesk_test_restauracion.sesiones` from metadata
+2026-11-19T22:36:21.749+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_sesiones_usuario", "v":2}, 
+Key:bson.D{bson.E{Key:"usuario_id", Value:1}, bson.E{Key:"revocado", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:21.749+0000	index: &idx.IndexDocument{Options:bson.M{"expireAfterSeconds":0, 
+"name":"ix_sesiones_expira", "v":2}, Key:bson.D{bson.E{Key:"expira", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:21.867+0000	restoring indexes for collection `helpdesk_test_restauracion.articulos_kb` from metadata
+2026-11-19T22:36:21.868+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_kb_categoria", "v":2}, 
+Key:bson.D{bson.E{Key:"categoria", Value:1}, bson.E{Key:"activo", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:21.868+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_kb_popular", "v":2}, 
+Key:bson.D{bson.E{Key:"popularidad", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:21.868+0000	index: &idx.IndexDocument{Options:bson.M{"default_language":"none", 
+"language_override":"language", "name":"ix_kb_busqueda", "textIndexVersion":3, "v":2, 
+"weights":bson.D{bson.E{Key:"cuerpo", Value:2}, bson.E{Key:"etiquetas", Value:6}, bson.E{Key:"resumen", Value:4}, 
+bson.E{Key:"titulo", Value:10}}}, Key:bson.D{bson.E{Key:"_fts", Value:"text"}, bson.E{Key:"_ftsx", Value:1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:21.954+0000	restoring indexes for collection `helpdesk_test_restauracion.inventario_versiones` from 
+metadata
+2026-11-19T22:36:21.954+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_versiones_anio", "v":2}, 
+Key:bson.D{bson.E{Key:"anio", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:21.954+0000	index: &idx.IndexDocument{Options:bson.M{"name":"uq_anual_archivo", "unique":true, 
+"v":2}, Key:bson.D{bson.E{Key:"anio", Value:1}, bson.E{Key:"archivo_hash", Value:1}}, 
+PartialFilterExpression:(*bson.D)(0x10d82b57b608)}
+2026-11-19T22:36:22.070+0000	no indexes to restore for collection 
+`helpdesk_test_restauracion.articulos_kb_valoraciones`
+2026-11-19T22:36:22.070+0000	restoring indexes for collection `helpdesk_test_restauracion.tecnicos_perfil` from 
+metadata
+2026-11-19T22:36:22.070+0000	index: &idx.IndexDocument{Options:bson.M{"name":"uq_tecnicos_usuario", "unique":true, 
+"v":2}, Key:bson.D{bson.E{Key:"usuario_id", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.071+0000	no indexes to restore for collection `helpdesk_test_restauracion.configuracion`
+2026-11-19T22:36:22.071+0000	restoring indexes for collection `helpdesk_test_restauracion.auditoria` from metadata
+2026-11-19T22:36:22.071+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_auditoria_fecha", "v":2}, 
+Key:bson.D{bson.E{Key:"fecha", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.071+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_auditoria_usuario", "v":2}, 
+Key:bson.D{bson.E{Key:"usuario_id", Value:1}, bson.E{Key:"fecha", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.071+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_auditoria_entidad", "v":2}, 
+Key:bson.D{bson.E{Key:"entidad", Value:1}, bson.E{Key:"entidad_id", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.071+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_auditoria_accion", "v":2}, 
+Key:bson.D{bson.E{Key:"accion", Value:1}, bson.E{Key:"fecha", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.071+0000	index: &idx.IndexDocument{Options:bson.M{"expireAfterSeconds":1296000, 
+"name":"auditoria_retencion_15d", "v":2}, Key:bson.D{bson.E{Key:"fecha", Value:1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.071+0000	restoring indexes for collection `helpdesk_test_restauracion.conjuntos` from metadata
+2026-11-19T22:36:22.071+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_conjuntos_oficina", "v":2}, 
+Key:bson.D{bson.E{Key:"oficina_id", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.071+0000	index: &idx.IndexDocument{Options:bson.M{"name":"uq_conjuntos_oficina_numero", 
+"unique":true, "v":2}, Key:bson.D{bson.E{Key:"oficina_id", Value:1}, bson.E{Key:"numero", Value:1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.071+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_conjuntos_responsable", "v":2}, 
+Key:bson.D{bson.E{Key:"responsable_id", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.198+0000	restoring indexes for collection `helpdesk_test_restauracion.zonas` from metadata
+2026-11-19T22:36:22.198+0000	index: &idx.IndexDocument{Options:bson.M{"name":"uq_zonas_nombre", "unique":true, "v":2}, 
+Key:bson.D{bson.E{Key:"nombre_normalizado", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.325+0000	restoring indexes for collection `helpdesk_test_restauracion.activos_cambios_componentes` 
+from metadata
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_cambios_activo", "v":2}, 
+Key:bson.D{bson.E{Key:"activo_id", Value:1}, bson.E{Key:"fecha", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.325+0000	restoring indexes for collection `helpdesk_test_restauracion.activos` from metadata
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_activos_codigo", "v":2}, 
+Key:bson.D{bson.E{Key:"codigo_patrimonial", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_activos_oficina", "v":2}, 
+Key:bson.D{bson.E{Key:"oficina_id", Value:1}, bson.E{Key:"tipo", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_activos_conjunto", "v":2}, 
+Key:bson.D{bson.E{Key:"conjunto_id", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_activos_estado", "v":2}, 
+Key:bson.D{bson.E{Key:"estado", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_activos_nombre", "v":2}, 
+Key:bson.D{bson.E{Key:"nombre_equipo", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"default_language":"none", 
+"language_override":"language", "name":"ix_activos_busqueda", "textIndexVersion":3, "v":2, 
+"weights":bson.D{bson.E{Key:"codigo_patrimonial", Value:10}, bson.E{Key:"marca", Value:3}, bson.E{Key:"modelo", 
+Value:3}, bson.E{Key:"nombre_equipo", Value:6}, bson.E{Key:"responsable_nombre", Value:2}}}, 
+Key:bson.D{bson.E{Key:"_fts", Value:"text"}, bson.E{Key:"_ftsx", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"name":"uq_numero_equipo_conjunto", 
+"unique":true, "v":2}, Key:bson.D{bson.E{Key:"conjunto_id", Value:1}, bson.E{Key:"numero_equipo", Value:1}}, 
+PartialFilterExpression:(*bson.D)(0x10d82b4a87c8)}
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"name":"uq_activos_clave_natural", 
+"unique":true, "v":2}, Key:bson.D{bson.E{Key:"clave_natural", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_activos_zona", "v":2}, 
+Key:bson.D{bson.E{Key:"zona_id", Value:1}, bson.E{Key:"tipo", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_activos_responsable", "v":2}, 
+Key:bson.D{bson.E{Key:"responsable_id", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_activos_ip", "v":2}, 
+Key:bson.D{bson.E{Key:"direccion_ip", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"name":"faltantes_count_1_activo_1", "v":2}, 
+Key:bson.D{bson.E{Key:"faltantes_count", Value:1}, bson.E{Key:"activo", Value:1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.325+0000	index: &idx.IndexDocument{Options:bson.M{"collation":bson.D{bson.E{Key:"locale", 
+Value:"es"}, bson.E{Key:"caseLevel", Value:false}, bson.E{Key:"caseFirst", Value:"off"}, bson.E{Key:"strength", 
+Value:3}, bson.E{Key:"numericOrdering", Value:true}, bson.E{Key:"alternate", Value:"non-ignorable"}, 
+bson.E{Key:"maxVariable", Value:"punct"}, bson.E{Key:"normalization", Value:false}, bson.E{Key:"backwards", 
+Value:false}, bson.E{Key:"version", Value:"57.1"}}, 
+"name":"zona_nombre_1_oficina_nombre_1_conjunto_nombre_1_tipo_1__id_1", "v":2}, Key:bson.D{bson.E{Key:"zona_nombre", 
+Value:1}, bson.E{Key:"oficina_nombre", Value:1}, bson.E{Key:"conjunto_nombre", Value:1}, bson.E{Key:"tipo", Value:1}, 
+bson.E{Key:"_id", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.342+0000	restoring indexes for collection `helpdesk_test_restauracion.chatbot_conversaciones` from 
+metadata
+2026-11-19T22:36:22.342+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_chatbot_usuario_fecha", "v":2}, 
+Key:bson.D{bson.E{Key:"usuario_id", Value:1}, bson.E{Key:"actualizado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.663+0000	restoring indexes for collection `helpdesk_test_restauracion.respuestas_rapidas` from 
+metadata
+2026-11-19T22:36:22.663+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_rapidas_categoria", "v":2}, 
+Key:bson.D{bson.E{Key:"categoria", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.663+0000	restoring indexes for collection `helpdesk_test_restauracion.usuarios` from metadata
+2026-11-19T22:36:22.663+0000	index: &idx.IndexDocument{Options:bson.M{"default_language":"none", 
+"language_override":"language", "name":"ix_usuarios_busqueda", "textIndexVersion":3, "v":2, 
+"weights":bson.D{bson.E{Key:"email", Value:5}, bson.E{Key:"nombre", Value:10}}}, Key:bson.D{bson.E{Key:"_fts", 
+Value:"text"}, bson.E{Key:"_ftsx", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.663+0000	index: &idx.IndexDocument{Options:bson.M{"name":"administrador_principal_unico", 
+"unique":true, "v":2}, Key:bson.D{bson.E{Key:"administrador_principal", Value:1}}, 
+PartialFilterExpression:(*bson.D)(0x10d82b434258)}
+2026-11-19T22:36:22.663+0000	index: &idx.IndexDocument{Options:bson.M{"name":"uq_usuarios_email", "unique":true, 
+"v":2}, Key:bson.D{bson.E{Key:"email_normalizado", Value:1}}, PartialFilterExpression:(*bson.D)(0x10d82b4a93b0)}
+2026-11-19T22:36:22.663+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_usuarios_nombre", "v":2}, 
+Key:bson.D{bson.E{Key:"nombre_busqueda", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.663+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_usuarios_oficina", "v":2}, 
+Key:bson.D{bson.E{Key:"oficina_id", Value:1}, bson.E{Key:"activo", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.663+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_usuarios_zona", "v":2}, 
+Key:bson.D{bson.E{Key:"zona_id", Value:1}, bson.E{Key:"activo", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.663+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_usuarios_rol", "v":2}, 
+Key:bson.D{bson.E{Key:"rol", Value:1}, bson.E{Key:"activo", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.664+0000	no indexes to restore for collection `helpdesk_test_restauracion.catalogos`
+2026-11-19T22:36:22.664+0000	no indexes to restore for collection `helpdesk_test_restauracion._migraciones`
+2026-11-19T22:36:22.664+0000	restoring indexes for collection `helpdesk_test_restauracion.feriados` from metadata
+2026-11-19T22:36:22.664+0000	index: &idx.IndexDocument{Options:bson.M{"name":"uq_feriados_fecha", "unique":true, 
+"v":2}, Key:bson.D{bson.E{Key:"fecha", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.690+0000	restoring indexes for collection `helpdesk_test_restauracion.conversaciones_ia` from 
+metadata
+2026-11-19T22:36:22.690+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_conv_usuario", "v":2}, 
+Key:bson.D{bson.E{Key:"usuario_id", Value:1}, bson.E{Key:"actualizado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.911+0000	restoring indexes for collection `helpdesk_test_restauracion.ticket_mensajes` from 
+metadata
+2026-11-19T22:36:22.911+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_mensajes_ticket", "v":2}, 
+Key:bson.D{bson.E{Key:"ticket_id", Value:1}, bson.E{Key:"creado_en", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.911+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_mensajes_conv", "v":2}, 
+Key:bson.D{bson.E{Key:"conversacion_id", Value:1}, bson.E{Key:"creado_en", Value:1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:22.928+0000	restoring indexes for collection `helpdesk_test_restauracion.importaciones` from metadata
+2026-11-19T22:36:22.928+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_importaciones_fecha", "v":2}, 
+Key:bson.D{bson.E{Key:"creado_en", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:23.006+0000	restoring indexes for collection `helpdesk_test_restauracion.campana_items` from metadata
+2026-11-19T22:36:23.006+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_items_campana_estado", "v":2}, 
+Key:bson.D{bson.E{Key:"campana_id", Value:1}, bson.E{Key:"estado_item", Value:1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:23.006+0000	index: &idx.IndexDocument{Options:bson.M{"name":"uq_item_campana_activo", "unique":true, 
+"v":2}, Key:bson.D{bson.E{Key:"campana_id", Value:1}, bson.E{Key:"activo_id", Value:1}}, 
+PartialFilterExpression:(*bson.D)(0x10d82b366ac8)}
+2026-11-19T22:36:23.006+0000	restoring indexes for collection `helpdesk_test_restauracion.vistas_guardadas` from 
+metadata
+2026-11-19T22:36:23.006+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_vistas_usuario", "v":2}, 
+Key:bson.D{bson.E{Key:"creada_por", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:23.006+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_vistas_compartidas", "v":2}, 
+Key:bson.D{bson.E{Key:"compartida", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:23.050+0000	restoring indexes for collection `helpdesk_test_restauracion.esquemas_tipos` from metadata
+2026-11-19T22:36:23.050+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_esquemas_tipo", "unique":true, 
+"v":2}, Key:bson.D{bson.E{Key:"tipo", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:23.089+0000	restoring indexes for collection `helpdesk_test_restauracion.ia_eventos` from metadata
+2026-11-19T22:36:23.089+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_ia_usuario", "v":2}, 
+Key:bson.D{bson.E{Key:"usuario_id", Value:1}, bson.E{Key:"creado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:23.089+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_ia_ticket", "v":2}, 
+Key:bson.D{bson.E{Key:"ticket_id", Value:1}, bson.E{Key:"creado_en", Value:-1}}, 
+PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:23.089+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_ia_tipo_fecha", "v":2}, 
+Key:bson.D{bson.E{Key:"tipo", Value:1}, bson.E{Key:"creado_en", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:23.115+0000	restoring indexes for collection `helpdesk_test_restauracion.exportaciones` from metadata
+2026-11-19T22:36:23.115+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_exportaciones_fecha", "v":2}, 
+Key:bson.D{bson.E{Key:"creado_en", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:23.115+0000	index: &idx.IndexDocument{Options:bson.M{"name":"ix_exportaciones_estado", "v":2}, 
+Key:bson.D{bson.E{Key:"estado", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-11-19T22:36:23.244+0000	92 document(s) restored successfully. 0 document(s) failed to restore.
+docker exec helpdesk-produccion-oplog-mongo-1 mongosh --quiet --norc --eval "
+const d = db.getSiblingDB(\"helpdesk_test_restauracion\");
+for (const [c,n] of Object.entries({usuarios:2,tickets:1,activos:1,adjuntos:1,ticket_eventos:2})) {
+  const real = d[c].countDocuments({});
+  print(c + \": \" + real);
+  if (n !== real) quit(1);
+}
+print(\"Volcado autenticado restaurado con su oplog en una réplica nueva.\");
+"
+usuarios: 2
+tickets: 1
+activos: 1
+adjuntos: 1
+ticket_eventos: 2
+Volcado autenticado restaurado con su oplog en una réplica nueva.
+Codigo de salida: 0

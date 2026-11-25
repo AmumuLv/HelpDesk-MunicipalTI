@@ -1,0 +1,42 @@
+Inicio (Lima): 2026-11-18T21:21:01.719324-05:00
+Commit: 227da78025320a7a1521ca8ac924087e883b108c
+Directorio: .
+Comando: python -m unittest discover -s tools -p test_*.py -v
+
+test_analizador_sin_responder_termina_como_desconocido (test_auditar_imagenes.AuditoriaImagenesTest.test_analizador_sin_responder_termina_como_desconocido) ... ok
+test_avisos_de_paquetes_distintos_no_se_ocultan (test_auditar_imagenes.AuditoriaImagenesTest.test_avisos_de_paquetes_distintos_no_se_ocultan) ... ok
+test_docker_no_disponible_es_desconocido (test_auditar_imagenes.AuditoriaImagenesTest.test_docker_no_disponible_es_desconocido) ... ok
+test_ejecucion_fallida_aunque_tenga_resultados_no_se_certifica (test_auditar_imagenes.AuditoriaImagenesTest.test_ejecucion_fallida_aunque_tenga_resultados_no_se_certifica) ... ok
+test_informe_sin_ejecuciones_es_desconocido (test_auditar_imagenes.AuditoriaImagenesTest.test_informe_sin_ejecuciones_es_desconocido) ... ok
+test_informe_valido_sin_avisos_si_tiene_cero (test_auditar_imagenes.AuditoriaImagenesTest.test_informe_valido_sin_avisos_si_tiene_cero) ... ok
+test_json_invalido_no_da_error_sin_control_ni_resultado_limpio (test_auditar_imagenes.AuditoriaImagenesTest.test_json_invalido_no_da_error_sin_control_ni_resultado_limpio) ... ok
+test_limite_real_cierra_tambien_descendiente_con_tuberias_abiertas (test_auditar_imagenes.AuditoriaImagenesTest.test_limite_real_cierra_tambien_descendiente_con_tuberias_abiertas) ... ok
+test_destino_real_se_rechaza_sin_invocar_docker (test_respaldos.TestRespaldos.test_destino_real_se_rechaza_sin_invocar_docker) ... ok
+test_disco_lleno_deja_aviso_y_no_publica_archivo (test_respaldos.TestRespaldos.test_disco_lleno_deja_aviso_y_no_publica_archivo) ... ok
+test_el_sha256_detecta_datos_modificados_aun_con_el_mismo_tamano (test_respaldos.TestRespaldos.test_el_sha256_detecta_datos_modificados_aun_con_el_mismo_tamano) ... ok
+test_publicar_no_borra_un_parcial_preexistente (test_respaldos.TestRespaldos.test_publicar_no_borra_un_parcial_preexistente) ... ok
+test_retencion_borra_solo_archivos_del_formato_de_respaldo (test_respaldos.TestRespaldos.test_retencion_borra_solo_archivos_del_formato_de_respaldo) ... ok
+test_se_excluyen_operaciones_simultaneas_del_mismo_proyecto (test_respaldos.TestRespaldos.test_se_excluyen_operaciones_simultaneas_del_mismo_proyecto) ... ok
+test_un_adjunto_referenciado_no_puede_faltar (test_respaldos.TestRespaldos.test_un_adjunto_referenciado_no_puede_faltar) ... ok
+test_inicio_genera_clave_y_no_sobrescribe_entorno (test_trasladar.TrasladoTest.test_inicio_genera_clave_y_no_sobrescribe_entorno) ... ok
+test_intenta_reanudar_si_la_parada_falla_a_medias (test_trasladar.TrasladoTest.test_intenta_reanudar_si_la_parada_falla_a_medias) ... ok
+test_no_restaura_encima_de_registros_existentes (test_trasladar.TrasladoTest.test_no_restaura_encima_de_registros_existentes) ... ok
+test_reanuda_servicios_tras_un_fallo (test_trasladar.TrasladoTest.test_reanuda_servicios_tras_un_fallo) ... ok
+test_respaldo_corrupto_no_modifica_el_destino (test_trasladar.TrasladoTest.test_respaldo_corrupto_no_modifica_el_destino) ... ok
+test_ruta_fuera_del_temporal_se_rechaza (test_trasladar.TrasladoTest.test_ruta_fuera_del_temporal_se_rechaza) ... ok
+test_otra_base_se_rechaza_antes_de_consultar_cuentas (test_verificar_publicacion.PreparadorSeguridadTest.test_otra_base_se_rechaza_antes_de_consultar_cuentas) ... ok
+test_repetir_no_duplica_la_cuenta (test_verificar_publicacion.PreparadorSeguridadTest.test_repetir_no_duplica_la_cuenta) ... ok
+test_sin_principal_no_fabrica_autoridad (test_verificar_publicacion.PreparadorSeguridadTest.test_sin_principal_no_fabrica_autoridad) ... ok
+test_usa_al_principal_real_para_el_alta (test_verificar_publicacion.PreparadorSeguridadTest.test_usa_al_principal_real_para_el_alta) ... ok
+test_ambas_ramas_del_tipo_de_organizacion (test_verificar_rutas.RutasTest.test_ambas_ramas_del_tipo_de_organizacion) ... ok
+test_filtros_y_encadenamiento_opcional (test_verificar_rutas.RutasTest.test_filtros_y_encadenamiento_opcional) ... ok
+test_no_oculta_rutas_ni_verbos_distintos (test_verificar_rutas.RutasTest.test_no_oculta_rutas_ni_verbos_distintos) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 2.927s
+
+OK
+.env creado con una clave aleatoria. Las claves del chatbot se configuran aparte.
+
+Fin (Lima): 2026-11-18T21:21:07.380468-05:00
+Codigo de salida: 0

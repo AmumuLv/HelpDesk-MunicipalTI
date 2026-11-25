@@ -1,0 +1,38 @@
+Fecha: 2026-11-20T08:37:07.4226227-05:00 Commit: fac222719326363cbe43e9e4138b8d2e05fbcfb7
+Comando: py -u tools/laboratorio_rendimiento.py sembrar <directorio de secretos del laboratorio>
+GET / -> 200 (2.102 s)
+GET /api/health -> 200 (2.085 s)
+GET /api/instalacion -> 200 (2.069 s)
+POST /api/auth/login -> 200 (2.358 s)
+POST /api/usuarios -> 201 (2.165 s)
+POST /api/activos/6b004cba0f9e9f82dc3e4877/responsable -> 200 (2.101 s)
+POST /api/auth/login -> 200 (2.162 s)
+POST /api/tickets -> 201 (2.236 s)
+Traceback (most recent call last):
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\tools\laboratorio_rendimiento.py", line 248, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\tools\laboratorio_rendimiento.py", line 240, in main
+    sembrar(args.secretos)
+    ~~~~~~~^^^^^^^^^^^^^^^
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\tools\laboratorio_rendimiento.py", line 173, in sembrar
+        print(python_api(f"""
+              ~~~~~~~~~~^^^^^
+    from datetime import timedelta
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<17 lines>...
+    print("MongoDB autenticado: 5000 equipos y 1000 tickets ficticios")
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    """))
+    ^^^^
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\tools\laboratorio_rendimiento.py", line 126, in python_api
+    return ejecutar(
+        *COMPOSE, "exec", "-T", "api", "python", "-", entrada=programa)
+  File "C:\Users\Leyva Calderon\Desktop\helpdesk-rendimiento-guia\tools\laboratorio_rendimiento.py", line 25, in ejecutar
+    return subprocess.run(args, cwd=ROOT, input=entrada, capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Leyva Calderon\AppData\Local\Python\pythoncore-3.14-64\Lib\subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '('docker', 'compose', '-p', 'helpdesk-rendimiento-ficticio', '-f', 'docker-compose.yml', '-f', 'compose.produccion.yml', '-f', 'compose.publico.yml', '-f', 'compose.rendimiento.yml', 'exec', '-T', 'api', 'python', '-')' returned non-zero exit status 1.
+Salida: 1

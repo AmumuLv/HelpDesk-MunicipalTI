@@ -11,7 +11,13 @@
 #   /healthz        -> sonda del balanceador
 #   /*               -> Nginx del frontend (SPA, index.html fallback)
 
+http://127.0.0.1:2018 {
+	bind 127.0.0.1
+	respond /healthz "ok" 200
+}
+
 {$SITE_ADDRESS} {
+	{$CADDY_TLS_DIRECTIVE:}
 	encode zstd gzip
 
 	log {
@@ -35,6 +41,7 @@
 	handle @api {
 		reverse_proxy {$API_UPSTREAM:api:8000} {
 			flush_interval -1
+			header_up -X-Real-IP
 		}
 	}
 
@@ -43,16 +50,20 @@
 	}
 
 	handle {
-		reverse_proxy {$WEB_UPSTREAM:web:80}
+		reverse_proxy {$WEB_UPSTREAM:web:80} {
+			header_down -Content-Security-Policy
+		}
 	}
+
+	@seguro protocol https
+	header @seguro Strict-Transport-Security "max-age=31536000"
 
 	header {
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "geolocation=(), microphone=(self), camera=()"
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss:; media-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' {$CSP_WS_ORIGIN:}; media-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
 		-Server
 	}
 }

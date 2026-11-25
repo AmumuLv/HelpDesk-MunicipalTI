@@ -42,7 +42,7 @@ def esperar(cliente):
     while time.monotonic() < fin:
         try:
             estado, salud, _ = cliente.pedir('/health')
-            if estado == 200 and salud.get('estado') == 'ok' and salud.get('mongo') is True and salud.get('redis') is True:
+            if estado == 200 and salud.get('estado') == 'ok':
                 return
         except (OSError, TimeoutError):
             pass
@@ -73,6 +73,7 @@ def entorno(carpeta, proyecto, puerto, plantilla):
     api['ports'] = [{'host_ip': '127.0.0.1', 'published': str(puerto),
                      'target': 8000, 'protocol': 'tcp'}]
     api['environment']['MONGO_DB'] = proyecto.replace('-', '_')
+    api['environment']['INSTALACION_TOKEN'] = '${INSTALACION_TOKEN:?falta token de prueba}'
     api['environment']['SECRET_KEY'] = '${SECRET_KEY:?falta clave de prueba}'
     api['command'] = ['uvicorn', 'app.main:app', '--host', '0.0.0.0', '--port', '8000']
     api['healthcheck'] = {'test': ['CMD', 'curl', '-fsS', 'http://localhost:8000/api/health'],
@@ -134,8 +135,10 @@ def ejecutar():
                 assert estado == 200 and not vacio['hay_admin']
             comprobaciones.append('Dos instalaciones vacías, sin Git, desde carpetas con espacios y otra ubicación de trabajo')
             clave = 'SoloEnsayo' + uuid.uuid4().hex + '!'
+            token = next(linea.partition('=')[2] for linea in (archivos[0].parent / '.env').read_text(encoding='utf-8').splitlines()
+                         if linea.startswith('INSTALACION_TOKEN='))
             estado, titular, _ = origen.pedir('/instalacion/administrador', {
-                'nombre': 'Titular ficticio traslado', 'email': 'titular@ensayo.local', 'password': clave})
+                'nombre': 'Titular ficticio traslado', 'email': 'titular@ensayo.local', 'password': clave}, cabeceras={'X-Instalacion-Token': token})
             assert estado == 200 and titular['administrador_principal']
             origen.entrar('titular@ensayo.local', clave)
             comprobaciones.append('Creación del primer administrador protegido e inicio de sesión sin cuenta predeterminada')

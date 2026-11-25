@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import hmac
+import os
 import secrets
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -25,6 +28,19 @@ _hasher = PasswordHasher(
     memory_cost=settings.argon2_memory_cost,
     parallelism=settings.argon2_parallelism,
 )
+
+# Argon2 abre `parallelism` hilos internos por operacion. Sin tope, un pico de
+# logins simultaneos multiplica esos hilos hasta dejar al bucle de eventos sin
+# CPU y la API entera deja de responder aunque el hashing este en hilos. El
+# grupo acotado permite pocas operaciones a la vez (el resto espera en cola)
+# para conservar nucleos libres para el resto del servicio.
+_TOPE_CONCURRENCIA_ARGON2 = max(1, (os.cpu_count() or 2) // 4)
+_grupo_argon2 = ThreadPoolExecutor(max_workers=_TOPE_CONCURRENCIA_ARGON2, thread_name_prefix="argon2")
+
+
+def en_hilo_argon2(funcion, *args: Any):
+    """Corre hashing Argon2 en un grupo acotado de hilos (awaitable)."""
+    return asyncio.get_running_loop().run_in_executor(_grupo_argon2, funcion, *args)
 
 
 # ── Contrasenas ──────────────────────────────────────────────
@@ -48,6 +64,18 @@ def necesita_rehash(hash_guardado: str) -> bool:
         return _hasher.check_needs_rehash(hash_guardado)
     except InvalidHashError:
         return True
+
+
+# Hash falso de una cadena aleatoria (parametros identicos a los del hasher).
+# Se verifica contra el cuando el correo no existe, para que ese camino cueste
+# lo mismo que comparar la contrasena de una cuenta real: sin esto, el tiempo
+# de respuesta delata que el correo no esta registrado.
+HASH_SOMBRA = (
+    "$argon2id$v=19$m=65536,t=3,p=4$GJshqDXkguFitNyOYNYvsg"
+    "$lQhC3GgfKgj4W11PePLt6p3lZL+okfjJ22lfgZyeJ/U"
+)
+if _hasher.check_needs_rehash(HASH_SOMBRA):
+    HASH_SOMBRA = _hasher.hash(secrets.token_urlsafe(32))
 
 
 # ── Tokens ───────────────────────────────────────────────────
@@ -82,16 +110,19 @@ def crear_access_token(
     return jwt.encode(payload, _clave(), algorithm=ALGORITMO_JWT), expira
 
 
-def crear_refresh_token(*, usuario_id: str, session_id: str) -> tuple[str, datetime]:
-    ahora = utcnow()
-    expira = ahora + timedelta(days=settings.jwt_refresh_ttl_days)
+def crear_refresh_token(
+    *, usuario_id: str, session_id: str, emitido: datetime | None = None,
+    vence: datetime | None = None, nonce: str | None = None,
+) -> tuple[str, datetime]:
+    ahora = emitido or utcnow()
+    expira = vence or ahora + timedelta(days=settings.jwt_refresh_ttl_days)
     payload = {
         "sub": usuario_id,
         "sid": session_id,
         "tipo": TOKEN_REFRESH,
         "iat": int(ahora.timestamp()),
         "exp": int(expira.timestamp()),
-        "jti": secrets.token_urlsafe(16),
+        "jti": nonce or secrets.token_urlsafe(16),
     }
     return jwt.encode(payload, _clave(), algorithm=ALGORITMO_JWT), expira
 
@@ -145,7 +176,7 @@ def generar_csrf() -> str:
 def verificar_csrf(recibido: str | None, esperado: str | None) -> bool:
     if not recibido or not esperado:
         return False
-    return hmac.compare_digest(str(recibido), str(esperado))
+    return hmac.compare_digest(recibido.encode("utf-8"), esperado.encode("utf-8"))
 
 
 def hash_token(token: str) -> str:
@@ -199,6 +230,7 @@ def descifrar(valor_cifrado: str | None) -> str | None:
 __all__ = [
     "hash_password",
     "verify_password",
+    "en_hilo_argon2",
     "necesita_rehash",
     "crear_access_token",
     "crear_refresh_token",

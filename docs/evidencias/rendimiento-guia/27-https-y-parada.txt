@@ -1,0 +1,21 @@
+Fecha: 2026-11-20T08:56:26.1625032-05:00 Commit: 617f47d2d95f0bb1b5d754a811933b9feb770c15
+Comando: py tools/laboratorio_rendimiento.py salud <secretos>
+GET /api/health -> 200 (2.083 s)
+{'estado': 'ok'}
+Salida HTTPS: 0
+Comando: docker compose -p helpdesk-rendimiento-ficticio -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f compose.rendimiento.yml stop proxy web api worker clamav redis mongo
+ Container helpdesk-rendimiento-ficticio-worker-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-proxy-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-proxy-1 Stopped 
+ Container helpdesk-rendimiento-ficticio-web-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-web-1 Stopped 
+ Container helpdesk-rendimiento-ficticio-api-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-worker-1 Stopped 
+ Container helpdesk-rendimiento-ficticio-api-1 Stopped 
+ Container helpdesk-rendimiento-ficticio-clamav-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-redis-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Stopping 
+ Container helpdesk-rendimiento-ficticio-redis-1 Stopped 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Stopped 
+ Container helpdesk-rendimiento-ficticio-clamav-1 Stopped 
+Salida de parada: 0

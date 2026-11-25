@@ -1,0 +1,7 @@
+Inicio (Lima): 2026-11-19T01:24:47.297858-05:00
+Commit: a7a0ae0a1d201b5906059889ba901f0c580f8e23
+Comando: curl.exe -sS -o NUL -w %{http_code} http://127.0.0.1:18102/api/docs
+
+404
+Fin (Lima): 2026-11-19T01:24:47.649281-05:00
+Codigo de salida: 0

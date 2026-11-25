@@ -1,0 +1,250 @@
+﻿Fecha (Lima): 2026-11-19T17:27:08.2313597-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: python -u tools/verificar_restauracion.py --conservar-volumenes --gpg [gpg de Git para Windows]
+> docker compose -p helpdesk-respaldo-origen-dd6d0182189e -f compose.pruebas.yml --profile restauracion up -d --no-build --wait --wait-timeout 180 api-restauracion
+python :  Volume helpdesk-respaldo-origen-dd6d0182189e_config-mongo-pruebas Creating 
+En línea: 20 Carácter: 1
++ python -u tools/verificar_restauracion.py --conservar-volumenes --gpg ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Volume helpdes...uebas Creating :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Volume helpdesk-respaldo-origen-dd6d0182189e_config-mongo-pruebas Creating 
+ Volume helpdesk-respaldo-origen-dd6d0182189e_datos-restauracion Creating 
+ Volume helpdesk-respaldo-origen-dd6d0182189e_datos-restauracion Creating 
+ Network helpdesk-respaldo-origen-dd6d0182189e_default Creating 
+ Network helpdesk-respaldo-origen-dd6d0182189e_default Creating 
+ Volume helpdesk-respaldo-origen-dd6d0182189e_mongo-pruebas Creating 
+ Volume helpdesk-respaldo-origen-dd6d0182189e_mongo-pruebas Creating 
+ Volume helpdesk-respaldo-origen-dd6d0182189e_config-mongo-pruebas Created 
+ Volume helpdesk-respaldo-origen-dd6d0182189e_config-mongo-pruebas Created 
+ Volume helpdesk-respaldo-origen-dd6d0182189e_datos-restauracion Created 
+ Volume helpdesk-respaldo-origen-dd6d0182189e_datos-restauracion Created 
+ Volume helpdesk-respaldo-origen-dd6d0182189e_mongo-pruebas Created 
+ Volume helpdesk-respaldo-origen-dd6d0182189e_mongo-pruebas Created 
+ Network helpdesk-respaldo-origen-dd6d0182189e_default Created 
+ Network helpdesk-respaldo-origen-dd6d0182189e_default Created 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Creating 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Creating 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Created 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Creating 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Created 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Created 
+ Container helpdesk-respaldo-origen-dd6d0182189e-api-restauracion-1 Creating 
+ Container helpdesk-respaldo-origen-dd6d0182189e-api-restauracion-1 Created 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Starting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Starting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Started 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Started 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Healthy 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Starting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Started 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Healthy 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Exited 
+ Container helpdesk-respaldo-origen-dd6d0182189e-api-restauracion-1 Starting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-api-restauracion-1 Started 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-api-restauracion-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Exited 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Healthy 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Healthy 
+ Container helpdesk-respaldo-origen-dd6d0182189e-api-restauracion-1 Healthy 
+Código de salida: 0
+> "C:\Program Files\Git\usr\bin\gpg.exe" --batch --no-tty --homedir /tmp/hdb-lab-22mgcw82/custodia --pinentry-mode loopback --passphrase "" --quick-generate-key "Recuperacion ficticia HelpDesk <custodia@prueba.local>" default default never
+gpg: keybox '/tmp/hdb-lab-22mgcw82/custodia/pubring.kbx' created
+gpg: /tmp/hdb-lab-22mgcw82/custodia/trustdb.gpg: trustdb created
+gpg: directory '/tmp/hdb-lab-22mgcw82/custodia/openpgp-revocs.d' created
+gpg: revocation certificate stored as 
+'/tmp/hdb-lab-22mgcw82/custodia/openpgp-revocs.d/C77676E4087AC6CBFFDECEE30CEE8B631A575702.rev'
+Código de salida: 0
+GET /instalacion → 200
+> C:\Python314\python.exe tools/respaldos.py --gpg "C:\Program Files\Git\usr\bin\gpg.exe" respaldar --proyecto helpdesk-respaldo-origen-dd6d0182189e --destino C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-22mgcw82\local --clave-publica C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-22mgcw82\destinatario.asc --copia-externa C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-22mgcw82\externo-simulado --retencion-dias 1
+ERROR: Volcado vacío o instalación sin usuarios registrados.
+Código de salida: 1
+> docker compose -p helpdesk-respaldo-origen-dd6d0182189e -f compose.pruebas.yml --profile restauracion up -d --no-build --wait --wait-timeout 180 api-restauracion
+ Container helpdesk-respaldo-origen-dd6d0182189e-api-restauracion-1 Running 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Running 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Running 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Healthy 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Starting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Started 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Healthy 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Exited 
+ Container helpdesk-respaldo-origen-dd6d0182189e-api-restauracion-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Waiting 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Healthy 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Healthy 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Exited 
+ Container helpdesk-respaldo-origen-dd6d0182189e-api-restauracion-1 Healthy 
+Código de salida: 0
+POST /instalacion/administrador → 200
+POST /auth/login → 200
+POST /zonas → 201
+POST /oficinas → 201
+POST /usuarios → 201
+POST /activos → 201
+POST /auth/login → 200
+POST /tickets → 201
+POST /adjuntos → 201
+POST /tickets/6aff77e4369dcac13ae38fdb/mensajes → 201
+POST /usuarios/6aff77e4369dcac13ae38fd4/foto → 200
+POST /ia/asistente → 200
+POST /auth/login → 200
+POST /auth/login → 200
+GET /tickets/6aff77e4369dcac13ae38fdb → 200
+GET /activos/6aff77e4369dcac13ae38fd6 → 200
+GET /tickets/6aff77e4369dcac13ae38fdb/mensajes → 200
+GET /ia/asistente/conversaciones/6aff77e5369dcac13ae38fe4 → 200
+GET /adjuntos/6aff77e4369dcac13ae38fdf → 200
+GET /usuarios/6aff77e4369dcac13ae38fd4/foto → 200
+> docker exec 2e722f950c3b02c6a3855a0ac3aae8909dafdda67e66268ed53de9c2b27c4553 mv /data/uploads/6aff77e4369dcac13ae38fd4/2026-11/c3ee6f980620_prueba.webp /data/uploads/6aff77e4369dcac13ae38fd4/2026-11/c3ee6f980620_prueba.webp.fuera
+Código de salida: 0
+> C:\Python314\python.exe tools/respaldos.py --gpg "C:\Program Files\Git\usr\bin\gpg.exe" respaldar --proyecto helpdesk-respaldo-origen-dd6d0182189e --destino C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-22mgcw82\local --clave-publica C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-22mgcw82\destinatario.asc --copia-externa C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-22mgcw82\externo-simulado --retencion-dias 1
+ERROR: Falta un archivo referenciado por MongoDB. El conjunto no es recuperable.
+Código de salida: 1
+> docker exec 2e722f950c3b02c6a3855a0ac3aae8909dafdda67e66268ed53de9c2b27c4553 mv /data/uploads/6aff77e4369dcac13ae38fd4/2026-11/c3ee6f980620_prueba.webp.fuera /data/uploads/6aff77e4369dcac13ae38fd4/2026-11/c3ee6f980620_prueba.webp
+Código de salida: 0
+> C:\Python314\python.exe tools/respaldos.py --gpg "C:\Program Files\Git\usr\bin\gpg.exe" respaldar --proyecto helpdesk-respaldo-origen-dd6d0182189e --destino C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-22mgcw82\local --clave-publica C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-22mgcw82\destinatario.asc --copia-externa C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-22mgcw82\externo-simulado --retencion-dias 1
+Respaldo completo helpdesk-20261119T222803Z-1e7417c7ef5e.helpdesk.gpg
+Documentos: 89, archivos: 3, adjuntos: 1, fotos: 1, bytes cifrados: 15387
+SHA-256 del cifrado: 65a1838bbdfbaeae331c75cb942462fd6114b82af4d8ac739deb31f0c9309f6e
+Copia externa verificada por SHA-256.
+Código de salida: 0
+Respaldo tardó 12.09 s, ocupó 15387 bytes por copia.
+> docker compose -p helpdesk-respaldo-origen-dd6d0182189e -f compose.pruebas.yml --profile restauracion down --remove-orphans
+ Container helpdesk-respaldo-origen-dd6d0182189e-api-restauracion-1 Stopping 
+ Container helpdesk-respaldo-origen-dd6d0182189e-api-restauracion-1 Stopped 
+ Container helpdesk-respaldo-origen-dd6d0182189e-api-restauracion-1 Removing 
+ Container helpdesk-respaldo-origen-dd6d0182189e-api-restauracion-1 Removed 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Stopping 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Stopping 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Stopped 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Removing 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-init-1 Removed 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Stopping 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Stopped 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Removing 
+ Container helpdesk-respaldo-origen-dd6d0182189e-redis-1 Removed 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Stopped 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Removing 
+ Container helpdesk-respaldo-origen-dd6d0182189e-mongo-1 Removed 
+ Network helpdesk-respaldo-origen-dd6d0182189e_default Removing 
+ Network helpdesk-respaldo-origen-dd6d0182189e_default Removed 
+Código de salida: 0
+Servicios de origen retirados. La recuperación usa la copia externa simulada.
+> docker compose -p helpdesk-respaldo-destino-dd6d0182189e -f compose.pruebas.yml --profile restauracion up -d --no-build --wait --wait-timeout 180 mongo redis mongo-init
+ Volume helpdesk-respaldo-destino-dd6d0182189e_mongo-pruebas Creating 
+ Volume helpdesk-respaldo-destino-dd6d0182189e_mongo-pruebas Creating 
+ Volume helpdesk-respaldo-destino-dd6d0182189e_config-mongo-pruebas Creating 
+ Volume helpdesk-respaldo-destino-dd6d0182189e_config-mongo-pruebas Creating 
+ Network helpdesk-respaldo-destino-dd6d0182189e_default Creating 
+ Network helpdesk-respaldo-destino-dd6d0182189e_default Creating 
+ Volume helpdesk-respaldo-destino-dd6d0182189e_config-mongo-pruebas Created 
+ Volume helpdesk-respaldo-destino-dd6d0182189e_config-mongo-pruebas Created 
+ Volume helpdesk-respaldo-destino-dd6d0182189e_mongo-pruebas Created 
+ Volume helpdesk-respaldo-destino-dd6d0182189e_mongo-pruebas Created 
+ Network helpdesk-respaldo-destino-dd6d0182189e_default Created 
+ Network helpdesk-respaldo-destino-dd6d0182189e_default Created 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Creating 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Creating 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Created 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Creating 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Created 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Created 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Starting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Starting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Started 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Started 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Waiting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Healthy 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Starting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Started 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Waiting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Waiting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Waiting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Healthy 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Healthy 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Healthy 
+Código de salida: 0
+> docker compose -p helpdesk-respaldo-destino-dd6d0182189e -f compose.pruebas.yml --profile restauracion create --no-build api-restauracion
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Running 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Running 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Running 
+ Volume helpdesk-respaldo-destino-dd6d0182189e_datos-restauracion Creating 
+ Volume helpdesk-respaldo-destino-dd6d0182189e_datos-restauracion Creating 
+ Volume helpdesk-respaldo-destino-dd6d0182189e_datos-restauracion Created 
+ Volume helpdesk-respaldo-destino-dd6d0182189e_datos-restauracion Created 
+ Container helpdesk-respaldo-destino-dd6d0182189e-api-restauracion-1 Creating 
+ Container helpdesk-respaldo-destino-dd6d0182189e-api-restauracion-1 Created 
+Código de salida: 0
+> C:\Python314\python.exe tools/respaldos.py --gpg "C:\Program Files\Git\usr\bin\gpg.exe" restaurar --proyecto helpdesk-respaldo-destino-dd6d0182189e --origen C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-22mgcw82\externo-simulado\helpdesk-20261119T222803Z-1e7417c7ef5e.helpdesk.gpg --llavero C:\Users\LEYVAC~1\AppData\Local\Temp\hdb-lab-22mgcw82\custodia
+Restauración verificada: SHA-256 de cada archivo y documentos por colección.
+{"_migraciones": 27, "activos": 1, "activos_cambios_componentes": 0, "adjuntos": 1, "articulos_kb": 0, "articulos_kb_valoraciones": 0, "auditoria": 4, "ausencias": 0, "campana_items": 0, "campanas_inventario": 0, "catalogos": 11, "chatbot_conversaciones": 0, "configuracion": 1, "conjuntos": 0, "contadores": 5, "conversaciones_ia": 1, "esquemas_tipos": 17, "exportaciones": 0, "feriados": 0, "historial_responsables": 1, "ia_eventos": 2, "importaciones": 0, "inventario_versiones": 0, "notas_internas": 0, "notificaciones": 2, "oficinas": 1, "respuestas_rapidas": 0, "sesiones": 5, "tecnicos_perfil": 1, "ticket_eventos": 2, "ticket_mensajes": 1, "tickets": 1, "usuarios": 2, "valores_inventario": 2, "vistas_guardadas": 0, "zonas": 1}
+Código de salida: 0
+> docker compose -p helpdesk-respaldo-destino-dd6d0182189e -f compose.pruebas.yml --profile restauracion up -d --no-build --wait --wait-timeout 180 api-restauracion
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Running 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Running 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Waiting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Healthy 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Starting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Started 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Waiting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Waiting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Healthy 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Exited 
+ Container helpdesk-respaldo-destino-dd6d0182189e-api-restauracion-1 Starting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-api-restauracion-1 Started 
+ Container helpdesk-respaldo-destino-dd6d0182189e-api-restauracion-1 Waiting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Waiting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Waiting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Waiting 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Healthy 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Healthy 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Exited 
+ Container helpdesk-respaldo-destino-dd6d0182189e-api-restauracion-1 Healthy 
+Código de salida: 0
+POST /auth/login → 200
+POST /auth/login → 200
+GET /tickets/6aff77e4369dcac13ae38fdb → 200
+GET /activos/6aff77e4369dcac13ae38fd6 → 200
+GET /tickets/6aff77e4369dcac13ae38fdb/mensajes → 200
+GET /ia/asistente/conversaciones/6aff77e5369dcac13ae38fe4 → 200
+GET /adjuntos/6aff77e4369dcac13ae38fdf → 200
+GET /usuarios/6aff77e4369dcac13ae38fd4/foto → 200
+RTO medido: 38.23 s desde la creación del destino hasta todas las comprobaciones HTTP.
+Adjunto abierto, SHA-256 b5b339e8bf7b1fb6905128027075c5c6e856a9b0f240a07a7fef3e98d4f88b17
+Foto abierta, SHA-256 31c9595a8b5d0d1c26cb810fe388bb1f2cda748f5f99b51534895a709609ff84
+Aprobado: login TI y portal, ticket e historial, inventario, conversación del ticket y de Análisis IA.
+> docker compose -p helpdesk-respaldo-origen-dd6d0182189e -f compose.pruebas.yml --profile restauracion down --remove-orphans
+Código de salida: 0
+> docker compose -p helpdesk-respaldo-destino-dd6d0182189e -f compose.pruebas.yml --profile restauracion down --remove-orphans
+ Container helpdesk-respaldo-destino-dd6d0182189e-api-restauracion-1 Stopping 
+ Container helpdesk-respaldo-destino-dd6d0182189e-api-restauracion-1 Stopped 
+ Container helpdesk-respaldo-destino-dd6d0182189e-api-restauracion-1 Removing 
+ Container helpdesk-respaldo-destino-dd6d0182189e-api-restauracion-1 Removed 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Stopping 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Stopping 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Stopped 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Removing 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-init-1 Removed 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Stopping 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Stopped 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Removing 
+ Container helpdesk-respaldo-destino-dd6d0182189e-redis-1 Removed 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Stopped 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Removing 
+ Container helpdesk-respaldo-destino-dd6d0182189e-mongo-1 Removed 
+ Network helpdesk-respaldo-destino-dd6d0182189e_default Removing 
+ Network helpdesk-respaldo-destino-dd6d0182189e_default Removed 
+Código de salida: 0
+Codigo de salida: 0

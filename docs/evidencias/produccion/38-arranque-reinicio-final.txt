@@ -1,0 +1,286 @@
+﻿Fecha (Lima): 2026-11-19T17:59:41.3323355-05:00
+Commit: f28a01d8b50399ae7c17cd06e6fd6c777bbd0f80
+Comando: python -u helpdesk-produccion-verificacion-final.py
+docker compose -p helpdesk-produccion-limpio -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-produccion-ficticio-1119\copia.yml up -d --no-build --wait --wait-timeout 360
+python :  Container helpdesk-produccion-limpio-clamav-1 Running 
+En línea: 43 Carácter: 1
++ python -u "$env:TEMP/helpdesk-produccion-verificacion-final.py" 2>&1  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...amav-1 Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-produccion-limpio-redis-1 Running 
+ Container helpdesk-produccion-limpio-mongo-1 Running 
+ Container helpdesk-produccion-limpio-web-1 Running 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Recreate 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Recreated 
+ Container helpdesk-produccion-limpio-worker-1 Recreate 
+ Container helpdesk-produccion-limpio-api-1 Recreate 
+ Container helpdesk-produccion-limpio-api-1 Recreated 
+ Container helpdesk-produccion-limpio-worker-1 Recreated 
+ Container helpdesk-produccion-limpio-mongo-init-1 Starting 
+ Container helpdesk-produccion-limpio-mongo-init-1 Started 
+ Container helpdesk-produccion-limpio-mongo-init-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-1 Healthy 
+ Container helpdesk-produccion-limpio-mongo-init-1 Exited 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Starting 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Started 
+ Container helpdesk-produccion-limpio-redis-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-init-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-limpio-clamav-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-init-1 Waiting 
+ Container helpdesk-produccion-limpio-redis-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-1 Healthy 
+ Container helpdesk-produccion-limpio-redis-1 Healthy 
+ Container helpdesk-produccion-limpio-redis-1 Healthy 
+ Container helpdesk-produccion-limpio-clamav-1 Healthy 
+ Container helpdesk-produccion-limpio-mongo-init-1 Exited 
+ Container helpdesk-produccion-limpio-mongo-1 Healthy 
+ Container helpdesk-produccion-limpio-mongo-init-1 Exited 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-limpio-worker-1 Starting 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-limpio-api-1 Starting 
+ Container helpdesk-produccion-limpio-worker-1 Started 
+ Container helpdesk-produccion-limpio-api-1 Started 
+ Container helpdesk-produccion-limpio-api-1 Waiting 
+ Container helpdesk-produccion-limpio-api-1 Healthy 
+ Container helpdesk-produccion-limpio-api-1 Waiting 
+ Container helpdesk-produccion-limpio-web-1 Waiting 
+ Container helpdesk-produccion-limpio-api-1 Healthy 
+ Container helpdesk-produccion-limpio-web-1 Healthy 
+ Container helpdesk-produccion-limpio-proxy-1 Starting 
+ Container helpdesk-produccion-limpio-proxy-1 Started 
+ Container helpdesk-produccion-limpio-mongo-init-1 Waiting 
+ Container helpdesk-produccion-limpio-clamav-1 Waiting 
+ Container helpdesk-produccion-limpio-worker-1 Waiting 
+ Container helpdesk-produccion-limpio-proxy-1 Waiting 
+ Container helpdesk-produccion-limpio-api-1 Waiting 
+ Container helpdesk-produccion-limpio-redis-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-1 Waiting 
+ Container helpdesk-produccion-limpio-web-1 Waiting 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-limpio-clamav-1 Healthy 
+ Container helpdesk-produccion-limpio-web-1 Healthy 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-limpio-mongo-1 Healthy 
+ Container helpdesk-produccion-limpio-worker-1 Healthy 
+ Container helpdesk-produccion-limpio-mongo-init-1 Exited 
+ Container helpdesk-produccion-limpio-redis-1 Healthy 
+ Container helpdesk-produccion-limpio-api-1 Healthy 
+ Container helpdesk-produccion-limpio-proxy-1 Healthy 
+docker compose -p helpdesk-produccion-limpio -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-produccion-ficticio-1119\copia.yml cp proxy:/data/caddy/pki/authorities/local/root.crt C:\Users\LEYVAC~1\AppData\Local\Temp\tmpbt6v374q\root.crt
+ helpdesk-produccion-limpio-proxy-1 Copying 
+helpdesk-produccion-limpio-proxy-1:/data/caddy/pki/authorities/local/root.crt to 
+C:\Users\LEYVAC~1\AppData\Local\Temp\tmpbt6v374q\root.crt
+ helpdesk-produccion-limpio-proxy-1 Copied 
+helpdesk-produccion-limpio-proxy-1:/data/caddy/pki/authorities/local/root.crt to 
+C:\Users\LEYVAC~1\AppData\Local\Temp\tmpbt6v374q\root.crt
+Proyecto inicial limpio, HTTPS verificado, sin cuentas y APP_ENV de producción.
+docker compose -p helpdesk-produccion-limpio -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-produccion-ficticio-1119\copia.yml stop
+ Container helpdesk-produccion-limpio-worker-1 Stopping 
+ Container helpdesk-produccion-limpio-proxy-1 Stopping 
+ Container helpdesk-produccion-limpio-proxy-1 Stopped 
+ Container helpdesk-produccion-limpio-web-1 Stopping 
+ Container helpdesk-produccion-limpio-web-1 Stopped 
+ Container helpdesk-produccion-limpio-api-1 Stopping 
+ Container helpdesk-produccion-limpio-worker-1 Stopped 
+ Container helpdesk-produccion-limpio-api-1 Stopped 
+ Container helpdesk-produccion-limpio-clamav-1 Stopping 
+ Container helpdesk-produccion-limpio-redis-1 Stopping 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Stopping 
+ Container helpdesk-produccion-limpio-mongo-migrar-1 Stopped 
+ Container helpdesk-produccion-limpio-mongo-init-1 Stopping 
+ Container helpdesk-produccion-limpio-mongo-init-1 Stopped 
+ Container helpdesk-produccion-limpio-mongo-1 Stopping 
+ Container helpdesk-produccion-limpio-redis-1 Stopped 
+ Container helpdesk-produccion-limpio-mongo-1 Stopped 
+ Container helpdesk-produccion-limpio-clamav-1 Stopped 
+docker compose -p helpdesk-produccion-copia -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-produccion-ficticio-1119\copia.yml up -d --no-build --wait --wait-timeout 360
+ Container helpdesk-produccion-copia-mongo-migrar-1 Recreate 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Recreated 
+ Container helpdesk-produccion-copia-worker-1 Recreate 
+ Container helpdesk-produccion-copia-api-1 Recreate 
+ Container helpdesk-produccion-copia-worker-1 Recreated 
+ Container helpdesk-produccion-copia-api-1 Recreated 
+ Container helpdesk-produccion-copia-redis-1 Starting 
+ Container helpdesk-produccion-copia-mongo-1 Starting 
+ Container helpdesk-produccion-copia-clamav-1 Starting 
+ Container helpdesk-produccion-copia-redis-1 Started 
+ Container helpdesk-produccion-copia-mongo-1 Started 
+ Container helpdesk-produccion-copia-mongo-init-1 Starting 
+ Container helpdesk-produccion-copia-mongo-init-1 Started 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-clamav-1 Started 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Starting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Started 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-clamav-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-redis-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-redis-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-copia-worker-1 Starting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-copia-worker-1 Started 
+ Container helpdesk-produccion-copia-clamav-1 Healthy 
+ Container helpdesk-produccion-copia-api-1 Starting 
+ Container helpdesk-produccion-copia-api-1 Started 
+ Container helpdesk-produccion-copia-api-1 Waiting 
+ Container helpdesk-produccion-copia-api-1 Healthy 
+ Container helpdesk-produccion-copia-web-1 Starting 
+ Container helpdesk-produccion-copia-web-1 Started 
+ Container helpdesk-produccion-copia-api-1 Waiting 
+ Container helpdesk-produccion-copia-web-1 Waiting 
+ Container helpdesk-produccion-copia-api-1 Healthy 
+ Container helpdesk-produccion-copia-web-1 Healthy 
+ Container helpdesk-produccion-copia-proxy-1 Starting 
+ Container helpdesk-produccion-copia-proxy-1 Started 
+ Container helpdesk-produccion-copia-worker-1 Waiting 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-clamav-1 Waiting 
+ Container helpdesk-produccion-copia-api-1 Waiting 
+ Container helpdesk-produccion-copia-web-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-proxy-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-copia-api-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-clamav-1 Healthy 
+ Container helpdesk-produccion-copia-web-1 Healthy 
+ Container helpdesk-produccion-copia-redis-1 Healthy 
+ Container helpdesk-produccion-copia-worker-1 Healthy 
+ Container helpdesk-produccion-copia-proxy-1 Healthy 
+C:\Python314\python.exe -u C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-reinicio-produccion.py
+docker exec helpdesk-produccion-copia-api-1 python -c "from app.core.config import settings; from redis import Redis; assert Redis.from_url(settings.redis_url).set('verificacion:redis:reinicio', 'persistente')"
+docker compose -p helpdesk-produccion-copia -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-produccion-ficticio-1119\copia.yml stop
+ Container helpdesk-produccion-copia-worker-1 Stopping 
+ Container helpdesk-produccion-copia-proxy-1 Stopping 
+ Container helpdesk-produccion-copia-proxy-1 Stopped 
+ Container helpdesk-produccion-copia-web-1 Stopping 
+ Container helpdesk-produccion-copia-web-1 Stopped 
+ Container helpdesk-produccion-copia-api-1 Stopping 
+ Container helpdesk-produccion-copia-worker-1 Stopped 
+ Container helpdesk-produccion-copia-api-1 Stopped 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Stopping 
+ Container helpdesk-produccion-copia-clamav-1 Stopping 
+ Container helpdesk-produccion-copia-redis-1 Stopping 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Stopped 
+ Container helpdesk-produccion-copia-mongo-init-1 Stopping 
+ Container helpdesk-produccion-copia-mongo-init-1 Stopped 
+ Container helpdesk-produccion-copia-mongo-1 Stopping 
+ Container helpdesk-produccion-copia-redis-1 Stopped 
+ Container helpdesk-produccion-copia-mongo-1 Stopped 
+ Container helpdesk-produccion-copia-clamav-1 Stopped 
+docker compose -p helpdesk-produccion-copia -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-produccion-ficticio-1119\copia.yml up -d --no-build --wait --wait-timeout 240
+ Container helpdesk-produccion-copia-redis-1 Starting 
+ Container helpdesk-produccion-copia-mongo-1 Starting 
+ Container helpdesk-produccion-copia-clamav-1 Starting 
+ Container helpdesk-produccion-copia-redis-1 Started 
+ Container helpdesk-produccion-copia-mongo-1 Started 
+ Container helpdesk-produccion-copia-mongo-init-1 Starting 
+ Container helpdesk-produccion-copia-mongo-init-1 Started 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-clamav-1 Started 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Starting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Started 
+ Container helpdesk-produccion-copia-clamav-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-redis-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-redis-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-copia-worker-1 Starting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-copia-worker-1 Started 
+ Container helpdesk-produccion-copia-clamav-1 Healthy 
+ Container helpdesk-produccion-copia-api-1 Starting 
+ Container helpdesk-produccion-copia-api-1 Started 
+ Container helpdesk-produccion-copia-api-1 Waiting 
+ Container helpdesk-produccion-copia-api-1 Healthy 
+ Container helpdesk-produccion-copia-web-1 Starting 
+ Container helpdesk-produccion-copia-web-1 Started 
+ Container helpdesk-produccion-copia-api-1 Waiting 
+ Container helpdesk-produccion-copia-web-1 Waiting 
+ Container helpdesk-produccion-copia-api-1 Healthy 
+ Container helpdesk-produccion-copia-web-1 Healthy 
+ Container helpdesk-produccion-copia-proxy-1 Starting 
+ Container helpdesk-produccion-copia-proxy-1 Started 
+ Container helpdesk-produccion-copia-clamav-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-web-1 Waiting 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-api-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-proxy-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-worker-1 Waiting 
+ Container helpdesk-produccion-copia-web-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-api-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-clamav-1 Healthy 
+ Container helpdesk-produccion-copia-worker-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-copia-redis-1 Healthy 
+ Container helpdesk-produccion-copia-proxy-1 Healthy 
+docker exec helpdesk-produccion-copia-api-1 python -c "from app.core.config import settings; from redis import Redis; assert settings.app_env == 'production'; assert Redis.from_url(settings.redis_url).get('verificacion:redis:reinicio') == b'persistente'; print('Redis persistió al detener y arrancar todo el proyecto')"
+Redis persistió al detener y arrancar todo el proyecto
+docker cp helpdesk-produccion-copia-proxy-1:/data/caddy/pki/authorities/local/root.crt C:\Users\LEYVAC~1\AppData\Local\Temp\tmpa6rvsw54\ca.crt
+/healthz 200
+/api/health 200
+/api/docs 404 en APP_ENV=production
+docker compose -p helpdesk-produccion-copia -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-produccion-ficticio-1119\copia.yml stop
+ Container helpdesk-produccion-copia-proxy-1 Stopping 
+ Container helpdesk-produccion-copia-worker-1 Stopping 
+ Container helpdesk-produccion-copia-proxy-1 Stopped 
+ Container helpdesk-produccion-copia-web-1 Stopping 
+ Container helpdesk-produccion-copia-web-1 Stopped 
+ Container helpdesk-produccion-copia-api-1 Stopping 
+ Container helpdesk-produccion-copia-worker-1 Stopped 
+ Container helpdesk-produccion-copia-api-1 Stopped 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Stopping 
+ Container helpdesk-produccion-copia-redis-1 Stopping 
+ Container helpdesk-produccion-copia-clamav-1 Stopping 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Stopped 
+ Container helpdesk-produccion-copia-mongo-init-1 Stopping 
+ Container helpdesk-produccion-copia-mongo-init-1 Stopped 
+ Container helpdesk-produccion-copia-mongo-1 Stopping 
+ Container helpdesk-produccion-copia-redis-1 Stopped 
+ Container helpdesk-produccion-copia-mongo-1 Stopped 
+ Container helpdesk-produccion-copia-clamav-1 Stopped 
+Codigo de salida: 0

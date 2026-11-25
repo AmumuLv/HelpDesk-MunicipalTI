@@ -1,0 +1,11 @@
+Inicio (Lima): 2026-11-18T19:09:23.653569-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: python tools/verificar_rutas.py
+
+160 llamada(s) revisada(s) contra 153 ruta(s) del OpenAPI
+
+OK: todas las llamadas apuntan a una ruta que existe.
+
+Fin (Lima): 2026-11-18T19:09:29.902298-05:00
+Codigo de salida: 0

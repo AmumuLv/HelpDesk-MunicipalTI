@@ -149,7 +149,7 @@ async def test_brechas_respetan_periodo_oficina_y_categoria_sin_inventar_causas(
     assert await db.tickets.count_documents({}) == 7
 
 
-async def test_auditoria_proyecta_solo_actor_fecha_accion_entidad_y_conserva_retencion(db):
+async def test_auditoria_proyecta_solo_actor_fecha_accion_entidad_y_incluye_historial_conservado(db):
     ahora = utcnow()
     eventos = [
         {'fecha': ahora, 'rol': 'administrador', 'accion': 'activo.editar', 'usuario_nombre': 'Admin ficticio', 'entidad': 'activo', 'antes': {'password': 'SECRETO_SIMULADO'}, 'despues': {'token': 'TOKEN_SIMULADO'}, 'resumen': 'RESUMEN_PRIVADO', 'contexto': {'email': 'privado@example.invalid'}, 'ip': 'IP_PRIVADA'},
@@ -159,19 +159,22 @@ async def test_auditoria_proyecta_solo_actor_fecha_accion_entidad_y_conserva_ret
         {'fecha': ahora, 'rol': 'usuario', 'accion': 'activo.editar', 'usuario_nombre': 'No TI'},
     ]
     await db.auditoria.insert_many(eventos)
-    conservados = {'fecha': {'$gte': ahora - timedelta(days=14)}}
-    antes = await db.auditoria.count_documents(conservados)
+    antes = await db.auditoria.count_documents({})
     respuesta = await consultas.auditoria_cambios({'periodo': '30d'}, {}, usuario=ADMIN)
-    assert len(respuesta['tabla']['filas']) == 2
-    assert {f['persona'] for f in respuesta['tabla']['filas']} == {'Admin ficticio', 'Cuenta TI'}
-    for reservado in ['SECRETO_SIMULADO', 'TOKEN_SIMULADO', 'RESUMEN_PRIVADO', 'privado@example.invalid', 'IP_PRIVADA', 'tecnico@example.invalid']:
+    filas = respuesta['tabla']['filas']
+    assert len(filas) == 4
+    assert {f['persona'] for f in filas} == {'Admin ficticio', 'Cuenta TI', 'Antiguo', 'Cuenta de trabajador'}
+    assert all(set(f) == {'fecha', 'persona', 'accion', 'entidad'} for f in filas)
+    for reservado in ['SECRETO_SIMULADO', 'TOKEN_SIMULADO', 'RESUMEN_PRIVADO', 'privado@example.invalid', 'IP_PRIVADA', 'tecnico@example.invalid', 'No TI', 'Login ordinario']:
         assert reservado not in str(respuesta)
-    assert '15 días' in respuesta['texto']
+    fecha_antigua = local_date() - timedelta(days=20)
+    antigua = await consultas.auditoria_cambios({'desde': fecha_antigua, 'hasta': fecha_antigua}, {}, usuario=ADMIN)
+    assert [f['persona'] for f in antigua['tabla']['filas']] == ['Antiguo']
     anterior = local_date() - timedelta(days=40)
     fuera = await consultas.auditoria_cambios({'desde': anterior, 'hasta': anterior + timedelta(days=1)}, {}, usuario=ADMIN)
     assert fuera['suficiente_datos'] is False
-    assert 'No puedo reconstruir' in fuera['texto']
-    assert await db.auditoria.count_documents(conservados) == antes
+    assert 'La ausencia de registros no demuestra' in fuera['texto']
+    assert await db.auditoria.count_documents({}) == antes
 
 
 async def test_responsable_exige_equipo_unico_y_excluye_otros_equipos(db):

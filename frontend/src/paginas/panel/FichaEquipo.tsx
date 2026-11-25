@@ -162,6 +162,7 @@ export function FichaEquipo() {
   const [eliminando, setEliminando] = useState(false)
   const editado = useRef(false)
   const fichaId = useRef<string | undefined>(undefined)
+  const versionFormulario = useRef<number | undefined>(undefined)
   const datos = equipo.data
   const esquema = useEsquemaEquipo(formulario.tipo || null)
   /*
@@ -188,6 +189,7 @@ export function FichaEquipo() {
     if (fichaId.current === datos.id && editado.current) return
     fichaId.current = datos.id
     editado.current = false
+    versionFormulario.current = datos.version
     setFormulario(formularioDe(datos))
   }, [datos])
 
@@ -295,6 +297,7 @@ export function FichaEquipo() {
         setDuplicadosConfirmados(claveActual)
       }
       const cuerpo: CuerpoActivoActualizar = {
+        version_esperada: versionFormulario.current,
         tipo: formulario.tipo.trim(), oficina_id: formulario.oficina_id,
         // El conjunto se manda siempre, también cuando está vacío: mandarlo en
         // blanco es lo que **saca** al equipo del conjunto que tuviera, mientras
@@ -507,6 +510,7 @@ export function FichaEquipo() {
             {puedeEditar ? <Button variante={editando ? 'secundario' : 'primario'} icono={<Pencil size={16} aria-hidden="true" />} disabled={guardando} onClick={() => {
               if (editando && editado.current) { setConfirmarDescartar(true); return }
               editado.current = false
+              versionFormulario.current = datos.version
               setFormulario(formularioDe(datos))
               setEditando(!editando)
             }}>{editando ? 'Volver a presentación' : 'Editar equipo'}</Button> : null}
@@ -719,6 +723,32 @@ export function FichaEquipo() {
               <Dato etiqueta="Registrado" valor={fechaCorta(datos.creado_en)} />
             </dl>
             <div className="mt-3">{bloqueTickets}</div>
+            {datos.alertas?.some((alerta) => alerta.mensaje) ? (
+              <div className="mt-3 border-t border-border pt-3 text-sm">
+                <p className="font-semibold">Alerta preventiva (reglas)</p>
+                <ul className="mt-1 space-y-1 text-muted-foreground">
+                  {datos.alertas.filter((alerta) => alerta.mensaje).map((alerta, i) => (
+                    <li key={`${alerta.tipo}-${i}`}>{alerta.mensaje}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {datos.prediccion?.estado ? (
+              <div className="mt-3 border-t border-border pt-3 text-sm">
+                {datos.prediccion.estado === 'validado' && datos.prediccion.probabilidad_estimada != null ? (
+                  <>
+                    <p className="font-semibold">Predicción validada (modelo)</p>
+                    <p>{new Intl.NumberFormat('es-PE', { style: 'percent', maximumFractionDigits: 1 }).format(datos.prediccion.probabilidad_estimada)} de probabilidad de registrar al menos un ticket en los próximos {datos.prediccion.horizonte_dias} días.</p>
+                    <p className="text-muted-foreground">Hasta {fechaCorta(datos.prediccion.hasta)}. {datos.prediccion.aviso}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold">{datos.prediccion.estado === 'datos_insuficientes' ? 'Datos insuficientes para predecir' : 'Predicción sin validar'}</p>
+                    <p className="text-muted-foreground">{datos.prediccion.motivo}</p>
+                  </>
+                )}
+              </div>
+            ) : null}
             <div className="mt-3 flex flex-wrap gap-1 border-t border-border pt-3"><HistorialConjunto equipoId={datos.id} nombre={datos.nombre_equipo || datos.tipo} /><HistorialConjunto id={datos.conjunto_id} nombre={datos.conjunto_nombre} /></div>
           </Panel>
 
@@ -730,7 +760,7 @@ export function FichaEquipo() {
         </div>
       </div>
 
-      <ConfirmDialog abierto={confirmarDescartar} alCerrar={() => setConfirmarDescartar(false)} titulo="Descartar cambios" mensaje="Volverás a la presentación sin guardar los cambios." textoConfirmar="Descartar cambios" peligro alConfirmar={() => { editado.current = false; setFormulario(formularioDe(datos)); setEditando(false); setConfirmarDescartar(false) }} />
+      <ConfirmDialog abierto={confirmarDescartar} alCerrar={() => setConfirmarDescartar(false)} titulo="Descartar cambios" mensaje="Volverás a la presentación sin guardar los cambios." textoConfirmar="Descartar cambios" peligro alConfirmar={() => { editado.current = false; versionFormulario.current = datos.version; setFormulario(formularioDe(datos)); setEditando(false); setConfirmarDescartar(false) }} />
       <ConfirmDialog abierto={confirmarEliminar} alCerrar={() => { if (!eliminando) setConfirmarEliminar(false) }}
         titulo="Eliminar equipo"
         mensaje={`Se quitará «${datos.nombre_equipo || datos.tipo}» del inventario activo. Su historial se conservará. Si tiene tickets abiertos, primero deberás resolverlos. Los cambios sin guardar se descartarán.`}

@@ -1,0 +1,71 @@
+﻿Fecha (Lima): 2026-11-19T17:49:37.5390589-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comandos: docker compose -p helpdesk-produccion-copia [perfil del laboratorio] up -d --no-build --wait; python -u helpdesk-reinicio-produccion.py
+docker :  Container helpdesk-produccion-copia-worker-1 Running 
+En línea: 18 Carácter: 1
++ docker @dc up -d --no-build --wait --wait-timeout 200 2>&1 | Out-File ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...rker-1 Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-produccion-copia-mongo-1 Running 
+ Container helpdesk-produccion-copia-redis-1 Running 
+ Container helpdesk-produccion-copia-clamav-1 Starting 
+ Container helpdesk-produccion-copia-mongo-init-1 Starting 
+ Container helpdesk-produccion-copia-clamav-1 Started 
+ Container helpdesk-produccion-copia-mongo-init-1 Started 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Starting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Started 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-clamav-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-redis-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-redis-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-copia-clamav-1 Healthy 
+ Container helpdesk-produccion-copia-api-1 Starting 
+ Container helpdesk-produccion-copia-api-1 Started 
+ Container helpdesk-produccion-copia-api-1 Waiting 
+ Container helpdesk-produccion-copia-api-1 Healthy 
+ Container helpdesk-produccion-copia-web-1 Starting 
+ Container helpdesk-produccion-copia-web-1 Started 
+ Container helpdesk-produccion-copia-api-1 Waiting 
+ Container helpdesk-produccion-copia-web-1 Waiting 
+ Container helpdesk-produccion-copia-api-1 Healthy 
+ Container helpdesk-produccion-copia-web-1 Healthy 
+ Container helpdesk-produccion-copia-proxy-1 Starting 
+ Container helpdesk-produccion-copia-proxy-1 Started 
+ Container helpdesk-produccion-copia-worker-1 Waiting 
+ Container helpdesk-produccion-copia-proxy-1 Waiting 
+ Container helpdesk-produccion-copia-api-1 Waiting 
+ Container helpdesk-produccion-copia-clamav-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-init-1 Waiting 
+ Container helpdesk-produccion-copia-web-1 Waiting 
+ Container helpdesk-produccion-copia-redis-1 Waiting 
+ Container helpdesk-produccion-copia-mongo-migrar-1 Exited 
+ Container helpdesk-produccion-copia-mongo-init-1 Exited 
+ Container helpdesk-produccion-copia-web-1 Healthy 
+ Container helpdesk-produccion-copia-mongo-1 Healthy 
+ Container helpdesk-produccion-copia-redis-1 Healthy 
+ Container helpdesk-produccion-copia-clamav-1 Healthy 
+ Container helpdesk-produccion-copia-api-1 Healthy 
+ Container helpdesk-produccion-copia-proxy-1 Healthy 
+container helpdesk-produccion-copia-worker-1 is unhealthy
+Codigo de salida: 1

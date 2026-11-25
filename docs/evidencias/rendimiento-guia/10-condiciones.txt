@@ -1,0 +1,46 @@
+﻿Fecha: 2026-11-20T08:35:41.2120584-05:00 Commit: fac222719326363cbe43e9e4138b8d2e05fbcfb7
+Comandos: host CIM, Get-PhysicalDisk, docker version, docker compose version, docker info, docker ps, docker inspect, k6 version
+
+
+Name                      : 11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz
+NumberOfCores             : 4
+NumberOfLogicalProcessors : 8
+
+
+
+
+
+Caption                : Microsoft Windows 11 Pro
+Version                : 10.0.26200
+TotalVisibleMemorySize : 16571704
+
+
+
+
+
+MediaType : SSD
+BusType   : NVMe
+Size      : 512110190592
+
+
+
+29.8.1
+Docker Compose version v5.5.1
+Docker Desktop | 6.6.87.2-microsoft-standard-WSL2 | CPU=8 | RAM=8221052928
+Contenedores del motor en marcha: 14
+/helpdesk-rendimiento-ficticio-proxy-1 sha256:7635611c4faa742b39178cbf092c0855af7ca532e5c4443e5890392e9105f288
+/helpdesk-rendimiento-ficticio-web-1 sha256:3650eed2f350943d2cba4c1adadbd66a0ff7db554583e7008256054dcc62eddf
+/helpdesk-rendimiento-ficticio-redis-1 sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541
+/helpdesk-rendimiento-ficticio-mongo-1 sha256:2f8a76b2055663942e4a5511c8f2b7c1481ad1506bc401b5b2ab24114f8d171c
+/helpdesk-rendimiento-ficticio-worker-1 sha256:00a587223515c0b63339ed2a5bda98a7682042ca85d1c7ae4359a6c029def19a
+/helpdesk-rendimiento-ficticio-api-1 sha256:fc7a96a26cdfb091b86b7deefc1e19baae9b0e9c78f251d09f682932c2177c64
+/helpdesk-rendimiento-ficticio-clamav-1 sha256:3a247826f8bade7f263a9eb9147897e63712fdf8e62b1b6d99d9b79a0407668f
+k6 v1.5.0+dirty (commit/7961cefa12-dirty, go1.25.5, linux/amd64)
+Get-VM : No dispone del permiso necesario para completar esta tarea. Póngase en contacto con el administrador de la 
+directiva de autorización del equipo 'DESKTOP-6I3H1H9'.
+En línea: 16 Carácter: 2
++  Get-VM -ErrorAction Continue | Select-Object Name,State
++  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Get-VM], VirtualizationException
+    + FullyQualifiedErrorId : Unspecified,Microsoft.HyperV.PowerShell.Commands.GetVM
+ 

@@ -14,6 +14,9 @@ from bson import ObjectId
 from pymongo.collation import Collation
 from pymongo import ReturnDocument
 
+from pymongo.asynchronous.client_session import AsyncClientSession
+from pymongo.write_concern import WriteConcern
+
 from app.core.audit import registrar
 from app.domain.equipos import componente_escritorio
 from app.core.db import get_db
@@ -41,11 +44,11 @@ from app.services import catalogo_service
 PREFIJO_CLAVE = "activo"
 
 
-async def _responsable_para_asignacion(responsable_id: ObjectId) -> dict[str, Any]:
+async def _responsable_para_asignacion(responsable_id: ObjectId, *, session: AsyncClientSession | None = None) -> dict[str, Any]:
     """Validar nuevas asignaciones sin impedir la consulta del historial de bajas."""
     from app.services import usuario_service
 
-    persona = await usuario_service.obtener(responsable_id)
+    persona = await usuario_service.obtener(responsable_id, session=session)
     if persona.get("activo") is False or persona.get("archivado"):
         raise Validacion("Selecciona una persona activa. No se pueden asignar equipos a una cuenta desactivada o archivada.")
     return persona
@@ -79,9 +82,9 @@ def construir_clave_natural(oficina_id: ObjectId, conjunto_nombre: str | None, t
     return "|".join(partes)
 
 
-async def _contador_clave(oficina_id: ObjectId, conjunto_nombre: str | None, tipo: str) -> int:
+async def _contador_clave(oficina_id: ObjectId, conjunto_nombre: str | None, tipo: str, *, session: AsyncClientSession | None = None) -> int:
     prefijo = construir_clave_natural(oficina_id, conjunto_nombre, tipo, 0)
-    total = await get_db()["activos"].count_documents({"clave_natural": {"$regex": f"^{re.escape(prefijo)}"}})
+    total = await get_db()["activos"].count_documents({"clave_natural": {"$regex": f"^{re.escape(prefijo)}"}}, session=session)
     return total + 1
 
 
@@ -206,10 +209,10 @@ async def numeracion_sugerida(oficina_id: ObjectId, base: str = "Computadora") -
     return f"{base} N°{numero}"
 
 
-async def crear_conjunto(datos: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, Any]:
+async def crear_conjunto(datos: dict[str, Any], *, usuario: dict[str, Any], session: AsyncClientSession | None = None) -> dict[str, Any]:
     db = get_db()
     oficina_id = id_requerido(datos.get("oficina_id"), "oficina")
-    oficina = await db["oficinas"].find_one({"_id": oficina_id})
+    oficina = await db["oficinas"].find_one({"_id": oficina_id}, session=session)
     if oficina is None:
         raise NoEncontrado("La oficina indicada no existe.")
     nombre = normalizar_texto(datos.get("nombre"))
@@ -224,20 +227,20 @@ async def crear_conjunto(datos: dict[str, Any], *, usuario: dict[str, Any]) -> d
             raise Validacion('El número del nombre y el número asignado deben coincidir.')
         numero = numero_nombre
     if numero is None:
-        existentes = await (db["conjuntos"].find({"oficina_id": oficina_id}, {"numero": 1}).to_list(None))
+        existentes = await (db["conjuntos"].find({"oficina_id": oficina_id}, {"numero": 1}, session=session).to_list(None))
         numeros = [e["numero"] for e in existentes if isinstance(e.get("numero"), int)]
         numero = (max(numeros) + 1) if numeros else 1
     else:
         numero = int(numero)
         if numero < 1:
             raise Validacion('El número del conjunto debe ser mayor que cero.')
-        if await db["conjuntos"].find_one({"oficina_id": oficina_id, "numero": numero}):
+        if await db["conjuntos"].find_one({"oficina_id": oficina_id, "numero": numero}, session=session):
             raise Conflicto(f"Ya existe '{nombre}' con el numero {numero} en esa oficina.")
 
     responsable_id = id_requerido(datos["responsable_id"], "responsable") if datos.get("responsable_id") else None
     responsable_nombre = None
     if responsable_id:
-        persona = await _responsable_para_asignacion(responsable_id)
+        persona = await _responsable_para_asignacion(responsable_id, session=session)
         if persona.get("oficina_id") and persona["oficina_id"] != oficina_id:
             raise Validacion(
                 "El responsable pertenece a otra oficina. Confirma la transferencia o el prestamo.",
@@ -263,10 +266,10 @@ async def crear_conjunto(datos: dict[str, Any], *, usuario: dict[str, Any]) -> d
         "creado_por": usuario.get("nombre", ""),
         "actualizado_en": utcnow(),
     }
-    resultado = await db["conjuntos"].insert_one(doc)
+    resultado = await db["conjuntos"].insert_one(doc, session=session)
     doc["_id"] = resultado.inserted_id
     if responsable_id:
-        await _registrar_historial_responsable("conjunto", doc["_id"], responsable_id, responsable_nombre, None, "Asignacion inicial", usuario)
+        await _registrar_historial_responsable("conjunto", doc["_id"], responsable_id, responsable_nombre, None, "Asignacion inicial", usuario, session=session)
     await registrar(
         "conjunto.crear",
         usuario_id=usuario.get("_id"),
@@ -276,6 +279,7 @@ async def crear_conjunto(datos: dict[str, Any], *, usuario: dict[str, Any]) -> d
         entidad_id=doc["_id"],
         resumen=f"Conjunto creado: {nombre} en {oficina.get('nombre')}",
         despues={"nombre": nombre, "oficina": oficina.get("nombre"), "numero": numero},
+        session=session,
     )
     return doc
 
@@ -332,10 +336,11 @@ async def actualizar_conjunto(conjunto_id: ObjectId, datos: dict[str, Any], *, u
 
 
 async def listar_conjuntos(
-    *, zona_id: ObjectId | None = None, oficina_id: ObjectId | None = None, texto: str | None = None, con_detalle: bool = True
+    *, zona_id: ObjectId | None = None, oficina_id: ObjectId | None = None,
+    texto: str | None = None, con_detalle: bool = True, incluir_inactivos: bool = False,
 ) -> list[dict[str, Any]]:
     db = get_db()
-    consulta: dict[str, Any] = {"activo": True}
+    consulta: dict[str, Any] = {} if incluir_inactivos else {"activo": True}
     if zona_id:
         consulta["zona_id"] = zona_id
     if oficina_id:
@@ -359,11 +364,11 @@ async def listar_conjuntos(
 
 
 # ── Activos ──────────────────────────────────────────────────
-async def asignar_numero_equipo(conjunto_id: ObjectId) -> int:
+async def asignar_numero_equipo(conjunto_id: ObjectId, *, session: AsyncClientSession | None = None) -> int:
     db = get_db()
-    ultimo = await db['activos'].find_one({'conjunto_id': conjunto_id, 'numero_equipo': {'$type': 'number'}}, sort=[('numero_equipo', -1)])
-    await db['conjuntos'].update_one({'_id': conjunto_id}, {'$max': {'ultimo_numero_equipo': (ultimo or {}).get('numero_equipo', 0)}})
-    conjunto = await db['conjuntos'].find_one_and_update({'_id': conjunto_id}, {'$inc': {'ultimo_numero_equipo': 1}}, return_document=ReturnDocument.AFTER)
+    ultimo = await db['activos'].find_one({'conjunto_id': conjunto_id, 'numero_equipo': {'$type': 'number'}}, sort=[('numero_equipo', -1)], session=session)
+    await db['conjuntos'].update_one({'_id': conjunto_id}, {'$max': {'ultimo_numero_equipo': (ultimo or {}).get('numero_equipo', 0)}}, session=session)
+    conjunto = await db['conjuntos'].find_one_and_update({'_id': conjunto_id}, {'$inc': {'ultimo_numero_equipo': 1}}, return_document=ReturnDocument.AFTER, session=session)
     if not conjunto:
         raise NoEncontrado('El conjunto indicado no existe.')
     return conjunto['ultimo_numero_equipo']
@@ -375,6 +380,7 @@ async def crear_activo(
     usuario: dict[str, Any],
     registrar_sugerencias: bool = True,
     clave_natural: str | None = None,
+    session: AsyncClientSession | None = None,
 ) -> dict[str, Any]:
     db = get_db()
     tipo = normalizar_texto(datos.get("tipo"))
@@ -382,7 +388,7 @@ async def crear_activo(
     if len(tipo) < 2:
         raise Validacion("Indica el tipo de equipo (por ejemplo: CPU, Laptop, Impresora).")
     oficina_id = id_requerido(datos.get("oficina_id"), "oficina")
-    oficina = await db["oficinas"].find_one({"_id": oficina_id})
+    oficina = await db["oficinas"].find_one({"_id": oficina_id}, session=session)
     if oficina is None:
         raise NoEncontrado("La oficina indicada no existe.")
     conjunto_id = id_requerido(datos["conjunto_id"], "conjunto") if datos.get("conjunto_id") else None
@@ -390,7 +396,7 @@ async def crear_activo(
     if conjunto_id and not componente_escritorio(tipo):
         raise Validacion("Solo CPU, monitor, teclado y mouse pueden formar un conjunto de escritorio.")
     if conjunto_id:
-        conjunto = await db["conjuntos"].find_one({"_id": conjunto_id})
+        conjunto = await db["conjuntos"].find_one({"_id": conjunto_id}, session=session)
         if conjunto is None:
             raise NoEncontrado("El conjunto indicado no existe.")
         if conjunto["oficina_id"] != oficina_id:
@@ -403,17 +409,17 @@ async def crear_activo(
         responsable_id = conjunto.get("responsable_id")
     responsable_nombre = None
     if responsable_id:
-        persona = await _responsable_para_asignacion(responsable_id)
+        persona = await _responsable_para_asignacion(responsable_id, session=session)
         responsable_nombre = persona.get("nombre")
     if conjunto and conjunto.get("responsable_id") and conjunto["responsable_id"] != responsable_id:
-        await _responsable_para_asignacion(conjunto["responsable_id"])
+        await _responsable_para_asignacion(conjunto["responsable_id"], session=session)
 
     campos_estado = _construir_campos_estado(datos.get("campos_estado") or {}, usuario)
     nombre_conjunto = conjunto.get("nombre") if conjunto else None
     if clave_natural:
         prefijo = clave_natural
     else:
-        prefijo = construir_clave_natural(oficina_id, nombre_conjunto, tipo, await _contador_clave(oficina_id, nombre_conjunto, tipo))
+        prefijo = construir_clave_natural(oficina_id, nombre_conjunto, tipo, await _contador_clave(oficina_id, nombre_conjunto, tipo, session=session))
     doc: dict[str, Any] = {
         "tipo": tipo,
         "tipo_normalizado": clave(tipo),
@@ -423,7 +429,7 @@ async def crear_activo(
         "zona_nombre": oficina.get("zona_nombre"),
         "conjunto_id": conjunto_id,
         "conjunto_nombre": conjunto.get("nombre") if conjunto else None,
-        "numero_equipo": await asignar_numero_equipo(conjunto_id) if conjunto_id else None,
+        "numero_equipo": await asignar_numero_equipo(conjunto_id, session=session) if conjunto_id else None,
         "responsable_id": responsable_id,
         "responsable_nombre": responsable_nombre,
         "uso_comun": bool(conjunto.get("uso_comun")) if conjunto else False,
@@ -455,16 +461,17 @@ async def crear_activo(
         }
 
     doc['faltantes_count'] = (await calcular_completitud(doc))['faltantes']
-    resultado = await db["activos"].insert_one(doc)
+    resultado = await db["activos"].insert_one(doc, session=session)
     doc["_id"] = resultado.inserted_id
     # Cada componente conserva su propia procedencia aunque también pertenezca
     # a una PC. El historial del conjunto no sustituye al del equipo físico.
     if responsable_id:
         await _registrar_historial_responsable(
-            "activo", doc["_id"], responsable_id, responsable_nombre, None, "Asignacion inicial", usuario
+            "activo", doc["_id"], responsable_id, responsable_nombre, None, "Asignacion inicial", usuario,
+            session=session,
         )
     if registrar_sugerencias:
-        await _registrar_sugerencias(doc)
+        await _registrar_sugerencias(doc, session=session)
     await registrar(
         "activo.crear",
         usuario_id=usuario.get("_id"),
@@ -479,6 +486,7 @@ async def crear_activo(
             "codigo_patrimonial": doc.get("codigo_patrimonial"),
             "nombre": doc.get("nombre_equipo"),
         },
+        session=session,
     )
     return doc
 
@@ -507,7 +515,7 @@ def _construir_campos_estado(entrada: dict[str, Any], usuario: dict[str, Any]) -
     return salida
 
 
-async def _registrar_sugerencias(activo: dict[str, Any]) -> None:
+async def _registrar_sugerencias(activo: dict[str, Any], *, session: AsyncClientSession | None = None) -> None:
     valores = [
         (campo, activo.get(campo), activo.get("tipo"), activo.get("marca"))
         for campo in (
@@ -524,18 +532,31 @@ async def _registrar_sugerencias(activo: dict[str, Any]) -> None:
         if activo.get(campo)
     ]
     if valores:
-        await catalogo_service.registrar_lote(valores)
+        await catalogo_service.registrar_lote(valores, session=session)
 
 
-async def actualizar_activo(activo_id: ObjectId, datos: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, Any]:
+async def _escribir_inventario(callback):
+    async with get_db().client.start_session() as session:
+        return await session.with_transaction(callback, write_concern=WriteConcern("majority"), max_commit_time_ms=10_000)
+
+
+async def actualizar_activo(activo_id: ObjectId, datos: dict[str, Any], *, usuario: dict[str, Any], session: AsyncClientSession | None = None) -> dict[str, Any]:
+    if session is None:
+        return await _escribir_inventario(
+            lambda sesion: actualizar_activo(activo_id, datos, usuario=usuario, session=sesion)
+        )
     db = get_db()
-    antes = await db["activos"].find_one({"_id": activo_id})
+    antes = await db["activos"].find_one({"_id": activo_id}, session=session)
     if antes is None:
         raise NoEncontrado("Equipo no encontrado.")
+    version = antes.get("version") or 1
+    version_esperada = datos.get("version_esperada")
+    if version_esperada is not None and version_esperada != version:
+        raise Conflicto("Este equipo cambio mientras lo editabas. Actualiza la ficha antes de guardar.")
     if datos.get("responsable_id"):
         responsable_id = id_requerido(datos["responsable_id"], "responsable")
         if responsable_id != antes.get("responsable_id"):
-            await _responsable_para_asignacion(responsable_id)
+            await _responsable_para_asignacion(responsable_id, session=session)
     datos = _conexion_impresora(datos, datos.get('tipo') or antes.get('tipo') or '', antes)
     cambios = _normalizar_campos(datos)
     if "observaciones" in datos:
@@ -545,7 +566,7 @@ async def actualizar_activo(activo_id: ObjectId, datos: dict[str, Any], *, usuar
         cambios["tipo_normalizado"] = clave(datos["tipo"])
     if "oficina_id" in datos and datos["oficina_id"]:
         oficina_id = id_requerido(datos["oficina_id"], "oficina")
-        oficina = await db["oficinas"].find_one({"_id": oficina_id})
+        oficina = await db["oficinas"].find_one({"_id": oficina_id}, session=session)
         if oficina is None:
             raise NoEncontrado("La oficina indicada no existe.")
         cambios.update(
@@ -562,7 +583,7 @@ async def actualizar_activo(activo_id: ObjectId, datos: dict[str, Any], *, usuar
         datos = {**datos, "conjunto_id": None}
     if "conjunto_id" in datos:
         conjunto_id = id_requerido(datos["conjunto_id"], "conjunto") if datos.get("conjunto_id") else None
-        conjunto = await db["conjuntos"].find_one({"_id": conjunto_id}) if conjunto_id else None
+        conjunto = await db["conjuntos"].find_one({"_id": conjunto_id}, session=session) if conjunto_id else None
         if conjunto_id and conjunto is None:
             raise NoEncontrado("El conjunto indicado no existe.")
         # El conjunto tiene que ser de la misma oficina que el equipo. Al crear ya
@@ -574,19 +595,19 @@ async def actualizar_activo(activo_id: ObjectId, datos: dict[str, Any], *, usuar
         if conjunto is not None and conjunto.get("oficina_id") != oficina_del_equipo:
             raise Validacion("El conjunto pertenece a otra oficina.")
         if conjunto and conjunto_id != antes.get("conjunto_id") and conjunto.get("responsable_id"):
-            await _responsable_para_asignacion(conjunto["responsable_id"])
+            await _responsable_para_asignacion(conjunto["responsable_id"], session=session)
         cambios["conjunto_id"] = conjunto_id
         cambios["conjunto_nombre"] = conjunto.get("nombre") if conjunto else None
         if conjunto_id != antes.get('conjunto_id'):
-            cambios['numero_equipo'] = await asignar_numero_equipo(conjunto_id) if conjunto_id else None
+            cambios['numero_equipo'] = await asignar_numero_equipo(conjunto_id, session=session) if conjunto_id else None
         if conjunto:
             cambios["uso_comun"] = bool(conjunto.get("uso_comun"))
             if conjunto.get("responsable_id") and "responsable_id" not in datos:
                 if conjunto["responsable_id"] != antes.get("responsable_id"):
-                    await _responsable_para_asignacion(conjunto["responsable_id"])
+                    await _responsable_para_asignacion(conjunto["responsable_id"], session=session)
                 cambios["responsable_id"] = conjunto["responsable_id"]
                 cambios["responsable_nombre"] = conjunto.get("responsable_nombre")
-    await _aplicar_detalle_avanzado(activo_id, antes, datos, cambios, usuario)
+    await _aplicar_detalle_avanzado(activo_id, antes, datos, cambios, usuario, session=session)
     if "campos_estado" in datos and datos["campos_estado"] is not None:
         nuevos = _construir_campos_estado(datos["campos_estado"], usuario)
         campos_estado = dict(antes.get("campos_estado") or {})
@@ -596,12 +617,17 @@ async def actualizar_activo(activo_id: ObjectId, datos: dict[str, Any], *, usuar
         cambios['faltantes_count'] = (await calcular_completitud({**antes, **cambios}))['faltantes']
         cambios["actualizado_en"] = utcnow()
         cambios["actualizado_por"] = usuario.get("nombre", "")
-        cambios["version"] = int(antes.get("version", 1)) + 1
-        await db["activos"].update_one({"_id": activo_id}, {"$set": cambios})
-        await _registrar_sugerencias({**antes, **cambios})
+        cambios["version"] = version + 1
+        editado = await db["activos"].update_one(
+            {"_id": activo_id, "version": antes.get("version")}, {"$set": cambios}, session=session,
+        )
+        if not editado.matched_count:
+            raise Conflicto("Este equipo cambio mientras lo editabas. Actualiza la ficha antes de guardar.")
+        await _registrar_sugerencias({**antes, **cambios}, session=session)
     if "responsable_id" in datos:
         await cambiar_responsable(
-            "activo", activo_id, datos.get("responsable_id"), usuario=usuario, motivo=datos.get("motivo")
+            "activo", activo_id, datos.get("responsable_id"), usuario=usuario, motivo=datos.get("motivo"),
+            session=session, incrementar_version=not cambios,
         )
     elif "responsable_id" in cambios and cambios["responsable_id"] != antes.get("responsable_id"):
         # Vincular a una PC también puede cambiar el dueño, aunque el formulario
@@ -609,8 +635,9 @@ async def actualizar_activo(activo_id: ObjectId, datos: dict[str, Any], *, usuar
         await _registrar_historial_responsable(
             "activo", activo_id, cambios["responsable_id"], cambios.get("responsable_nombre"),
             None, datos.get("motivo") or "Responsable heredado del conjunto", usuario,
+            session=session,
         )
-    despues = await db["activos"].find_one({"_id": activo_id})
+    despues = await db["activos"].find_one({"_id": activo_id}, session=session)
     await registrar(
         "activo.editar",
         usuario_id=usuario.get("_id"),
@@ -621,6 +648,7 @@ async def actualizar_activo(activo_id: ObjectId, datos: dict[str, Any], *, usuar
         resumen=f"Equipo actualizado: {despues.get('nombre_equipo') or despues.get('tipo')}",
         antes={k: antes.get(k) for k in cambios if k not in {"campos_estado", "detalle_avanzado"}},
         despues={k: despues.get(k) for k in cambios if k not in {"campos_estado", "detalle_avanzado"}},
+        session=session,
     )
     return despues
 
@@ -631,6 +659,7 @@ async def _aplicar_detalle_avanzado(
     datos: dict[str, Any],
     cambios: dict[str, Any],
     usuario: dict[str, Any],
+    *, session: AsyncClientSession | None = None,
 ) -> None:
     """Sincroniza el interruptor, el detalle y los campos derivados."""
     if "opciones_avanzadas" in datos and datos["opciones_avanzadas"] is not None:
@@ -650,6 +679,7 @@ async def _aplicar_detalle_avanzado(
             resumen=f"Opciones avanzadas {'activadas' if activar else 'desactivadas'}",
             antes={"opciones_avanzadas": bool(antes.get("opciones_avanzadas"))},
             despues={"opciones_avanzadas": activar},
+            session=session,
         )
     if "detalle_avanzado" in datos and datos["detalle_avanzado"] is not None:
         if not cambios.get("opciones_avanzadas", bool(antes.get("opciones_avanzadas"))):
@@ -664,7 +694,7 @@ async def _aplicar_detalle_avanzado(
             else dict(detalle_nuevo)
         )
         _sincronizar_derivados(cambios["detalle_avanzado"], cambios, marcar_derivados=True)
-    await _registrar_cambios_componentes(activo_id, antes, cambios, usuario)
+    await _registrar_cambios_componentes(activo_id, antes, cambios, usuario, session=session)
 
 
 def _sincronizar_derivados(detalle: dict[str, Any], cambios: dict[str, Any], *, marcar_derivados: bool) -> None:
@@ -686,7 +716,8 @@ def _sincronizar_derivados(detalle: dict[str, Any], cambios: dict[str, Any], *, 
 
 
 async def _registrar_cambios_componentes(
-    activo_id: ObjectId, antes: dict[str, Any], cambios: dict[str, Any], usuario: dict[str, Any], ticket_id: ObjectId | None = None
+    activo_id: ObjectId, antes: dict[str, Any], cambios: dict[str, Any], usuario: dict[str, Any], ticket_id: ObjectId | None = None,
+    *, session: AsyncClientSession | None = None,
 ) -> None:
     if "detalle_avanzado" not in cambios:
         return
@@ -709,7 +740,8 @@ async def _registrar_cambios_componentes(
                 "usuario_id": usuario.get("_id"),
                 "usuario_nombre": usuario.get("nombre", ""),
                 "ticket_id": ticket_id,
-            }
+            },
+            session=session,
         )
 
 
@@ -1306,18 +1338,21 @@ async def _registrar_historial_responsable(
     fin_anterior: datetime | None,
     motivo: str | None,
     usuario: dict[str, Any],
+    *, session: AsyncClientSession | None = None,
 ) -> None:
     db = get_db()
     filtro = {"activo_id": entidad_id} if tipo == "activo" else {"conjunto_id": entidad_id}
     abierto = await db["historial_responsables"].find_one(
-        {**filtro, "fin": None}, sort=[("fecha", -1), ("_id", -1)]
+        {**filtro, "fin": None}, sort=[("fecha", -1), ("_id", -1)],
+        session=session,
     )
     if abierto and abierto.get("responsable_id") == responsable_id:
         return
     ahora = utcnow()
     if abierto:
         await db["historial_responsables"].update_one(
-            {"_id": abierto["_id"]}, {"$set": {"fin": ahora}}
+            {"_id": abierto["_id"]}, {"$set": {"fin": ahora}},
+            session=session,
         )
     documento = {
         **filtro,
@@ -1330,7 +1365,7 @@ async def _registrar_historial_responsable(
         "usuario_nombre": usuario.get("nombre", ""),
         "fecha": ahora,
     }
-    await db["historial_responsables"].insert_one(documento)
+    await db["historial_responsables"].insert_one(documento, session=session)
 
 
 async def cambiar_responsable(
@@ -1341,10 +1376,18 @@ async def cambiar_responsable(
     usuario: dict[str, Any],
     motivo: str | None = None,
     confirmar_transferencia: bool = False,
+    session: AsyncClientSession | None = None,
+    incrementar_version: bool = True,
 ) -> dict[str, Any]:
+    if session is None:
+        return await _escribir_inventario(lambda sesion: cambiar_responsable(
+            tipo, entidad_id, responsable_id, usuario=usuario, motivo=motivo,
+            confirmar_transferencia=confirmar_transferencia, session=sesion,
+            incrementar_version=incrementar_version,
+        ))
     db = get_db()
     coleccion = "activos" if tipo == "activo" else "conjuntos"
-    entidad = await db[coleccion].find_one({"_id": entidad_id})
+    entidad = await db[coleccion].find_one({"_id": entidad_id}, session=session)
     if entidad is None:
         raise NoEncontrado("Equipo no encontrado." if tipo == "activo" else "Conjunto no encontrado.")
     responsable_id = id_requerido(responsable_id, "responsable") if responsable_id else None
@@ -1352,13 +1395,13 @@ async def cambiar_responsable(
     if responsable_id and responsable_id == entidad.get("responsable_id"):
         from app.services import usuario_service
 
-        persona = await usuario_service.obtener(responsable_id)
+        persona = await usuario_service.obtener(responsable_id, session=session)
         if persona.get("activo") is False or persona.get("archivado"):
             # Conservar el responsable histórico sin propagar la baja a otros equipos.
             return entidad
     nombre = None
     if responsable_id:
-        persona = persona or await _responsable_para_asignacion(responsable_id)
+        persona = persona or await _responsable_para_asignacion(responsable_id, session=session)
         if persona.get("oficina_id") and entidad.get("oficina_id") and persona["oficina_id"] != entidad["oficina_id"]:
             if not confirmar_transferencia:
                 raise Validacion(
@@ -1381,6 +1424,7 @@ async def cambiar_responsable(
                     "de_oficina": entidad.get("oficina_nombre"),
                     "a_oficina": persona.get("oficina_nombre"),
                 },
+                session=session,
             )
         nombre = persona.get("nombre")
     await db[coleccion].update_one(
@@ -1392,28 +1436,34 @@ async def cambiar_responsable(
                 "uso_comun": bool(entidad_id and not responsable_id and tipo == "conjunto"),
                 "actualizado_en": utcnow(),
                 "actualizado_por": usuario.get("nombre", ""),
+                **({"version": (entidad.get("version") or 1) + 1} if tipo == "activo" and incrementar_version else {}),
             }
         },
+        session=session,
     )
     if tipo == "conjunto" and responsable_id:
         # Los activos sin responsable propio siguen al conjunto. Registrar cada
         # asignación y no pisar al que haya sido asignado mientras se leía la PC.
         componentes = await db["activos"].find(
-            {"conjunto_id": entidad_id, "responsable_id": None}, {"_id": 1},
+            {"conjunto_id": entidad_id, "responsable_id": None}, {"_id": 1, "version": 1},
+            session=session,
         ).to_list(None)
         for componente in componentes:
             resultado = await db["activos"].update_one(
                 {"_id": componente["_id"], "conjunto_id": entidad_id, "responsable_id": None},
                 {"$set": {"responsable_id": responsable_id, "responsable_nombre": nombre,
                           "uso_comun": False, "actualizado_en": utcnow(),
-                          "actualizado_por": usuario.get("nombre", "")}},
+                          "actualizado_por": usuario.get("nombre", ""),
+                          "version": (componente.get("version") or 1) + 1}},
+                session=session,
             )
             if resultado.matched_count:
                 await _registrar_historial_responsable(
                     "activo", componente["_id"], responsable_id, nombre, None,
                     motivo or "Responsable heredado del conjunto", usuario,
+                    session=session,
                 )
-    await _registrar_historial_responsable(tipo, entidad_id, responsable_id, nombre, None, motivo, usuario)
+    await _registrar_historial_responsable(tipo, entidad_id, responsable_id, nombre, None, motivo, usuario, session=session)
     await registrar(
         "activo.responsable",
         usuario_id=usuario.get("_id"),
@@ -1427,8 +1477,9 @@ async def cambiar_responsable(
         ),
         antes={"responsable": entidad.get("responsable_nombre")},
         despues={"responsable": nombre, "motivo": motivo},
+        session=session,
     )
-    return await db[coleccion].find_one({"_id": entidad_id})
+    return await db[coleccion].find_one({"_id": entidad_id}, session=session)
 
 
 # ── Consultas de apoyo ───────────────────────────────────────

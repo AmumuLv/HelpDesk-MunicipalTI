@@ -1,0 +1,29 @@
+﻿Fecha: 2026-11-20T08:23:34.4197901-05:00 Commit: c578d19c849a8cd156cf314877e51f004627b2ab
+Comando: docker compose -p helpdesk-rendimiento-ficticio -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml -f compose.rendimiento.yml up -d --no-build --wait --wait-timeout 360
+Validado: nombre, vol�menes exclusivos y puertos de loopback.
+ Network helpdesk-rendimiento-ficticio_datos Creating 
+ Network helpdesk-rendimiento-ficticio_escaneo Creating 
+ Network helpdesk-rendimiento-ficticio_datos Creating 
+ Network helpdesk-rendimiento-ficticio_escaneo Creating 
+ Network helpdesk-rendimiento-ficticio_escaneo Created 
+ Network helpdesk-rendimiento-ficticio_escaneo Created 
+ Container helpdesk-rendimiento-ficticio-clamav-1 Creating 
+ Network helpdesk-rendimiento-ficticio_datos Created 
+ Network helpdesk-rendimiento-ficticio_datos Created 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Creating 
+ Container helpdesk-rendimiento-ficticio-redis-1 Creating 
+ Container helpdesk-rendimiento-ficticio-redis-1 Created 
+ Container helpdesk-rendimiento-ficticio-mongo-1 Created 
+ Container helpdesk-rendimiento-ficticio-mongo-init-1 Creating 
+ Container helpdesk-rendimiento-ficticio-clamav-1 Created 
+ Container helpdesk-rendimiento-ficticio-mongo-init-1 Created 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-1 Creating 
+ Container helpdesk-rendimiento-ficticio-mongo-migrar-1 Created 
+ Container helpdesk-rendimiento-ficticio-api-1 Creating 
+ Container helpdesk-rendimiento-ficticio-worker-1 Creating 
+ Container helpdesk-rendimiento-ficticio-api-1 Created 
+ Container helpdesk-rendimiento-ficticio-web-1 Creating 
+ service:web:1 Error response from daemon: No such image: helpdesk-rendimiento-ficticio-web:latest 
+ Container helpdesk-rendimiento-ficticio-proxy-1 Creating 
+Error response from daemon: No such image: helpdesk-rendimiento-ficticio-web:latest
+Salida: 1

@@ -1,0 +1,21 @@
+Fecha 2026-11-25, America/Lima. Referencia 51d5c71 e integración del paso 5.
+Cada valor procede del guion evaluar-volumen.py, que construye historias ficticias.
+
+$ $base = Join-Path $env:TEMP 'helpdesk-tickets-ia-referencia-c5'
+$ Get-Content -Raw docs/evidencias/tickets-integracion-05/evaluar-volumen.py | docker compose -p helpdesk-integracion-tickets -f "$base/compose.pruebas.yml" -f "$env:TEMP/helpdesk-integracion-tickets-pruebas.yml" run -T --no-deps --rm tests python - anterior
+tendencia horizonte 7 MAE 0.0357 cobertura banda anterior 28/28 (100.0%)
+tendencia horizonte 14 MAE 0 cobertura banda anterior 56/56 (100.0%)
+tendencia horizonte 30 MAE 0 cobertura banda anterior 120/120 (100.0%)
+intermitente_con_picos horizonte 7 MAE 1.4286 cobertura banda anterior 28/28 (100.0%)
+intermitente_con_picos horizonte 14 MAE 3.6964 cobertura banda anterior 55/56 (98.2%)
+intermitente_con_picos horizonte 30 MAE 2.775 cobertura banda anterior 118/120 (98.3%)
+Salida 0.
+
+$ Get-Content -Raw docs/evidencias/tickets-integracion-05/evaluar-volumen.py | docker compose -p helpdesk-integracion-tickets -f compose.pruebas.yml -f "$env:TEMP/helpdesk-integracion-tickets-pruebas.yml" run -T --no-deps --rm tests python - integrada
+tendencia horizonte 7 metodo tendencia_lineal MAE {'ultimo_valor': 0.21428571428571427, 'promedio_historico': 5.214285714285714, 'promedio_movil_28d': 0.7142857142857143, 'mediana_movil_28d': 0.7142857142857143, 'tendencia_lineal': 0.03571428571428571}
+tendencia horizonte 14 metodo tendencia_lineal MAE {'ultimo_valor': 0.21428571428571427, 'promedio_historico': 4.964285714285714, 'promedio_movil_28d': 0.7142857142857143, 'mediana_movil_28d': 0.7142857142857143, 'tendencia_lineal': 0}
+tendencia horizonte 30 metodo tendencia_lineal MAE {'ultimo_valor': 0.5666666666666667, 'promedio_historico': 4.566666666666666, 'promedio_movil_28d': 1.0666666666666667, 'mediana_movil_28d': 1.0666666666666667, 'tendencia_lineal': 0}
+intermitente_con_picos horizonte 7 metodo mediana_movil_28d MAE {'ultimo_valor': 0.42857142857142855, 'promedio_historico': 3.678571428571429, 'promedio_movil_28d': 2.071428571428571, 'mediana_movil_28d': 0.3214285714285714, 'tendencia_lineal': 1.4285714285714286}
+intermitente_con_picos horizonte 14 metodo ultimo_valor MAE {'ultimo_valor': 2.5535714285714284, 'promedio_historico': 5.017857142857143, 'promedio_movil_28d': 3.8392857142857144, 'mediana_movil_28d': 3.3392857142857144, 'tendencia_lineal': 3.6964285714285716}
+intermitente_con_picos horizonte 30 metodo ultimo_valor MAE {'ultimo_valor': 2.25, 'promedio_historico': 3.0833333333333335, 'promedio_movil_28d': 3.0, 'mediana_movil_28d': 2.25, 'tendencia_lineal': 2.775}
+Salida 0.

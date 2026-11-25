@@ -11,6 +11,7 @@ compuesta (oficina + conjunto + dispositivo).
 
 from __future__ import annotations
 
+import logging
 import re
 import secrets
 from datetime import timedelta
@@ -18,11 +19,15 @@ from difflib import SequenceMatcher
 from typing import Any
 
 from bson import ObjectId
+from pymongo.asynchronous.client_session import AsyncClientSession
+from pymongo.errors import PyMongoError
+from pymongo.read_concern import ReadConcern
+from pymongo.write_concern import WriteConcern
 
 from app.core.audit import registrar
 from app.domain.equipos import componente_escritorio
 from app.core.db import get_db
-from app.core.errors import Conflicto, NoEncontrado, Prohibido, Validacion
+from app.core.errors import AppError, Conflicto, DependenciaNoDisponible, NoEncontrado, Prohibido, Validacion
 from app.core.ids import (
     clave,
     clave_oscura,
@@ -42,6 +47,7 @@ from app.domain.constants import (
 )
 from app.domain.permissions import tiene_permiso
 from app.services import catalogo_service, excel_service, inventario_service, org_service, usuario_service
+from starlette.concurrency import run_in_threadpool
 
 # Claves logicas -> posibles cabeceras en el archivo
 DETECCION_AUTOMATICA: dict[str, list[str]] = {
@@ -65,7 +71,9 @@ DETECCION_AUTOMATICA: dict[str, list[str]] = {
 
 CAMPOS_SENSIBLES_NO_APLICA = ("codigo_patrimonial", "direccion_mac", "direccion_ip", "tamano_pantalla")
 
-ESTADOS = {"subido", "analizado", "previsualizado", "confirmado", "deshecho", "error"}
+ESTADOS_APLICADOS = {"confirmado", "confirmado_con_errores"}
+ESTADOS_EDITABLES = {"subido", "analizado", "previsualizado", "deshecho", "error"}
+logger = logging.getLogger(__name__)
 
 
 async def _cargar_grupos_responsables_excel() -> list[dict[str, Any]]:
@@ -164,22 +172,24 @@ async def listar_responsables_excel() -> list[dict[str, Any]]:
     ]
 
 
-async def _sincronizar_responsables_conjuntos(conjunto_ids, *, usuario: dict[str, Any]) -> None:
+async def _sincronizar_responsables_conjuntos(
+    conjunto_ids, *, usuario: dict[str, Any], session: AsyncClientSession | None = None,
+) -> None:
     """Una PC completa sigue al mismo responsable de sus componentes activos."""
     db = get_db()
     for conjunto_id in set(conjunto_ids):
         componentes = await db["activos"].find(
-            {"conjunto_id": conjunto_id, "activo": {"$ne": False}}, {"responsable_id": 1}
+            {"conjunto_id": conjunto_id, "activo": {"$ne": False}}, {"responsable_id": 1}, session=session,
         ).to_list(None)
         responsables = {componente.get("responsable_id") for componente in componentes}
         if len(responsables) != 1:
             continue
         responsable_id = next(iter(responsables))
-        conjunto = await db["conjuntos"].find_one({"_id": conjunto_id})
+        conjunto = await db["conjuntos"].find_one({"_id": conjunto_id}, session=session)
         if conjunto and conjunto.get("responsable_id") != responsable_id:
             await inventario_service.cambiar_responsable(
                 "conjunto", conjunto_id, responsable_id, usuario=usuario,
-                motivo="Responsable común de los componentes confirmado desde el Excel",
+                motivo="Responsable común de los componentes confirmado desde el Excel", session=session,
             )
 
 
@@ -349,7 +359,7 @@ def detectar_mapeo(cabeceras: list[str]) -> dict[str, dict[str, Any]]:
 
 async def subir(contenido: bytes, nombre_archivo: str, *, usuario: dict[str, Any]) -> dict[str, Any]:
     """1. Subir. Devuelve el analisis inicial (hojas, zonas, oficinas, columnas)."""
-    hojas = excel_service.leer_archivo(contenido, nombre_archivo)
+    hojas = await run_in_threadpool(excel_service.leer_archivo, contenido, nombre_archivo)
     db = get_db()
     analisis_hojas: list[dict[str, Any]] = []
     total_filas = 0
@@ -435,7 +445,7 @@ async def subir(contenido: bytes, nombre_archivo: str, *, usuario: dict[str, Any
         "resumen": {},
         "creados": [],
         "actualizados": [],
-        "omtidos": [],
+        "omitidos": [],
         "reversible": True,
     }
     await db["importaciones"].insert_one(documento)
@@ -460,10 +470,21 @@ async def subir(contenido: bytes, nombre_archivo: str, *, usuario: dict[str, Any
     }
 
 
+def _leer_omitidos(documento: dict[str, Any]) -> None:
+    """Normaliza en memoria las filas omitidas de lotes anteriores."""
+    legado = documento.get("omtidos")
+    if not isinstance(legado, list):
+        return
+    omitidos = documento.setdefault("omitidos", legado)
+    if documento.get("resumen"):
+        documento["resumen"].setdefault("omitidos", len(omitidos))
+
+
 async def obtener_lote(lote_id: str) -> dict[str, Any]:
     documento = await get_db()["importaciones"].find_one({"lote_id": lote_id})
     if documento is None:
         raise NoEncontrado("No se encontro el lote de importacion. Vuelve a subir el archivo.")
+    _leer_omitidos(documento)
     return documento
 
 
@@ -482,9 +503,11 @@ async def guardar_ajustes(lote_id: str, ajustes: dict[str, Any], *, usuario: dic
     if ajustes and "mapeo_global" in (ajustes or {}):
         for nombre_hoja in documento.get("mapeo", {}):
             actual.setdefault(nombre_hoja, {})["mapeo"] = ajustes["mapeo_global"]
-    await get_db()["importaciones"].update_one(
-        {"lote_id": lote_id}, {"$set": {"ajustes": actual, "estado": "analizado", "actualizado_en": utcnow()}}
+    cambio = await get_db()["importaciones"].update_one(
+        {"lote_id": lote_id, "estado": {"$in": list(ESTADOS_EDITABLES)}, "operacion_en_curso": {"$ne": True}}, {"$set": {"ajustes": actual, "estado": "analizado", "actualizado_en": utcnow()}}
     )
+    if not cambio.matched_count:
+        raise Conflicto("El lote ya se confirmo o tiene una operacion en curso.")
     return {"lote_id": lote_id, "ajustes": actual}
 
 
@@ -511,10 +534,8 @@ async def guardar_mapeo_reutilizable(ajustes: dict[str, Any], *, usuario: dict[s
     return {"mapeo": global_mapeo}
 
 
-async def _resolucion_hoja(
-    nombre_hoja: str, documento: dict[str, Any], *, usuario: dict[str, Any]
-) -> tuple[dict[str, Any] | None, dict[str, Any]]:
-    """Resuelve la zona destino de una hoja (crea si el administrador lo permite)."""
+async def _zona_prevista(nombre_hoja: str, documento: dict[str, Any]) -> dict[str, Any]:
+    """Resuelve el destino previsto sin escribir en el inventario."""
     db = get_db()
     ajustes = (documento.get("ajustes") or {}).get(nombre_hoja) or {}
     analisis = next((h for h in documento["analisis"]["hojas"] if h["nombre_hoja"] == nombre_hoja), {})
@@ -523,14 +544,12 @@ async def _resolucion_hoja(
     if fusionar:
         zona = await db["zonas"].find_one({"_id": ObjectId(str(fusionar))})
         if zona:
-            return zona, ajustes
+            return zona
     zona = await db["zonas"].find_one({"nombre_normalizado": clave(zona_nombre)})
     if zona:
-        return zona, ajustes
+        return zona
     if ajustes.get("crear_zona", True):
-        nuevo = await org_service.crear_zona({"nombre": zona_nombre}, usuario=usuario)
-        zona = await db["zonas"].find_one({"_id": nuevo})
-        return zona, ajustes
+        return {"_id": None, "nombre": zona_nombre}
     raise Prohibido(
         f"La zona '{zona_nombre}' no existe. Activa la creacion de zonas o elige una existente.",
         detalles={"hoja": nombre_hoja, "zona": zona_nombre},
@@ -550,14 +569,13 @@ def _sin_dato(texto: str) -> str:
 
 
 async def _preparar_filas(
-    documento: dict[str, Any], *, usuario: dict[str, Any], filas_excluidas: list[int] | None = None
+    documento: dict[str, Any], *, filas_excluidas: list[int] | None = None
 ) -> dict[str, Any]:
     """Aplica reglas de normalizacion y devuelve filas con advertencias/errores."""
     db = get_db()
     filas_excluidas = set(filas_excluidas or [])
     sinonimos = await catalogo_service.mapa_sinonimos()
     tipos_conocidos = {clave(t): t for t in await catalogo_service.tipos_existentes()}
-    usuarios_por_oficina: dict[str, list[dict[str, Any]]] = {}
     filas: list[dict[str, Any]] = []
     reglas = [
         "Se recortan espacios sobrantes, incluidos los no separables.",
@@ -576,7 +594,7 @@ async def _preparar_filas(
         ajustes = (documento.get("ajustes") or {}).get(nombre_hoja) or {}
         if ajustes.get("excluir"):
             continue
-        zona, _ = await _resolucion_hoja(nombre_hoja, documento, usuario=usuario)
+        zona = await _zona_prevista(nombre_hoja, documento)
         mapeo = dict(documento.get("mapeo", {}).get(nombre_hoja) or {})
         mapeo.update(ajustes.get("mapeo") or {})
         area_columna = (mapeo.get("area") or {}).get("columna")
@@ -674,7 +692,7 @@ async def _preparar_filas(
                 "lote_id": documento.get("lote_id"),
                 "hoja": nombre_hoja,
                 "grupo_crudo": grupo,
-                "zona_id": str(zona["_id"]),
+                "zona_id": str(zona["_id"]) if zona["_id"] else None,
                 "zona_nombre": zona["nombre"],
                 "oficina_nombre": oficina,
                 "conjunto_nombre": etiqueta_conjunto,
@@ -733,9 +751,11 @@ async def _preparar_filas(
             fila["responsable_estado"] = "uso_comun"
             continue
 
-        oficina = await db["oficinas"].find_one(
-            {"zona_id": ObjectId(fila["zona_id"]), "nombre_normalizado": clave(fila["oficina_nombre"])}
-        )
+        oficina = None
+        if fila["zona_id"]:
+            oficina = await db["oficinas"].find_one(
+                {"zona_id": ObjectId(fila["zona_id"]), "nombre_normalizado": clave(fila["oficina_nombre"])}
+            )
         if oficina is None:
             fila["advertencias"].append(f"Se creara la oficina '{fila['oficina_nombre']}' en {fila['zona_nombre']}.")
             fila["responsable_id"] = None
@@ -858,6 +878,8 @@ async def _identificar_equipo(fila: dict[str, Any], repetidas: list[dict[str, An
     if nombre_unico:
         fila["clave_natural_preview"] = f"{fila['clave_natural_preview'].rsplit('#', 1)[0]}|nombre|{clave(nombre)}"
 
+    if not fila["zona_id"]:
+        return None
     oficina = await db.oficinas.find_one({
         "zona_id": ObjectId(fila["zona_id"]), "nombre_normalizado": clave(fila["oficina_nombre"]),
     })
@@ -892,11 +914,20 @@ async def _identificar_equipo(fila: dict[str, Any], repetidas: list[dict[str, An
 
 
 async def previsualizar(
-    lote_id: str, *, filas_excluidas: list[int] | None = None, no_aplicar_confirmado: list[str] | None = None, usuario: dict[str, Any]
+    lote_id: str,
+    *,
+    filas_excluidas: list[int] | None = None,
+    no_aplicar_confirmado: list[str] | None = None,
+    usuario: dict[str, Any],
+    token_operacion: str | None = None,
 ) -> dict[str, Any]:
     """5. Vista previa + validacion + simulacion (dry-run)."""
     documento = await obtener_lote(lote_id)
-    preparacion = await _preparar_filas(documento, usuario=usuario, filas_excluidas=filas_excluidas)
+    if documento.get("estado") not in ESTADOS_EDITABLES or (
+        documento.get("operacion_en_curso") and documento.get("operacion_token") != token_operacion
+    ):
+        raise Conflicto("El lote ya se confirmo o tiene una operacion en curso.")
+    preparacion = await _preparar_filas(documento, filas_excluidas=filas_excluidas)
     filas = preparacion["filas"]
     db = get_db()
     confirmado = set(no_aplicar_confirmado or [])
@@ -1026,8 +1057,11 @@ async def previsualizar(
         }
     )
     zonas = sorted({f["zona_nombre"] for f in filas})
-    await db["importaciones"].update_one(
-        {"lote_id": lote_id},
+    reserva = (
+        {"operacion_token": token_operacion} if token_operacion else {"operacion_en_curso": {"$ne": True}}
+    )
+    cambio = await db["importaciones"].update_one(
+        {"lote_id": lote_id, "estado": {"$in": list(ESTADOS_EDITABLES)}, **reserva},
         {
             "$set": {
                 "estado": "previsualizado",
@@ -1038,6 +1072,8 @@ async def previsualizar(
             }
         },
     )
+    if not cambio.matched_count:
+        raise Conflicto("El lote ya se confirmo o tiene una operacion en curso.")
     return {
         "lote_id": lote_id,
         "filas": filas,
@@ -1055,127 +1091,157 @@ async def _confirmar_lote(
     no_aplicar_confirmado: list[str] | None = None,
     crear_usuarios_faltantes: bool = False,
     usuario: dict[str, Any],
+    token_operacion: str,
 ) -> dict[str, Any]:
-    """8. Importar las filas válidas; los errores individuales se muestran al terminar."""
+    """Valida el lote y confirma por separado cada fila importable."""
     db = get_db()
+    lotes = db["importaciones"]
     documento = await obtener_lote(lote_id)
-    if documento.get("estado") == "confirmado":
+    reserva = {"lote_id": lote_id, "operacion_token": token_operacion}
+    activa = {**reserva, "estado": "confirmando"}
+    if documento.get("estado") in ESTADOS_APLICADOS:
         raise Conflicto("Esta importacion ya fue confirmada. Usa 'Deshacer' si necesitas revertirla.")
-    previsualizacion = await previsualizar(
-        lote_id,
-        filas_excluidas=filas_excluidas or documento.get("filas_excluidas") or [],
-        no_aplicar_confirmado=no_aplicar_confirmado or documento.get("no_aplicar_confirmado") or [],
-        usuario=usuario,
-    )
-    filas = previsualizacion["filas"]
-    importables = [f for f in filas if f["accion"] in {"crear", "actualizar"} and f["valida"]]
 
-    creados: list[str] = []
-    actualizados: list[str] = []
-    omitidos: list[str] = []
+    if documento.get("estado") == "confirmando":
+        # Un reinicio puede interrumpir la respuesta sin deshacer filas confirmadas.
+        # Se retoma la misma vista previa y se saltan las filas que ya se guardaron.
+        if documento.get("confirmacion_crear_usuarios") != crear_usuarios_faltantes:
+            raise Conflicto("Reintenta con la misma opcion de crear perfiles que tenia la confirmacion original.")
+        filas = documento["previsualizacion_filas"]
+        progreso_anterior = documento.get("confirmacion_filas", [])
+    else:
+        previa = await previsualizar(
+            lote_id,
+            filas_excluidas=filas_excluidas or documento.get("filas_excluidas") or [],
+            no_aplicar_confirmado=no_aplicar_confirmado or documento.get("no_aplicar_confirmado") or [],
+            usuario=usuario,
+            token_operacion=token_operacion,
+        )
+        inicio = await lotes.update_one(
+            {**reserva, "estado": "previsualizado"},
+            {"$set": {
+                "estado": "confirmando", "confirmacion_crear_usuarios": crear_usuarios_faltantes,
+                "confirmacion_filas": [],
+            }},
+        )
+        if not inicio.matched_count:
+            raise Conflicto("El lote cambio durante la confirmacion.")
+        filas = previa["filas"]
+        progreso_anterior = []
+
+    completadas = {(fila["hoja"], fila["numero"]): fila for fila in progreso_anterior}
     errores: list[str] = []
-    conjuntos_creados = 0
-    usuarios_creados = 0
-    zonas_nuevas: list[str] = []
-    oficinas_nuevas: list[str] = []
-    cache_conjuntos: dict[str, ObjectId] = {}
-    cache_oficinas: dict[str, ObjectId] = {}
-    cache_responsables: dict[tuple[ObjectId, str], ObjectId] = {}
+    omitidos: list[str] = []
 
-    try:
-        async with db.client.start_session() as sesion:  # type: ignore[attr-defined]
-            async with await sesion.start_transaction():
-                for fila in importables:
-                    try:
-                        resultado = await _importar_fila(
-                            db,
-                            fila,
-                            usuario=usuario,
-                            cache_conjuntos=cache_conjuntos,
-                            cache_oficinas=cache_oficinas,
-                            cache_responsables=cache_responsables,
-                            crear_usuarios=crear_usuarios_faltantes,
-                            contadores={"conjuntos_creados": 0, "usuarios_creados": 0, "zonas": zonas_nuevas, "oficinas": oficinas_nuevas},
-                        )
-                        if resultado["accion"] == "crear":
-                            creados.append(resultado["id"])
-                        else:
-                            actualizados.append(resultado["id"])
-                        if resultado.get("conjuntos_creados"):
-                            conjuntos_creados += resultado["conjuntos_creados"]
-                        if resultado.get("usuarios_creados"):
-                            usuarios_creados += resultado["usuarios_creados"]
-                    except Exception as exc:  # una fila no detiene el lote
-                        omitidos.append(str(fila["numero"]))
-                        errores.append(f"Fila {fila['numero']}: {exc}")
-    except Exception as exc:
-        raise Validacion(f"No se pudo confirmar la importacion: {exc}") from exc
+    async with db.client.start_session() as session:
+        for fila in filas:
+            referencia = (fila["hoja"], fila["numero"])
+            if referencia in completadas:
+                continue
+            if not fila["valida"] or fila["accion"] not in {"crear", "actualizar"}:
+                omitidos.append(str(fila["numero"]))
+                if fila["errores"] and not fila["excluida"]:
+                    errores.append(f"{fila['hoja']}, fila {fila['numero']}: " + " ".join(fila["errores"]))
+                continue
 
-    await _sincronizar_responsables_conjuntos(cache_conjuntos.values(), usuario=usuario)
-    for fila in filas:
-        if fila["accion"] == "omitir" or fila["excluida"]:
-            omitidos.append(str(fila["numero"]))
-    await db["importaciones"].update_one(
-        {"lote_id": lote_id},
-        {
-            "$set": {
-                "estado": "confirmado",
-                "confirmado_en": utcnow(),
-                "creados": creados,
-                "actualizados": actualizados,
-                "omtidos": omitidos,
-                "resumen": {
-                    "creados": len(creados),
-                    "actualizados": len(actualizados),
-                    "omitidos": len(omitidos),
-                    "errores": len(errores),
-                    "conjuntos_creados": conjuntos_creados,
-                    "usuarios_creados": usuarios_creados,
-                    "zonas_creadas": zonas_nuevas,
-                    "oficinas_creadas": oficinas_nuevas,
-                    "sin_codigo_advertencia": sum(
-                        1 for f in importables if not f["codigo_patrimonial"]
-                    ),
-                    "detalle": errores[:200],
-                    "reversible": not actualizados,
-                },
-                "reversible": not actualizados,
-            }
-        },
-    )
-    await db["configuracion"].update_one(
-        {"_id": "config"}, {"$set": {"inventario.importacion_completada": True}}, upsert=True
-    )
-    await registrar(
-        "importacion.confirmar",
-        usuario_id=usuario.get("_id"),
-        usuario_nombre=usuario.get("nombre", ""),
-        rol=usuario.get("rol", ""),
-        entidad="importacion",
-        entidad_id=lote_id,
-        resumen=(
-            f"{lote_id}: {len(creados)} creados, {len(actualizados)} actualizados, {len(omitidos)} omitidos"
-        ),
-        despues={
+            async def aplicar(sesion_fila: AsyncClientSession) -> dict[str, Any]:
+                resultado = await _importar_fila(
+                    db, fila, usuario=usuario, crear_usuarios=crear_usuarios_faltantes, session=sesion_fila,
+                )
+                resultado.update({"hoja": fila["hoja"], "numero": fila["numero"]})
+                progreso = await lotes.update_one(
+                    activa,
+                    {"$push": {"confirmacion_filas": resultado}, "$set": {"operacion_inicio": utcnow()}},
+                    session=sesion_fila,
+                )
+                if not progreso.matched_count:
+                    raise Conflicto("La reserva de confirmacion vencio.", codigo="reserva_importacion_perdida")
+                return resultado
+
+            try:
+                completadas[referencia] = await session.with_transaction(
+                    aplicar, read_concern=ReadConcern("snapshot"),
+                    write_concern=WriteConcern("majority"), max_commit_time_ms=10_000,
+                )
+            except AppError as exc:
+                if exc.codigo == "reserva_importacion_perdida":
+                    raise
+                omitidos.append(str(fila["numero"]))
+                errores.append(f"{fila['hoja']}, fila {fila['numero']}: {exc.mensaje}")
+            except PyMongoError as exc:
+                # El resultado del commit puede ser incierto. Solo el marcador
+                # persistido en la misma sesion permite saber si se aplico la fila.
+                if exc.has_error_label("UnknownTransactionCommitResult"):
+                    raise DependenciaNoDisponible("Reintenta la confirmacion para verificar las filas guardadas.") from exc
+                logger.warning("No se pudo confirmar una fila de inventario (%s)", type(exc).__name__)
+                omitidos.append(str(fila["numero"]))
+                errores.append(f"{fila['hoja']}, fila {fila['numero']}: no se pudieron guardar los cambios.")
+            except Exception as exc:
+                logger.exception("Fallo al confirmar una fila de inventario (%s)", type(exc).__name__)
+                omitidos.append(str(fila["numero"]))
+                errores.append(f"{fila['hoja']}, fila {fila['numero']}: no se pudieron guardar los cambios.")
+
+        # La persona del conjunto depende de todos sus componentes activos. Se
+        # reconcilia tras confirmar las filas, para que un equipo anterior del
+        # lote no cambie por anticipado la herencia de responsable del siguiente.
+        conjuntos = {registro["conjunto_id"] for registro in completadas.values() if registro["conjunto_id"]}
+        for conjunto_id in conjuntos:
+            async def sincronizar(sesion_grupo: AsyncClientSession) -> None:
+                renovada = await lotes.update_one(
+                    activa, {"$set": {"operacion_inicio": utcnow()}}, session=sesion_grupo,
+                )
+                if not renovada.matched_count:
+                    raise Conflicto("La reserva de confirmacion vencio.", codigo="reserva_importacion_perdida")
+                await _sincronizar_responsables_conjuntos([conjunto_id], usuario=usuario, session=sesion_grupo)
+
+            await session.with_transaction(sincronizar, write_concern=WriteConcern("majority"), max_commit_time_ms=10_000)
+
+        creados = [fila["id"] for fila in completadas.values() if fila["accion"] == "crear"]
+        actualizados = [fila["id"] for fila in completadas.values() if fila["accion"] == "actualizar"]
+        resumen = {
             "creados": len(creados),
             "actualizados": len(actualizados),
             "omitidos": len(omitidos),
-            "errores": errores[:20],
-        },
-    )
-    return {
-        "lote_id": lote_id,
-        "creados": len(creados),
-        "actualizados": len(actualizados),
-        "omitidos": len(omitidos),
-        "errores": len(errores),
-        "conjuntos_creados": conjuntos_creados,
-        "usuarios_creados": usuarios_creados,
-        "zonas_creadas": zonas_nuevas,
-        "oficinas_creadas": oficinas_nuevas,
-        "reversible": not actualizados,
-        "detalle": errores[:200],
-    }
+            "errores": len(errores),
+            "conjuntos_creados": sum(fila["conjuntos_creados"] for fila in completadas.values()),
+            "usuarios_creados": sum(fila["usuarios_creados"] for fila in completadas.values()),
+            "zonas_creadas": [fila["zona_creada"] for fila in completadas.values() if fila["zona_creada"]],
+            "oficinas_creadas": [fila["oficina_creada"] for fila in completadas.values() if fila["oficina_creada"]],
+            "sin_codigo_advertencia": sum(fila["sin_codigo"] for fila in completadas.values()),
+            "detalle": errores[:200],
+            "reversible": bool(creados) and not actualizados,
+        }
+        estado = "confirmado_con_errores" if errores else "confirmado"
+
+        async def finalizar(sesion_lote: AsyncClientSession) -> None:
+            cerrado = await lotes.update_one(
+                activa,
+                {"$set": {
+                    "estado": estado, "confirmado_en": utcnow(), "creados": creados,
+                    "actualizados": actualizados, "omitidos": omitidos, "resumen": resumen,
+                    "reversible": resumen["reversible"],
+                }},
+                session=sesion_lote,
+            )
+            if not cerrado.matched_count:
+                raise Conflicto("La reserva de confirmacion vencio.", codigo="reserva_importacion_perdida")
+            if completadas:
+                await db["configuracion"].update_one(
+                    {"_id": "config"}, {"$set": {"inventario.importacion_completada": True}},
+                    upsert=True, session=sesion_lote,
+                )
+            await registrar(
+                "importacion.confirmar", usuario_id=usuario.get("_id"),
+                usuario_nombre=usuario.get("nombre", ""), rol=usuario.get("rol", ""),
+                entidad="importacion", entidad_id=lote_id,
+                resultado="parcial" if errores else "ok",
+                resumen=f"{lote_id}: {len(creados)} creados, {len(actualizados)} actualizados, {len(omitidos)} omitidos",
+                despues={k: resumen[k] for k in ("creados", "actualizados", "omitidos", "errores")},
+                session=sesion_lote,
+            )
+
+        await session.with_transaction(finalizar, write_concern=WriteConcern("majority"), max_commit_time_ms=10_000)
+    return {"lote_id": lote_id, **resumen}
 
 
 async def _importar_fila(
@@ -1183,214 +1249,212 @@ async def _importar_fila(
     fila: dict[str, Any],
     *,
     usuario: dict[str, Any],
-    cache_conjuntos: dict[str, ObjectId],
-    cache_oficinas: dict[str, ObjectId],
-    cache_responsables: dict[tuple[ObjectId, str], ObjectId],
     crear_usuarios: bool,
-    contadores: dict[str, Any],
+    session: AsyncClientSession,
 ) -> dict[str, Any]:
-    # No crear perfiles si el destino cambió después de la previsualización.
+    # Preparar los cambios desde la vista previa inmutable. El driver puede
+    # ejecutar este callback otra vez y cada intento relee sus propios datos.
     clave_natural = fila["clave_natural_preview"]
     activo_existente = None
     if fila.get("existente_id"):
-        activo_existente = await db["activos"].find_one({"_id": ObjectId(fila["existente_id"])})
+        activo_existente = await db["activos"].find_one({"_id": ObjectId(fila["existente_id"])}, session=session)
         if activo_existente is None:
-            raise Validacion("El equipo cambió después de la vista previa. Vuelve a revisar la importación.")
+            raise Validacion("El equipo cambio despues de la vista previa. Vuelve a revisar la importacion.")
         clave_natural = activo_existente["clave_natural"]
     else:
         identidades = [{"clave_natural": clave_natural}]
         for campo in ("codigo_patrimonial", "direccion_mac"):
             if fila.get(campo):
                 identidades.append({campo: fila[campo]})
-        if await db["activos"].find_one({"$or": identidades}, {"_id": 1}):
-            raise Conflicto("El inventario cambió después de la vista previa. Vuelve a revisar la importación.")
-    zona_id = ObjectId(fila["zona_id"])
-    clave_oficina = f"{fila['zona_id']}|{clave(fila['oficina_nombre'])}"
-    if clave_oficina not in cache_oficinas:
-        oficina = await org_service.oficina_por_nombre(
-            fila["oficina_nombre"], zona_id, crear=True, usuario=usuario
+        if await db["activos"].find_one({"$or": identidades}, {"_id": 1}, session=session):
+            raise Conflicto("El inventario cambio despues de la vista previa. Vuelve a revisar la importacion.")
+
+    zona_creada = oficina_creada = None
+    if fila["zona_id"]:
+        zona_id = ObjectId(fila["zona_id"])
+    else:
+        zona = await db["zonas"].find_one({"nombre_normalizado": clave(fila["zona_nombre"])}, session=session)
+        if zona is None:
+            zona_id = await org_service.crear_zona({"nombre": fila["zona_nombre"]}, usuario=usuario, session=session)
+            zona_creada = fila["zona_nombre"]
+        else:
+            zona_id = zona["_id"]
+
+    oficina = await org_service.oficina_por_nombre(fila["oficina_nombre"], zona_id, session=session)
+    if oficina is None:
+        oficina_id = await org_service.crear_oficina(
+            {"nombre": fila["oficina_nombre"], "zona_id": zona_id}, usuario=usuario, session=session,
         )
-        if oficina is None:
-            raise ValueError(f"no se pudo crear la oficina '{fila['oficina_nombre']}'")
-        cache_oficinas[clave_oficina] = oficina["_id"]
-        if not await db["oficinas"].find_one({"zona_id": zona_id, "nombre_normalizado": clave(fila["oficina_nombre"])}):
-            contadores["oficinas"].append(fila["oficina_nombre"])
-    oficina_id = cache_oficinas[clave_oficina]
-    zona = await db["zonas"].find_one({"_id": zona_id})
-    if zona is None:
-        raise ValueError("la zona ya no existe")
+        oficina_creada = fila["oficina_nombre"]
+    else:
+        oficina_id = oficina["_id"]
 
     conjunto_id = None
+    conjuntos_creados = 0
     if fila["es_conjunto"] and fila["conjunto_nombre"]:
-        clave_conjunto = f"{oficina_id}|{clave(fila['conjunto_nombre'])}"
-        if clave_conjunto not in cache_conjuntos:
-            existente = await db["conjuntos"].find_one(
-                {"oficina_id": oficina_id, "nombre_normalizado": clave(fila["conjunto_nombre"])}
+        existente = await db["conjuntos"].find_one(
+            {"oficina_id": oficina_id, "nombre_normalizado": clave(fila["conjunto_nombre"])}, session=session,
+        )
+        if existente:
+            conjunto_id = existente["_id"]
+        else:
+            numero = fila.get("conjunto_numero")
+            if numero is not None and await db["conjuntos"].find_one(
+                {"oficina_id": oficina_id, "numero": numero}, session=session,
+            ):
+                # Las etiquetas de Excel pueden compartir el ordinal interno.
+                numero = None
+            conjunto = await inventario_service.crear_conjunto(
+                {
+                    "nombre": fila["conjunto_nombre"], "oficina_id": oficina_id,
+                    "numero": numero, "uso_comun": True, "estado": "Operativo",
+                },
+                usuario=usuario, session=session,
             )
-            if existente:
-                cache_conjuntos[clave_conjunto] = existente["_id"]
-            else:
-                numero = fila.get("conjunto_numero")
-                if numero is not None and await db["conjuntos"].find_one({"oficina_id": oficina_id, "numero": numero}):
-                    # El Excel numera computadoras e impresoras por separado.
-                    # Conservamos su etiqueta; el ordinal interno debe ser unico.
-                    numero = None
-                documento = await inventario_service.crear_conjunto(
-                    {
-                        "nombre": fila["conjunto_nombre"],
-                        "oficina_id": oficina_id,
-                        "numero": numero,
-                        "uso_comun": True,
-                        "estado": "Operativo",
-                    },
-                    usuario=usuario,
-                )
-                cache_conjuntos[clave_conjunto] = documento["_id"]
-                contadores["conjuntos_creados"] += 1
-        conjunto_id = cache_conjuntos[clave_conjunto]
+            conjunto_id = conjunto["_id"]
+            conjuntos_creados = 1
 
     usuarios_creados = 0
     responsable_id = ObjectId(fila["responsable_id"]) if fila.get("responsable_id") else None
     if not responsable_id and crear_usuarios and fila.get("responsable_nombre") and fila["responsable_estado"] == "no_encontrado":
-        clave_persona = (oficina_id, clave_oscura(fila["responsable_nombre"]))
-        if clave_persona not in cache_responsables:
-            candidatos = await db["usuarios"].find(
-                {"oficina_id": oficina_id, "activo": True, "archivado": {"$ne": True}}, {"nombre": 1}
-            ).to_list(None)
-            exactos = [c for c in candidatos if clave_oscura(c.get("nombre") or "") == clave_persona[1]]
-            if len(exactos) > 1:
-                raise Validacion("Hay varias personas con el mismo nombre. Vincula el responsable manualmente.")
-            if exactos:
-                cache_responsables[clave_persona] = exactos[0]["_id"]
-            else:
-                nuevo = await usuario_service.crear(
-                    {"nombre": fila["responsable_nombre"], "oficina_id": oficina_id,
-                     "zona_id": zona_id, "rol": "usuario"}, usuario=usuario,
-                )
-                cache_responsables[clave_persona] = nuevo["_id"]
-                usuarios_creados = 1
-        responsable_id = cache_responsables[clave_persona]
-        fila["responsable_estado"] = "creado"
+        candidatos = await db["usuarios"].find(
+            {"oficina_id": oficina_id, "activo": True, "archivado": {"$ne": True}}, {"nombre": 1}, session=session,
+        ).to_list(None)
+        buscado = clave_oscura(fila["responsable_nombre"])
+        exactos = [persona for persona in candidatos if clave_oscura(persona.get("nombre") or "") == buscado]
+        if len(exactos) > 1:
+            raise Validacion("Hay varias personas con el mismo nombre. Vincula el responsable manualmente.")
+        if exactos:
+            responsable_id = exactos[0]["_id"]
+        else:
+            nuevo = await usuario_service.crear(
+                {"nombre": fila["responsable_nombre"], "oficina_id": oficina_id,
+                 "zona_id": zona_id, "rol": "usuario"},
+                usuario=usuario, session=session,
+            )
+            responsable_id = nuevo["_id"]
+            usuarios_creados = 1
 
     campos = {campo: fila.get(campo) for campo in CAMPOS_BASE}
     campos["observaciones"] = fila.get("observaciones")
     campos["estado"] = campos.get("estado") or "Operativo"
     if fila.get("es_conjunto") and not fila.get("nombre_equipo"):
         campos["nombre_equipo"] = f"{fila['conjunto_nombre']} - {fila['tipo']}"
-    elif not fila.get("es_conjunto") and fila.get("grupo_crudo") and not fila.get("nombre_equipo"):
+    elif fila.get("grupo_crudo") and not fila.get("nombre_equipo"):
         campos["nombre_equipo"] = fila["grupo_crudo"]
-    campos_estado = {
-        campo: (CAMPO_NO_APLICA if fila["campos_estado"].get(campo) == CAMPO_NO_APLICA else CAMPO_PENDIENTE)
-        for campo in CAMPOS_BASE
-        if fila["campos_estado"].get(campo) == CAMPO_NO_APLICA
-    }
 
+    datos = {**campos, "oficina_id": oficina_id, "conjunto_id": conjunto_id, "responsable_id": responsable_id}
     if activo_existente is not None:
-        await inventario_service.actualizar_activo(
-            activo_existente["_id"],
-            {**campos, "oficina_id": oficina_id, "conjunto_id": conjunto_id, "responsable_id": responsable_id},
-            usuario=usuario,
+        documento = await inventario_service.actualizar_activo(
+            activo_existente["_id"], datos, usuario=usuario, session=session,
         )
-        await db["activos"].update_one(
-            {"_id": activo_existente["_id"]},
-            {"$set": {
-                "clave_natural": clave_natural,
-                "importacion_lote": fila.get("lote_id"),
-                "responsable_nombre": fila.get("responsable_nombre"),
-                "responsable_nombre_excel": fila.get("responsable_nombre_original"),
-                "responsable_vinculado": bool(responsable_id),
-            }},
+        accion = "actualizar"
+    else:
+        campos_estado = {
+            campo: CAMPO_NO_APLICA for campo in CAMPOS_BASE
+            if fila["campos_estado"].get(campo) == CAMPO_NO_APLICA
+        }
+        documento = await inventario_service.crear_activo(
+            {**datos, "tipo": fila["tipo"], "campos_estado": campos_estado, "uso_comun": not responsable_id},
+            usuario=usuario, registrar_sugerencias=False, clave_natural=clave_natural, session=session,
         )
-        return {"accion": "actualizar", "id": str(activo_existente["_id"]),
-                "conjuntos_creados": contadores["conjuntos_creados"], "usuarios_creados": usuarios_creados}
+        accion = "crear"
 
-    documento = await inventario_service.crear_activo(
-        {
-            "tipo": fila["tipo"],
-            "oficina_id": oficina_id,
-            "conjunto_id": conjunto_id,
-            "responsable_id": responsable_id,
-            **campos,
-            "campos_estado": campos_estado,
-            "uso_comun": not responsable_id,
-        },
-        usuario=usuario,
-        registrar_sugerencias=False,
-        clave_natural=clave_natural,
-    )
     await db["activos"].update_one(
         {"_id": documento["_id"]},
         {"$set": {
+            "clave_natural": clave_natural,
             "importacion_lote": fila.get("lote_id"),
             "responsable_nombre": fila.get("responsable_nombre"),
             "responsable_nombre_excel": fila.get("responsable_nombre_original"),
             "responsable_vinculado": bool(responsable_id),
         }},
+        session=session,
     )
     return {
-        "accion": "crear",
-        "id": str(documento["_id"]),
-        "conjuntos_creados": contadores["conjuntos_creados"],
-        "usuarios_creados": usuarios_creados,
+        "accion": accion, "id": str(documento["_id"]), "fecha_equipo": documento["actualizado_en"],
+        "version_equipo": documento.get("version", 1),
+        "conjunto_id": conjunto_id, "conjuntos_creados": conjuntos_creados,
+        "usuarios_creados": usuarios_creados, "zona_creada": zona_creada,
+        "oficina_creada": oficina_creada, "sin_codigo": not fila["codigo_patrimonial"],
     }
 
 
-async def _deshacer_lote(lote_id: str, *, usuario: dict[str, Any]) -> dict[str, Any]:
-    """10. Deshacer la ultima importacion mientras no se haya modificado lo importado."""
+async def _deshacer_lote(lote_id: str, *, usuario: dict[str, Any], token_operacion: str) -> dict[str, Any]:
+    """Deshace equipos nuevos sin sobrescribir ediciones ni eliminar el historial."""
     db = get_db()
-    documento = await obtener_lote(lote_id)
-    if documento.get("estado") != "confirmado":
-        raise Validacion("Solo se puede deshacer una importacion confirmada.")
-    creados = [ObjectId(x) for x in documento.get("creados") or []]
-    actualizados = [ObjectId(x) for x in documento.get("actualizados") or []]
-    if actualizados:
-        raise Prohibido("Este lote actualizo equipos existentes y no tiene una copia previa para restaurarlos.")
-    if not creados and not actualizados:
-        raise Validacion("No hay elementos importados que revertir.")
+    filtro_lote = {"lote_id": lote_id, "operacion_token": token_operacion}
 
-    modificados = await db["activos"].count_documents(
-        {"_id": {"$in": creados}, "actualizado_en": {"$gt": documento.get("confirmado_en") or utcnow()}}
-    )
-    if modificados:
-        raise Prohibido(
-            f"{modificados} equipo(s) importados fueron modificados despues. Deshacer ya no es seguro.",
-            detalles={"modificados": modificados},
+    async def revertir(session: AsyncClientSession) -> dict[str, Any]:
+        documento = await db.importaciones.find_one(filtro_lote, session=session)
+        if not documento or documento.get("estado") not in ESTADOS_APLICADOS:
+            raise Validacion("Solo se puede deshacer una importacion confirmada.")
+        if documento.get("actualizados"):
+            raise Prohibido("Este lote actualizo equipos existentes y no tiene una copia previa para restaurarlos.")
+        creados = [ObjectId(x) for x in documento.get("creados") or []]
+        if not creados:
+            raise Validacion("No hay elementos importados que revertir.")
+
+        equipos = await db.activos.find(
+            {"_id": {"$in": creados}}, {"actualizado_en": 1, "importacion_lote": 1, "version": 1}, session=session,
+        ).to_list(None)
+        previos = {fila["id"]: fila for fila in documento.get("confirmacion_filas", [])}
+        fecha_lote = documento.get("confirmado_en") or utcnow()
+        modificados = 0
+        for equipo in equipos:
+            previo = previos.get(str(equipo["_id"]), {})
+            version = equipo.get("version", 1)
+            if (
+                equipo.get("importacion_lote") != lote_id
+                or (equipo.get("actualizado_en") or fecha_lote) > previo.get("fecha_equipo", fecha_lote)
+                or version != previo.get("version_equipo", version)
+            ):
+                modificados += 1
+        if modificados:
+            raise Prohibido(
+                f"{modificados} equipo(s) importados fueron modificados despues. Deshacer ya no es seguro.",
+                detalles={"modificados": modificados},
+            )
+        if await db.tickets.count_documents({"activo_id": {"$in": creados}}, session=session):
+            raise Prohibido("Hay tickets asociados a equipos importados: ya no es seguro deshacer.")
+
+        borrado = await db.activos.delete_many(
+            {"_id": {"$in": creados}, "importacion_lote": lote_id}, session=session,
         )
-    if await db["tickets"].count_documents({"activo_id": {"$in": creados}}):
-        raise Prohibido("Hay tickets asociados a equipos importados: ya no es seguro deshacer.")
+        if borrado.deleted_count != len(equipos):
+            raise Conflicto("El inventario cambio durante el deshacer. Revisa el lote.")
+        await db.importaciones.update_one(
+            filtro_lote, {"$set": {"estado": "deshecho", "reversible": False, "deshecho_en": utcnow()}},
+            session=session,
+        )
+        await registrar(
+            "importacion.deshacer", usuario_id=usuario.get("_id"),
+            usuario_nombre=usuario.get("nombre", ""), rol=usuario.get("rol", ""),
+            entidad="importacion", entidad_id=lote_id, resultado="revertido",
+            resumen=f"Importacion {lote_id} revertida",
+            despues={"eliminados": borrado.deleted_count, "restaurados": 0},
+            session=session,
+        )
+        return {"lote_id": lote_id, "eliminados": borrado.deleted_count, "restaurados": 0}
 
-    if creados:
-        await db["activos"].delete_many({"_id": {"$in": creados}})
-    await db["activos"].update_many(
-        {"_id": {"$in": actualizados}}, {"$set": {"actualizado_en": utcnow()}}
-    )
-    await db["importaciones"].update_one(
-        {"lote_id": lote_id}, {"$set": {"estado": "deshecho", "reversible": False, "deshecho_en": utcnow()}}
-    )
-    await registrar(
-        "importacion.deshacer",
-        usuario_id=usuario.get("_id"),
-        usuario_nombre=usuario.get("nombre", ""),
-        rol=usuario.get("rol", ""),
-        entidad="importacion",
-        entidad_id=lote_id,
-        resultado="revertido",
-        resumen=f"Importacion {lote_id} revertida",
-        despues={"eliminados": len(creados), "restaurados": len(actualizados)},
-    )
-    return {"lote_id": lote_id, "eliminados": len(creados), "restaurados": len(actualizados)}
+    async with db.client.start_session() as session:
+        return await session.with_transaction(
+            revertir, read_concern=ReadConcern("snapshot"),
+            write_concern=WriteConcern("majority"), max_commit_time_ms=10_000,
+        )
 
 
 async def listar_importaciones(limite: int = 25) -> list[dict[str, Any]]:
     documentos = await (
-        get_db()["importaciones"].find({}, {"filas": 0, "previsualizacion_filas": 0, "ajustes": 0})
+        get_db()["importaciones"].find({}, {"filas": 0, "previsualizacion_filas": 0, "confirmacion_filas": 0, "ajustes": 0})
         .sort("creado_en", -1)
         .limit(limite)
         .to_list(None)
     )
     for documento in documentos:
+        _leer_omitidos(documento)
         documento["id"] = documento.pop("_id")
-        documento["reversible"] = bool(documento.get("reversible")) and documento.get("estado") == "confirmado"
+        documento["reversible"] = bool(documento.get("reversible")) and documento.get("estado") in ESTADOS_APLICADOS
     return documentos
 
 
@@ -1407,11 +1471,14 @@ async def _ejecutar_operacion(lote_id: str, operacion, **opciones) -> dict:
         await obtener_lote(lote_id)
         raise Conflicto('Esta importación está en proceso. Espera antes de volver a intentarlo.')
     try:
-        return await operacion(lote_id, **opciones)
+        return await operacion(lote_id, token_operacion=token, **opciones)
     finally:
-        await coleccion.update_one({'lote_id': lote_id, 'operacion_token': token}, {'$unset': {
-            'operacion_en_curso': '', 'operacion_inicio': '', 'operacion_token': '',
-        }})
+        try:
+            await coleccion.update_one({'lote_id': lote_id, 'operacion_token': token}, {'$unset': {
+                'operacion_en_curso': '', 'operacion_inicio': '', 'operacion_token': '',
+            }})
+        except PyMongoError as exc:
+            logger.warning("No se pudo liberar la reserva del lote (%s)", type(exc).__name__)
 
 
 async def confirmar(lote_id: str, **opciones) -> dict:
@@ -1435,7 +1502,7 @@ async def resultado(lote_id: str) -> dict[str, Any]:
         "creado_en": documento.get("creado_en"),
         "confirmado_en": documento.get("confirmado_en"),
         "usuario_nombre": documento.get("usuario_nombre"),
-        "reversible": bool(documento.get("reversible")) and documento.get("estado") == "confirmado",
+        "reversible": bool(documento.get("reversible")) and documento.get("estado") in ESTADOS_APLICADOS,
         "resumen": documento.get("resumen") or {},
         "observaciones": documento.get("resumen", {}).get("detalle") or [],
     }

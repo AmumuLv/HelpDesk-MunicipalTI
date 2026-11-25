@@ -1,0 +1,10 @@
+Fecha de ejecución 2026-11-22, America/Lima
+
+$ git status -sb
+## integracion/tickets-ia
+
+$ git log -2 --oneline
+44cee07 Alinea el SLA vigente y ordena la bandeja antes de paginar
+3a0dec8 Integra filtros y fechas de tickets sobre la base de integridad
+
+Se verificó la regresión sobre una copia separada del commit 44cee07 y sobre el candidato. MongoDB y Redis pertenecen al proyecto Docker de pruebas helpdesk-integracion-tickets.

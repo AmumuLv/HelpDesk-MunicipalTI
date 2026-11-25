@@ -1,0 +1,9 @@
+Inicio (Lima): 2026-11-18T19:09:29.906383-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: python tools/verificar_manuales.py
+
+OK: 16 guías, 55 enlaces locales y Word sincronizado. No verifica enlaces externos ni sustituye la revisión de contenido.
+
+Fin (Lima): 2026-11-18T19:09:31.382098-05:00
+Codigo de salida: 0

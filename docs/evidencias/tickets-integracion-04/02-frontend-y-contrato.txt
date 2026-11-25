@@ -1,0 +1,39 @@
+Fecha 2026-11-22, America/Lima.
+Rama integracion/tickets-ia. Referencia e4b4a05.
+
+$ npm.cmd --prefix frontend run typecheck
+
+> mesa-ayuda-web@1.0.0 typecheck
+> tsc -b --noEmit
+
+
+Salida 0.
+
+$ .\node_modules\.bin\eslint.cmd src/api/tipos.ts src/paginas/panel/Auditoria.tsx
+
+Salida 0.
+
+$ py -m compileall -q backend/app
+
+Salida 0.
+
+$ py tools/verificar_rutas.py
+161 llamada(s) revisada(s) contra 156 ruta(s) del OpenAPI
+
+OK: todas las llamadas apuntan a una ruta que existe.
+
+Salida 0.
+
+$ git rev-parse HEAD:backend/app/migrations/m022_retencion_auditoria.py
+4059564f81869fa5fc081da1b8221fb327ef46e5
+$ git hash-object backend/app/migrations/m022_retencion_auditoria.py
+4059564f81869fa5fc081da1b8221fb327ef46e5
+
+$ docker exec helpdesk-integracion-tickets-api-1 printenv APP_ENV MONGO_DB
+test
+helpdesk_test_navegador
+
+Recorrido con Chromium ejecutado desde frontend, con la API y Vite del laboratorio local. Se prepararon 21 zonas ficticias. Cuerpo del comando de comprobación en navegador.cjs, que recibe las credenciales ficticias por el entorno.
+$ Get-Content -Raw ../docs/evidencias/tickets-integracion-04/navegador.cjs | node -
+Chromium: filtro, 20 eventos en la primera pagina, cursor, siguiente/anterior, sin duplicados, sin boton de vaciado y enlace al reporte con filtro. OK.
+Salida 0.

@@ -321,15 +321,14 @@ async def test_asistente_no_inventa_datos(db, api):
 async def test_prediccion_de_fallas_declara_su_metodo(db, api):
     mundo = await _mundo(api, "prediccion")
     prediccion = (await api.get("/api/analitica/equipos-prediccion", headers=mundo["admin"])).json()
-    assert prediccion["metodo"] in {"modelo_entrenado", "regla_heuristica"}, "declara como se calculo"
-    assert prediccion["explicacion"], "y lo explica en palabras simples"
+    assert prediccion["metodo"] == "historial_observado"
+    assert prediccion["estado"] == "datos_insuficientes"
+    assert prediccion["explicacion"]
     assert "minimo_requerido" in prediccion
     for familia in prediccion["familias"]:
-        assert "probabilidad" in familia
-        assert "confianza" in familia
-        assert familia["metodo"] in {"modelo_entrenado", "regla_heuristica"}
-        if not familia["suficiente_datos"]:
-            assert familia["minimo_requerido"] >= familia["activos"] or familia["minimo_requerido"] > 0
+        assert familia["tasa_falla"] >= 0
+        assert familia["probabilidad"] is familia["probabilidad_estimada"] is familia["confianza"] is None
+        assert familia["metodo"] == "historial_observado"
 
 
 # ══ Campanas de inventario anual ════════════════════════════
@@ -903,7 +902,7 @@ async def test_auditoria_append_only(db, api):
 # ══ Arranque guiado ════════════════════════════════════════
 
 
-async def test_instalacion_guia_el_primer_arranque(db, api):
+async def test_instalacion_guia_el_primer_arranque(db, api, instalar_con_token):
     desde_app = await api.get("/api/instalacion")
     assert desde_app.status_code == 200
     cuerpo = desde_app.json()

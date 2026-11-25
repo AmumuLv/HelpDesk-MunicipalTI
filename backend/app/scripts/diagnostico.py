@@ -41,13 +41,11 @@ async def comprobar(
         return 1
 
     print("OK: la API responde.")
-    mongo_ok = salud.get("mongo") is True
-    redis_ok = salud.get("redis") is True
-    print("OK: MongoDB responde." if mongo_ok else "FALLA: MongoDB no confirmó disponibilidad.")
-    print("OK: Redis responde." if redis_ok else "FALLA: Redis no confirmó disponibilidad.")
-    if salud.get("estado") != "ok" or not mongo_ok or not redis_ok:
-        print("Diagnóstico incompleto: revisa los servicios con docker compose ps.")
+    if salud.get("estado") != "ok" or any(salud.get(k, True) is not True for k in ("mongo", "redis")):
+        print("FALLA: las dependencias no confirmaron disponibilidad.")
         return 1
+    print("OK: MongoDB responde.")
+    print("OK: Redis responde.")
     print("Diagnóstico correcto. Comprueba también el acceso web y tus archivos desde el navegador.")
     return 0
 

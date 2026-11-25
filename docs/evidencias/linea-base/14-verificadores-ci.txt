@@ -1,0 +1,24 @@
+﻿Comandos (equivalencia job frontend CI):
+  npm run verify:ai-texts
+  npm run verify:clases
+Fecha: 2026-11-14 20:59:25 -05:00 (re-captura limpia el 2026-11-14 21:20 por corrupción de codificación del tee)
+Commit: 328e12d001f80ec82c9b0bbc52e3518b86dfcf60
+Rama: estabilizacion/linea-base
+===== SALIDA COMPLETA =====
+
+> mesa-ayuda-web@1.0.0 verify:ai-texts
+> node ../tools/verificar-textos-ia.mjs
+
+OK: 4 textos de IA tienen como máximo 100 caracteres.
+
+CÓDIGO DE SALIDA verify:ai-texts: 0
+
+> mesa-ayuda-web@1.0.0 verify:clases
+> node ../tools/verificar-clases.mjs
+
+  41/41 pruebas de cn()
+  132 archivos revisados, 0 pares de ejes que se pisan
+
+Todo en orden.
+
+CÓDIGO DE SALIDA verify:clases: 0

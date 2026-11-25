@@ -1,0 +1,28 @@
+﻿Diagnostico: pausas del recolector de basura (GC) durante un render grande de WeasyPrint
+Script temporal: backend/_diag_gc.py (borrado despues del diagnostico), callback gc.callbacks con fases 'start'/'stop'
+Fecha: 2026-11-14 23:36:59 -05:00
+Commit: 328e12d001f80ec82c9b0bbc52e3518b86dfcf60
+===== RESULTADOS (3 corridas) =====
+RUN A (antes de corregir fases del callback): colecciones registradas=0 (bug del script; stats reales: gen0=3965 gen1=360 gen2=15 en render de 43.9s)
+RUN B (fases corregidas, sin gc.freeze):
+Comando: docker compose -f compose.pruebas.yml run --rm tests python _diag_gc.py
+render_total=72.17s colecciones=4194
+  GC gen=2 1330 ms
+  GC gen=2  803 ms
+  GC gen=2  732 ms
+  GC gen=2  656 ms
+  GC gen=2  580 ms
+  suma_todas_las_pausas=8454 ms
+  stats gen0=3961 gen1=359 gen2=16
+
+RUN C (con gc.freeze() tras el arranque):
+Comando: docker compose -f compose.pruebas.yml run --rm tests python _diag_gc.py
+render_total=45.07s colecciones=4199
+  GC gen=2  797 ms
+  GC gen=2  419 ms
+  GC gen=2  402 ms
+  GC gen=2  209 ms
+  suma_todas_las_pausas=3805 ms
+  stats gen0=3961 gen1=359 gen2=16
+
+CONCLUSION: las pausas de GC generacion 2 (0.4-1.3s) retienen el GIL y congelan el bucle de eventos; explican el pico de ~2s de /api/salud con hilos. gc.freeze() las mitiga a la mitad pero no garantiza < 1s.

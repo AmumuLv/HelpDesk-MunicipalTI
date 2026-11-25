@@ -1,0 +1,153 @@
+Fecha 2026-11-25, America/Lima. Referencia 991dc91 y candidato paso 6.
+Cada prueba usó Docker Compose con compose.pruebas.yml del worktree indicado
+y la red del proyecto helpdesk-integracion-tickets:
+docker compose -p helpdesk-integracion-tickets -f <worktree>/compose.pruebas.yml -f <override-de-pruebas>
+run -T --no-deps --name <nombre> -e TEST_REDIS_URL=redis://redis:6379/<db> tests <comando-pytest>
+
+Redis 13 para la referencia, 14 para las dos rondas del candidato, 15 para la
+prueba focal. Los registros exactos del recorrido focal están en 05-pruebas-focales.txt.
+
+La primera ronda detectó cuatro fallos. El explain aún usaba la consulta sin
+await en la revisión inicial. Al corregirlo embebió la consulta real con el SLA
+activo. Los otros tres fallos se reprodujeron en 991dc91. Se mantuvo la frase
+«equipo específico» en el error del filtro contradictorio y se conservó su rechazo.
+La prueba de tickets nuevos usa el campo de plazo de respuesta, conservando sus
+afirmaciones sobre exclusión, orden y conteo. La prueba de auditoría ahora exige
+que el historial anterior se conserve según el paso 4, y amplía la comprobación
+de los datos privados que quedan fuera y de la forma de cada fila.
+
+$ docker inspect -f '{{.State.Status}} {{.State.ExitCode}} {{json .Config.Cmd}}' helpdesk-ti-c6-antes
+exited 1 ["python","-m","pytest","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_contexto_herramientas_analisis.py","-k","mes_anterior"]
+$ docker logs helpdesk-ti-c6-antes
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+____ test_mes_anterior_en_cambios_de_anio_y_bisiesto[referencia0-esperado0] ____
+tests/test_contexto_herramientas_analisis.py:23: in test_mes_anterior_en_cambios_de_anio_y_bisiesto
+    assert rango_fechas('mes_anterior', referencia) == esperado
+E   assert (datetime.dat...(2027, 1, 31)) == (datetime.dat...2026, 12, 31))
+E
+E     At index 0 diff: datetime.date(2027, 1, 1) != datetime.date(2026, 12, 1)
+E     Use -v to get more diff
+____ test_mes_anterior_en_cambios_de_anio_y_bisiesto[referencia1-esperado1] ____
+tests/test_contexto_herramientas_analisis.py:23: in test_mes_anterior_en_cambios_de_anio_y_bisiesto
+    assert rango_fechas('mes_anterior', referencia) == esperado
+E   assert (datetime.dat...(2028, 3, 31)) == (datetime.dat...(2028, 2, 29))
+E
+E     At index 0 diff: datetime.date(2028, 3, 1) != datetime.date(2028, 2, 1)
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_contexto_herramientas_analisis.py::test_mes_anterior_en_cambios_de_anio_y_bisiesto[referencia0-esperado0]
+FAILED tests/test_contexto_herramientas_analisis.py::test_mes_anterior_en_cambios_de_anio_y_bisiesto[referencia1-esperado1]
+2 failed, 5 deselected in 12.11s
+
+$ docker inspect -f '{{.State.Status}} {{.State.ExitCode}} {{json .Config.Cmd}}' helpdesk-ti-c6-regresiones-base
+exited 1 ["python","-m","pytest","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_ia_operacion_ampliada.py::TestOperacionSinServicios::test_filtros_contradictorios_no_se_ignoran","tests/test_ia_operacion_ampliada.py::test_listados_excluyen_borrados_cerrados_y_respeta_fecha_ubicacion_y_limite","tests/test_ia_conocimiento_ampliado.py::test_auditoria_proyecta_solo_actor_fecha_accion_entidad_y_conserva_retencion"]
+$ docker logs helpdesk-ti-c6-regresiones-base
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_____ TestOperacionSinServicios.test_filtros_contradictorios_no_se_ignoran _____
+tests/test_ia_operacion_ampliada.py:87: in test_filtros_contradictorios_no_se_ignoran
+    with pytest.raises(Validacion, match='equipo específico'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Regex pattern did not match.
+E     Expected regex: 'equipo específico'
+E     Actual message: 'Un listado sin equipo no puede filtrar por un equipo o conjunto específico.'
+_ test_listados_excluyen_borrados_cerrados_y_respeta_fecha_ubicacion_y_limite __
+tests/test_ia_operacion_ampliada.py:136: in test_listados_excluyen_borrados_cerrados_y_respeta_fecha_ubicacion_y_limite
+    assert resultado['total'] == 2
+E   assert 0 == 2
+_ test_auditoria_proyecta_solo_actor_fecha_accion_entidad_y_conserva_retencion _
+tests/test_ia_conocimiento_ampliado.py:165: in test_auditoria_proyecta_solo_actor_fecha_accion_entidad_y_conserva_retencion
+    assert len(respuesta['tabla']['filas']) == 2
+E   AssertionError: assert 4 == 2
+E    +  where 4 = len([{'fecha': '25/11/2026 14:53', 'persona': 'Cuenta de trabajador', 'accion': 'Edicion de equipo', 'entidad': 'Registro ... {'fecha': '05/11/2026 14:53', 'persona': 'Antiguo', 'accion': 'Edicion de equipo', 'entidad': 'Registro del sistema'}])
+=========================== short test summary info ============================
+FAILED tests/test_ia_operacion_ampliada.py::TestOperacionSinServicios::test_filtros_contradictorios_no_se_ignoran
+FAILED tests/test_ia_operacion_ampliada.py::test_listados_excluyen_borrados_cerrados_y_respeta_fecha_ubicacion_y_limite
+FAILED tests/test_ia_conocimiento_ampliado.py::test_auditoria_proyecta_solo_actor_fecha_accion_entidad_y_conserva_retencion
+3 failed in 25.80s
+
+$ docker inspect -f '{{.State.Status}} {{.State.ExitCode}} {{json .Config.Cmd}}' helpdesk-ti-c6-candidato
+exited 1 ["python","-m","pytest","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_contexto_herramientas_analisis.py","tests/test_intenciones_analisis.py","tests/test_auditoria_integracion.py","tests/test_conteos_tickets.py","tests/test_asistente_ampliado_flujo.py","tests/test_consultas_ia_regresiones.py","tests/test_analisis_flujos.py","tests/test_ia_inventario_ampliado.py","tests/test_ia_operacion_ampliada.py","tests/test_ia_conocimiento_ampliado.py","tests/test_consultas_chatbot.py"]
+$ docker logs helpdesk-ti-c6-candidato
+......F................................................................. [ 38%]
+.....................................................F....F............. [ 77%]
+......................F...................                [100%]
+=================================== FAILURES ===================================
+___________________ test_explain_lectura_acotada_por_oficina ___________________
+tests/test_contexto_herramientas_analisis.py:210: in test_explain_lectura_acotada_por_oficina
+    plan = await db.command('explain', {'find': 'tickets', 'filter': consulta, 'limit': 10}, verbosity='executionStats')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/_csot.py:116: in csot_wrapper
+    return await func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/database.py:946: in command
+    return await self._client._retryable_read(
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:2121: in _retryable_read
+    return await self._retry_internal(
+/usr/local/lib/python3.12/site-packages/pymongo/_csot.py:116: in csot_wrapper
+    return await func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:2069: in _retry_internal
+    return await _ClientConnectionRetryable(
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:2958: in run
+    res = await self._read() if self._is_read else await self._write()
+          ^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:3198: in _read
+    return await self._func(self._session, self._server, conn, read_pref)  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/database.py:934: in inner
+    return await self._command(
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/database.py:773: in _command
+    return await conn.command(
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/helpers.py:50: in inner
+    return await func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/pool.py:430: in command
+    await self._raise_connection_failure(error)
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/pool.py:578: in _raise_connection_failure
+    raise error
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/pool.py:405: in command
+    return await run_command(
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/command_runner.py:430: in run_command
+    request_id, msg, size, max_doc_size = message._op_msg(
+/usr/local/lib/python3.12/site-packages/pymongo/message.py:373: in _op_msg
+    return _op_msg_uncompressed(flags, command, identifier, docs, opts)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   bson.errors.InvalidDocument: Invalid document: cannot encode object: <coroutine object _match at 0x7e7d5c5da640>, of type: <class 'coroutine'>
+_____ TestOperacionSinServicios.test_filtros_contradictorios_no_se_ignoran _____
+tests/test_ia_operacion_ampliada.py:87: in test_filtros_contradictorios_no_se_ignoran
+    with pytest.raises(Validacion, match='equipo específico'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Regex pattern did not match.
+E     Expected regex: 'equipo específico'
+E     Actual message: 'Un listado sin equipo no puede filtrar por un equipo o conjunto específico.'
+_ test_listados_excluyen_borrados_cerrados_y_respeta_fecha_ubicacion_y_limite __
+tests/test_ia_operacion_ampliada.py:136: in test_listados_excluyen_borrados_cerrados_y_respeta_fecha_ubicacion_y_limite
+    assert resultado['total'] == 2
+E   assert 0 == 2
+_ test_auditoria_proyecta_solo_actor_fecha_accion_entidad_y_conserva_retencion _
+tests/test_ia_conocimiento_ampliado.py:165: in test_auditoria_proyecta_solo_actor_fecha_accion_entidad_y_conserva_retencion
+    assert len(respuesta['tabla']['filas']) == 2
+E   AssertionError: assert 4 == 2
+E    +  where 4 = len([{'fecha': '25/11/2026 14:53', 'persona': 'Cuenta de trabajador', 'accion': 'Edicion de equipo', 'entidad': 'Registro ... {'fecha': '05/11/2026 14:53', 'persona': 'Antiguo', 'accion': 'Edicion de equipo', 'entidad': 'Registro del sistema'}])
+=============================== warnings summary ===============================
+tests/test_asistente_ampliado_flujo.py::test_todas_las_preguntas_nuevas_llegan_a_datos_o_piden_precision_sin_modificar_registros
+  /usr/local/lib/python3.12/selectors.py:351: RuntimeWarning: coroutine '_match' was never awaited
+    def register(self, fileobj, events, data=None):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_contexto_herramientas_analisis.py::test_explain_lectura_acotada_por_oficina
+FAILED tests/test_ia_operacion_ampliada.py::TestOperacionSinServicios::test_filtros_contradictorios_no_se_ignoran
+FAILED tests/test_ia_operacion_ampliada.py::test_listados_excluyen_borrados_cerrados_y_respeta_fecha_ubicacion_y_limite
+FAILED tests/test_ia_conocimiento_ampliado.py::test_auditoria_proyecta_solo_actor_fecha_accion_entidad_y_conserva_retencion
+4 failed, 182 passed, 1 warning, 15 subtests passed in 399.85s (0:06:39)
+
+$ docker inspect -f '{{.State.Status}} {{.State.ExitCode}} {{json .Config.Cmd}}' helpdesk-ti-c6-final
+exited 0 ["python","-m","pytest","-ra","--tb=short","--show-capture=no","-p","no:cacheprovider","tests/test_contexto_herramientas_analisis.py::test_explain_lectura_acotada_por_oficina","tests/test_ia_operacion_ampliada.py::TestOperacionSinServicios::test_filtros_contradictorios_no_se_ignoran","tests/test_ia_operacion_ampliada.py::test_listados_excluyen_borrados_cerrados_y_respeta_fecha_ubicacion_y_limite","tests/test_ia_conocimiento_ampliado.py::test_auditoria_proyecta_solo_actor_fecha_accion_entidad_y_incluye_historial_conservado"]
+$ docker logs helpdesk-ti-c6-final
+....                                                                     [100%]
+4 passed in 29.87s

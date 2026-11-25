@@ -227,7 +227,7 @@ async def consultar(argumentos, usuario, filtros_pagina=None):
         filtros['estado'] = estados
     if datos.consulta:
         filtros['texto'] = datos.consulta
-    consulta = ticket_service.consulta_listado(filtros, usuario=usuario)
+    consulta = await ticket_service.consulta_lectura(filtros, usuario=usuario)
     if '_id' in filtros:
         consulta['_id'] = filtros['_id']
         if not datos.desde and not datos.hasta:

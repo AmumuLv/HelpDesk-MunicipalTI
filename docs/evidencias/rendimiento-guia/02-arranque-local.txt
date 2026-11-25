@@ -1,0 +1,44 @@
+﻿Fecha: 2026-11-20T08:22:22.8041012-05:00 Commit: c578d19c849a8cd156cf314877e51f004627b2ab
+Validado: nombre, vol�menes exclusivos y puertos de loopback.
+Comando: docker compose -p helpdesk-rendimiento-ficticio -f docker-compose.yml -f compose.produccion.yml -f compose.publico.yml up -d --no-build --wait --wait-timeout 360
+ Network helpdesk-rendimiento-ficticio_datos Creating 
+ Volume helpdesk-rendimiento-ficticio_redis-data Creating 
+ Network helpdesk-rendimiento-ficticio_escaneo Creating 
+ Network helpdesk-rendimiento-ficticio_red Creating 
+ Volume helpdesk-rendimiento-ficticio_api-data Creating 
+ Volume helpdesk-rendimiento-ficticio_redis-data Creating 
+ Network helpdesk-rendimiento-ficticio_datos Creating 
+ Network helpdesk-rendimiento-ficticio_escaneo Creating 
+ Volume helpdesk-rendimiento-ficticio_clamav-data Creating 
+ Volume helpdesk-rendimiento-ficticio_clamav-data Creating 
+ Volume helpdesk-rendimiento-ficticio_mongo-config Creating 
+ Volume helpdesk-rendimiento-ficticio_caddy-data Creating 
+ Volume helpdesk-rendimiento-ficticio_caddy-data Creating 
+ Volume helpdesk-rendimiento-ficticio_caddy-config Creating 
+ Volume helpdesk-rendimiento-ficticio_api-data Creating 
+ Volume helpdesk-rendimiento-ficticio_caddy-config Creating 
+ Network helpdesk-rendimiento-ficticio_red Creating 
+ Volume helpdesk-rendimiento-ficticio_mongo-config Creating 
+ Volume helpdesk-rendimiento-ficticio_mongo-data Creating 
+ Volume helpdesk-rendimiento-ficticio_mongo-data Creating 
+ Volume helpdesk-rendimiento-ficticio_mongo-config Created 
+ Volume helpdesk-rendimiento-ficticio_mongo-config Created 
+ Volume helpdesk-rendimiento-ficticio_api-data Created 
+ Volume helpdesk-rendimiento-ficticio_api-data Created 
+ Volume helpdesk-rendimiento-ficticio_mongo-data Created 
+ Volume helpdesk-rendimiento-ficticio_mongo-data Created 
+ Volume helpdesk-rendimiento-ficticio_redis-data Created 
+ Volume helpdesk-rendimiento-ficticio_redis-data Created 
+ Volume helpdesk-rendimiento-ficticio_caddy-config Created 
+ Volume helpdesk-rendimiento-ficticio_caddy-config Created 
+ Volume helpdesk-rendimiento-ficticio_clamav-data Created 
+ Volume helpdesk-rendimiento-ficticio_clamav-data Created 
+ Volume helpdesk-rendimiento-ficticio_caddy-data Created 
+ Volume helpdesk-rendimiento-ficticio_caddy-data Created 
+ Network helpdesk-rendimiento-ficticio_escaneo Error Error response from daemon: all predefined address pools have been fully subnetted
+ network:escaneo failed to create network helpdesk-rendimiento-ficticio_escaneo: Error response from daemon: all predefined address pools have been fully subnetted 
+ Network helpdesk-rendimiento-ficticio_datos Error Error response from daemon: all predefined address pools have been fully subnetted
+ Container helpdesk-rendimiento-ficticio-clamav-1 Creating 
+ Network helpdesk-rendimiento-ficticio_red Error error during connect: Post "http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.55/networks/create": failed to create network helpdesk-rendimiento-ficticio_escaneo: Error response from daemon: all predefined address pools have been fully subnetted
+failed to create network helpdesk-rendimiento-ficticio_escaneo: Error response from daemon: all predefined address pools have been fully subnetted
+Salida: 1

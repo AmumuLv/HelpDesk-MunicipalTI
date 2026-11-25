@@ -207,7 +207,7 @@ export function SlaBadge({
     cerrado && gastado !== null
       ? textoDuracion(gastado)
       : valor !== null
-        ? `${modo === 'responder' ? 'Para cogerlo: ' : ''}${textoTiempo(valor)}`
+        ? `${modo === 'responder' ? 'Para cogerlo: ' : ''}${textoTiempo(valor, estado === 'vencido')}`
         : null
   return (
     <span className={cn('inline-flex flex-col items-start gap-0.5', className)}>
@@ -230,12 +230,9 @@ export function SlaBadge({
  * eso un caso creado un viernes puede decir «Quedan 8 h» un lunes, y no hay
  * ningún error: el fin de semana no cuenta ni en un lado ni en el otro.
  */
-function textoTiempo(minutos: number): string {
+function textoTiempo(minutos: number, vencido: boolean): string {
   const absoluto = Math.abs(minutos)
-  // `<= 0` y no `< 0`: el backend marca «vencido» cuando el resto llega a cero, así
-  // que cero ya es vencido. Y un caso que venció el viernes y se mira el sábado
-  // tiene cero minutos de retraso —el fin de semana no se cuenta—: decir «0 min»
-  // sería literal y no diría nada.
+  if (!vencido && minutos === 0) return 'Menos de 1 min laborable'
   if (minutos <= 0) {
     if (absoluto < 60) return 'Plazo agotado'
     const dias = Math.floor(absoluto / (60 * 24))

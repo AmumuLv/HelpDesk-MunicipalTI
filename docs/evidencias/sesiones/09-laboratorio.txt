@@ -1,0 +1,34 @@
+Inicio (Lima): 2026-11-18T23:52:19.158837-05:00
+Commit: 057e89771eb12b8c1de458faf633918a95a3ca65
+Directorio: .
+Comando: docker compose -p helpdesk-sesiones-ficticias -f compose.pruebas.yml up -d mongo-init redis
+
+ Volume helpdesk-sesiones-ficticias_mongo-pruebas Creating 
+ Volume helpdesk-sesiones-ficticias_config-mongo-pruebas Creating 
+ Network helpdesk-sesiones-ficticias_default Creating 
+ Volume helpdesk-sesiones-ficticias_mongo-pruebas Creating 
+ Network helpdesk-sesiones-ficticias_default Creating 
+ Volume helpdesk-sesiones-ficticias_config-mongo-pruebas Creating 
+ Volume helpdesk-sesiones-ficticias_config-mongo-pruebas Created 
+ Volume helpdesk-sesiones-ficticias_config-mongo-pruebas Created 
+ Volume helpdesk-sesiones-ficticias_mongo-pruebas Created 
+ Volume helpdesk-sesiones-ficticias_mongo-pruebas Created 
+ Network helpdesk-sesiones-ficticias_default Created 
+ Network helpdesk-sesiones-ficticias_default Created 
+ Container helpdesk-sesiones-ficticias-redis-1 Creating 
+ Container helpdesk-sesiones-ficticias-mongo-1 Creating 
+ Container helpdesk-sesiones-ficticias-mongo-1 Created 
+ Container helpdesk-sesiones-ficticias-mongo-init-1 Creating 
+ Container helpdesk-sesiones-ficticias-redis-1 Created 
+ Container helpdesk-sesiones-ficticias-mongo-init-1 Created 
+ Container helpdesk-sesiones-ficticias-redis-1 Starting 
+ Container helpdesk-sesiones-ficticias-mongo-1 Starting 
+ Container helpdesk-sesiones-ficticias-redis-1 Started 
+ Container helpdesk-sesiones-ficticias-mongo-1 Started 
+ Container helpdesk-sesiones-ficticias-mongo-1 Waiting 
+ Container helpdesk-sesiones-ficticias-mongo-1 Healthy 
+ Container helpdesk-sesiones-ficticias-mongo-init-1 Starting 
+ Container helpdesk-sesiones-ficticias-mongo-init-1 Started 
+
+Fin (Lima): 2026-11-18T23:52:30.416478-05:00
+Codigo de salida: 0

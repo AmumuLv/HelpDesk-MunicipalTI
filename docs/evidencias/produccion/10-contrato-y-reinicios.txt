@@ -1,0 +1,52 @@
+﻿Fecha (Lima): 2026-11-19T17:28:08.7812473-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: python -u tools/verificar_produccion.py --reiniciar
+mongo: solo lectura, sin capabilities, no-new-privileges, puertos []
+redis: solo lectura, sin capabilities, no-new-privileges, puertos []
+clamav: solo lectura, sin capabilities, no-new-privileges, puertos []
+api: solo lectura, sin capabilities, no-new-privileges, puertos []
+worker: solo lectura, sin capabilities, no-new-privileges, puertos []
+web: solo lectura, sin capabilities, no-new-privileges, puertos []
+proxy: solo lectura, sin capabilities, no-new-privileges, puertos ['443/tcp', '443/udp', '80/tcp']
+MongoDB y Redis deniegan acceso anónimo. La cuenta de la API solo tiene readWrite en su base.
+Certificado local validado, CSP de origen exacto, HSTS y CORS comprobados.
+GET /instalacion → 200
+POST /instalacion/administrador → 200
+POST /auth/login → 200
+POST /zonas → 201
+POST /oficinas → 201
+POST /usuarios → 201
+POST /activos → 201
+POST /auth/login → 200
+POST /tickets → 201
+POST /adjuntos → 201
+POST /tickets/6aff781fcd09562893e2de84/mensajes → 201
+POST /usuarios/6aff7818cd09562893e2de7d/foto → 200
+POST /ia/asistente → 200
+POST /auth/login → 200
+POST /auth/login → 200
+GET /tickets/6aff781fcd09562893e2de84 → 200
+GET /activos/6aff781acd09562893e2de7f → 200
+GET /tickets/6aff781fcd09562893e2de84/mensajes → 200
+GET /ia/asistente/conversaciones/6aff7828cd09562893e2de8d → 200
+GET /adjuntos/6aff7822cd09562893e2de88 → 200
+GET /usuarios/6aff7818cd09562893e2de7d/foto → 200
+Cookies seguras y HttpOnly verificadas sobre TLS.
+mongo: saludable después de reiniciar
+redis: saludable después de reiniciar
+clamav: saludable después de reiniciar
+api: saludable después de reiniciar
+worker: saludable después de reiniciar
+web: saludable después de reiniciar
+proxy: saludable después de reiniciar
+POST /auth/login → 200
+POST /auth/login → 200
+GET /tickets/6aff781fcd09562893e2de84 → 200
+GET /activos/6aff781acd09562893e2de7f → 200
+GET /tickets/6aff781fcd09562893e2de84/mensajes → 200
+GET /ia/asistente/conversaciones/6aff7828cd09562893e2de8d → 200
+GET /adjuntos/6aff7822cd09562893e2de88 → 200
+GET /usuarios/6aff7818cd09562893e2de7d/foto → 200
+Certificado local validado, CSP de origen exacto, HSTS y CORS comprobados.
+Persisten inventario, historial, conversación, foto, adjunto y certificados.
+Codigo de salida: 0

@@ -1,0 +1,10 @@
+# Sobrescritura exclusiva del laboratorio para hosts con el pool Docker agotado.
+networks:
+  datos:
+    ipam:
+      config:
+        - subnet: 10.243.244.0/24
+  escaneo:
+    ipam:
+      config:
+        - subnet: 10.243.245.0/24

@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any
 from time import monotonic
 
+from pymongo.asynchronous.client_session import AsyncClientSession
+
 from app.core.audit import registrar
 from app.core.db import get_db
 from app.core.errors import Conflicto, NoEncontrado, Validacion
@@ -255,7 +257,7 @@ async def registrar_valor(campo: str, valor: str, *, tipo: str | None = None, ma
     )
 
 
-async def registrar_lote(valores: list[tuple[str, str, str | None, str | None]]) -> None:
+async def registrar_lote(valores: list[tuple[str, str, str | None, str | None]], *, session: AsyncClientSession | None = None) -> None:
     """Registra varios valores en una sola pasada (importaciones)."""
     from pymongo import UpdateOne
 
@@ -278,7 +280,7 @@ async def registrar_lote(valores: list[tuple[str, str, str | None, str | None]])
         )
     if not operaciones:
         return
-    await db["valores_inventario"].bulk_write(operaciones, ordered=False)
+    await db["valores_inventario"].bulk_write(operaciones, ordered=False, session=session)
 
 
 async def sugerencias(campo: str, tipo: str | None = None, marca: str | None = None, limite: int = 12) -> list[dict[str, Any]]:

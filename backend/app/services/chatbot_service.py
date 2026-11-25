@@ -251,7 +251,7 @@ async def responder(pregunta, historial, usuario, *, pagina=None, filtros_pagina
         if re.search(r'ticket|incidencia|reporte', pregunta, re.I) and tiene_permiso(usuario, 'analitica.ver'):
             from app.services import analitica_service
             desde, hasta, _, _ = analitica_service.resolver_periodo(filtros)
-            consulta = analitica_service._match(filtros, desde, hasta)
+            consulta = await analitica_service._match(filtros, desde, hasta)
             if re.search(r'cerrad|finalizad', pregunta, re.I):
                 consulta['estado'] = {'$in': ['cerrado', 'resuelto']}
             elif re.search(r'abiert|pendiente', pregunta, re.I):

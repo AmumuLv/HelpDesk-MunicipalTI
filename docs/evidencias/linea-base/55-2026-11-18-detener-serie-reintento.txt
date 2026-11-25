@@ -1,0 +1,9 @@
+Inicio (Lima): 2026-11-18T19:30:12.536857-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: powershell -NoProfile -Command "$testContainer = 'helpdesk-linea-base-cache-1811-tests-run-0cd6438c5501'; $labels = docker inspect --format '{{json .Config.Labels}}' $testContainer | ConvertFrom-Json; if ($LASTEXITCODE -ne 0 -or $labels.'com.docker.compose.project' -ne 'helpdesk-linea-base-cache-1811' -or $labels.'com.docker.compose.service' -ne 'tests') { throw 'Contenedor fuera de la suite aislada' }; docker stop -t 10 $testContainer; exit $LASTEXITCODE"
+
+helpdesk-linea-base-cache-1811-tests-run-0cd6438c5501
+
+Fin (Lima): 2026-11-18T19:30:16.871601-05:00
+Codigo de salida: 0

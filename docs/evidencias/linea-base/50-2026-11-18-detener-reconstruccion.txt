@@ -1,0 +1,9 @@
+Inicio (Lima): 2026-11-18T19:23:08.933186-05:00
+Commit: 9cf722d9d425726906b915966e3b87df4ceaf552
+Directorio: .
+Comando: powershell -NoProfile -Command "$target = @(Get-CimInstance Win32_Process -Filter \"Name = 'docker.exe'\" | Where-Object { $_.CommandLine -match 'compose -p helpdesk-linea-base-1811 -f compose\.pruebas\.yml run --build --rm tests' }); if ($target.Count -ne 1) { throw \"Se esperaba exactamente un cliente de reconstruccion aislada, se encontraron $($target.Count)\" }; Stop-Process -Id $target[0].ProcessId -ErrorAction Stop; Write-Output 'Cliente de reconstruccion detenido. La suite con la imagen local sigue en otro proyecto.'"
+
+Cliente de reconstruccion detenido. La suite con la imagen local sigue en otro proyecto.
+
+Fin (Lima): 2026-11-18T19:23:12.071956-05:00
+Codigo de salida: 0

@@ -1,0 +1,23 @@
+Inicio (Lima): 2026-11-19T01:08:42.782576-05:00
+Commit: dcd194258553e44e31414956dc33d1da55f3331a
+Comando: docker compose -p helpdesk-autorizacion-ficticia -f compose.pruebas.yml run --no-deps --rm tests python -c "import inspect; from fastapi.routing import iter_route_contexts; print(inspect.getsource(iter_route_contexts)); from app.main import app; print([(getattr(x,'path',None),type(x).__name__) for x in iter_route_contexts(app.routes)][:8])"
+
+ Container helpdesk-autorizacion-ficticia-tests-run-d1e1e753cf98 Creating 
+ Container helpdesk-autorizacion-ficticia-tests-run-d1e1e753cf98 Created 
+def iter_route_contexts(
+    routes: Sequence[BaseRoute | RouteContext],
+) -> Iterator[RouteContext]:
+    for route in routes:
+        if isinstance(route, RouteContext):
+            yield route
+            continue
+        for original_route, route_context in _iter_routes_with_context([route]):
+            if route_context is None:
+                yield RouteContext(original_route)
+            else:
+                yield RouteContext(original_route, route_context)
+
+[('/api/openapi.json', 'RouteContext'), ('/api/docs', 'RouteContext'), ('/docs/oauth2-redirect', 'RouteContext'), ('/api/redoc', 'RouteContext'), ('/api/salud', 'RouteContext'), ('/api/instalacion', 'RouteContext'), ('/api/instalacion/administrador', 'RouteContext'), ('/api/auth/login', 'RouteContext')]
+
+Fin (Lima): 2026-11-19T01:09:07.354714-05:00
+Codigo de salida: 0

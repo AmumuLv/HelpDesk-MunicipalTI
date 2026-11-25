@@ -1,0 +1,16 @@
+Fecha: 2026-11-20T08:51:11.6547859-05:00 Commit: acfc06068d5db4d3fc1060d181f3b601e2ec86a3
+Comando: docker exec -i helpdesk-rendimiento-ficticio-api-1 python - (validacion del indice y del plan)
+Indice no unico; 25 documentos examinados de 1000; una entrada en _migraciones; inventario y tickets conservados.
+Salida: 0
+Comando: py tools/medir_rendimiento.py <secretos> <evidencia>/con-indice --solo tickets
+Imagen k6: sha256:2072ea9eafa596532d9aee0cc0e0a50cfb0e7fb703981a46179af5f4f22c5ea4
+2026-11-20T13:51:15.598678+00:00 k6 tickets-5
+{"operacion":"tickets","concurrencia":5,"unidad":"ms","latencia":{"count":10,"med":385.915175,"p(95)":437.14655974999994,"p(99)":452.61467435,"max":456.481703},"errores":{"fails":10,"rate":0,"passes":0},"iteraciones":10}
+Salida: 0
+2026-11-20T13:51:22.183490+00:00 k6 tickets-15
+{"operacion":"tickets","concurrencia":15,"unidad":"ms","latencia":{"p(99)":3980.78398759,"max":3988.278205,"count":30,"med":2529.5777875,"p(95)":3902.4520758999997},"errores":{"passes":0,"fails":30,"rate":0},"iteraciones":30}
+Salida: 0
+2026-11-20T13:51:34.712199+00:00 k6 tickets-30
+{"operacion":"tickets","concurrencia":30,"unidad":"ms","latencia":{"count":60,"med":5901.8969685,"p(95)":7801.16418215,"p(99)":7863.24696256,"max":7877.686927},"errores":{"fails":60,"rate":0,"passes":0},"iteraciones":60}
+Salida: 0
+Salida k6: 0

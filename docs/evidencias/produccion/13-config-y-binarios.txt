@@ -1,0 +1,19 @@
+﻿Fecha (Lima): 2026-11-19T17:28:08.8050633-05:00
+Commit base: bd47d359bc98bf051e76721b179b46292511b653
+Comando: docker compose -p helpdesk-produccion-suite -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -q tests/test_config_produccion.py tests/test_correcciones_pdf.py tests/test_audio_limites.py
+docker :  Container helpdesk-produccion-suite-tests-run-378666cee3f4 Creating 
+En línea: 5 Carácter: 5
++ & { docker compose -p helpdesk-produccion-suite -f compose.pruebas.ym ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...ee3f4 Creating :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-produccion-suite-tests-run-378666cee3f4 Created 
+.......................                                                  [100%]
+=============================== warnings summary ===============================
+../home/appuser/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:469
+  /home/appuser/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:469: PytestCacheWarning: could not create cache path /app/.pytest_cache/v/cache/nodeids: [Errno 30] Read-only file system: '/app/pytest-cache-files-milvmcn_'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+Codigo de salida: 0

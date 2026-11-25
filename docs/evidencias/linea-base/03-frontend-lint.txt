@@ -1,0 +1,12 @@
+﻿Comando: npm run lint  (directorio: frontend)
+Fecha: 2026-11-14 20:33:00 -05:00 (primera ejecución, reescrito 2026-11-14 21:05 por corrupción de codificación del tee)
+Commit: 328e12d001f80ec82c9b0bbc52e3518b86dfcf60
+Rama: estabilizacion/linea-base
+===== SALIDA COMPLETA =====
+
+> mesa-ayuda-web@1.0.0 lint
+> eslint . --max-warnings=0
+
+(sin más salida: 0 errores, 0 advertencias)
+
+CÓDIGO DE SALIDA: 0

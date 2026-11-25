@@ -1,0 +1,13 @@
+Fecha (Lima): 2026-11-19T16:18:58.2731431-05:00
+Commit: 59cbccb98870b6d1f7087fd2da6ae811a03926b2
+Comando: docker compose -p helpdesk-tickets-inventario-ficticios -f compose.pruebas.yml stop mongo redis
+ Container helpdesk-tickets-inventario-ficticios-redis-1 Stopping 
+ Container helpdesk-tickets-inventario-ficticios-mongo-1 Stopping 
+ Container helpdesk-tickets-inventario-ficticios-redis-1 Stopped 
+ Container helpdesk-tickets-inventario-ficticios-mongo-1 Stopped 
+Codigo de salida: 0
+Fecha (Lima): 2026-11-19T16:18:58.9504544-05:00
+Commit: 59cbccb98870b6d1f7087fd2da6ae811a03926b2
+Comando: docker ps --filter label=com.docker.compose.project=helpdesk-tickets-inventario-ficticios
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+Codigo de salida: 0

@@ -8,8 +8,10 @@ from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.responses import Response
 
 from app.api.deps import DependeUsuario, DependeUsuarioCsrf, requiere
+from app.core.config import settings
 from app.core.errors import Validacion
 from app.services import catalogo_service, excel_service, import_service
+from starlette.concurrency import run_in_threadpool
 
 router = APIRouter(tags=["importacion"])
 
@@ -28,7 +30,7 @@ def _ip(request: Request) -> str:
 @router.get("/importacion/plantilla")
 async def descargar_plantilla(sesion: DependeUsuario) -> Response:
     """Plantilla oficial con la estructura exacta que espera el asistente."""
-    contenido = excel_service.plantilla_oficial()
+    contenido = await run_in_threadpool(excel_service.plantilla_oficial)
     return Response(
         content=contenido,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -86,7 +88,7 @@ async def subir(
     _: DependeImportar,
     archivo: Annotated[UploadFile, File()],
 ):
-    contenido = await archivo.read()
+    contenido = await archivo.read(settings.max_upload_bytes + 1)
     if not contenido:
         raise Validacion("El archivo esta vacio.")
     nombre = archivo.filename or "inventario.xlsx"
@@ -114,7 +116,7 @@ async def obtener(lote_id: str, sesion: DependeUsuario):
         "mapeo": documento.get("mapeo"),
         "ajustes": documento.get("ajustes") or {},
         "resumen": documento.get("resumen") or {},
-        "reversible": bool(documento.get("reversible")) and documento.get("estado") == "confirmado",
+        "reversible": bool(documento.get("reversible")) and documento.get("estado") in import_service.ESTADOS_APLICADOS,
     }
 
 

@@ -11,11 +11,12 @@ from datetime import date, datetime
 from typing import Any
 
 from bson import ObjectId
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.encoders import ENCODERS_BY_TYPE
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse as JSONResponseBase
 
+from app.api.deps import DependeUsuario
 from app.api.router import api
 from app.core.config import settings
 from app.core.db import close_connections, get_db, ping_mongo, ping_redis
@@ -59,13 +60,22 @@ async def lifespan(app: FastAPI):
     from app.migrations import runner
 
     try:
-        aplicadas = await runner.ejecutar()
+        if settings.migraciones_externas:
+            pendientes = [fila["version"] for fila in await runner.estado() if not fila["aplicada"]]
+            if pendientes:
+                raise RuntimeError("Migraciones pendientes. Ejecuta primero el servicio mongo-migrar.")
+            aplicadas = []
+        else:
+            aplicadas = await runner.ejecutar()
         if aplicadas:
             logger.info("Migraciones aplicadas: %s", ", ".join(aplicadas))
     except Exception as exc:  # pragma: no cover
         logger.error("No se pudieron aplicar las migraciones: %s", exc)
         raise
+    from app.services.demo_service import advertir_cuenta_demo
     from app.services.sincronizacion_service import vigilar_cambios
+
+    await advertir_cuenta_demo()
     sincronizacion = asyncio.create_task(vigilar_cambios())
     try:
         yield
@@ -97,7 +107,7 @@ app.add_middleware(
     allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "Idempotency-Key"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Instalacion-Token", "Idempotency-Key"],
     max_age=600,
 )
 
@@ -105,7 +115,13 @@ app.add_middleware(
 @app.middleware("http")
 async def cabeceras_de_seguridad(request: Request, call_next):
     try:
-        respuesta = await call_next(request)
+        if any(clave.startswith("$") or "[$" in clave for clave in request.query_params):
+            respuesta = JSONApiResponse(
+                status_code=422,
+                content={"codigo": "validacion", "mensaje": "Los parámetros de consulta deben ser campos válidos."},
+            )
+        else:
+            respuesta = await call_next(request)
     except Exception:
         # Nunca dejamos la conexion colgada: el cliente recibe un error claro.
         logger.exception("Error no controlado en %s %s", request.method, request.url.path)
@@ -128,18 +144,17 @@ app.include_router(api, prefix=settings.api_prefix)
 
 
 @app.get(f"{settings.api_prefix}/health", tags=["sistema"])
-async def health() -> dict[str, Any]:
-    mongo_ok = await ping_mongo()
-    redis_ok = await ping_redis()
-    estado = "ok" if mongo_ok and redis_ok else "degradado"
-    return {
-        "estado": estado,
-        "mongo": mongo_ok,
-        "redis": redis_ok,
-        "version": "1.0.0",
-        "entorno": settings.app_env,
-        "detalle": settings.public_summary(),
-    }
+async def health(response: Response) -> dict[str, str]:
+    mongo_ok, redis_ok = await asyncio.gather(ping_mongo(), ping_redis())
+    listo = mongo_ok and redis_ok
+    response.status_code = 200 if listo else 503
+    return {"estado": "ok" if listo else "degradado"}
+
+
+@app.get(f"{settings.api_prefix}/health/configuracion", tags=["sistema"])
+async def salud_configuracion(sesion: DependeUsuario) -> dict[str, Any]:
+    sesion.exigir_admin()
+    return settings.public_summary()
 
 
 @app.get("/", include_in_schema=False)

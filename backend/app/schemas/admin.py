@@ -493,6 +493,7 @@ class FiltrosAnalitica(Base):
     tipo_activo: str | None = None
     tecnico_id: Id | None = None
     equipo_id: Id | None = None
+    conjunto_id: Id | None = None
 
 
 class PreguntaIA(Base):
@@ -565,7 +566,7 @@ class PreguntasSugeridas(Base):
 class ExportarSolicitud(Base):
     tipo: str = Field(description="tickets | ticket_individual | inventario | campana | calidad | analitica | auditoria")
     formato: str = Field(default="pdf", description="pdf | excel | csv")
-    filtros: dict[str, Any] = Field(default_factory=dict)
+    filtros: dict[str, str | bool | int | float | list[str] | None] = Field(default_factory=dict)
     ids: list[Id] = Field(default_factory=list)
     incluir_notas_internas: bool = False
     titulo: str | None = None

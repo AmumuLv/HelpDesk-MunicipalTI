@@ -1,0 +1,17 @@
+Fecha (Lima): 2026-11-19T16:16:16.8104844-05:00
+Commit: 2f38c0aefd1f2792a2a62c87480817c8b4eb84aa
+Comando: docker compose -p helpdesk-tickets-inventario-ficticios -f compose.pruebas.yml run --no-deps --rm tests python -m pytest -ra --tb=short -p no:cacheprovider tests/test_comprobador_integridad.py::test_comprobador_rechaza_el_nombre_de_una_copia_inexistente
+ Container helpdesk-tickets-inventario-ficticios-tests-run-ee29a4683b5c Creating 
+ Container helpdesk-tickets-inventario-ficticios-tests-run-ee29a4683b5c Created 
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________ test_comprobador_rechaza_el_nombre_de_una_copia_inexistente __________
+tests/test_comprobador_integridad.py:57: in test_comprobador_rechaza_el_nombre_de_una_copia_inexistente
+    assert codigo == 2, resultado
+E   AssertionError: {'estado': 'ok', 'total': 0, 'por_codigo': {}, 'hallazgos': []}
+E   assert 0 == 2
+=========================== short test summary info ============================
+FAILED tests/test_comprobador_integridad.py::test_comprobador_rechaza_el_nombre_de_una_copia_inexistente
+1 failed in 4.21s
+System.Management.Automation.RemoteException
+Codigo de salida: 1

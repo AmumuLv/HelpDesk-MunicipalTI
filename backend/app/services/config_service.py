@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from pymongo.asynchronous.client_session import AsyncClientSession
+
 from app.core.audit import registrar
 from app.core.db import get_db
 from app.core.errors import NoEncontrado
@@ -54,17 +56,17 @@ DEFAULTS: dict[str, Any] = {
 }
 
 
-async def obtener() -> dict[str, Any]:
+async def obtener(*, session: AsyncClientSession | None = None) -> dict[str, Any]:
     db = get_db()
-    doc = await db["configuracion"].find_one({"_id": ID_CONFIG})
+    doc = await db["configuracion"].find_one({"_id": ID_CONFIG}, session=session)
     if doc is None:
         doc = {"_id": ID_CONFIG, **DEFAULTS}
-        await db["configuracion"].insert_one(doc)
+        await db["configuracion"].insert_one(doc, session=session)
     return doc
 
 
-async def seccion(nombre: str) -> dict[str, Any]:
-    doc = await obtener()
+async def seccion(nombre: str, *, session: AsyncClientSession | None = None) -> dict[str, Any]:
+    doc = await obtener(session=session)
     return doc.get(nombre) or DEFAULTS.get(nombre, {})
 
 
@@ -165,8 +167,8 @@ async def recomendaciones_globales() -> bool:
     return bool(ia.get("global_activa", True) and ia.get("recomendaciones_activas", True))
 
 
-async def valor_por_defecto_ia() -> bool:
-    return bool((await seccion("ia")).get("valor_por_defecto", True))
+async def valor_por_defecto_ia(*, session: AsyncClientSession | None = None) -> bool:
+    return bool((await seccion("ia", session=session)).get("valor_por_defecto", True))
 
 
 async def confianza_minima() -> float:
