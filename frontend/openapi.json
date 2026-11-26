@@ -3414,6 +3414,16 @@
             }
           },
           {
+            "name": "resumen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Resumen"
+            }
+          },
+          {
             "name": "ma_csrf",
             "in": "cookie",
             "required": false,
@@ -7148,6 +7158,16 @@
             }
           },
           {
+            "name": "sin_asignar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Sin Asignar"
+            }
+          },
+          {
             "name": "activo_id",
             "in": "query",
             "required": false,
@@ -7249,6 +7269,20 @@
             }
           },
           {
+            "name": "fecha_por",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "creacion",
+                "cierre"
+              ],
+              "type": "string",
+              "default": "creacion",
+              "title": "Fecha Por"
+            }
+          },
+          {
             "name": "vista",
             "in": "query",
             "required": false,
@@ -7280,6 +7314,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "minimum": 1,
               "default": 1,
               "title": "Pagina"
             }
@@ -7290,6 +7325,8 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
               "default": 25,
               "title": "Por Pagina"
             }
@@ -7299,9 +7336,29 @@
             "in": "query",
             "required": false,
             "schema": {
+              "enum": [
+                "antiguedad",
+                "actualizacion",
+                "sla",
+                "urgencia"
+              ],
               "type": "string",
               "default": "antiguedad",
               "title": "Orden"
+            }
+          },
+          {
+            "name": "direccion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "default": "desc",
+              "title": "Direccion"
             }
           },
           {
@@ -7312,6 +7369,67 @@
               "type": "boolean",
               "default": false,
               "title": "Solo Abiertos"
+            }
+          },
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets/{ticket_id}/tecnico-foto": {
+      "get": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Foto Tecnico Asignado",
+        "operationId": "foto_tecnico_asignado_api_tickets__ticket_id__tecnico_foto_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ticket_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ticket Id"
             }
           },
           {
@@ -7500,6 +7618,58 @@
         "summary": "Ajustes Crear",
         "description": "Datos que necesitan los formularios de los dos pasos.",
         "operationId": "ajustes_crear_api_tickets_ajustes_crear_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets/categorias-filtro": {
+      "get": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Categorias Filtro",
+        "operationId": "categorias_filtro_api_tickets_categorias_filtro_get",
         "security": [
           {
             "HTTPBearer": []
@@ -14639,72 +14809,6 @@
             }
           }
         }
-      },
-      "delete": {
-        "tags": [
-          "auditoria"
-        ],
-        "summary": "Vaciar Auditoria",
-        "operationId": "vaciar_auditoria_api_auditoria_delete",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Csrf-Token"
-            }
-          },
-          {
-            "name": "ma_csrf",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Ma Csrf"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/api/exportaciones": {
@@ -15045,6 +15149,7 @@
           "sistema"
         ],
         "summary": "Health",
+        "description": "Sonda publica: solo si el proceso y sus dependencias responden.\n\nAntes devolvia ademas el entorno, la zona horaria y los indicadores de IA y\nClamAV. Eso no lo necesita ni el healthcheck del contenedor ni el de Caddy,\ny desde fuera de la red no hay por que saberlo: el detalle de configuracion\nse consulta en GET /configuracion, que exige sesion de administrador.",
         "operationId": "health_api_health_get",
         "responses": {
           "200": {

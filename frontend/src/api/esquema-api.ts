@@ -1367,6 +1367,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tickets/{ticket_id}/tecnico-foto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Foto Tecnico Asignado */
+        get: operations["foto_tecnico_asignado_api_tickets__ticket_id__tecnico_foto_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tickets/{ticket_id}/tecnico-perfil": {
         parameters: {
             query?: never;
@@ -1413,6 +1430,23 @@ export interface paths {
          * @description Datos que necesitan los formularios de los dos pasos.
          */
         get: operations["ajustes_crear_api_tickets_ajustes_crear_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/categorias-filtro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Categorias Filtro */
+        get: operations["categorias_filtro_api_tickets_categorias_filtro_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2685,8 +2719,7 @@ export interface paths {
         get: operations["auditoria_api_auditoria_get"];
         put?: never;
         post?: never;
-        /** Vaciar Auditoria */
-        delete: operations["vaciar_auditoria_api_auditoria_delete"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2752,7 +2785,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /**
+         * Health
+         * @description Sonda publica: solo si el proceso y sus dependencias responden.
+         *
+         *     Antes devolvia ademas el entorno, la zona horaria y los indicadores de IA y
+         *     ClamAV. Eso no lo necesita ni el healthcheck del contenedor ni el de Caddy,
+         *     y desde fuera de la red no hay por que saberlo: el detalle de configuracion
+         *     se consulta en GET /configuracion, que exige sesion de administrador.
+         */
         get: operations["health_api_health_get"];
         put?: never;
         post?: never;
@@ -5933,6 +5974,7 @@ export interface operations {
                 zona_id?: string | null;
                 oficina_id?: string | null;
                 texto?: string | null;
+                resumen?: boolean;
             };
             header?: never;
             path?: never;
@@ -7479,17 +7521,20 @@ export interface operations {
                 zona_id?: string | null;
                 oficina_id?: string | null;
                 tecnico_id?: string | null;
+                sin_asignar?: boolean;
                 activo_id?: string | null;
                 origen?: string[] | null;
                 sla?: string | null;
                 texto?: string | null;
                 fecha_desde?: string | null;
                 fecha_hasta?: string | null;
+                fecha_por?: "creacion" | "cierre";
                 vista?: string | null;
                 solo_mios?: boolean;
                 pagina?: number;
                 por_pagina?: number;
-                orden?: string;
+                orden?: "antiguedad" | "actualizacion" | "sla" | "urgencia";
+                direccion?: "asc" | "desc";
                 solo_abiertos?: boolean;
             };
             header?: never;
@@ -7539,6 +7584,39 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    foto_tecnico_asignado_api_tickets__ticket_id__tecnico_foto_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7628,6 +7706,37 @@ export interface operations {
         };
     };
     ajustes_crear_api_tickets_ajustes_crear_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    categorias_filtro_api_tickets_categorias_filtro_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -10900,39 +11009,6 @@ export interface operations {
                 por_pagina?: number;
             };
             header?: never;
-            path?: never;
-            cookie?: {
-                ma_csrf?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    vaciar_auditoria_api_auditoria_delete: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-CSRF-Token"?: string | null;
-            };
             path?: never;
             cookie?: {
                 ma_csrf?: string | null;
