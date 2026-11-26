@@ -256,12 +256,14 @@ async def auditoria(filtros, opciones, *, historial=False):
             texto=f"Historial registrado de {seguro(equipo.get('nombre_equipo') or equipo.get('nombre'))}. Mostrando {len(filas)} de {total} cambios." if total else 'No hay cambios de responsable registrados con estos filtros en el historial de este dispositivo. La auditoría temporal es una fuente distinta.', vista='historial_responsables')
     desde, hasta, _, _ = analitica_service.resolver_periodo(filtros)
     consulta = consulta_movimientos(desde=desde, hasta=hasta)
+    # La vista administrativa incluye los movimientos conservados de trabajadores.
+    consulta.pop('rol', None)
     consulta['fecha']['$lt'] = min(consulta['fecha']['$lt'], utcnow())
     if opciones.get('equipo_id'):
         eid = id_requerido(opciones['equipo_id'])
         consulta.update({'entidad_id': {'$in': [eid, str(eid)]}, 'accion': {'$in': ['activo.responsable', 'conjunto.responsable']}})
     total = await db.auditoria.count_documents(consulta)
-    docs = await db.auditoria.find(consulta, {'fecha': 1, 'accion': 1, 'entidad': 1, 'entidad_id': 1, 'usuario_nombre': 1,
+    docs = await db.auditoria.find(consulta, {'fecha': 1, 'accion': 1, 'entidad': 1, 'entidad_id': 1, 'usuario_nombre': 1, 'rol': 1,
         'antes.oficina_nombre': 1, 'despues.oficina_nombre': 1, 'antes.responsable_nombre': 1, 'despues.responsable_nombre': 1}).sort([('fecha', -1), ('_id', -1)]).skip((numero - 1) * 20).limit(20).to_list(20)
     filas = []
     for doc in docs:
@@ -270,8 +272,15 @@ async def auditoria(filtros, opciones, *, historial=False):
         accion = accion_legible(doc.get('accion', ''), doc.get('entidad', '')) if doc.get('accion') in ACCIONES else 'Otro cambio registrado'
         anterior = doc.get('antes') if isinstance(doc.get('antes'), dict) else {}
         posterior = doc.get('despues') if isinstance(doc.get('despues'), dict) else {}
+        actor = seguro(doc.get('usuario_nombre'), 'Cuenta no identificada')
+        if doc.get('rol') == 'usuario':
+            actor = 'Cuenta de trabajador'
+        elif str(doc.get('accion', '')).startswith('auth.'):
+            actor = 'Cuenta no identificada'
+        elif actor == 'Dato reservado':
+            actor = 'Cuenta TI'
         filas.append({'id': str(doc['_id']), 'fecha': doc['fecha'].astimezone(business_tz()).strftime('%d/%m/%Y %H:%M') if doc.get('fecha') else 'Sin fecha',
-            'persona': 'Cuenta TI' if seguro(doc.get('usuario_nombre')) == 'Dato reservado' else seguro(doc.get('usuario_nombre'), 'Cuenta no identificada'), 'accion': accion, 'entidad': seguro(doc.get('entidad')),
+            'persona': actor, 'accion': accion, 'entidad': seguro(doc.get('entidad')),
             'dispositivo': seguro((dispositivo or {}).get('nombre_equipo'), 'Sin referencia de dispositivo disponible'),
             'oficina': seguro((dispositivo or {}).get('oficina_nombre'), 'Ubicación del movimiento no registrada'),
             'oficina_origen': seguro(anterior.get('oficina_nombre')), 'oficina_destino': seguro(posterior.get('oficina_nombre')),

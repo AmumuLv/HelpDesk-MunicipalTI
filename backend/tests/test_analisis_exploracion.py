@@ -96,26 +96,28 @@ async def test_veintiuna_oficinas_numeradores_y_seleccion_consistente(db, api):
     assert detalle['tabla']['filas'][0]['oficina_id'] == str(oficinas[0])
 
 
-async def test_auditoria_47_movimientos_paginas_y_retencion_sin_payload_privado(db, api):
+async def test_auditoria_48_movimientos_paginados_con_historial_y_sin_payload_privado(db, api):
     m = await _mundo(api, 'exploracion-auditoria')
     # Aislar los eventos de la preparación del mundo de esta cuenta ficticia.
     await db.auditoria.delete_many({})
     ahora = utcnow()
     await db.auditoria.insert_many([{'fecha': ahora - timedelta(minutes=i), 'rol': 'administrador', 'accion': 'activo.editar',
         'usuario_nombre': 'Administrador de prueba', 'entidad': 'activo', 'resumen': 'PAYLOAD_PRIVADO', 'antes': {'password': 'CLAVE_PRIVADA'}} for i in range(47)]
-        + [{'fecha': ahora - timedelta(days=30), 'rol': 'administrador', 'accion': 'activo.editar', 'usuario_nombre': 'Evento fuera de retención'}])
+        + [{'fecha': ahora - timedelta(days=30), 'rol': 'usuario', 'accion': 'activo.editar', 'usuario_nombre': 'Trabajador reservado'}])
     ids = set()
-    for numero, cantidad in [(1, 20), (2, 20), (3, 7)]:
+    for numero, cantidad in [(1, 20), (2, 20), (3, 8)]:
         datos = await leer(api, m, 'auditoria_cambios', pagina=numero, filtros={'periodo': '90d'})
-        assert datos['total'] == 47 and len(datos['tabla']['filas']) == cantidad
+        assert datos['total'] == 48 and len(datos['tabla']['filas']) == cantidad
         assert datos['cobertura'] != datos['solicitado']
         assert 'PAYLOAD_PRIVADO' not in str(datos) and 'CLAVE_PRIVADA' not in str(datos)
         ids.update(f['id'] for f in datos['tabla']['filas'])
-    assert len(ids) == 47
+    assert len(ids) == 48
+    assert datos['tabla']['filas'][-1]['persona'] == 'Cuenta de trabajador'
+    assert 'Trabajador reservado' not in str(datos)
     antiguo = (local_date() - timedelta(days=40)).isoformat()
     vacio = await leer(api, m, 'auditoria_cambios', filtros={'desde': antiguo, 'hasta': antiguo})
     assert vacio['total'] == 0 and not vacio['tabla']['filas']
-    assert 'Fuera de la retención' in vacio['cobertura']
+    assert 'Sin movimientos conservados' in vacio['cobertura']
     assert await db.auditoria.count_documents({}) == 48
 
 
