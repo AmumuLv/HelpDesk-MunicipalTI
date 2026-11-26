@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from ipaddress import IPv4Network
+import os
 from pathlib import Path
 import secrets
 import struct
@@ -23,6 +25,8 @@ ORIGEN = "helpdesk-respaldo-origen-" + SUFIJO
 DESTINO = "helpdesk-respaldo-destino-" + SUFIJO
 EMAIL_ADMIN = "admin-respaldo@prueba.local"
 EMAIL_USUARIO = "usuario-respaldo@prueba.local"
+VARIABLE_TOKEN = "HELPDESK_TOKEN_ENSAYO_RESTAURACION"
+red_laboratorio: tuple[str, ...] = ()
 
 
 def orden(args, *, esperado=0):
@@ -34,7 +38,8 @@ def orden(args, *, esperado=0):
 
 
 def compose(proyecto, *args):
-    orden(["docker", "compose", "-p", proyecto, "-f", "compose.pruebas.yml", "--profile", "restauracion", *args])
+    orden(["docker", "compose", "-p", proyecto, "-f", "compose.pruebas.yml", *red_laboratorio,
+           "--profile", "restauracion", *args])
 
 
 def retirar(proyecto, *, conservar_volumenes):
@@ -89,7 +94,7 @@ def png(color):
 
 
 def crear(password):
-    http("POST", "/instalacion/administrador", datos={
+    http("POST", "/instalacion/administrador", cab={"X-Instalacion-Token": os.environ[VARIABLE_TOKEN]}, datos={
         "nombre": "Administradora de recuperacion ficticia", "email": EMAIL_ADMIN, "password": password,
     })
     admin = login(EMAIL_ADMIN, password)
@@ -203,13 +208,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gpg", default="gpg")
     parser.add_argument("--conservar-volumenes", action="store_true")
+    parser.add_argument("--subred", type=IPv4Network, help="Subred IPv4 libre para el ensayo aislado")
     args = parser.parse_args()
-    try:
-        compose(ORIGEN, "up", "-d", "--no-build", "--wait", "--wait-timeout", "180", "api-restauracion")
-        ensayo(args.gpg, conservar_volumenes=args.conservar_volumenes)
-    finally:
-        for proyecto in (ORIGEN, DESTINO):
-            retirar(proyecto, conservar_volumenes=args.conservar_volumenes)
+    os.environ[VARIABLE_TOKEN] = secrets.token_urlsafe(32)
+    with TemporaryDirectory(prefix="hdb-red-") as carpeta:
+        if args.subred:
+            global red_laboratorio
+            override = Path(carpeta) / "red.yml"
+            override.write_text(
+                f"networks:\n  default:\n    ipam:\n      config:\n        - subnet: {args.subred}\n",
+                encoding="utf-8",
+            )
+            red_laboratorio = ("-f", str(override))
+        try:
+            compose(ORIGEN, "up", "-d", "--no-build", "--wait", "--wait-timeout", "180", "api-restauracion")
+            ensayo(args.gpg, conservar_volumenes=args.conservar_volumenes)
+        finally:
+            for proyecto in (ORIGEN, DESTINO):
+                retirar(proyecto, conservar_volumenes=args.conservar_volumenes)
 
 
 if __name__ == "__main__":

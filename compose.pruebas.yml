@@ -82,6 +82,7 @@ services:
     environment:
       <<: *entorno
       MONGO_DB: helpdesk_test_restauracion
+      INSTALACION_TOKEN: ${HELPDESK_TOKEN_ENSAYO_RESTAURACION:-}
       REDIS_URL: redis://redis:6379/3
     ports: ["127.0.0.1:18101:8000"]
     volumes: [./backend:/app:ro, datos-restauracion:/data]

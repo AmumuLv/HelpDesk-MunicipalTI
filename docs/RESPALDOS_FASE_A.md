@@ -54,6 +54,25 @@ En otro proyecto ficticio nuevo, crea primero MongoDB, Redis y el inicializador.
 
 El paquete contiene un manifiesto con hora UTC, commit, versiones, número de documentos por colección, referencias, tamaños en bytes y SHA-256. La restauración valida cada archivo antes de escribir y vuelve a leer los archivos del volumen. Ante un error después de empezar a escribir, conserva la copia y repite sobre otro destino ficticio vacío. En el ensayo automatizado, el tiempo de recuperación empieza al crear el destino y termina al completar las comprobaciones HTTP. No mide el tiempo de recuperar un servidor físico, instalar Docker o recuperar la clave privada.
 
+## Repetición sobre la entrega de tickets e IA
+
+El 26/11/2026 se repitió el ensayo con la rama `entrega/tickets-ia`. La
+instalación inicial del laboratorio usa un token generado para esa ejecución.
+Si Docker agotó sus rangos automáticos, indica una subred IPv4 libre con
+`--subred`. El origen y el destino usan esa red en momentos distintos.
+
+```powershell
+py -u tools/verificar_restauracion.py --gpg 'C:/Program Files/Git/usr/bin/gpg.exe' --subred 10.244.122.0/24 --conservar-volumenes
+```
+
+Se verificaron los rechazos de volcado vacío y de un archivo faltante. La
+copia ficticia cifrada tuvo 101 documentos y ocupó 15 887 bytes. El respaldo
+tardó 12,54 s. La restauración tardó 39,05 s hasta comprobar login de TI y
+portal, ticket e historial, inventario, conversaciones, adjunto y foto. El
+comprobador verificó SHA-256 y recuentos de colecciones. La instalación
+operativa requiere su propio respaldo y un procedimiento de recuperación
+verificado antes de migrar sus datos.
+
 ## Ante un fallo
 
 Conserva la última copia verificada. Revisa la salida de error, el espacio libre, los permisos, la disponibilidad de la réplica y el montaje del destino. Si falla la copia externa, el paquete local permanece disponible y el proceso termina con error. Si falta un archivo registrado o el volcado está vacío, corrige el origen y repite. Si se interrumpe una restauración, descarta únicamente el destino ficticio incompleto. Para producción, prepara y revisa la recuperación como parte de un cambio autorizado antes de mover datos.
