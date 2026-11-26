@@ -64,6 +64,7 @@ function ContenidoPerfil({ id }: { id?: string }) {
       ]} />
     <div className="flex flex-wrap items-center gap-3"><DisponibilidadBadge estado={d.estado} etiqueta={d.etiqueta} />
       <span className="text-sm text-muted-foreground">{d.carga_asignados} tickets abiertos · referencia de capacidad: {t.perfil.capacidad_diaria} tickets/día</span>
+      <span className="text-sm text-muted-foreground">{t.satisfaccion_atencion == null ? 'Sin valoraciones de atención' : `${t.satisfaccion_atencion.toLocaleString('es-PE')} / 5 · ${t.valoraciones_atencion} valoraciones de atención`}</span>
     </div>
     <TabsPanel valor={tab} alCambiar={setTab} className="flex flex-col gap-4">
       <ListaTabs><Tab valor="resumen">Resumen</Tab>{sesion.puede('tickets.operar') ? <Tab valor="tickets">Trabajo pendiente</Tab> : null}<Tab valor="horario">Horario</Tab><Tab valor="ausencias">Ausencias</Tab><Tab valor="calendario">Calendario</Tab></ListaTabs>

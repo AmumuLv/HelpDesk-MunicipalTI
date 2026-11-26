@@ -86,6 +86,7 @@ export type FiltrosTicket = Omit<Respuestas.ConsultaTickets, 'orden'> & {
 export type FiltrosMisTickets = Respuestas.ConsultaTickets
 export type AjustesTicket = Omit<Respuestas.RespuestaTicketsAjustesCrear, 'tipos_problema'> & { tipos_problema: (Respuestas.RespuestaTicketsAjustesCrear['tipos_problema'][number] & { categoria?: string | null })[]; categorias_especiales?: { formateo?: string | null; correo?: string | null } }
 export type ResumenTickets = Respuestas.RespuestaTicketsResumen & {
+  total?: number
   en_atencion: number
   resueltos: number
 }
@@ -129,6 +130,8 @@ export type TicketDetalle = Respuestas.RespuestaTicketsPorticket_id & {
   reporte_para?: 'propio' | 'companero' | 'oficina' | null
   alcance_incidencia?: 'equipo' | 'conjunto' | 'programa' | 'servicio' | 'pendiente'
   sistema_afectado?: string | null
+  diagnostico_causa?: string | null
+  falla_fisica_confirmada?: boolean
   tipo_problema?: string | null
   puede_operar?: boolean
   puede_cerrar?: boolean
@@ -137,6 +140,7 @@ export type TicketDetalle = Respuestas.RespuestaTicketsPorticket_id & {
 }
 
 export type SugerenciasTicket = Respuestas.RespuestaTicketsPorticket_idIa & {
+  soluciones_similares?: { id: string; codigo: string; asunto: string; similitud: number }[]
   decisiones?: Record<string, DecisionIA | undefined>
   tecnico_sugerido_aplicable?: boolean
 }
@@ -282,13 +286,14 @@ export type PersonaBuscada = NonNullable<BuscarUsuarioRespuesta['items']>[number
 /* ══ Equipo TI ═════════════════════════════════════════════ */
 
 type IdentidadTI = Pick<UsuarioResumen, 'email' | 'telefono' | 'anexo' | 'cargo' | 'oficina_nombre' | 'oficina_id' | 'zona_id' | 'zona_nombre' | 'rol' | 'tiene_foto'>
+type ValoracionesAtencion = { satisfaccion_atencion?: number | null; valoraciones_atencion?: number }
 export type PanelEquipo = Omit<Respuestas.RespuestaEquipoTiPanel, 'items'> & {
-  items: (Respuestas.RespuestaEquipoTiPanel['items'][number] & IdentidadTI)[]
+  items: (Respuestas.RespuestaEquipoTiPanel['items'][number] & IdentidadTI & ValoracionesAtencion)[]
 }
 export type ItemPanelEquipo = NonNullable<PanelEquipo['items']>[number]
 export type TecnicosRespuesta = { items: (Respuestas.RespuestaEquipoTiTecnicos['items'][number] & IdentidadTI)[] }
 export type TecnicoResumen = NonNullable<TecnicosRespuesta['items']>[number]
-export type TecnicoDetalle = Respuestas.RespuestaEquipoTiPortecnico_id & { tiene_foto?: boolean }
+export type TecnicoDetalle = Respuestas.RespuestaEquipoTiPortecnico_id & ValoracionesAtencion & { tiene_foto?: boolean }
 export type FiltrosCalendario = Respuestas.ConsultaEquipoTiCalendario
 export type CalendarioEquipo = Omit<Respuestas.RespuestaEquipoTiCalendario, 'items'> & {
   items: (Omit<Respuestas.RespuestaEquipoTiCalendario['items'][number], 'ausencia'> & {

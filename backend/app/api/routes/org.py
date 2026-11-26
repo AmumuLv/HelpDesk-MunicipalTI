@@ -72,27 +72,26 @@ async def obtener_zona(zona_id: str, sesion: DependeUsuario, _: DependeVerOrg):
     total_oficinas = await db["oficinas"].count_documents({"zona_id": zona_id_obj, "activa": True})
     total_usuarios = await db["usuarios"].count_documents({"zona_id": zona_id_obj, "activo": True})
     total_equipos = await db["activos"].count_documents({"zona_id": zona_id_obj, "activo": {"$ne": False}})
-    tickets_abiertos = await db["tickets"].count_documents(
-        {"zona_id": zona_id_obj, "estado": {"$nin": ticket_service.ESTADOS_CERRADOS}}
-    )
-    tickets_periodo = await db["tickets"].count_documents(
-        {"zona_id": zona_id_obj, "creado_en": {"$gte": desde}}
-    )
+    filtros = {"zona_id": zona_id_obj}
+    totales = await ticket_service.contar_estados(filtros, usuario=sesion.usuario)
+    historial = ticket_service.consulta_listado(filtros, usuario=sesion.usuario)
+    recientes = {**historial, "creado_en": {"$gte": desde, "$lte": hasta}}
+    tickets_periodo = await db["tickets"].count_documents(recientes)
     tiempos = [
         t["tiempo_resolucion_min"]
         for t in await (
             db["tickets"]
-            .find({"zona_id": zona_id_obj, "tiempo_resolucion_min": {"$ne": None}}, {"tiempo_resolucion_min": 1})
+            .find({**historial, "tiempo_resolucion_min": {"$ne": None}}, {"tiempo_resolucion_min": 1})
             .to_list(None)
         )
     ]
     categorias = await agregar("tickets", [
-            {"$match": {"zona_id": zona_id_obj, "creado_en": {"$gte": desde}}},
+            {"$match": recientes},
             {"$group": {"_id": "$categoria", "total": {"$sum": 1}}},
             {"$sort": {"total": -1}},
         ])
     oficinas_fallas = await agregar("tickets", [
-            {"$match": {"zona_id": zona_id_obj, "oficina_id": {"$ne": None}, "eliminado": {"$ne": True}}},
+            {"$match": {**historial, "oficina_id": {"$ne": None}}},
             {"$group": {"_id": "$oficina_id", "nombre_registrado": {"$last": "$oficina_nombre"}, "total": {"$sum": 1}}},
             {"$sort": {"total": -1, "_id": 1}},
             {"$lookup": {"from": "oficinas", "localField": "_id", "foreignField": "_id", "as": "oficina"}},
@@ -109,7 +108,7 @@ async def obtener_zona(zona_id: str, sesion: DependeUsuario, _: DependeVerOrg):
         "total_oficinas": total_oficinas,
         "total_usuarios": total_usuarios,
         "total_equipos": total_equipos,
-        "tickets_abiertos": tickets_abiertos,
+        **totales,
         "tickets_periodo": tickets_periodo,
         "tiempo_medio_resolucion_min": round(sum(tiempos) / len(tiempos), 1) if tiempos else None,
         "categorias_frecuentes": [{"categoria": c["_id"] or "Sin clasificar", "total": c["total"]} for c in categorias],
@@ -218,17 +217,21 @@ async def obtener_oficina(oficina_id: str, sesion: DependeUsuario, _: DependeVer
             )
             grupo["equipos"].append(fila)
     calidad = await calidad_service.resumen(oficina_id=oficina_id_obj, limite_pendientes=10)
+    filtros = {"oficina_id": oficina_id_obj}
+    totales = await ticket_service.contar_estados(filtros, usuario=sesion.usuario)
+    historial = ticket_service.consulta_listado(filtros, usuario=sesion.usuario)
+    periodo = {**historial, "creado_en": {"$gte": desde, "$lte": hasta}}
     recientes = await db["tickets"].find(
-        {"oficina_id": oficina_id_obj, "eliminado": {"$ne": True}, "estado": {"$nin": ticket_service.ESTADOS_CERRADOS}},
+        ticket_service.consulta_listado({**filtros, "solo_abiertos": True}, usuario=sesion.usuario),
         {"codigo": 1, "asunto": 1, "estado": 1, "prioridad": 1, "creado_en": 1},
     ).sort([("creado_en", -1), ("_id", -1)]).limit(25).to_list(None)
     tendencia = await agregar("tickets", [
-            {"$match": {"oficina_id": oficina_id_obj, "eliminado": {"$ne": True}, "creado_en": {"$gte": desde}}},
+            {"$match": periodo},
             {"$group": {"_id": {"$dateToString": {"format": "%Y-%m-%d", "date": "$creado_en", "timezone": "America/Lima"}}, "total": {"$sum": 1}}},
             {"$sort": {"_id": 1}},
         ])
     recurrentes = await agregar("tickets", [
-            {"$match": {"oficina_id": oficina_id_obj, "eliminado": {"$ne": True}, "creado_en": {"$gte": desde}}},
+            {"$match": periodo},
             {"$group": {"_id": {"categoria": "$categoria", "equipo": "$activo_nombre"}, "total": {"$sum": 1}}},
             {"$sort": {"total": -1}},
         ])
@@ -243,9 +246,7 @@ async def obtener_oficina(oficina_id: str, sesion: DependeUsuario, _: DependeVer
         "creado_en": oficina.get("creado_en"),
         "total_usuarios": len(usuarios),
         "total_equipos": len(activos),
-        "tickets_abiertos": await db["tickets"].count_documents(
-            {"oficina_id": oficina_id_obj, "eliminado": {"$ne": True}, "estado": {"$nin": ticket_service.ESTADOS_CERRADOS}}
-        ),
+        **totales,
         "usuarios": usuarios,
         "equipos_uso_comun": uso_comun,
         "equipos_por_usuario": [
@@ -392,7 +393,7 @@ async def obtener_usuario(usuario_id: str, sesion: DependeUsuario):
 @router.get("/usuarios/{usuario_id}/tickets")
 async def tickets_usuario(
     usuario_id: str, sesion: DependeUsuario,
-    relacion: Literal["todos", "creados", "afectado", "asignados"] = "todos",
+    relacion: Literal["todos", "creados", "afectado", "terceros", "asignados"] = "todos",
     estado: str | None = None,
     activo_id: str | None = None, conjunto_id: str | None = None,
     pagina: int = Query(1, ge=1), por_pagina: int = Query(10, ge=1, le=50),

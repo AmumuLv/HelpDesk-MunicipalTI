@@ -43,6 +43,7 @@ type PerfilPersona = Omit<UsuarioDetalle, 'equipos_responsable'> & {
   horario?: HorarioSemanal
   especiales?: string[]
   carga_actual?: number
+  tickets_terceros?: number
 }
 
 export function PerfilUsuario() {
@@ -252,8 +253,9 @@ function ContenidoPerfilUsuario({ id }: { id?: string }) {
       <Panel titulo="Actividad de tickets">
         <dl className="grid grid-cols-3 gap-3 text-sm">
           <Dato etiqueta="Creados" valor={String(datos.tickets_creados ?? 0)} />
-          <Dato etiqueta="Como afectado" valor={String(datos.tickets_afectado ?? 0)} />
-          <Dato etiqueta="Activos" valor={String(datos.tickets_activos ?? 0)} />
+          <Dato etiqueta="Incidencias personales" valor={String(datos.tickets_afectado ?? 0)} />
+          <Dato etiqueta="Reportes para otros o para la oficina" valor={String(datos.tickets_terceros ?? 0)} />
+          <Dato etiqueta="Incidencias personales abiertas" valor={String(datos.tickets_activos ?? 0)} />
         </dl>
       </Panel>
 

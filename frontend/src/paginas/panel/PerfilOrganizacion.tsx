@@ -79,7 +79,9 @@ type Comun = {
   descripcion?: string | null
   total_equipos: number
   total_usuarios: number
+  tickets_total: number
   tickets_abiertos: number
+  tickets_cerrados: number
   completitud_inventario: number
 }
 type Zona = Comun & {
@@ -100,6 +102,15 @@ type OficinaPerfil = Comun & {
   tickets_recientes: { id: string; codigo: string; asunto: string; estado: string }[]
   tendencia: { mes: string; total: number }[]
   incidencias_recurrentes: { categoria: string; equipo?: string; total: number }[]
+}
+
+function metricasTickets(perfil: Comun, campo: 'zona_id' | 'oficina_id') {
+  const ruta = `/panel/tickets?vista=todos_estados&${campo}=${perfil.id}`
+  return [
+    { etiqueta: 'Tickets (historial)', valor: <Link className="hover:underline" to={ruta}>{numero(perfil.tickets_total)}</Link> },
+    { etiqueta: 'Abiertos', valor: <Link className="hover:underline" to={`${ruta}&solo_abiertos=1`}>{numero(perfil.tickets_abiertos)}</Link> },
+    { etiqueta: 'Cerrados', valor: <Link className="hover:underline" to={`${ruta}&estado=cerrado`}>{numero(perfil.tickets_cerrados)}</Link> },
+  ]
 }
 
 export function PerfilZona() {
@@ -146,10 +157,8 @@ export function PerfilZona() {
         icono={<MapPin size={26} />}
         colorIndice={zona.color_indice}
         metricas={[
-          { etiqueta: 'Oficinas', valor: zona.total_oficinas },
-          { etiqueta: 'Personas', valor: zona.total_usuarios },
           { etiqueta: 'Equipos', valor: zona.total_equipos },
-          { etiqueta: 'Avisos abiertos', valor: zona.tickets_abiertos },
+          ...metricasTickets(zona, 'zona_id'),
         ]}
       />
       <BarraProgreso etiqueta="Totalidad del inventario" valor={zona.completitud_inventario} />
@@ -294,10 +303,8 @@ export function PerfilOficina() {
         icono={<Building2 size={26} />}
         colorIndice={oficina.zona_color_indice}
         metricas={[
-          { etiqueta: 'Personas', valor: oficina.total_usuarios },
           { etiqueta: 'Equipos', valor: oficina.total_equipos },
-          { etiqueta: 'Uso común', valor: usoComun },
-          { etiqueta: 'Avisos abiertos', valor: oficina.tickets_abiertos },
+          ...metricasTickets(oficina, 'oficina_id'),
         ]}
       />
       <BarraProgreso etiqueta="Totalidad del inventario" valor={oficina.completitud_inventario} />

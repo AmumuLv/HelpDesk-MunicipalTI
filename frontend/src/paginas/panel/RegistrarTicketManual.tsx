@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { api } from '../../api/cliente'
-import { useAjustesTicket, useBuscarUsuarios, useTecnicos } from '../../api/hooks'
+import { useAjustesTicket, useBuscarUsuarios, useOficinas, useTecnicos } from '../../api/hooks'
 import type { CuerpoTicketManual, TicketCreado } from '../../api/tipos'
 import { Button } from '../../componentes/base/Button'
 import { SelectorDestinoIncidencia, type OpcionesDestino } from '../../componentes/dominio/DestinoIncidencia'
@@ -23,16 +23,22 @@ import { claveSolicitud } from '../../api/solicitudes'
 import { Input, Select, Textarea } from '../../componentes/base/Campo'
 import { PageHeader, Panel, PantallaFormulario } from '../../componentes/base/Estructura'
 import { useAvisos } from '../../estado/useAvisos'
+import { useSesion } from '../../estado/useSesion'
 import { PrioridadBadge } from '../../componentes/dominio/Badge'
 
 
 export function RegistrarTicketManual() {
   const avisos = useAvisos()
+  const sesion = useSesion()
   const navegar = useNavigate()
   const consultas = useQueryClient()
 
   const catalogos = useAjustesTicket()
   const tecnicos = useTecnicos()
+  const oficinas = useOficinas()
+  const [destino, setDestino] = useState<'persona' | 'oficina'>('persona')
+  const [oficinaId, setOficinaId] = useState('')
+  const [equipoPendiente, setEquipoPendiente] = useState(false)
 
   const [textoPersona, setTextoPersona] = useState('')
   const [personaId, setPersonaId] = useState<string | null>(null)
@@ -49,7 +55,19 @@ export function RegistrarTicketManual() {
   const [error, setError] = useState<string | null>(null)
   const bloqueoEnvio = useRef(false)
   const solicitud = useRef({ firma: '', clave: '' })
-  const rutaDestinos = personaId ? `/usuarios/${personaId}/destinos-ticket` : undefined
+  const rutaDestinos = destino === 'oficina'
+    ? (oficinaId ? `/oficinas/${oficinaId}/destinos-ticket` : undefined)
+    : (personaId ? `/usuarios/${personaId}/destinos-ticket` : undefined)
+  const oficinaElegida = oficinas.data?.items.find(oficina => oficina.id === oficinaId)
+  const asignado = tecnicoId === 'sin_asignar' ? 'Sin asignar'
+    : tecnicos.data?.items.find(tecnico => tecnico.id === tecnicoId)?.nombre || sesion.usuario?.nombre || 'Mi cuenta'
+  const cambiarDestino = (valor: 'persona' | 'oficina') => {
+    setDestino(valor)
+    setEquipoId(null)
+    setConjuntoId('')
+    setProgramaNombre('')
+    setEquipoPendiente(valor === 'oficina')
+  }
   const destinos = useQuery({ queryKey: ['destinos-ticket', rutaDestinos], queryFn: () => api.obtener<OpcionesDestino>(rutaDestinos!), enabled: Boolean(rutaDestinos) })
   const equipoElegido = destinos.data?.equipos.find(e => e.id === equipoId)
   const computadoraElegida = destinos.data?.conjuntos.find(c => c.id === conjuntoId)
@@ -96,11 +114,11 @@ export function RegistrarTicketManual() {
     resultado, y la última persona encontrada se quedaba colgando bajo un campo vacío.
   */
   const hayTexto = textoPersona.trim().length > 1
-  const consulta = useBuscarUsuarios(textoPersona.trim(), !personaId && hayTexto)
+  const consulta = useBuscarUsuarios(textoPersona.trim(), destino === 'persona' && !personaId && hayTexto)
   const encontrados = !personaId && hayTexto ? (consulta.data?.items ?? []) : []
 
   const enviar = async () => {
-    if (bloqueoEnvio.current || !personaId || asunto.trim().length < 4 || !(equipoId || conjuntoId)) return
+    if (bloqueoEnvio.current || !puedeEnviar) return
     bloqueoEnvio.current = true
     setError(null)
     setEnviando(true)
@@ -109,7 +127,7 @@ export function RegistrarTicketManual() {
         // El backend exige el bloque `persona`; `detectado_por_tec` lo marca como
         // registrado por el equipo TI, y por eso no hay chat con el usuario.
         persona: {
-          afectado_id: personaId,
+          ...(destino === 'persona' && personaId ? { afectado_id: personaId } : {}),
           detectado_por_tec: true,
         },
         asunto: asunto.trim(),
@@ -118,7 +136,9 @@ export function RegistrarTicketManual() {
         adjuntos: [],
         ...(descripcion.trim() ? { descripcion: descripcion.trim() } : {}),
         ...(categoria ? { categoria } : {}),
-        ...(tecnicoId ? { tecnico_id: tecnicoId } : {}),
+        ...(destino === 'oficina' ? { oficina_id: oficinaId } : {}),
+        equipo_pendiente: equipoPendiente,
+        ...(tecnicoId === 'sin_asignar' ? { asignacion: 'sin_asignar' as const } : tecnicoId ? { tecnico_id: tecnicoId } : {}),
         // Solo se guardan referencias al patrimonio real de la persona.
         ...(equipoId ? { activo_id: equipoId } : {}),
         ...(conjuntoId ? { conjunto_id: conjuntoId } : {}),
@@ -137,13 +157,16 @@ export function RegistrarTicketManual() {
   }
 
   const computadoraIndividual = Boolean(equipoElegido && !equipoElegido.conjunto_id && /^(cpu|laptop|port[aá]til|computadora|pc)$/i.test(equipoElegido.tipo || ''))
-  const puedeEnviar = Boolean(personaId && asunto.trim().length >= 4 && (categoriaDePc(categoria) ? (conjuntoId && !equipoId) || computadoraIndividual : categoria.toLowerCase().includes('formate') ? equipoId : equipoId || conjuntoId))
+  const destinoElegido = destino === 'oficina' ? oficinaElegida?.nombre : personaNombre
+  const equipoValido = categoriaDePc(categoria) ? (conjuntoId && !equipoId) || computadoraIndividual
+    : categoria.toLowerCase().includes('formate') ? equipoId : equipoId || conjuntoId
+  const puedeEnviar = Boolean(destinoElegido && asunto.trim().length >= 4 && (equipoPendiente || (destinos.isSuccess && equipoValido)))
 
   return (
     <PantallaFormulario>
       <PageHeader
         titulo="Registrar ticket"
-        descripcion="Registra la incidencia, identifica a la persona y prepara su atención."
+        descripcion="Registra la incidencia y prepara su atención."
         acciones={
           <Button variante="secundario" icono={<ArrowLeft size={16} aria-hidden="true" />} onClick={() => navegar('/panel/tickets')}>
             Volver a la bandeja
@@ -153,8 +176,13 @@ export function RegistrarTicketManual() {
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <Panel titulo={<TituloPaso numero="1" titulo="Persona afectada" />} descripcion="Busca y selecciona a la persona que necesita ayuda." className="shadow-sm">
+          <Panel titulo={<TituloPaso numero="1" titulo="A quién afecta" />} className="shadow-sm">
             <div className="flex flex-col gap-3">
+              <Select etiqueta="Destino del reporte" value={destino} onChange={evento => cambiarDestino(evento.target.value === 'oficina' ? 'oficina' : 'persona')}
+                opciones={[{ valor: 'persona', etiqueta: 'Una persona' }, { valor: 'oficina', etiqueta: 'Una oficina' }]} />
+              {destino === 'oficina' ? <Select etiqueta="Oficina afectada" value={oficinaId} placeholder="Selecciona una oficina"
+                onChange={evento => { setOficinaId(evento.target.value); setEquipoId(null); setConjuntoId('') }}
+                opciones={(oficinas.data?.items ?? []).map(oficina => ({ valor: oficina.id, etiqueta: oficina.zona_nombre ? `${oficina.nombre} · ${oficina.zona_nombre}` : oficina.nombre }))} /> : <>
               <label htmlFor="buscar-persona" className="text-sm font-semibold">
                 Persona afectada
               </label>
@@ -245,6 +273,7 @@ export function RegistrarTicketManual() {
                   la persona.
                 </p>
               ) : null}
+              </>}
             </div>
           </Panel>
 
@@ -290,20 +319,27 @@ export function RegistrarTicketManual() {
           </Panel>
           <Panel titulo={<TituloPaso numero="3" titulo="Equipo y atención" />} className="shadow-sm">
             <div className="flex flex-col gap-4">
-              <div className="max-h-96 overflow-y-auto overscroll-contain px-1 py-1">
+              {rutaDestinos ? <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={equipoPendiente} onChange={evento => {
+                  setEquipoPendiente(evento.target.checked); setEquipoId(null); setConjuntoId('')
+                }} />
+                Equipo por identificar
+              </label> : null}
+              {equipoPendiente && categoriaDePc(categoria) ? <Input etiqueta="Programa, sistema o correo" maxLength={120}
+                value={programaNombre} onChange={evento => setProgramaNombre(evento.target.value)} /> : null}
+              {!equipoPendiente ? <div className="max-h-96 overflow-y-auto overscroll-contain px-1 py-1">
               <SelectorDestinoIncidencia ruta={rutaDestinos} categoria={categoria}
                 valor={{ activo_id: equipoId || '', conjunto_id: conjuntoId, sistema_afectado: programaNombre }}
                 alCambiar={valor => { setEquipoId(valor.activo_id || null); setConjuntoId(valor.conjunto_id); setProgramaNombre(valor.sistema_afectado) }} />
-              </div>
+              </div> : null}
               <Select
                 etiqueta="Asignar a"
                 value={tecnicoId}
                 onChange={(evento) => setTecnicoId(evento.target.value)}
-                placeholder="Dejar sin asignar"
-                opciones={(tecnicos.data?.items ?? []).map((tecnico) => ({
-                  valor: tecnico.id,
-                  etiqueta: tecnico.nombre,
-                }))}
+                placeholder="Asignarme a mí"
+                opciones={[{ valor: 'sin_asignar', etiqueta: 'Dejar sin asignar' }, ...(tecnicos.data?.items ?? [])
+                  .filter(tecnico => tecnico.id !== sesion.usuario?.id)
+                  .map(tecnico => ({ valor: tecnico.id, etiqueta: tecnico.nombre }))]}
               />
             </div>
           </Panel>
@@ -318,14 +354,14 @@ export function RegistrarTicketManual() {
               <p className="break-words font-semibold">{asunto.trim() || 'Escribe qué problema ocurre'}</p>
             </div>
             <dl className="grid min-w-0 gap-3 text-sm">
-              <DatoResumen etiqueta="Persona" valor={personaId ? personaNombre : 'Pendiente de seleccionar'} />
-              <DatoResumen etiqueta="Equipo" valor={equipoElegido?.nombre || computadoraElegida?.nombre || 'Selecciona su equipo o PC'} />
+              <DatoResumen etiqueta={destino === 'oficina' ? 'Oficina' : 'Persona'} valor={destinoElegido || 'Pendiente de seleccionar'} />
+              <DatoResumen etiqueta="Equipo" valor={equipoPendiente ? 'Por identificar' : equipoElegido?.nombre || computadoraElegida?.nombre || 'Pendiente de seleccionar'} />
               <DatoResumen etiqueta="Categoría" valor={categoria || 'Sin categoría'} />
-              <DatoResumen etiqueta="Asignación" valor={tecnicos.data?.items.find(tecnico => tecnico.id === tecnicoId)?.nombre || 'Sin asignar'} />
+              <DatoResumen etiqueta="Asignación" valor={asignado} />
               <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Prioridad</dt><dd><PrioridadBadge prioridad={prioridad} /></dd></div>
             </dl>
             <div className="space-y-2 border-t border-border pt-3 text-sm" aria-label="Requisitos para registrar">
-              <p className={personaId ? 'text-success-strong' : 'text-muted-foreground'}><Check size={15} className="mr-2 inline" aria-hidden="true" />{personaId ? 'Persona seleccionada' : 'Selecciona una persona'}</p>
+              <p className={destinoElegido ? 'text-success-strong' : 'text-muted-foreground'}><Check size={15} className="mr-2 inline" aria-hidden="true" />{destinoElegido ? 'Destino seleccionado' : 'Selecciona a quién afecta'}</p>
               <p className={asunto.trim().length >= 4 ? 'text-success-strong' : 'text-muted-foreground'}><Check size={15} className="mr-2 inline" aria-hidden="true" />{asunto.trim().length >= 4 ? 'Incidencia lista para registrar' : 'Escribe un asunto de al menos 4 caracteres'}</p>
             </div>
 

@@ -493,6 +493,17 @@ async def obtener(usuario_id: ObjectId, *, session: AsyncClientSession | None = 
     return usuario
 
 
+def relaciones_tickets(usuario_id: ObjectId) -> dict[str, dict[str, Any]]:
+    return {
+        "creados": {"reportante_id": usuario_id},
+        "afectado": {"afectado_id": usuario_id, "reporte_para": {"$ne": "oficina"}},
+        "terceros": {"reportante_id": usuario_id, "$or": [
+            {"reporte_para": "oficina"}, {"afectado_id": {"$ne": usuario_id}},
+        ]},
+        "asignados": {"tecnico_id": usuario_id},
+    }
+
+
 async def detalle(usuario_id: ObjectId) -> dict[str, Any]:
     db = get_db()
     usuario = await db["usuarios"].find_one({"_id": usuario_id})
@@ -525,21 +536,25 @@ async def detalle(usuario_id: ObjectId) -> dict[str, Any]:
         {"responsable_id": usuario_id}, {"_id": 0}
     ).sort("fecha", -1).limit(50).to_list(None)
 
-    consulta_tickets: dict[str, Any] = {"$or": [{"reportante_id": usuario_id}, {"afectado_id": usuario_id}]}
+    from app.domain.constants import ESTADOS_CERRADOS
+
+    vigentes = {"eliminado": {"$ne": True}}
+    relaciones = relaciones_tickets(usuario_id)
+    consulta_tickets = {**vigentes, "$or": [relaciones["creados"], relaciones["afectado"]]}
     from app.core.serializacion import normalizar
     salida["tickets_recientes"] = normalizar(await db["tickets"].find(
         consulta_tickets,
         {"codigo": 1, "asunto": 1, "estado": 1, "prioridad": 1, "creado_en": 1, "reportante_id": 1, "afectado_id": 1},
     ).sort("creado_en", -1).limit(20).to_list(None))
-    salida["tickets_creados"] = await db["tickets"].count_documents({"reportante_id": usuario_id})
-    salida["tickets_afectado"] = await db["tickets"].count_documents({"afectado_id": usuario_id})
+    for campo in ("creados", "afectado", "terceros"):
+        salida[f"tickets_{campo}"] = await db["tickets"].count_documents({**vigentes, **relaciones[campo]})
     salida["tickets_activos"] = await db["tickets"].count_documents(
-        {**consulta_tickets, "estado": {"$nin": ["resuelto", "cerrado"]}}
+        {**vigentes, **relaciones["afectado"], "estado": {"$nin": list(ESTADOS_CERRADOS)}}
     )
     estadisticas = await agregar(
         "tickets",
         [
-            {"$match": {"afectado_id": usuario_id, "satisfaccion": {"$ne": None}}},
+            {"$match": {**vigentes, **relaciones["afectado"], "satisfaccion": {"$gte": 1, "$lte": 5}}},
             {"$group": {"_id": "$satisfaccion", "total": {"$sum": 1}}},
         ],
     )
@@ -551,7 +566,7 @@ async def detalle(usuario_id: ObjectId) -> dict[str, Any]:
 
     salida["horario"] = await horario_service.obtener_horario(usuario_id)
     salida["carga_actual"] = await db["tickets"].count_documents(
-        {"tecnico_id": usuario_id, "estado": {"$nin": ["resuelto", "cerrado"]}}
+        {**vigentes, **relaciones["asignados"], "estado": {"$nin": list(ESTADOS_CERRADOS)}}
     )
     perfil = await db["tecnicos_perfil"].find_one({"usuario_id": usuario_id}) or {}
     salida["especiales"] = perfil.get("especialidades", []) or []
@@ -566,11 +581,7 @@ async def tickets_de_usuario(
     """Historial completo y paginado, incluyendo el trabajo asignado al personal TI."""
     await obtener(usuario_id)
     db = get_db()
-    relaciones = {
-        "creados": {"reportante_id": usuario_id},
-        "afectado": {"afectado_id": usuario_id},
-        "asignados": {"tecnico_id": usuario_id},
-    }
+    relaciones = relaciones_tickets(usuario_id)
     from app.services.historial_inventario_service import inventario_persona, consulta_conjunto
     equipos, conjuntos = await inventario_persona(usuario_id)
     patrimonio = [{'activo_id': {'$in': [e['_id'] for e in equipos]}}]

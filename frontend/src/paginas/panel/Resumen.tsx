@@ -52,6 +52,11 @@ export function Resumen() {
       <PageHeader
         titulo="Resumen"
         descripcion="Estado de la mesa de ayuda ahora mismo."
+        acciones={datosResumen?.total !== undefined ? (
+          <Link to="/panel/tickets?vista=todos_estados" className="inline-flex items-center gap-2 text-sm font-semibold text-primary-strong hover:underline">
+            {numero(datosResumen.total)} tickets en total <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        ) : null}
       />
 
       {/* El esqueleto solo mientras llegan los datos: si no, se ve duplicado */}

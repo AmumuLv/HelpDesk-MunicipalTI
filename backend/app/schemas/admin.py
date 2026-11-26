@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 
 from app.domain.constants import ROLES
 from app.schemas.common import Base, Id, IdOpcional
@@ -281,7 +281,12 @@ class ArticuloCrear(ArticuloBase):
     pass
 
 
+class PinVisibilidadKb(Base):
+    pin: SecretStr
+
+
 class ArticuloActualizar(Base):
+    pin_visibilidad: SecretStr | None = None
     visibilidad: Literal['todos', 'equipo_ti'] | None = None
     titulo: str | None = Field(default=None, min_length=4, max_length=200)
     categoria: str | None = Field(default=None, min_length=1, max_length=120)

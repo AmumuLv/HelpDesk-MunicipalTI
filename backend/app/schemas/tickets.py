@@ -91,6 +91,9 @@ class PersonaBuscada(Base):
 class TicketManualCrear(Base):
     sistema_afectado: str | None = Field(default=None, max_length=120)
     persona: PersonaBuscada = Field(default_factory=PersonaBuscada)
+    oficina_id: Id | None = None
+    equipo_pendiente: bool = False
+    asignacion: Literal['sin_asignar'] | None = None
     asunto: str = Field(min_length=4, max_length=200)
     descripcion: str | None = Field(default=None, max_length=4000)
     activo_id: Id | None = None
@@ -280,13 +283,15 @@ class FiltrosTicket(Base):
     pagina: int = Field(default=1, ge=1, le=2_147_483_647)
     por_pagina: int = Field(default=25, ge=1, le=100)
     orden: Literal[
-        "antiguedad", "actualizacion", "sla", "urgencia", "codigo", "afectado", "estado", "equipo", "tecnico",
+        "antiguedad", "cierre", "actualizacion", "sla", "urgencia", "codigo", "afectado", "estado", "equipo", "tecnico",
     ] = "antiguedad"
     direccion: Literal["asc", "desc"] = "desc"
     solo_abiertos: bool = False
 
 
 class TicketActualizar(Base):
+    diagnostico_causa: str | None = Field(default=None, max_length=2000)
+    falla_fisica_confirmada: bool | None = None
     corregir_origen: bool = False
     version_esperada: datetime | None = None
     alcance_incidencia: Literal['equipo', 'conjunto', 'programa', 'servicio', 'pendiente'] | None = None

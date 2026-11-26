@@ -2490,6 +2490,7 @@
                 "todos",
                 "creados",
                 "afectado",
+                "terceros",
                 "asignados"
               ],
               "type": "string",
@@ -7387,6 +7388,7 @@
             "schema": {
               "enum": [
                 "antiguedad",
+                "cierre",
                 "actualizacion",
                 "sla",
                 "urgencia",
@@ -15232,6 +15234,145 @@
           }
         }
       }
+    },
+    "/api/oficinas/{oficina_id}/destinos-ticket": {
+      "get": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Destinos Ticket Oficina",
+        "operationId": "destinos_ticket_oficina_api_oficinas__oficina_id__destinos_ticket_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "oficina_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Oficina Id"
+            }
+          },
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/kb/pin-visibilidad": {
+      "put": {
+        "tags": [
+          "conocimiento"
+        ],
+        "summary": "Configurar Pin Visibilidad",
+        "operationId": "configurar_pin_visibilidad_api_kb_pin_visibilidad_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PinVisibilidadKb"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -15749,6 +15890,19 @@
       },
       "ArticuloActualizar": {
         "properties": {
+          "pin_visibilidad": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pin Visibilidad"
+          },
           "visibilidad": {
             "anyOf": [
               {
@@ -19064,6 +19218,29 @@
       },
       "TicketActualizar": {
         "properties": {
+          "diagnostico_causa": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnostico Causa"
+          },
+          "falla_fisica_confirmada": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Falla Fisica Confirmada"
+          },
           "corregir_origen": {
             "type": "boolean",
             "title": "Corregir Origen",
@@ -19201,6 +19378,34 @@
           },
           "persona": {
             "$ref": "#/components/schemas/PersonaBuscada"
+          },
+          "oficina_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oficina Id"
+          },
+          "equipo_pendiente": {
+            "type": "boolean",
+            "title": "Equipo Pendiente",
+            "default": false
+          },
+          "asignacion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "sin_asignar"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asignacion"
           },
           "asunto": {
             "type": "string",
@@ -20171,6 +20376,21 @@
           "nombre"
         ],
         "title": "ZonaCrear"
+      },
+      "PinVisibilidadKb": {
+        "properties": {
+          "pin": {
+            "type": "string",
+            "format": "password",
+            "title": "Pin",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "pin"
+        ],
+        "title": "PinVisibilidadKb"
       }
     },
     "securitySchemes": {

@@ -21,6 +21,13 @@ async def resolver(ticket, datos, usuario, *, creacion=False):
     if not creacion and not (ticket.get('activo_id') or ticket.get('conjunto_id')) and not {'activo_id', 'conjunto_id'}.intersection(datos):
         return {'alcance_incidencia': 'pendiente',
                 'sistema_afectado': normalizar_texto(datos.get('sistema_afectado', ticket.get('sistema_afectado'))) or None}
+    if creacion and datos.get('equipo_pendiente'):
+        if datos.get('activo_id') or datos.get('conjunto_id'):
+            raise Validacion('Elige un equipo registrado o déjalo por identificar.')
+        return {'activo_id': None, 'conjunto_id': None, 'activo_nombre': None, 'activo_tipo': None,
+                'conjunto_nombre': None, 'activo_no_identificado': None, 'alcance_incidencia': 'pendiente',
+                'sistema_afectado': normalizar_texto(datos.get('sistema_afectado')) or None,
+                'vinculo_origen': 'oficina' if ticket.get('reporte_para') == 'oficina' else None}
     if creacion and datos.get('reporte_para') == 'oficina':
         tipo = normalizar_texto(datos.get('activo_no_identificado')) or None
         return {'activo_id': None, 'conjunto_id': None, 'activo_nombre': tipo,

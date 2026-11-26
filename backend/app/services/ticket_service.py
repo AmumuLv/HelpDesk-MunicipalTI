@@ -573,10 +573,17 @@ async def crear_manual(datos: dict[str, Any], *, usuario: dict[str, Any], ip: st
         return repetido
     persona = datos.get("persona") or {}
     afectado_id = a_id(persona.get("afectado_id"))
+    oficina_directa_id = a_id(datos.get("oficina_id"))
     detectado_por_tecnico = bool(persona.get("detectado_por_tec"))
     solicitante_no_registrado: dict[str, Any] | None = None
+    oficina_directa = None
 
-    if afectado_id:
+    if oficina_directa_id:
+        if afectado_id or persona.get("persona_no_registrada"):
+            raise Validacion("Selecciona una oficina o una persona como destino de la incidencia.")
+        oficina_directa = await oficina_activa_para_ticket(oficina_directa_id)
+        afectado = None
+    elif afectado_id:
         afectado = await db["usuarios"].find_one({"_id": afectado_id, "activo": True})
         if afectado is None:
             raise NoEncontrado("El usuario seleccionado ya no esta disponible.")
@@ -595,6 +602,9 @@ async def crear_manual(datos: dict[str, Any], *, usuario: dict[str, Any], ip: st
     zona_nombre = afectado.get("zona_nombre") if afectado else None
     oficina_id = afectado.get("oficina_id") if afectado else a_id((persona.get("persona_no_registrada") or {}).get("oficina_id"))
     oficina_nombre = afectado.get("oficina_nombre") if afectado else None
+    if oficina_directa:
+        oficina_id, oficina_nombre = oficina_directa["_id"], oficina_directa.get("nombre")
+        zona_id, zona_nombre = oficina_directa.get("zona_id"), oficina_directa.get("zona_nombre")
     if (oficina_id or zona_id) and not zona_nombre:
         if oficina_id:
             oficina = await db["oficinas"].find_one({"_id": oficina_id})
@@ -608,14 +618,18 @@ async def crear_manual(datos: dict[str, Any], *, usuario: dict[str, Any], ip: st
     origen = ORIGEN_ADMIN if usuario.get("rol") == "administrador" else ORIGEN_TECNICO
     if datos.get("origen") == ORIGEN_AUTOMATICO:
         origen = ORIGEN_AUTOMATICO
-    codigo = await _siguiente_codigo()
     ahora = utcnow()
 
-    tecnico_id = a_id(datos.get("tecnico_id")) or usuario["_id"]
-    tecnico = await _tecnico_disponible(tecnico_id)
+    tecnico_elegido = a_id(datos.get("tecnico_id"))
+    if datos.get("asignacion") == "sin_asignar":
+        if tecnico_elegido:
+            raise Validacion("Elige un técnico o marca el ticket como sin asignar.")
+        tecnico_id = None
+    else:
+        tecnico_id = tecnico_elegido or usuario["_id"]
+    tecnico = await _tecnico_disponible(tecnico_id) if tecnico_id else {}
 
     documento: dict[str, Any] = {
-        "codigo": codigo,
         "asunto": normalizar_texto(datos.get("asunto"))[:200],
         "descripcion": normalizar_texto(datos.get("descripcion")) or None,
         "tipo_problema": None,
@@ -627,8 +641,9 @@ async def crear_manual(datos: dict[str, Any], *, usuario: dict[str, Any], ip: st
         "reportante_id": usuario["_id"],
         "reportante_nombre": usuario.get("nombre"),
         "afectado_id": afectado["_id"] if afectado else None,
-        "afectado_nombre": afectado.get("nombre") if afectado else solicitante_no_registrado["nombre"],
+        "afectado_nombre": afectado.get("nombre") if afectado else (solicitante_no_registrado or {}).get("nombre"),
         "solicitante_no_registrado": solicitante_no_registrado,
+        **({"reporte_para": "oficina"} if oficina_directa else {}),
         "zona_id": zona_id,
         "zona_nombre": zona_nombre,
         "oficina_id": oficina_id,
@@ -658,6 +673,7 @@ async def crear_manual(datos: dict[str, Any], *, usuario: dict[str, Any], ip: st
     from app.services.vinculo_ticket_service import resolver
     contexto = {**documento, 'activo_id': None, 'conjunto_id': None}
     documento.update(await resolver(contexto, {**datos, 'categoria': documento.get('categoria')}, usuario, creacion=True))
+    codigo = documento["codigo"] = await _siguiente_codigo()
     documento.update(await sla_service.calcular_deadlines(documento["prioridad"], ahora))
     async def registrar_alta(session: AsyncClientSession) -> None:
         await _vincular_adjuntos_de_alta(documento["_id"], datos.get("adjuntos"), usuario, session=session)
@@ -704,6 +720,13 @@ async def crear_manual(datos: dict[str, Any], *, usuario: dict[str, Any], ip: st
         )
     await notificaciones_service.publicar_ticket(documento["_id"], "ticket_creado", {"codigo": codigo})
     return documento
+
+
+async def oficina_activa_para_ticket(oficina_id: ObjectId) -> dict[str, Any]:
+    oficina = await get_db().oficinas.find_one({"_id": oficina_id, "activa": {"$ne": False}})
+    if not oficina:
+        raise NoEncontrado("La oficina seleccionada ya no está disponible.")
+    return oficina
 
 
 async def _resolver_activo_manual(datos: dict[str, Any], afectado: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -881,7 +904,13 @@ async def listar(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[st
             .skip(desplazamiento).limit(por_pagina).to_list(por_pagina)
         )
     else:
-        if orden == "equipo":
+        if orden == "cierre":
+            calculados = {"_orden_cierre": {"$cond": [
+                {"$in": ["$estado", list(ESTADOS_CERRADOS)]},
+                {"$ifNull": ["$cerrado_en", "$resuelto_en", None]}, None,
+            ]}}
+            orden_mongo = {"_sin_cierre": 1, "_orden_cierre": direccion, "_id": direccion}
+        elif orden == "equipo":
             calculados = {"_orden_equipo": {"$ifNull": ["$activo_nombre", "$conjunto_nombre", ""]}}
             orden_mongo = {"_orden_equipo": direccion, "_id": direccion}
         else:
@@ -893,6 +922,8 @@ async def listar(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[st
         pipeline = [{"$match": consulta}, {"$set": calculados}]
         if "_orden_plazo" in calculados:
             pipeline.append({"$set": {"_sin_plazo": {"$eq": ["$_orden_plazo", None]}}})
+        if "_orden_cierre" in calculados:
+            pipeline.append({"$set": {"_sin_cierre": {"$eq": ["$_orden_cierre", None]}}})
         pipeline.extend([{"$sort": orden_mongo}, {"$skip": desplazamiento}, {"$limit": por_pagina}])
         documentos = await agregar("tickets", pipeline)
 
@@ -905,6 +936,18 @@ async def listar(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[st
         "por_pagina": por_pagina,
         "total_paginas": math.ceil(total / por_pagina) if por_pagina else 0,
     }
+
+
+async def contar_estados(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, int]:
+    filas = await agregar("tickets", [
+        {"$match": consulta_listado(filtros, usuario=usuario)},
+        {"$group": {"_id": None, "total": {"$sum": 1}, "cerrados": {"$sum": {"$cond": [
+            {"$in": ["$estado", list(ESTADOS_CERRADOS)]}, 1, 0,
+        ]}}}},
+    ])
+    totales = filas[0] if filas else {"total": 0, "cerrados": 0}
+    return {"tickets_total": totales["total"], "tickets_cerrados": totales["cerrados"],
+            "tickets_abiertos": totales["total"] - totales["cerrados"]}
 
 
 def horario_service_inicio(dia) -> Any:
@@ -1104,6 +1147,8 @@ async def obtener(ticket_id: ObjectId, *, usuario: dict[str, Any]) -> dict[str, 
     salida["conversacion_id"] = ticket.get("conversacion_id")
     salida["resuelto_en"] = ticket.get("resuelto_en")
     salida["nota_resolucion"] = ticket.get("nota_resolucion")
+    salida["diagnostico_causa"] = ticket.get("diagnostico_causa")
+    salida["falla_fisica_confirmada"] = ticket.get("falla_fisica_confirmada") is True
     salida["veces_reabierto"] = ticket.get("veces_reabierto", 0)
     salida["detectado_por_tecnico"] = bool(ticket.get("detectado_por_tecnico"))
     salida["urgencia"] = ticket.get("urgencia")
@@ -1224,6 +1269,20 @@ async def actualizar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dic
         cambios.update(await sla_service.recalcular_prioridad(ticket, nueva))
     from app.services.vinculo_ticket_service import resolver
     cambios.update(await resolver(ticket, datos, usuario))
+    campos_diagnostico = {"diagnostico_causa", "falla_fisica_confirmada"}.intersection(datos)
+    if campos_diagnostico:
+        if not es_tecnico:
+            raise Prohibido("Solo el equipo TI puede registrar un diagnóstico.")
+        if "diagnostico_causa" in datos:
+            cambios["diagnostico_causa"] = normalizar_texto(datos["diagnostico_causa"]) or None
+    equipo_diagnostico = cambios.get("activo_id", ticket.get("activo_id"))
+    if "falla_fisica_confirmada" in datos or ticket.get("falla_fisica_confirmada") and equipo_diagnostico != ticket.get("activo_diagnostico_id"):
+        confirmada = datos.get("falla_fisica_confirmada") is True
+        if confirmada and not (equipo_diagnostico and cambios.get("diagnostico_causa", ticket.get("diagnostico_causa"))):
+            raise Validacion("Para confirmar una falla física, selecciona el equipo y registra la causa.")
+        cambios.update(falla_fisica_confirmada=confirmada, activo_diagnostico_id=equipo_diagnostico if confirmada else None)
+    elif ticket.get("falla_fisica_confirmada") and cambios.get("diagnostico_causa", ticket.get("diagnostico_causa")) is None:
+        raise Validacion("Para quitar la causa, desmarca primero la confirmación de falla física.")
     # La identificación de TI confirma el destino, sin alterar quién dio el aviso.
     # La categoría por sí sola nunca decide si un equipo es personal o compartido.
     if es_tecnico and cambios.get('vinculo_origen') and (datos.get('activo_id') or datos.get('conjunto_id')):
@@ -1406,6 +1465,8 @@ async def cambiar_estado(ticket_id: ObjectId, datos: dict[str, Any], *, usuario:
     if nuevo == ESTADO_CERRADO:
         cambios["cerrado_en"] = ahora
         cambios["cerrado_por"] = usuario.get("nombre")
+        cambios["cerrado_por_id"] = usuario["_id"]
+        cambios["tecnico_al_cierre_id"] = ticket.get("tecnico_id") or usuario["_id"]
         descripcion_evento = f"Cerrado por {usuario.get('nombre')}"
         if actual in ESTADOS_ABIERTOS:
             # Cerrar desde un estado abierto es un solo paso: se escribe la
@@ -1729,9 +1790,12 @@ async def valorar(ticket_id: ObjectId, puntuacion: int, comentario: str | None, 
         raise Prohibido('Solo quien reportó o la persona afectada puede valorar la atención.')
     if ticket.get("valorado_por") or ticket.get('satisfaccion') is not None:
         raise Conflicto("Este ticket ya fue valorado.")
+    tecnico_valorado = ticket.get("tecnico_al_cierre_id") or ticket.get("tecnico_id")
     resultado = await db["tickets"].update_one(
-        {"_id": ticket_id, 'estado': {'$in': list(ESTADOS_CERRADOS)}, 'valorado_por': None, 'satisfaccion': None},
-        {"$set": {"satisfaccion": puntuacion, "valoracion_comentario": comentario, "valorado_por": usuario.get("_id"), "valorado_en": utcnow()}},
+        {"_id": ticket_id, 'estado': {'$in': list(ESTADOS_CERRADOS)}, 'valorado_por': None, 'satisfaccion': None,
+         "cerrado_en": ticket.get("cerrado_en"), "tecnico_id": ticket.get("tecnico_id")},
+        {"$set": {"satisfaccion": puntuacion, "valoracion_comentario": comentario, "valorado_por": usuario.get("_id"),
+                  "valorado_en": utcnow(), "tecnico_valorado_id": tecnico_valorado}},
     )
     if not resultado.modified_count:
         raise Conflicto('El ticket ya fue valorado o cambió de estado. Actualiza el reporte.')
@@ -1745,9 +1809,9 @@ async def valorar(ticket_id: ObjectId, puntuacion: int, comentario: str | None, 
         resumen=f"{ticket.get('codigo')} valorado con {puntuacion}/5",
         despues={"puntuacion": puntuacion},
     )
-    if ticket.get("tecnico_id") and ticket["tecnico_id"] != usuario.get("_id"):
+    if tecnico_valorado and tecnico_valorado != usuario.get("_id"):
         await notificaciones_service.crear(
-            ticket["tecnico_id"],
+            tecnico_valorado,
             f"Valoracion de {ticket.get('codigo')}",
             f"{usuario.get('nombre')} valoró la atención con {puntuacion} de 5.",
             tipo="satisfaccion",

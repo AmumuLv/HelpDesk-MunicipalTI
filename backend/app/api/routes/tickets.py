@@ -145,7 +145,8 @@ async def crear_ticket_manual(
     datos: TicketManualCrear, request: Request, sesion: DependeUsuarioCsrf
 ):
     sesion.exigir_tecnico()
-    ticket = await ticket_service.crear_manual(_datos_envio(datos.model_dump(), request), usuario=sesion.usuario, ip=_ip(request))
+    cuerpo = datos.model_dump(exclude={"oficina_id", "equipo_pendiente", "asignacion"} - datos.model_fields_set)
+    ticket = await ticket_service.crear_manual(_datos_envio(cuerpo, request), usuario=sesion.usuario, ip=_ip(request))
     detalle = await ticket_service.obtener(ticket["_id"], usuario=sesion.usuario)
     return {
         "ticket": {k: detalle.get(k) for k in ("id", "codigo", "estado", "prioridad", "tiene_chat", "afectado_nombre")},
@@ -156,6 +157,15 @@ async def crear_ticket_manual(
             else None
         ),
     }
+
+
+@router.get("/oficinas/{oficina_id}/destinos-ticket")
+async def destinos_ticket_oficina(oficina_id: str, sesion: DependeUsuario):
+    from app.services.historial_inventario_service import opciones_ticket
+
+    sesion.exigir_tecnico()
+    oficina = await ticket_service.oficina_activa_para_ticket(id_requerido(oficina_id, "oficina"))
+    return await opciones_ticket({"oficina_id": oficina["_id"], "reporte_para": "oficina"})
 
 
 @router.get("/tickets/ajustes-crear")
@@ -265,6 +275,7 @@ async def resumen_bandeja(sesion: DependeUsuario):
     )
     return {
         "es_usuario": False,
+        "total": total["total"] + cerrados["total"],
         "abiertos": total["total"],
         "en_atencion": en_atencion["total"],
         "sin_asignar": sin_asignar["total"],

@@ -13,7 +13,7 @@ from typing import Any
 from bson import ObjectId
 
 from app.core.audit import registrar
-from app.core.db import get_db
+from app.core.db import agregar, get_db
 from app.core.errors import NoEncontrado, Prohibido, Validacion
 from app.core.time import a_fecha, business_tz, fecha_iso, utcnow
 from app.domain.horario import horario_base
@@ -444,11 +444,29 @@ async def tecnicos_activos(*, recientes_primero: bool = False) -> list[dict[str,
     ).sort([("creado_en", -1), ("_id", -1)] if recientes_primero else [("nombre", 1)]).to_list(None)
 
 
+async def valoraciones_tecnicos(tecnicos: list[ObjectId]) -> dict:
+    if not tecnicos:
+        return {}
+    filas = await agregar("tickets", [
+        {"$match": {"eliminado": {"$ne": True}, "satisfaccion": {"$gte": 1, "$lte": 5},
+                    "$or": [{"tecnico_valorado_id": {"$in": tecnicos}},
+                            {"tecnico_valorado_id": {"$exists": False}, "tecnico_id": {"$in": tecnicos}}]}},
+        {"$group": {"_id": {"$cond": [
+            {"$eq": [{"$type": "$tecnico_valorado_id"}, "missing"]}, "$tecnico_id", "$tecnico_valorado_id",
+        ]}, "promedio": {"$avg": "$satisfaccion"}, "total": {"$sum": 1}}},
+    ])
+    return {fila["_id"]: {"satisfaccion_atencion": round(fila["promedio"], 2),
+                          "valoraciones_atencion": fila["total"]} for fila in filas}
+
+
 async def panel_equipo(*, momento: datetime | None = None) -> list[dict[str, Any]]:
-    """Panel de Equipo TI: estado y carga de cada tecnico."""
+    """Panel de Equipo TI: disponibilidad por horario y valoraciones recibidas."""
     tecnicos = await tecnicos_activos(recientes_primero=True)
-    panel = [await calcular_disponibilidad(tecnico["_id"], momento=momento) for tecnico in tecnicos]
-    return panel
+    ids = [tecnico["_id"] for tecnico in tecnicos]
+    calificaciones = await valoraciones_tecnicos(ids)
+    sin_valoraciones = {"satisfaccion_atencion": None, "valoraciones_atencion": 0}
+    return [{**await calcular_disponibilidad(objetivo, momento=momento),
+             **calificaciones.get(objetivo, sin_valoraciones)} for objetivo in ids]
 
 
 async def metricas_tecnico(tecnico_id: ObjectId, *, desde: date, hasta: date) -> dict[str, Any]:

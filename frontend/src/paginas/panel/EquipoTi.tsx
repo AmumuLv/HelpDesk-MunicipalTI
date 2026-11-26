@@ -127,7 +127,8 @@ export function EquipoTi() {
                   {t.cargo && !t.cargo.includes('@') ? <span className="inline-flex min-w-0 items-center gap-1.5"><BriefcaseBusiness size={12} className="shrink-0" /><span className="truncate" title={t.cargo}>{t.cargo}</span></span> : null}
                   {t.email ? <span className="inline-flex min-w-0 items-center gap-1.5"><Mail size={12} className="shrink-0" /><span className="truncate" title={t.email}>{t.email}</span></span> : null}
                 </div>
-                <p className="mt-1 text-2xs text-muted-foreground">{numero(t.carga_asignados)} pendientes · {numero(t.carga_espera)} en espera</p>
+                <p className="mt-1 text-2xs text-muted-foreground">{numero(t.carga_asignados)} abiertos · {numero(t.carga_espera)} en espera</p>
+                <p className="text-2xs text-muted-foreground">{t.satisfaccion_atencion == null ? 'Sin valoraciones' : `${numero(t.satisfaccion_atencion)} / 5 · ${numero(t.valoraciones_atencion)} valoraciones`}</p>
               </div>
               <DisponibilidadBadge estado={t.estado} etiqueta={t.etiqueta} />
             </li>)}</ul>

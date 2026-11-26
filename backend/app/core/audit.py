@@ -74,6 +74,8 @@ ACCIONES = {
     "ticket.encuesta": "Valoracion de atencion",
     "kb.crear": "Creacion de articulo",
     "kb.editar": "Edicion de articulo",
+    "kb.pin.configurar": "Configuración del PIN de publicación de guías",
+    "kb.visibilidad.denegada": "Publicación de artículo reservado rechazada",
     "kb.eliminar": "Eliminacion de articulo",
     "config.actualizar": "Cambio de configuracion",
     "permiso.cambiar": "Cambio de permiso delegable",

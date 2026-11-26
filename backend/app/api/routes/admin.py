@@ -24,6 +24,7 @@ from app.domain.permissions import (
 from app.schemas.admin import (
     AplicarPermisosTecnico,
     ArticuloActualizar,
+    PinVisibilidadKb,
     ArticuloCrear,
     ArticuloDetalle,
     ArticuloResumen,
@@ -249,7 +250,10 @@ async def calendario(sesion: DependeUsuario, desde: date | None = None, hasta: d
 @equipo_router.get("/equipo-ti/{tecnico_id}")
 async def obtener_tecnico(tecnico_id: str, sesion: DependeUsuario):
     sesion.exigir_tecnico()
-    detalle = await horario_service.obtener_tecnico(id_requerido(tecnico_id, "tecnico"))
+    objetivo = id_requerido(tecnico_id, "tecnico")
+    detalle = await horario_service.obtener_tecnico(objetivo)
+    calificaciones = await horario_service.valoraciones_tecnicos([objetivo])
+    detalle.update(calificaciones.get(objetivo, {"satisfaccion_atencion": None, "valoraciones_atencion": 0}))
     detalle["id"] = str(detalle["id"])
     detalle["disponibilidad"]["tecnico_id"] = str(detalle["disponibilidad"]["tecnico_id"])
     for ausencia in detalle.get("ausencias", []):
@@ -345,9 +349,19 @@ async def crear_articulo(datos: ArticuloCrear, sesion: DependeUsuarioCsrf):
     return await kb_service.crear(datos.model_dump(), usuario=sesion.como_dict())
 
 
+@kb_router.put("/kb/pin-visibilidad")
+async def configurar_pin_visibilidad(datos: PinVisibilidadKb, sesion: DependeUsuarioCsrf):
+    from app.services import kb_visibilidad_service
+
+    await kb_visibilidad_service.configurar(datos.pin.get_secret_value(), usuario=sesion.como_actor_cuentas())
+    return {"configurado": True}
+
+
 @kb_router.patch("/kb/articulos/{articulo_id}", response_model=ArticuloResumen)
 async def actualizar_articulo(articulo_id: str, datos: ArticuloActualizar, sesion: DependeUsuarioCsrf, _: DependeKB):
-    return await kb_service.actualizar(id_requerido(articulo_id, "articulo"), datos.model_dump(exclude_unset=True), usuario=sesion.como_dict())
+    pin = datos.pin_visibilidad.get_secret_value() if datos.pin_visibilidad else None
+    return await kb_service.actualizar(id_requerido(articulo_id, "articulo"),
+        datos.model_dump(exclude_unset=True, exclude={"pin_visibilidad"}), usuario=sesion.como_dict(), pin_visibilidad=pin)
 
 
 @kb_router.delete("/kb/articulos/{articulo_id}")

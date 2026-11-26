@@ -12,7 +12,7 @@ from pymongo.errors import DuplicateKeyError
 
 from app.core.audit import registrar
 from app.core.db import agregar, get_db
-from app.core.errors import NoEncontrado, Validacion, Prohibido
+from app.core.errors import Conflicto, NoEncontrado, Validacion, Prohibido
 from app.core.ids import a_id, normalizar_texto
 from app.core.time import utcnow
 
@@ -186,7 +186,8 @@ async def crear(datos: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, 
     return _resumen(documento)
 
 
-async def actualizar(articulo_id: ObjectId, datos: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, Any]:
+async def actualizar(articulo_id: ObjectId, datos: dict[str, Any], *, usuario: dict[str, Any],
+                     pin_visibilidad: str | None = None) -> dict[str, Any]:
     db = get_db()
     antes = await db["articulos_kb"].find_one({"_id": articulo_id})
     _exigir_lectura(antes, usuario)
@@ -194,7 +195,12 @@ async def actualizar(articulo_id: ObjectId, datos: dict[str, Any], *, usuario: d
         raise Prohibido('Solo el equipo TI puede publicar contenido interno.')
     if antes is None:
         raise NoEncontrado("Articulo no encontrado.")
-    cambios = {k: v for k, v in datos.items() if v is not None}
+    cambios = {k: v for k, v in datos.items() if v is not None and k != "pin_visibilidad"}
+    visibilidad_anterior = antes.get("visibilidad")
+    if visibilidad_anterior == "equipo_ti" and cambios.get("visibilidad") == "todos":
+        from app.services import kb_visibilidad_service
+
+        await kb_visibilidad_service.exigir(pin_visibilidad, articulo_id, usuario=usuario)
     if "relacionados" in cambios:
         cambios["relacionados"] = [a_id(r) for r in cambios["relacionados"] if a_id(r)]
     cambios = {k: v for k, v in cambios.items() if antes.get(k) != v}
@@ -202,7 +208,11 @@ async def actualizar(articulo_id: ObjectId, datos: dict[str, Any], *, usuario: d
         return _resumen(antes)
     campos_modificados = list(cambios)
     cambios["actualizado_en"] = utcnow()
-    await db["articulos_kb"].update_one({"_id": articulo_id}, {"$set": cambios})
+    resultado = await db["articulos_kb"].update_one(
+        {"_id": articulo_id, "visibilidad": visibilidad_anterior}, {"$set": cambios}
+    )
+    if not resultado.matched_count:
+        raise Conflicto("Cambió la visibilidad del artículo. Ábrelo nuevamente antes de guardar.")
     await registrar(
         "kb.editar",
         usuario_id=usuario.get("_id"),
@@ -316,7 +326,8 @@ async def categorias(*, usuario: dict[str, Any] | None = None) -> list[str]:
 
 
 async def sugerir_para_ticket(
-    texto: str, categoria: str | None = None, *, limite: int = 4, usuario: dict[str, Any] | None = None
+    texto: str, categoria: str | None = None, *, limite: int = 4, usuario: dict[str, Any] | None = None,
+    ordenar_similitud: bool = False,
 ) -> list[dict[str, Any]]:
     """Articulos relacionados con el texto de un ticket (usado por la IA y por la UI)."""
     termino = normalizar_texto(texto)
@@ -361,9 +372,17 @@ async def sugerir_para_ticket(
             continue
         vistos.add(clave)
         unicos.append(documento)
-        if len(unicos) >= limite:
-            break
+    from starlette.concurrency import run_in_threadpool
+
+    from app.services.similitud_incidencias import cercania
+
     documentos = unicos
+    if ordenar_similitud and termino and documentos:
+        textos = [f"{d.get('titulo') or ''} {d.get('resumen') or ''}" for d in documentos]
+        vecinos = await run_in_threadpool(cercania, termino, textos, len(documentos))
+        orden = [i for i, _ in vecinos]
+        en_orden = set(orden)
+        documentos = [documentos[i] for i in orden] + [d for i, d in enumerate(documentos) if i not in en_orden]
     return [
         {
             "id": d["_id"],
@@ -371,7 +390,7 @@ async def sugerir_para_ticket(
             "resumen": d.get("resumen"),
             "categoria": d.get("categoria"),
         }
-        for d in documentos
+        for d in documentos[:limite]
     ]
 
 

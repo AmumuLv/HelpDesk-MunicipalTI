@@ -87,6 +87,8 @@ const ORDEN_POR_COLUMNA: Record<string, OrdenTicket> = {
   sla: 'sla',
   activo_nombre: 'equipo',
   tecnico_nombre: 'tecnico',
+  creado_en: 'antiguedad',
+  cerrado_en: 'cierre',
   actualizado_en: 'actualizacion',
 }
 
@@ -587,13 +589,11 @@ export function Bandeja({
       {
         accessorKey: 'creado_en',
         header: 'Creado',
-        enableSorting: false,
         cell: ({ row }) => <span className="text-sm">{fechaHora(row.original.creado_en)}</span>,
       },
       {
         accessorKey: 'cerrado_en',
         header: 'Cierre y tiempo',
-        enableSorting: false,
         cell: ({ row }) => <FechasTicket ticket={row.original} soloCierre />,
       },
       {

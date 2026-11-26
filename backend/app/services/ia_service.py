@@ -232,7 +232,10 @@ async def sugerencias_ticket(ticket_id: ObjectId, *, usuario: dict[str, Any]) ->
             confianza_cat = 0.0
             explicacion_cat = 'No hay una categoria vigente suficientemente identificada. Revisa el catalogo.'
     prioridad, confianza_prio, explicacion_prio = _prioridad_por_palabras(texto, ticket.get("urgencia"), tipo_activo)
-    articulos = await kb_service.sugerir_para_ticket(f"{ticket.get('tipo_problema') or ''} {texto}", ticket.get("categoria"), usuario=usuario)
+    from app.services import similitud_incidencias
+
+    articulos = await kb_service.sugerir_para_ticket(f"{ticket.get('tipo_problema') or ''} {texto}", ticket.get("categoria"), usuario=usuario, ordenar_similitud=True)
+    soluciones_similares = await similitud_incidencias.soluciones(ticket_id, texto, usuario=usuario)
     minimo = await config_service.confianza_minima()
 
     resumen = None
@@ -282,6 +285,7 @@ async def sugerencias_ticket(ticket_id: ObjectId, *, usuario: dict[str, Any]) ->
         "causa_raiz": _limitar_explicacion(causa_raiz),
         "riesgo_sla": riesgo_sla,
         "articulos": articulos,
+        "soluciones_similares": soluciones_similares,
         "respuesta_sugerida": _limitar_explicacion(respuesta_sugerida),
         "tecnico_sugerido_id": sugerida.get("tecnico_id"),
         "tecnico_sugerido_nombre": sugerida.get("tecnico_nombre"),

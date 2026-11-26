@@ -7,7 +7,7 @@ import { ReaccionesArticulo } from '../../componentes/dominio/ReaccionesArticulo
  * escribir lo mismo.
  */
 
-import { BookOpen, FileText, ListOrdered, MessageSquareQuote, Pencil, Plus } from 'lucide-react'
+import { BookOpen, FileText, ListOrdered, MessageSquareQuote, Pencil, Plus, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -46,10 +46,13 @@ export function Conocimiento() {
   const categorias = useCategoriasKb()
   const rapidas = useRespuestasRapidas()
 
-  const [editando, setEditando] = useState<{ id?: string; titulo: string; cuerpo: string; resumen: string; categoria: string; pasos?: string; visibilidad?: 'todos' | 'equipo_ti' } | null>(null)
+  const [editando, setEditando] = useState<{ id?: string; titulo: string; cuerpo: string; resumen: string; categoria: string; pasos?: string; visibilidad?: 'todos' | 'equipo_ti'; visibilidadOriginal?: 'todos' | 'equipo_ti'; pin?: string } | null>(null)
   const [articuloAbierto, setArticuloAbierto] = useState<string | null>(null)
   const [editarAlCargar, setEditarAlCargar] = useState(false)
   const [guardando, setGuardando] = useState(false)
+  const [configurandoPin, setConfigurandoPin] = useState(false)
+  const [pinNuevo, setPinNuevo] = useState('')
+  const [guardandoPin, setGuardandoPin] = useState(false)
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [respuesta, setRespuesta] = useState<{ id?: string; titulo: string; cuerpo: string } | null>(null)
   const [guardandoRespuesta, setGuardandoRespuesta] = useState(false)
@@ -92,7 +95,7 @@ export function Conocimiento() {
   }, [])
 
   useEffect(() => {
-    if (!editarAlCargar || !detalleArticulo.data || detalleArticulo.data.id !== articuloAbierto) return
+    if (!editarAlCargar || detalleArticulo.isFetching || !detalleArticulo.data || detalleArticulo.data.id !== articuloAbierto) return
     setEditando({
       id: detalleArticulo.data.id,
       titulo: detalleArticulo.data.titulo,
@@ -101,18 +104,36 @@ export function Conocimiento() {
       categoria: detalleArticulo.data.categoria,
       pasos: (detalleArticulo.data.pasos ?? []).join('\n'),
       visibilidad: detalleArticulo.data.visibilidad ?? 'todos',
+      visibilidadOriginal: detalleArticulo.data.visibilidad ?? 'todos',
     })
     setArticuloAbierto(null)
     setEditarAlCargar(false)
-  }, [detalleArticulo.data, editarAlCargar, articuloAbierto])
+  }, [detalleArticulo.data, detalleArticulo.isFetching, editarAlCargar, articuloAbierto])
 
   const abrirEditor = (articuloId: string) => {
+    setErrores({})
+    void consultas.invalidateQueries({ queryKey: ['kb-articulo', articuloId] })
     setEditarAlCargar(true)
     setArticuloAbierto(articuloId)
   }
 
+  const requierePin = editando?.visibilidadOriginal === 'equipo_ti' && editando.visibilidad === 'todos'
+  const guardarPin = async () => {
+    if (guardandoPin || !/^[0-9]{4}$/.test(pinNuevo)) return
+    setGuardandoPin(true)
+    try {
+      await api.reemplazar('/kb/pin-visibilidad', { pin: pinNuevo })
+      setConfigurandoPin(false)
+      avisos.exito('PIN de publicación actualizado')
+    } catch (fallo) {
+      avisos.desdeError(fallo)
+    } finally {
+      setPinNuevo('')
+      setGuardandoPin(false)
+    }
+  }
   const guardarArticulo = async () => {
-    if (!editando || guardando) return
+    if (!editando || guardando || (requierePin && !/^[0-9]{4}$/.test(editando.pin ?? ''))) return
     setGuardando(true)
     try {
       const cuerpo = {
@@ -123,7 +144,7 @@ export function Conocimiento() {
         visibilidad: editando.visibilidad ?? 'todos',
         pasos: (editando.pasos ?? '').split('\n').map((paso) => paso.trim()).filter(Boolean),
       }
-      if (editando.id) await api.editar(`/kb/articulos/${editando.id}`, cuerpo)
+      if (editando.id) await api.editar(`/kb/articulos/${editando.id}`, requierePin ? { ...cuerpo, pin_visibilidad: editando.pin } : cuerpo)
       else await api.crear('/kb/articulos', cuerpo)
       await consultas.invalidateQueries({ queryKey: ['kb-articulo'] })
       await consultas.invalidateQueries({ queryKey: ['kb'] })
@@ -147,6 +168,8 @@ export function Conocimiento() {
         descripcion="Biblioteca compartida de tutoriales, soluciones y recomendaciones de software. Los artículos también se pueden consultar desde Ayuda."
         acciones={
           sesion.esTecnico ? (
+            <div className="flex flex-wrap gap-2">
+            {sesion.usuario?.administrador_principal ? <Button variante="secundario" icono={<ShieldCheck size={16} />} onClick={() => { setPinNuevo(''); setConfigurandoPin(true) }}>Configurar PIN de publicación</Button> : null}
             <Button
               variante="destacado"
               icono={<Plus size={16} aria-hidden="true" />}
@@ -161,6 +184,7 @@ export function Conocimiento() {
             >
               Nuevo artículo
             </Button>
+            </div>
           ) : null
         }
       />
@@ -284,6 +308,13 @@ export function Conocimiento() {
         ) : null}
       </DialogModal>
 
+      <DialogModal abierto={configurandoPin} alCerrar={() => { if (!guardandoPin) { setPinNuevo(''); setConfigurandoPin(false) } }}
+        titulo="PIN de publicación" descripcion="Autoriza que un artículo reservado pueda pasar a visible para todos."
+        pie={<Button cargando={guardandoPin} disabled={!/^[0-9]{4}$/.test(pinNuevo)} onClick={() => void guardarPin()}>Guardar PIN</Button>}>
+        <Input etiqueta="Nuevo PIN" type="password" inputMode="numeric" autoComplete="off" maxLength={4}
+          value={pinNuevo} onChange={evento => setPinNuevo(evento.target.value)} />
+      </DialogModal>
+
       <DialogModal
         abierto={Boolean(editando)}
         alCerrar={() => { if (!guardando) setEditando(null) }}
@@ -296,7 +327,7 @@ export function Conocimiento() {
             <Button
               variante="primario"
               cargando={guardando}
-              disabled={!editando || editando.titulo.trim().length < 4 || editando.resumen.trim().length < 10 || editando.cuerpo.trim().length < 10}
+              disabled={!editando || editando.titulo.trim().length < 4 || editando.resumen.trim().length < 10 || editando.cuerpo.trim().length < 10 || (requierePin && !/^[0-9]{4}$/.test(editando.pin ?? ''))}
               onClick={() => void guardarArticulo()}
             >
               Guardar
@@ -309,6 +340,8 @@ export function Conocimiento() {
             <section className="min-w-0 space-y-4 rounded-lg border border-border bg-surface-2 p-4">
               <h3 className="flex items-center gap-2 text-sm font-semibold"><BookOpen size={17} aria-hidden="true" />Ficha del artículo</h3>
             <Select etiqueta="¿Quién puede leer este artículo?" value={editando.visibilidad ?? 'todos'} onChange={evento => setEditando({ ...editando, visibilidad: evento.target.value as 'todos' | 'equipo_ti' })} opciones={[{ valor: 'todos', etiqueta: 'Todos, incluidos los usuarios' }, { valor: 'equipo_ti', etiqueta: 'Solo técnicos TI y administradores' }]} />
+            {requierePin ? <Input etiqueta="PIN de publicación" type="password" inputMode="numeric" autoComplete="off" maxLength={4}
+              value={editando.pin ?? ''} onChange={evento => setEditando({ ...editando, pin: evento.target.value })} /> : null}
             <Input
               etiqueta="Título"
               maxLength={200}

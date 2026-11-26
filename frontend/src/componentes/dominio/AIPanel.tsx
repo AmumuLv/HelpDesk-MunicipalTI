@@ -15,6 +15,7 @@
 
 import { AlertTriangle, Check, CheckCheck, Pencil, Sparkles, ThumbsDown } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { api } from '../../api/cliente'
 import type { DecisionIA, SugerenciasTicket } from '../../api/tipos'
@@ -218,10 +219,22 @@ export function AIPanel({
           <ul className="mt-1 flex flex-col gap-0.5">
             {datos.articulos.map((articulo) => (
               <li key={articulo.id} className="text-sm text-muted-foreground">
-                · {articulo.titulo}
+                <Link className="text-primary-strong hover:underline" to={`/panel/ayuda/${articulo.id}`}>{articulo.titulo}</Link>
               </li>
             ))}
           </ul>
+        </div>
+      ) : null}
+
+      {datos.soluciones_similares?.length ? (
+        <div className="border-t border-ai/25 p-3">
+          <p className="text-sm font-semibold text-ai-strong">Soluciones registradas en tickets similares</p>
+          <ul className="mt-1 space-y-1 text-sm">
+            {datos.soluciones_similares.map(solucion => <li key={solucion.id}>
+              <Link className="text-primary-strong hover:underline" to={`/panel/tickets/${solucion.id}`}>{solucion.codigo} · {solucion.asunto}</Link>
+            </li>)}
+          </ul>
+          <p className="mt-1 text-xs text-muted-foreground">Coincidencias de texto. Revisa cada solución antes de aplicarla.</p>
         </div>
       ) : null}
 

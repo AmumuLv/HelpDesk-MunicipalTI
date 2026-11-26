@@ -53,15 +53,18 @@ export function TicketDetalle() {
 
   const ticket = useTicket(id)
   const ajustes = useAjustesTicket()
-  const [edicion, setEdicion] = useState<({ asunto: string; categoria: string; version_esperada?: string } & VinculoTicket) | null>(null)
+  const [edicion, setEdicion] = useState<({ asunto: string; categoria: string; version_esperada?: string; diagnostico_causa: string; falla_fisica_confirmada: boolean } & VinculoTicket) | null>(null)
   const [guardandoFicha, setGuardandoFicha] = useState(false)
   useEffect(() => { setEdicion(null) }, [id])
   const guardarFicha = async () => {
     if (!edicion || guardandoFicha || edicion.asunto.trim().length < 4) return
     setGuardandoFicha(true)
     try {
-      const { destino, ...campos } = edicion
-      await api.editar(`/tickets/${id}`, { ...campos, activo_id: destino === 'equipo' ? campos.activo_id || null : null, conjunto_id: destino === 'conjunto' ? campos.conjunto_id || null : null })
+      const { destino, activo_id, conjunto_id, ...campos } = edicion
+      const vinculo = activo_id || conjunto_id || ticket.data?.activo_id || ticket.data?.conjunto_id
+        ? { activo_id: destino === 'equipo' ? activo_id || null : null, conjunto_id: destino === 'conjunto' ? conjunto_id || null : null }
+        : {}
+      await api.editar(`/tickets/${id}`, { ...campos, ...vinculo })
       setEdicion(null)
       await Promise.all([ticket.refetch(), consultas.invalidateQueries({ queryKey: ['tickets'] }), consultas.invalidateQueries({ queryKey: ['mis-tickets'] }), consultas.invalidateQueries({ queryKey: ['activos-tickets'] }), consultas.invalidateQueries({ queryKey: ['destinos-ticket'] })])
       avisos.exito('Incidencia actualizada')
@@ -306,14 +309,24 @@ export function TicketDetalle() {
                 <p className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">Incidencia reportada</p>
                 <h2 className="mt-1 break-words text-xl font-bold leading-snug [overflow-wrap:anywhere] sm:text-2xl">{datos.asunto}</h2>
               </div>
-              {!edicion ? <Button tamano="sm" variante="fantasma" icono={<Pencil size={15} />} onClick={() => setEdicion({ version_esperada: datos.actualizado_en, asunto: datos.asunto, categoria: datos.categoria ?? '', alcance_incidencia: datos.alcance_incidencia ?? (datos.activo_id ? 'equipo' : datos.conjunto_id ? 'conjunto' : 'pendiente'), sistema_afectado: datos.sistema_afectado ?? '', activo_id: datos.activo_id ?? '', conjunto_id: datos.conjunto_id ?? '', destino: datos.activo_id ? 'equipo' : datos.conjunto_id ? 'conjunto' : 'ninguna' })}>Editar</Button> : null}
+              {!edicion ? <Button tamano="sm" variante="fantasma" icono={<Pencil size={15} />} onClick={() => setEdicion({ version_esperada: datos.actualizado_en, asunto: datos.asunto, categoria: datos.categoria ?? '', alcance_incidencia: datos.alcance_incidencia ?? (datos.activo_id ? 'equipo' : datos.conjunto_id ? 'conjunto' : 'pendiente'), sistema_afectado: datos.sistema_afectado ?? '', diagnostico_causa: datos.diagnostico_causa ?? '', falla_fisica_confirmada: datos.falla_fisica_confirmada ?? false, activo_id: datos.activo_id ?? '', conjunto_id: datos.conjunto_id ?? '', destino: datos.activo_id ? 'equipo' : datos.conjunto_id ? 'conjunto' : 'ninguna' })}>Editar</Button> : null}
             </div>
             <div className="p-4 sm:p-5">
             {edicion ? <div className="mb-5 flex flex-col gap-3 border-b border-border pb-4">
               <Input etiqueta="Título de la incidencia" value={edicion.asunto} minLength={4} maxLength={200} onChange={evento => setEdicion({ ...edicion, asunto: evento.target.value })} />
               <Select etiqueta="Categoría" value={edicion.categoria} placeholder="Sin categoría" opciones={[...new Set([...(ajustes.data?.categorias ?? []), ...(datos.categoria ? [datos.categoria] : [])])].map(categoria => ({ valor: categoria, etiqueta: categoria }))} onChange={evento => setEdicion({ ...edicion, categoria: evento.target.value })} />
-              <EditorVinculoTicket categoria={edicion.categoria} ticket={datos} valor={edicion} alCambiar={valor => setEdicion({ ...edicion, ...valor })} />
-              <div className="flex justify-end gap-2"><Button tamano="sm" disabled={guardandoFicha} onClick={() => setEdicion(null)}>Cancelar</Button><Button tamano="sm" variante="primario" cargando={guardandoFicha} disabled={edicion.asunto.trim().length < 4 || (!edicion.activo_id && !edicion.conjunto_id)} onClick={() => void guardarFicha()}>Guardar cambios</Button></div>
+              <EditorVinculoTicket categoria={edicion.categoria} ticket={datos} valor={edicion} alCambiar={valor => setEdicion({
+                ...edicion, ...valor, falla_fisica_confirmada: edicion.falla_fisica_confirmada && valor.activo_id === edicion.activo_id,
+              })} />
+              <Textarea etiqueta="Causa identificada por TI" filas={3} maxLength={2000} value={edicion.diagnostico_causa}
+                onChange={evento => setEdicion({ ...edicion, diagnostico_causa: evento.target.value })} />
+              {edicion.activo_id ? <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={edicion.falla_fisica_confirmada} onChange={evento => setEdicion({ ...edicion, falla_fisica_confirmada: evento.target.checked })} />
+                Falla física confirmada en este equipo
+              </label> : null}
+              <div className="flex justify-end gap-2"><Button tamano="sm" disabled={guardandoFicha} onClick={() => setEdicion(null)}>Cancelar</Button><Button tamano="sm" variante="primario" cargando={guardandoFicha}
+                disabled={edicion.asunto.trim().length < 4 || (Boolean(datos.activo_id || datos.conjunto_id) && !edicion.activo_id && !edicion.conjunto_id) || (edicion.falla_fisica_confirmada && !edicion.diagnostico_causa.trim())}
+                onClick={() => void guardarFicha()}>Guardar cambios</Button></div>
             </div> : null}
             <section aria-label="Descripción del problema" className="min-w-0 rounded-xl bg-surface-2/50 p-4 sm:p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -344,6 +357,11 @@ export function TicketDetalle() {
                 </div>
               </div>
             </div>
+            {datos.diagnostico_causa ? <section className="mt-4 border-t border-border pt-3" aria-label="Diagnóstico de TI">
+              <h3 className="text-sm font-semibold">Causa identificada por TI</h3>
+              <p className="mt-1 break-words text-sm">{datos.diagnostico_causa}</p>
+              {datos.falla_fisica_confirmada ? <p className="mt-1 text-xs font-semibold text-warning-strong">Falla física confirmada</p> : null}
+            </section> : null}
             <div className="mt-2"><HistorialConjunto id={datos.conjunto_id} nombre={datos.conjunto_nombre} /></div>
             <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-border pt-4 text-sm">
               <Campo
@@ -352,7 +370,7 @@ export function TicketDetalle() {
                 avatar={datos.reportante_id ? <AvatarTecnico id={datos.reportante_id} nombre={datos.reportante_nombre} tieneFoto={datos.reportante_tiene_foto} tamano="sm" /> : null}
                 enlace={sesion.puede('usuarios.ver') && datos.reportante_id ? `/panel/usuarios/${datos.reportante_id}` : undefined}
               />
-              {datos.reporte_para === 'oficina' ? <Campo etiqueta="Afecta a" valor="La oficina · equipo compartido" /> : datos.reportante_id && datos.reportante_id === datos.afectado_id ? <Campo etiqueta="Solicitud" valor="Para sí mismo" /> : <Campo
+              {datos.reporte_para === 'oficina' ? <Campo etiqueta="Afecta a" valor={datos.oficina_nombre ?? 'La oficina'} /> : datos.reportante_id && datos.reportante_id === datos.afectado_id ? <Campo etiqueta="Solicitud" valor="Para sí mismo" /> : <Campo
                 etiqueta="Afecta a"
                 valor={datos.afectado_nombre}
                 avatar={datos.afectado_id ? <AvatarTecnico id={datos.afectado_id} nombre={datos.afectado_nombre} tieneFoto={datos.afectado_tiene_foto} tamano="sm" /> : null}

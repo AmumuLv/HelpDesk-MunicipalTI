@@ -92,6 +92,13 @@ export function Usuarios() {
      solo como aviso en la esquina. `null` = todavía no ha fallado nada. */
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const [cambiandoActivo, setCambiandoActivo] = useState<{ usuario: UsuarioResumen; activar: boolean } | null>(null)
+  const idBaja = cambiandoActivo && !cambiandoActivo.activar ? cambiandoActivo.usuario.id : null
+  const impactoBaja = useQuery({
+    queryKey: ['usuario', idBaja, 'impacto-baja'],
+    queryFn: () => api.obtener<MiPerfil & { carga_actual: number }>(`/usuarios/${idBaja}`),
+    enabled: Boolean(idBaja),
+    staleTime: 0,
+  })
 
   useEffect(() => {
     document.title = 'Usuarios · Mesa de Ayuda TI'
@@ -528,11 +535,16 @@ export function Usuarios() {
         titulo={cambiandoActivo?.activar ? 'Reactivar cuenta' : 'Desactivar cuenta'}
         mensaje={
           cambiandoActivo
-            ? `«${cambiandoActivo.usuario.nombre}» ${
-                cambiandoActivo.activar
-                  ? 'volverá a poder entrar al sistema.'
-                  : 'no podrá entrar al sistema. Su historial, sus tickets y los equipos que tiene asignados no se tocan, y aquí seguirá apareciendo marcada como desactivada.'
-              }`
+            ? cambiandoActivo.activar
+              ? `«${cambiandoActivo.usuario.nombre}» volverá a poder entrar al sistema.`
+              : <span className="block space-y-2">
+                  <span className="block">«{cambiandoActivo.usuario.nombre}» perderá el acceso. Se conservarán su historial y el inventario municipal.</span>
+                  {impactoBaja.data ? <>
+                    <span className="block">{numero(impactoBaja.data.equipos_responsable?.length)} equipos registrados a su nombre · {numero(impactoBaja.data.carga_actual)} tickets abiertos asignados.</span>
+                    {impactoBaja.data.carga_actual > 0 ? <Link className="block font-semibold text-warning-strong underline"
+                      to={`/panel/tickets?vista=todos_estados&solo_abiertos=1&tecnico_id=${idBaja}`}>Revisar y reasignar sus tickets abiertos</Link> : null}
+                  </> : <span className="block">{impactoBaja.isError ? 'No se pudieron consultar sus responsabilidades.' : 'Consultando sus responsabilidades…'}</span>}
+                </span>
             : ''
         }
         textoConfirmar={cambiandoActivo?.activar ? 'Reactivar' : 'Desactivar'}

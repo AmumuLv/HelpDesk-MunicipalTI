@@ -2795,6 +2795,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/oficinas/{oficina_id}/destinos-ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Destinos Ticket Oficina */
+        get: operations["destinos_ticket_oficina_api_oficinas__oficina_id__destinos_ticket_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kb/pin-visibilidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Configurar Pin Visibilidad */
+        put: operations["configurar_pin_visibilidad_api_kb_pin_visibilidad_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2910,6 +2944,8 @@ export interface components {
         };
         /** ArticuloActualizar */
         ArticuloActualizar: {
+            /** Pin Visibilidad */
+            pin_visibilidad?: string | null;
             /** Visibilidad */
             visibilidad?: ("todos" | "equipo_ti") | null;
             /** Titulo */
@@ -3995,6 +4031,10 @@ export interface components {
         };
         /** TicketActualizar */
         TicketActualizar: {
+            /** Diagnostico Causa */
+            diagnostico_causa?: string | null;
+            /** Falla Fisica Confirmada */
+            falla_fisica_confirmada?: boolean | null;
             /**
              * Corregir Origen
              * @default false
@@ -4024,6 +4064,15 @@ export interface components {
             /** Sistema Afectado */
             sistema_afectado?: string | null;
             persona?: components["schemas"]["PersonaBuscada"];
+            /** Oficina Id */
+            oficina_id?: string | null;
+            /**
+             * Equipo Pendiente
+             * @default false
+             */
+            equipo_pendiente: boolean;
+            /** Asignacion */
+            asignacion?: "sin_asignar" | null;
             /** Asunto */
             asunto: string;
             /** Descripcion */
@@ -4301,6 +4350,14 @@ export interface components {
              * @default true
              */
             activa: boolean;
+        };
+        /** PinVisibilidadKb */
+        PinVisibilidadKb: {
+            /**
+             * Pin
+             * Format: password
+             */
+            pin: string;
         };
     };
     responses: never;
@@ -5544,7 +5601,7 @@ export interface operations {
     tickets_usuario_api_usuarios__usuario_id__tickets_get: {
         parameters: {
             query?: {
-                relacion?: "todos" | "creados" | "afectado" | "asignados";
+                relacion?: "todos" | "creados" | "afectado" | "terceros" | "asignados";
                 estado?: string | null;
                 activo_id?: string | null;
                 conjunto_id?: string | null;
@@ -7531,7 +7588,7 @@ export interface operations {
                 solo_mios?: boolean;
                 pagina?: number;
                 por_pagina?: number;
-                orden?: "antiguedad" | "actualizacion" | "sla" | "urgencia" | "codigo" | "afectado" | "estado" | "equipo" | "tecnico";
+                orden?: "antiguedad" | "cierre" | "actualizacion" | "sla" | "urgencia" | "codigo" | "afectado" | "estado" | "equipo" | "tecnico";
                 direccion?: "asc" | "desc";
                 solo_abiertos?: boolean;
             };
@@ -11210,6 +11267,76 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    destinos_ticket_oficina_api_oficinas__oficina_id__destinos_ticket_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                oficina_id: string;
+            };
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configurar_pin_visibilidad_api_kb_pin_visibilidad_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinVisibilidadKb"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
