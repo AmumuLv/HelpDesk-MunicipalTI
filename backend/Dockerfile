@@ -124,7 +124,8 @@ COPY requirements.txt constraints.txt ./
 RUN python -m pip install --no-cache-dir --upgrade -c constraints.txt pip \
     && pip install --no-cache-dir -c constraints.txt -r requirements.txt
 
-COPY . .
+COPY app ./app/
+COPY security ./security/
 
 # Usuario no root con directorios de datos propios
 RUN useradd --create-home --uid 10001 --shell /bin/bash appuser \
@@ -146,7 +147,8 @@ FROM base AS develop
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 USER appuser
-COPY requirements-dev.txt ./
+COPY --chown=appuser:appuser requirements-dev.txt pytest.ini ./
+COPY --chown=appuser:appuser tests ./tests/
 RUN pip install --no-cache-dir -c constraints.txt -r requirements-dev.txt
 ENV APP_ENV=development PYTHONPATH=/app
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
