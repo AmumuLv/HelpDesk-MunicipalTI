@@ -98,7 +98,7 @@ export function MisEquipos() {
 
       <Nota tono="info" titulo="Si algo no coincide" icono={<Users size={16} aria-hidden="true" />}>
         <p>
-          Si un equipo no aparece o está mal descrito, <Link to={sesion.esTecnico ? "/panel/tickets/nuevo" : "/reportar"} className="font-semibold underline">pide ayuda a soporte</Link>. No necesitas elegir un equipo para enviar tu reporte.
+          Si un equipo no aparece o está mal descrito, <Link to={sesion.esTecnico ? "/panel/tickets/nuevo" : "/reportar?tipo=Otro&solicitud=inventario"} className="font-semibold underline">pide ayuda a soporte</Link>. No necesitas elegir un equipo para enviar tu reporte.
         </p>
       </Nota>
     </>

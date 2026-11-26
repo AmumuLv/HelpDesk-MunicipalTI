@@ -15,10 +15,16 @@ import { URGENCIAS, type ClaveUrgencia } from '../../dominio/estados'
 import { cn } from '../../lib/cn'
 import { IconoTipoEquipo } from '../../componentes/dominio/IconoTipoEquipo'
 
+const SOLICITUDES = new Map([
+  ['password', 'Necesito que el administrador restablezca mi contraseña. Solicito la revisión del equipo TI.'],
+  ['inventario', 'Necesito que el equipo TI revise los equipos que aparecen asignados a mi cuenta.'],
+  ['perfil', 'Necesito que el administrador revise mis datos en el padrón de la institución.'],
+])
+
 export function Reportar() {
   const sesion = useSesion()
   const navegar = useNavigate()
-  const [parametros] = useSearchParams()
+  const [parametros, cambiarParametros] = useSearchParams()
   const cache = useQueryClient()
   const ajustes = useAjustesTicket()
   const companeros = useCompaneros()
@@ -41,10 +47,23 @@ export function Reportar() {
 
   useEffect(() => { document.title = 'Pedir ayuda · Mesa de Ayuda' }, [])
   const tipoEnlace = parametros.get('tipo') === 'Correo/cuenta' ? 'Otro' : parametros.get('tipo')
-  const solicitudPassword = parametros.get('solicitud') === 'password'
-  useEffect(() => { if (solicitudPassword) setDescripcion('Necesito que el administrador restablezca mi contraseña. Solicito la revisión del equipo TI.') }, [solicitudPassword])
+  const motivoSolicitud = parametros.get('solicitud')
+  useEffect(() => {
+    const borrador = SOLICITUDES.get(motivoSolicitud ?? '')
+    if (borrador) setDescripcion(texto => texto || borrador)
+  }, [motivoSolicitud])
   useEffect(() => { if (tipoEnlace && tipos.some(item => item.clave === tipoEnlace)) { setTipo(tipoEnlace); setPaso(2) } }, [tipoEnlace, tipos])
   useEffect(() => { encabezado.current?.focus(); window.scrollTo({ top: 0, behavior: 'instant' }) }, [paso])
+
+  const volverCategorias = () => {
+    setError('')
+    setPaso(1)
+    if (parametros.has('tipo')) {
+      const siguientes = new URLSearchParams(parametros)
+      siguientes.delete('tipo')
+      cambiarParametros(siguientes, { replace: true })
+    }
+  }
 
   const enviar = async () => {
     if (!valido || bloqueo.current) return
@@ -77,7 +96,9 @@ export function Reportar() {
   if (ajustes.isError) return <ErrorState mensaje="No pudimos cargar las opciones de ayuda." alReintentar={() => void ajustes.refetch()} />
 
   return <div className="mx-auto w-full max-w-3xl">
-    <Link to="/" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft size={17} />Volver al inicio</Link>
+    {paso === 2
+      ? <Button variante="fantasma" className="mb-4" disabled={enviando} onClick={volverCategorias} icono={<ArrowLeft size={17} />}>Volver a las categorías</Button>
+      : <Link to="/" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft size={17} />Volver al inicio</Link>}
     <ol aria-label="Pasos para pedir ayuda" className="mb-6 flex items-center gap-3 text-sm">
       {['Qué falla', 'Enviar a soporte'].map((texto, indice) => <li key={texto} aria-current={paso === indice + 1 ? 'step' : undefined} className="flex items-center gap-2"><span className={cn('flex size-8 items-center justify-center rounded-full font-bold', paso >= indice + 1 ? 'bg-accion text-primary-foreground' : 'bg-muted text-muted-foreground')}>{paso > indice + 1 ? <Check size={16} /> : indice + 1}</span><span className={paso === indice + 1 ? 'font-bold' : 'text-muted-foreground'}>{texto}</span>{indice === 0 ? <span className="mx-1 h-px w-6 bg-border sm:w-14" /> : null}</li>)}
     </ol>
@@ -93,7 +114,7 @@ export function Reportar() {
       {!tipos.length ? <ErrorState mensaje="No hay opciones de ayuda disponibles." alReintentar={() => void ajustes.refetch()} /> : null}
     </> : <form className="mt-6 flex flex-col gap-5" onSubmit={evento => { evento.preventDefault(); void enviar() }}>
       <fieldset disabled={enviando} className="contents">
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3"><span className="flex min-w-0 items-center gap-3 font-semibold"><span className="shrink-0 text-info-strong">{elementoIcono(tipoElegido?.icono || 'message-circle')}</span>{tipoElegido?.titulo}</span><Button tamano="sm" variante="fantasma" onClick={() => setPaso(1)}>Cambiar</Button></div>
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3"><span className="flex min-w-0 items-center gap-3 font-semibold"><span className="shrink-0 text-info-strong">{elementoIcono(tipoElegido?.icono || 'message-circle')}</span>{tipoElegido?.titulo}</span><Button tamano="sm" variante="fantasma" onClick={volverCategorias}>Cambiar</Button></div>
         <section className="rounded-2xl border border-border bg-surface p-5">
           <h2 className="mb-4 font-semibold">¿Para quién necesitas ayuda?</h2>
           <div className="flex flex-col gap-4">

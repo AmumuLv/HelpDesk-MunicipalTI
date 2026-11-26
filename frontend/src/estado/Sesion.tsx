@@ -16,6 +16,7 @@ import { api, ErrorPeticion, alExpirarSesion, fijarCsrf, guardarAcceso, limpiarA
 import { claves } from '../api/consultas'
 import type { Rol, UsuarioSesion } from '../api/tipos'
 import { Contexto, type ValorContexto } from './useSesion'
+import { seleccionarTemaDeCuenta } from './tema'
 
 /** Lo que devuelve `POST /auth/login`: token + la misma sesión. */
 type RespuestaLogin = UsuarioSesion & {
@@ -103,6 +104,8 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   }, [invalidar])
 
   const usuario = consulta.data ?? null
+  const cuentaTema = usuario?.id ?? null
+  useEffect(() => { seleccionarTemaDeCuenta(cuentaTema) }, [cuentaTema])
 
   const valor = useMemo<ValorContexto>(() => {
     const rol = normalizarRol(usuario?.rol)

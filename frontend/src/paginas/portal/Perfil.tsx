@@ -117,7 +117,9 @@ export function Perfil() {
           <Nota tono="info">
             <p>
               Para cambiar tu oficina o tu cargo,{' '}
-              <strong>pídele al administrador</strong> que lo actualice: esos datos vienen del padrón de la institución.
+              {sesion.rol === 'usuario'
+                ? <Link to="/reportar?tipo=Otro&solicitud=perfil" className="font-semibold underline">pídele al administrador</Link>
+                : <strong>pídele al administrador</strong>} que lo actualice. Esos datos vienen del padrón de la institución.
             </p>
           </Nota>
         </div>
