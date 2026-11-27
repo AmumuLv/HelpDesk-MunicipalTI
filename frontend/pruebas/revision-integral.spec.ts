@@ -22,6 +22,42 @@ test('el resumen enlaza los indicadores con los filtros de la bandeja', async ({
   await expect(resumen.locator('dd').first()).toHaveText(total)
 })
 
+test('el resumen ejecutivo permite pasar de los indicadores al registro de respaldo', async ({ page }) => {
+  await entrar(page, 'administrador')
+  await page.goto('/panel')
+  const situacion = page.getByRole('region', { name: 'Situación de tickets' })
+  await expect(situacion.getByRole('link', { name: /Total de tickets/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tickets creados por día' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Equipos que requieren atención' })).toBeVisible()
+  await expect(page.getByRole('meter', { name: /^Carga de / }).first()).toBeVisible()
+
+  await page.getByRole('link', { name: /Técnicos disponibles/ }).click()
+  await expect(page).toHaveURL(/#carga-equipo$/)
+  const vencidos = page.waitForResponse(respuesta => {
+    const url = new URL(respuesta.url())
+    return url.pathname === '/api/tickets' && url.searchParams.get('sla') === 'vencido'
+  })
+  await page.getByRole('button', { name: 'SLA vencido', exact: true }).click()
+  expect((await vencidos).status()).toBe(200)
+  const verTickets = page.getByRole('link', { name: 'Abrir vista completa' })
+  await expect(verTickets).toHaveAttribute('href', /sla=vencido/)
+  await page.getByRole('button', { name: 'Sin asignar', exact: true }).click()
+  await expect(verTickets).toHaveAttribute('href', /vista=sin_asignar/)
+
+  await page.getByRole('button', { name: 'Cambiar a tema oscuro' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro')
+  await expect(situacion.getByRole('link', { name: /Total de tickets/ })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(situacion.getByRole('link', { name: /Total de tickets/ })).toBeVisible()
+  expect(await situacion.evaluate(elemento => elemento.scrollWidth <= elemento.clientWidth + 1)).toBeTruthy()
+
+  const valoraciones = page.getByRole('link', { name: /Satisfacción de atención/ })
+  await expect(valoraciones).toHaveAttribute('href', /con_valoracion=1/)
+  await valoraciones.click()
+  await expect(page).toHaveURL(/con_valoracion=1/)
+  await expect(page.getByLabel('Valoración', { exact: true })).toHaveValue('1')
+})
+
 test('auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador', async ({ page }) => {
   await entrar(page, 'administrador')
   await page.goto('/panel/auditoria')

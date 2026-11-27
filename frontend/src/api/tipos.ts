@@ -329,6 +329,8 @@ export type ResumenAnalitica = Respuestas.RespuestaAnaliticaResumen & {
     dimensiones: Record<string, { valor: string; nombre: string; total: number; abiertos?: number; cerrados?: number }[]>
     inventario: { estado: string | null; total: number }[]
     valoraciones: number
+    serie?: { fecha: string; valor: number }[]
+    estados_inventario_configurados?: string[]
   }
 }
 export type FiltrosAnalitica = Respuestas.ConsultaAnaliticaPanel

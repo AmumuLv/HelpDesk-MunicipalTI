@@ -102,6 +102,7 @@ const OPCIONES_ORIGEN = [
 ]
 
 const FILTROS_URL: Record<string, FiltroUrl> = {
+  con_valoracion: { forma: valor => valor ? '1' : '', lectura: p => p.get('con_valoracion') === '1' ? true : null },
   origen: { lectura: (p) => p.get('origen') },
   orden: { lectura: (p) => Object.values(ORDEN_POR_COLUMNA).find(orden => orden === p.get('orden')) ?? null },
   estado: { lectura: (p) => p.getAll('estado') },
@@ -216,6 +217,7 @@ const ETIQUETAS_FILTRO: [string, string][] = [
   ['oficina_id', 'Oficina'],
   ['tecnico_id', 'Técnico'],
   ['origen', 'Origen del reporte'],
+  ['con_valoracion', 'Con valoración'],
   ['cerrado_por_id', 'Cerrado por'],
   ['sla', 'SLA'],
   ['categoria', 'Categoría'],
@@ -776,7 +778,7 @@ export function Bandeja({
   const hayFiltros = Boolean(
     texto ||
       vistaActiva !== 'abiertos' ||
-      ['estado', 'prioridad', 'origen', 'zona_id', 'oficina_id', 'tecnico_id', 'cerrado_por_id', 'sin_asignar', 'sla', 'falla_fisica_confirmada', 'activo_id', 'conjunto_id', 'afectado_id', 'reportante_id', 'tipo_activo', 'sistema_afectado', 'categoria', 'fecha_desde', 'fecha_hasta', 'fecha_por', 'orden', 'direccion']
+      ['estado', 'prioridad', 'origen', 'zona_id', 'oficina_id', 'tecnico_id', 'cerrado_por_id', 'con_valoracion', 'sin_asignar', 'sla', 'falla_fisica_confirmada', 'activo_id', 'conjunto_id', 'afectado_id', 'reportante_id', 'tipo_activo', 'sistema_afectado', 'categoria', 'fecha_desde', 'fecha_hasta', 'fecha_por', 'orden', 'direccion']
         .some((clave) => parametros.get(clave)),
   )
 
@@ -999,6 +1001,9 @@ export function Bandeja({
               ]} /> : null}
             <Select etiqueta="Origen del reporte" value={parametros.get('origen') ?? ''} placeholder="Todos"
               opciones={OPCIONES_ORIGEN} onChange={evento => cambiarFiltro('origen', evento.target.value)} />
+            <Select etiqueta="Valoración" value={parametros.get('con_valoracion') ?? ''} placeholder="Todos"
+              opciones={[{ valor: '1', etiqueta: 'Con valoración' }]}
+              onChange={evento => cambiarFiltro('con_valoracion', evento.target.value)} />
             <Select etiqueta="Diagnóstico físico" value={parametros.get('falla_fisica_confirmada') ?? ''}
               placeholder="Todos" opciones={[{ valor: '1', etiqueta: 'Falla física confirmada' }]}
               onChange={evento => cambiarFiltro('falla_fisica_confirmada', evento.target.value)} />

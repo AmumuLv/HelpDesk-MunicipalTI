@@ -6,9 +6,9 @@ from datetime import timedelta
 from typing import Any
 
 from app.core.db import agregar, get_db
-from app.core.time import local_date, utcnow
+from app.core.time import business_tz, local_date, utcnow
 from app.domain.constants import ESTADOS_CERRADOS
-from app.services import analitica_service, calidad_service, historial_inventario_service, horario_service, ticket_service
+from app.services import analitica_service, calidad_service, catalogo_service, historial_inventario_service, horario_service, ticket_service
 
 
 async def resumen(sesion) -> dict[str, Any]:
@@ -119,6 +119,10 @@ async def _indicadores_gestion(consulta: dict, periodo: dict) -> tuple[dict, dic
                         "cerrados": {"$sum": {"$cond": [{"$in": ["$estado", list(ESTADOS_CERRADOS)]}, 1, 0]}}}},
             {"$sort": {"total": -1, "_id": 1}}, {"$limit": 5},
         ]
+    agrupaciones["dias"] = [{"$group": {
+        "_id": {"$dateToString": {"format": "%Y-%m-%d", "date": "$creado_en", "timezone": business_tz().key}},
+        "total": {"$sum": 1},
+    }}]
     agrupaciones["estados"] = [{"$group": {"_id": "$estado", "total": {"$sum": 1}}}]
     agrupaciones["cierres"] = [
         {"$match": {"estado": {"$in": list(ESTADOS_CERRADOS)}}},
@@ -141,6 +145,9 @@ async def _indicadores_gestion(consulta: dict, periodo: dict) -> tuple[dict, dic
     ], maxTimeMS=8000)
     tablero = filas[0] if filas else {}
     cierres = next(iter(tablero.get("cierres", [])), {})
+    desde, hasta = periodo["fecha_desde"], periodo["fecha_hasta"]
+    por_dia = {fila["_id"]: fila["total"] for fila in tablero.get("dias", [])}
+    dias = [(desde + timedelta(days=i)).isoformat() for i in range((hasta - desde).days + 1)]
     sin_nombre = [f["_id"] for f in tablero.get("conjuntos", []) if not f.get("nombre")]
     if sin_nombre:
         nombres = {c["_id"]: c.get("nombre") async for c in db.conjuntos.find({"_id": {"$in": sin_nombre}}, {"nombre": 1})}
@@ -149,6 +156,8 @@ async def _indicadores_gestion(consulta: dict, periodo: dict) -> tuple[dict, dic
     return {
         "desde": periodo["fecha_desde"], "hasta": periodo["fecha_hasta"],
         "valoraciones": cierres.get("valoraciones", 0),
+        "serie": [{"fecha": dia, "valor": por_dia.get(dia, 0)} for dia in dias],
+        "estados_inventario_configurados": await catalogo_service.listar("estados_activo"),
         "dimensiones": {grupo: [
             {"valor": str(f["_id"]), "nombre": f.get("nombre") or "Sin nombre registrado", "total": f["total"],
              "abiertos": f["total"] - f["cerrados"], "cerrados": f["cerrados"]}

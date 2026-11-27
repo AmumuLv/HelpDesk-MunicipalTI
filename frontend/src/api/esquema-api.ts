@@ -7682,6 +7682,7 @@ export interface operations {
             query?: {
                 incluir_resumen?: boolean;
                 cerrado_por_id?: string | null;
+                con_valoracion?: boolean;
                 conjunto_id?: string | null;
                 reportante_id?: string | null;
                 afectado_id?: string | null;

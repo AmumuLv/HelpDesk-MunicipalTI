@@ -30,6 +30,17 @@ async def test_indicadores_de_gestion_y_filtros_usan_los_mismos_tickets(db, api)
     gestion = resumen.json()["gestion"]
     assert gestion["estados"] == {"nuevo": 2, "cerrado": 1}
     assert gestion["valoraciones"] == 1
+    assert len(gestion["serie"]) == 30
+    assert gestion["serie"][0] == {"fecha": gestion["desde"], "valor": 0}
+    assert gestion["serie"][-1] == {"fecha": gestion["hasta"], "valor": 3}
+    assert sum(dia["valor"] for dia in gestion["serie"]) == sum(gestion["estados"].values())
+    valorados = await api.get("/api/tickets", headers=mundo["admin"], params={
+        "estado": "cerrado", "con_valoracion": True,
+        "fecha_desde": gestion["desde"], "fecha_hasta": gestion["hasta"],
+    })
+    assert valorados.status_code == 200, valorados.text
+    assert valorados.json()["total"] == gestion["valoraciones"]
+    assert [ticket["codigo"] for ticket in valorados.json()["items"]] == ["LAB-TI-2"]
     criterios = {"reportantes": "reportante_id", "afectados": "afectado_id", "programas": "sistema_afectado",
                  "zonas": "zona_id", "oficinas": "oficina_id", "categorias": "categoria", "tipos": "tipo_activo"}
     for grupo, filtro in criterios.items():

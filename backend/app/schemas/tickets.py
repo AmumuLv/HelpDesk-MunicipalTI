@@ -264,6 +264,7 @@ class TicketDetalle(TicketResumen):
 
 class FiltrosTicket(Base):
     incluir_resumen: bool = False
+    con_valoracion: bool = False
     cerrado_por_id: Id | None = None
     conjunto_id: Id | None = None
     reportante_id: Id | None = None

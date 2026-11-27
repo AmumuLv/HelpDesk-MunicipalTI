@@ -773,6 +773,9 @@ def consulta_listado(
     # excluye aquí. Sin esta línea el ticket salía en la cola después de
     # eliminarlo y el mensaje «Ticket eliminado» no se correspondía con nada.
     consulta["eliminado"] = {"$ne": True}
+    if filtros.get("con_valoracion"):
+        consulta["satisfaccion"] = {"$type": "number"}
+        consulta.setdefault("$and", []).append({"estado": {"$in": list(ESTADOS_CERRADOS)}})
     if filtros.get("falla_fisica_confirmada"):
         consulta.update(falla_fisica_confirmada=True, activo_diagnostico_id={"$type": "objectId"})
     if filtros.get("estado"):

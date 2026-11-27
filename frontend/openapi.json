@@ -7112,6 +7112,16 @@
             }
           },
           {
+            "name": "con_valoracion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Con Valoracion"
+            }
+          },
+          {
             "name": "conjunto_id",
             "in": "query",
             "required": false,
