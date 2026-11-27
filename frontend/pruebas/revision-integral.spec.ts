@@ -73,7 +73,5 @@ test('el resumen abre los tickets detrás del conteo de fallas físicas', async 
   await entrar(page, 'administrador')
   await page.getByRole('link', { name: /equipos con falla física confirmada/ }).click()
   await expect(page).toHaveURL(/falla_fisica_confirmada=1/)
-  const respuesta = await page.request.get('/api/health')
-  expect(respuesta.ok()).toBe(true)
-  await expect(page.getByText('Falla física confirmada', { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Diagnóstico físico' })).toHaveValue('1')
 })
