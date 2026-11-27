@@ -10,14 +10,14 @@ export type OpcionesDestino = { equipos: { id: string; nombre: string; tipo?: st
 import { categoriaDePc } from '../../dominio/categoriaDePc'
 const esComputadora = (tipo?: string) => /^(cpu|laptop|port[aá]til|computadora|pc)$/i.test(tipo || '')
 
-export function SelectorDestinoIncidencia({ ruta, categoria, valor, alCambiar, actual, requerido = true, mostrarTarjetasOrigen = false }: { ruta?: string; categoria: string; valor: DestinoIncidencia; alCambiar: (valor: DestinoIncidencia) => void; actual?: { reporte_para?: string | null; afectado_nombre?: string | null; oficina_nombre?: string | null; activo_nombre?: string | null; conjunto_nombre?: string | null; activo_id?: string | null; conjunto_id?: string | null }; requerido?: boolean; mostrarTarjetasOrigen?: boolean }) {
+export function SelectorDestinoIncidencia({ ruta, categoria, valor, alCambiar, actual, requerido = true, mostrarTarjetasOrigen = false, grupoFijo }: { ruta?: string; categoria: string; valor: DestinoIncidencia; alCambiar: (valor: DestinoIncidencia) => void; actual?: { reporte_para?: string | null; afectado_nombre?: string | null; oficina_nombre?: string | null; activo_nombre?: string | null; conjunto_nombre?: string | null; activo_id?: string | null; conjunto_id?: string | null }; requerido?: boolean; mostrarTarjetasOrigen?: boolean; grupoFijo?: 'propios' }) {
   const opciones = useQuery({ queryKey: ['destinos-ticket', ruta], queryFn: () => api.obtener<OpcionesDestino>(ruta!), enabled: Boolean(ruta), placeholderData: undefined })
   const [eleccionGrupo, setGrupo] = useState<{ ruta?: string; grupo: string }>({ grupo: 'propios' })
   const programa = categoriaDePc(categoria)
   const todos = opciones.data
   const seleccionado = todos?.equipos.find(e => e.id === valor.activo_id) || todos?.conjuntos.find(c => c.id === valor.conjunto_id)
   const original = todos?.equipos.find(e => e.id === actual?.activo_id) || todos?.conjuntos.find(c => c.id === actual?.conjunto_id)
-  const grupoBloqueado = todos?.grupo_bloqueado || (!mostrarTarjetasOrigen ? original?.grupo : undefined)
+  const grupoBloqueado = todos?.grupo_bloqueado || grupoFijo || (!mostrarTarjetasOrigen ? original?.grupo : undefined)
   const grupo = grupoBloqueado || (programa && !mostrarTarjetasOrigen ? 'propios' : eleccionGrupo.ruta === ruta ? eleccionGrupo.grupo : seleccionado?.grupo || (actual?.reporte_para === 'oficina' ? 'oficina' : 'propios'))
   const computadoras = useMemo(() => (todos?.conjuntos ?? []).filter(c => c.grupo === grupo), [todos, grupo])
   const equipos = useMemo(() => (todos?.equipos ?? []).filter(e => e.grupo === grupo && (!categoria.toLowerCase().includes('formate') || /^(cpu|laptop|computadora|pc)$/i.test(e.tipo || ''))), [todos, grupo, categoria])

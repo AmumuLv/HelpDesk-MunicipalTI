@@ -102,6 +102,53 @@ test('alta manual para una oficina sin equipo identificado ni técnico asignado'
   await expect(page.getByText('Reportado para la oficina', { exact: true })).toBeVisible()
 })
 
+test('el alta manual conserva la descripción al cambiar de zona o elegir mis equipos', async ({ page }) => {
+  await entrar(page, 'administrador')
+  await page.goto('/panel/tickets/nuevo')
+  const asunto = page.getByRole('textbox', { name: 'Asunto', exact: true })
+  await asunto.fill('Incidencia propia de prueba')
+  const destino = page.getByLabel('Destino del reporte')
+  await destino.selectOption('oficina')
+  const oficinas = page.getByLabel('Oficina afectada')
+  await expect(oficinas.locator('option').nth(1)).toBeAttached()
+  await oficinas.selectOption({ index: 1 })
+  const zonas = page.getByLabel('Zona de la oficina')
+  await expect(zonas.locator('option').nth(1)).toBeAttached()
+  await zonas.selectOption({ index: 1 })
+  await expect(oficinas).toHaveValue('')
+  await destino.selectOption('propio')
+  await expect(page.getByRole('combobox', { name: 'Persona afectada' })).toHaveCount(0)
+  await expect(asunto).toHaveValue('Incidencia propia de prueba')
+  await expect(page.getByRole('button', { name: 'De la oficina', exact: true })).toHaveCount(0)
+  await page.getByText('Equipo por identificar', { exact: true }).click()
+  const respuesta = page.waitForResponse(r => r.url().endsWith('/api/tickets/manual') && r.request().method() === 'POST')
+  await page.getByRole('button', { name: 'Registrar ticket', exact: true }).click()
+  const enviado = await respuesta
+  expect(enviado.status()).toBe(201)
+  const ticketId = (await enviado.json()).ticket.id
+  const detalle = await page.evaluate(async id => {
+    const respuesta = await fetch(`/api/tickets/${id}`, { headers: { Authorization: `Bearer ${sessionStorage.getItem('ma.acceso')}` } })
+    return respuesta.json()
+  }, ticketId)
+  expect(detalle.afectado_id).toBeTruthy()
+  expect(detalle.afectado_id).toBe(detalle.reportante_id)
+})
+
+test('origen del reporte se combina con los filtros y se conserva al recargar', async ({ page }) => {
+  await entrar(page, 'administrador')
+  await page.goto('/panel/tickets?vista=todos_estados&prioridad=media')
+  const origen = page.getByLabel('Origen del reporte')
+  const respuesta = page.waitForResponse(r => {
+    const url = new URL(r.url())
+    return url.pathname === '/api/tickets' && url.searchParams.get('origen') === 'administrador'
+      && url.searchParams.get('prioridad') === 'media'
+  })
+  await origen.selectOption('administrador')
+  expect((await respuesta).status()).toBe(200)
+  await page.reload()
+  await expect(origen).toHaveValue('administrador')
+})
+
 test('el perfil de TI indica cómo reasignar antes de desactivar', async ({ page }) => {
   await entrar(page, 'administrador')
   const id = await page.evaluate(async () => {

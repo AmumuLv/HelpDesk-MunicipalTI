@@ -93,7 +93,16 @@ const ORDEN_POR_COLUMNA: Record<string, OrdenTicket> = {
   actualizado_en: 'actualizacion',
 }
 
+const OPCIONES_ORIGEN = [
+  { valor: 'usuario', etiqueta: 'Portal · Reporte propio o de oficina' },
+  { valor: 'usuario_por_companero', etiqueta: 'Portal · Reporte para un compañero' },
+  { valor: 'tecnico', etiqueta: 'Registro de técnico' },
+  { valor: 'administrador', etiqueta: 'Registro de administrador' },
+  { valor: 'automatico', etiqueta: 'Registro automático' },
+]
+
 const FILTROS_URL: Record<string, FiltroUrl> = {
+  origen: { lectura: (p) => p.get('origen') },
   orden: { lectura: (p) => Object.values(ORDEN_POR_COLUMNA).find(orden => orden === p.get('orden')) ?? null },
   estado: { lectura: (p) => p.getAll('estado') },
   prioridad: { lectura: (p) => p.get('prioridad') },
@@ -205,6 +214,7 @@ const ETIQUETAS_FILTRO: [string, string][] = [
   ['zona_id', 'Zona'],
   ['oficina_id', 'Oficina'],
   ['tecnico_id', 'Técnico'],
+  ['origen', 'Origen del reporte'],
   ['sla', 'SLA'],
   ['categoria', 'Categoría'],
   ['fecha_desde', 'Desde'],
@@ -306,6 +316,7 @@ function etiquetaDeFiltro(
 ): string {
   if (clave === 'fecha_por') return valor === 'cierre' ? 'Cierre' : 'Creación'
   if (clave === 'sin_asignar') return 'Sí'
+  if (clave === 'origen') return OPCIONES_ORIGEN.find((item) => item.valor === valor)?.etiqueta ?? valor
   if (clave === 'categoria' && valor === '__sin_categoria__') return 'Sin clasificar'
   if (clave === 'prioridad') return PRIORIDADES[valor]?.texto ?? valor
   if (clave === 'estado') return estadoDe(valor).texto
@@ -750,7 +761,7 @@ export function Bandeja({
   const hayFiltros = Boolean(
     texto ||
       vistaActiva !== 'abiertos' ||
-      ['estado', 'prioridad', 'zona_id', 'oficina_id', 'tecnico_id', 'sin_asignar', 'sla', 'falla_fisica_confirmada', 'activo_id', 'conjunto_id', 'afectado_id', 'reportante_id', 'tipo_activo', 'sistema_afectado', 'categoria', 'fecha_desde', 'fecha_hasta', 'fecha_por', 'orden', 'direccion']
+      ['estado', 'prioridad', 'origen', 'zona_id', 'oficina_id', 'tecnico_id', 'sin_asignar', 'sla', 'falla_fisica_confirmada', 'activo_id', 'conjunto_id', 'afectado_id', 'reportante_id', 'tipo_activo', 'sistema_afectado', 'categoria', 'fecha_desde', 'fecha_hasta', 'fecha_por', 'orden', 'direccion']
         .some((clave) => parametros.get(clave)),
   )
 
@@ -964,6 +975,8 @@ export function Bandeja({
               placeholder="Todas"
               opciones={[...new Set([...(categorias.data?.items ?? []), '__sin_categoria__', parametros.get('categoria') ?? ''].filter(Boolean))].map((valor) => ({ valor, etiqueta: valor === '__sin_categoria__' ? 'Sin clasificar' : valor }))}
             />
+            <Select etiqueta="Origen del reporte" value={parametros.get('origen') ?? ''} placeholder="Todos"
+              opciones={OPCIONES_ORIGEN} onChange={evento => cambiarFiltro('origen', evento.target.value)} />
             <Select etiqueta="Diagnóstico físico" value={parametros.get('falla_fisica_confirmada') ?? ''}
               placeholder="Todos" opciones={[{ valor: '1', etiqueta: 'Falla física confirmada' }]}
               onChange={evento => cambiarFiltro('falla_fisica_confirmada', evento.target.value)} />

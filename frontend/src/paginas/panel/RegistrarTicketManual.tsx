@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { api } from '../../api/cliente'
-import { useAjustesTicket, useBuscarUsuarios, useOficinas, useTecnicos } from '../../api/hooks'
+import { useAjustesTicket, useBuscarUsuarios, useOficinas, useTecnicos, useZonas } from '../../api/hooks'
 import type { CuerpoTicketManual, TicketCreado } from '../../api/tipos'
 import { Button } from '../../componentes/base/Button'
 import { SelectorDestinoIncidencia, type OpcionesDestino } from '../../componentes/dominio/DestinoIncidencia'
@@ -27,6 +27,8 @@ import { useSesion } from '../../estado/useSesion'
 import { PrioridadBadge } from '../../componentes/dominio/Badge'
 
 
+type DestinoReporte = 'persona' | 'oficina' | 'propio'
+
 export function RegistrarTicketManual() {
   const avisos = useAvisos()
   const sesion = useSesion()
@@ -35,8 +37,10 @@ export function RegistrarTicketManual() {
 
   const catalogos = useAjustesTicket()
   const tecnicos = useTecnicos()
-  const oficinas = useOficinas()
-  const [destino, setDestino] = useState<'persona' | 'oficina'>('persona')
+  const zonas = useZonas()
+  const [zonaId, setZonaId] = useState('')
+  const oficinas = useOficinas(zonaId ? { zona_id: zonaId } : {})
+  const [destino, setDestino] = useState<DestinoReporte>('persona')
   const [oficinaId, setOficinaId] = useState('')
   const [equipoPendiente, setEquipoPendiente] = useState(false)
 
@@ -55,17 +59,21 @@ export function RegistrarTicketManual() {
   const [error, setError] = useState<string | null>(null)
   const bloqueoEnvio = useRef(false)
   const solicitud = useRef({ firma: '', clave: '' })
+  const afectadoId = destino === 'propio' ? sesion.usuario?.id : personaId
   const rutaDestinos = destino === 'oficina'
     ? (oficinaId ? `/oficinas/${oficinaId}/destinos-ticket` : undefined)
-    : (personaId ? `/usuarios/${personaId}/destinos-ticket` : undefined)
+    : (afectadoId ? `/usuarios/${afectadoId}/destinos-ticket` : undefined)
   const oficinaElegida = oficinas.data?.items.find(oficina => oficina.id === oficinaId)
   const asignado = tecnicoId === 'sin_asignar' ? 'Sin asignar'
     : tecnicos.data?.items.find(tecnico => tecnico.id === tecnicoId)?.nombre || sesion.usuario?.nombre || 'Mi cuenta'
-  const cambiarDestino = (valor: 'persona' | 'oficina') => {
-    setDestino(valor)
+  const limpiarEquipo = () => {
     setEquipoId(null)
     setConjuntoId('')
     setProgramaNombre('')
+  }
+  const cambiarDestino = (valor: DestinoReporte) => {
+    setDestino(valor)
+    limpiarEquipo()
     setEquipoPendiente(valor === 'oficina')
   }
   const destinos = useQuery({ queryKey: ['destinos-ticket', rutaDestinos], queryFn: () => api.obtener<OpcionesDestino>(rutaDestinos!), enabled: Boolean(rutaDestinos) })
@@ -127,7 +135,7 @@ export function RegistrarTicketManual() {
         // El backend exige el bloque `persona`; `detectado_por_tec` lo marca como
         // registrado por el equipo TI, y por eso no hay chat con el usuario.
         persona: {
-          ...(destino === 'persona' && personaId ? { afectado_id: personaId } : {}),
+          ...(destino !== 'oficina' && afectadoId ? { afectado_id: afectadoId } : {}),
           detectado_por_tec: true,
         },
         asunto: asunto.trim(),
@@ -157,7 +165,7 @@ export function RegistrarTicketManual() {
   }
 
   const computadoraIndividual = Boolean(equipoElegido && !equipoElegido.conjunto_id && /^(cpu|laptop|port[aá]til|computadora|pc)$/i.test(equipoElegido.tipo || ''))
-  const destinoElegido = destino === 'oficina' ? oficinaElegida?.nombre : personaNombre
+  const destinoElegido = destino === 'oficina' ? oficinaElegida?.nombre : destino === 'propio' ? sesion.usuario?.nombre : personaNombre
   const equipoValido = categoriaDePc(categoria) ? (conjuntoId && !equipoId) || computadoraIndividual
     : categoria.toLowerCase().includes('formate') ? equipoId : equipoId || conjuntoId
   const puedeEnviar = Boolean(destinoElegido && asunto.trim().length >= 4 && (equipoPendiente || (destinos.isSuccess && equipoValido)))
@@ -178,11 +186,19 @@ export function RegistrarTicketManual() {
         <div className="flex min-w-0 flex-col gap-5">
           <Panel titulo={<TituloPaso numero="1" titulo="A quién afecta" />} className="shadow-sm">
             <div className="flex flex-col gap-3">
-              <Select etiqueta="Destino del reporte" value={destino} onChange={evento => cambiarDestino(evento.target.value === 'oficina' ? 'oficina' : 'persona')}
-                opciones={[{ valor: 'persona', etiqueta: 'Una persona' }, { valor: 'oficina', etiqueta: 'Una oficina' }]} />
-              {destino === 'oficina' ? <Select etiqueta="Oficina afectada" value={oficinaId} placeholder="Selecciona una oficina"
-                onChange={evento => { setOficinaId(evento.target.value); setEquipoId(null); setConjuntoId('') }}
-                opciones={(oficinas.data?.items ?? []).map(oficina => ({ valor: oficina.id, etiqueta: oficina.zona_nombre ? `${oficina.nombre} · ${oficina.zona_nombre}` : oficina.nombre }))} /> : <>
+              <Select etiqueta="Destino del reporte" value={destino} onChange={evento => cambiarDestino(evento.target.value as DestinoReporte)}
+                opciones={[{ valor: 'persona', etiqueta: 'Una persona' }, { valor: 'oficina', etiqueta: 'Una oficina' }, { valor: 'propio', etiqueta: 'Mis propios equipos' }]} />
+              {destino === 'oficina' ? <>
+                <Select etiqueta="Zona de la oficina" value={zonaId} placeholder="Todas las zonas"
+                  opciones={(zonas.data?.items ?? []).map(zona => ({ valor: zona.id, etiqueta: zona.nombre }))}
+                  onChange={evento => { setZonaId(evento.target.value); setOficinaId(''); limpiarEquipo() }} />
+                <Select etiqueta="Oficina afectada" value={oficinaId} placeholder="Selecciona una oficina"
+                onChange={evento => { setOficinaId(evento.target.value); limpiarEquipo() }}
+                opciones={(oficinas.data?.items ?? []).map(oficina => ({ valor: oficina.id, etiqueta: oficina.zona_nombre ? `${oficina.nombre} · ${oficina.zona_nombre}` : oficina.nombre }))} />
+              </> : destino === 'propio' ? <div className="text-sm">
+                <p className="font-medium">{sesion.usuario?.nombre}</p>
+                <p className="text-muted-foreground">{[sesion.usuario?.oficina_nombre, sesion.usuario?.zona_nombre].filter(Boolean).join(' · ')}</p>
+              </div> : <>
               <label htmlFor="buscar-persona" className="text-sm font-semibold">
                 Persona afectada
               </label>
@@ -328,7 +344,7 @@ export function RegistrarTicketManual() {
               {equipoPendiente && categoriaDePc(categoria) ? <Input etiqueta="Programa, sistema o correo" maxLength={120}
                 value={programaNombre} onChange={evento => setProgramaNombre(evento.target.value)} /> : null}
               {!equipoPendiente ? <div className="max-h-96 overflow-y-auto overscroll-contain px-1 py-1">
-              <SelectorDestinoIncidencia ruta={rutaDestinos} categoria={categoria}
+              <SelectorDestinoIncidencia ruta={rutaDestinos} categoria={categoria} grupoFijo={destino === 'propio' ? 'propios' : undefined}
                 valor={{ activo_id: equipoId || '', conjunto_id: conjuntoId, sistema_afectado: programaNombre }}
                 alCambiar={valor => { setEquipoId(valor.activo_id || null); setConjuntoId(valor.conjunto_id); setProgramaNombre(valor.sistema_afectado) }} />
               </div> : null}
@@ -355,6 +371,7 @@ export function RegistrarTicketManual() {
             </div>
             <dl className="grid min-w-0 gap-3 text-sm">
               <DatoResumen etiqueta={destino === 'oficina' ? 'Oficina' : 'Persona'} valor={destinoElegido || 'Pendiente de seleccionar'} />
+              {oficinaElegida && destino === 'oficina' ? <DatoResumen etiqueta="Zona" valor={oficinaElegida.zona_nombre || 'Sin zona registrada'} /> : null}
               <DatoResumen etiqueta="Equipo" valor={equipoPendiente ? 'Por identificar' : equipoElegido?.nombre || computadoraElegida?.nombre || 'Pendiente de seleccionar'} />
               <DatoResumen etiqueta="Categoría" valor={categoria || 'Sin categoría'} />
               <DatoResumen etiqueta="Asignación" valor={asignado} />
