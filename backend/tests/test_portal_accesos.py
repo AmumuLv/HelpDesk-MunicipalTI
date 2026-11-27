@@ -1,5 +1,6 @@
 import asyncio
 import json
+import secrets
 from unittest.mock import AsyncMock, patch
 from bson import ObjectId
 
@@ -63,7 +64,17 @@ async def test_articulo_ti_no_se_filtra_a_usuario_por_ninguna_ruta(db, api):
     assert (await api.get(f"/api/kb/articulos/{publico.json()['id']}", headers=mundo['usuario'])).status_code == 200
     legado = await db.articulos_kb.insert_one({'titulo': 'Guia anterior', 'categoria': 'General', 'resumen': 'Guia publicada anteriormente.', 'cuerpo': 'Contenido anterior a esta funcion.', 'activo': True})
     assert (await api.get(f'/api/kb/articulos/{legado.inserted_id}', headers=mundo['usuario'])).status_code == 200
-    cambio = await api.patch(f'/api/kb/articulos/{articulo_id}', headers=mundo['admin'], json={'visibilidad': 'todos'})
+    ruta = f'/api/kb/articulos/{articulo_id}'
+    sin_pin = await api.patch(ruta, headers=mundo['admin'], json={'visibilidad': 'todos'})
+    assert sin_pin.status_code == 403
+    assert (await db.articulos_kb.find_one({'_id': ObjectId(articulo_id)}))['visibilidad'] == 'equipo_ti'
+    assert (await api.get(ruta, headers=mundo['usuario'])).status_code == 404
+
+    pin = f'{secrets.randbelow(10000):04}'
+    configuracion = await api.put('/api/kb/pin-visibilidad', headers=mundo['admin'], json={'pin': pin})
+    assert configuracion.status_code == 200
+    assert configuracion.json() == {'configurado': True}
+    cambio = await api.patch(ruta, headers=mundo['admin'], json={'visibilidad': 'todos', 'pin_visibilidad': pin})
     assert cambio.status_code == 200
     assert (await api.get(f'/api/kb/articulos/{articulo_id}', headers=mundo['usuario'])).status_code == 200
     evento = await db.auditoria.find_one({'entidad_id': articulo_id, 'accion': 'kb.editar'})
