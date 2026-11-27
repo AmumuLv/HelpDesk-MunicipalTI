@@ -1,0 +1,21 @@
+﻿Comando: docker run --rm --network helpdesk-revision-integral_default --env APP_ENV=test --env TEST_MONGO_URI=mongodb://mongo:27017/?replicaSet=rs0 --env TEST_REDIS_URL=redis://redis:6379/5 --env MONGO_DB=helpdesk_test_revision_original --tmpfs /data:uid=10001,gid=10001 --mount type=bind,source=C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-linea-base\backend,target=/app,readonly helpdesk-pruebas-api python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_conteos.py tests/test_revision_kb.py
+Fecha: 2026-11-26T15:39:44.5181358-05:00
+Commit: 15982a1f14e47db0ce53ec1c6e085967f7d40f78
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_______ test_totales_historicos_y_orden_de_cierre_coinciden_con_bandeja ________
+tests/test_revision_conteos.py:31: in test_totales_historicos_y_orden_de_cierre_coinciden_con_bandeja
+    assert datos[clave] == r.json()['total'] == esperado
+           ^^^^^^^^^^^^
+E   KeyError: 'tickets_total'
+_______ test_publicar_articulo_interno_requiere_pin_y_conserva_auditoria _______
+tests/test_revision_kb.py:14: in test_publicar_articulo_interno_requiere_pin_y_conserva_auditoria
+    assert post.status_code == 201, post.text
+E   AssertionError: {"codigo":"validacion","mensaje":"Revisa los datos ingresados.","detalles":[{"campo":"categoria","mensaje":"Field required","tipo":"missing"}]}
+E   assert 422 == 201
+E    +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_revision_conteos.py::test_totales_historicos_y_orden_de_cierre_coinciden_con_bandeja
+FAILED tests/test_revision_kb.py::test_publicar_articulo_interno_requiere_pin_y_conserva_auditoria
+2 failed in 82.81s (0:01:22)
+Salida: 1

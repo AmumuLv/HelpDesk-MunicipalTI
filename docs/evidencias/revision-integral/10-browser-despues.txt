@@ -1,0 +1,78 @@
+﻿Comando: npx playwright test pruebas/revision-integral.spec.ts
+Fecha: 2026-11-26T15:36:26.3262702-05:00
+Commit: 15982a1f14e47db0ce53ec1c6e085967f7d40f78
+[WebServer] (node:23488) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:10124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+  x  1 [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (47.4s)
+[WebServer] 3:38:05 p. m. [vite] http proxy error: /api/instalacion
+[WebServer] Error: socket hang up
+[WebServer]     at Socket.socketOnEnd (node:_http_client:528:25)
+[WebServer]     at Socket.emit (node:events:536:35)
+[WebServer]     at endReadableNT (node:internal/streams/readable:1698:12)
+[WebServer]     at process.processTicksAndRejections (node:internal/process/task_queues:82:21)
+[WebServer] 3:38:05 p. m. [vite] http proxy error: /api/publico/configuracion
+[WebServer] Error: socket hang up
+[WebServer]     at Socket.socketOnEnd (node:_http_client:528:25)
+[WebServer]     at Socket.emit (node:events:536:35)
+[WebServer]     at endReadableNT (node:internal/streams/readable:1698:12)
+[WebServer]     at process.processTicksAndRejections (node:internal/process/task_queues:82:21)
+[WebServer] 3:38:05 p. m. [vite] http proxy error: /api/auth/login
+[WebServer] Error: socket hang up
+[WebServer]     at Socket.socketOnEnd (node:_http_client:528:25)
+[WebServer]     at Socket.emit (node:events:536:35)
+[WebServer]     at endReadableNT (node:internal/streams/readable:1698:12)
+[WebServer]     at process.processTicksAndRejections (node:internal/process/task_queues:82:21)
+  x  2 [chromium] › pruebas\revision-integral.spec.ts:21:1 › el trabajador vuelve a las categorías y conserva el borrador (33.7s)
+
+
+  1) [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora 
+
+    TimeoutError: page.waitForURL: Timeout 30000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
+
+       at utilidades.ts:122
+
+      120 |   await pagina.getByLabel('Contraseña', { exact: true }).fill(password)
+      121 |   await pagina.getByRole('button', { name: 'Entrar' }).click()
+    > 122 |   await pagina.waitForURL((url) => !url.pathname.includes('/acceder'), { timeout: 30_000 })
+          |                ^
+      123 |   // Esperar también el destino evita competir con la navegación del login.
+      124 |   await expect(pagina.getByRole('heading', { name: rol === 'usuario' ? '¿Algo no funciona?' : 'Resumen', exact: true })).toBeVisible()
+      125 |   // El portal mantiene consultas en vivo; esperar a que toda la red esté ociosa
+        at entrar (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\utilidades.ts:122:16)
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:7:3
+
+    Error Context: test-results\revision-integral-tema-cla-13c01-ada-en-la-misma-computadora-chromium\error-context.md
+
+  2) [chromium] › pruebas\revision-integral.spec.ts:21:1 › el trabajador vuelve a las categorías y conserva el borrador 
+
+    TimeoutError: page.waitForURL: Timeout 30000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
+
+       at utilidades.ts:122
+
+      120 |   await pagina.getByLabel('Contraseña', { exact: true }).fill(password)
+      121 |   await pagina.getByRole('button', { name: 'Entrar' }).click()
+    > 122 |   await pagina.waitForURL((url) => !url.pathname.includes('/acceder'), { timeout: 30_000 })
+          |                ^
+      123 |   // Esperar también el destino evita competir con la navegación del login.
+      124 |   await expect(pagina.getByRole('heading', { name: rol === 'usuario' ? '¿Algo no funciona?' : 'Resumen', exact: true })).toBeVisible()
+      125 |   // El portal mantiene consultas en vivo; esperar a que toda la red esté ociosa
+        at entrar (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\utilidades.ts:122:16)
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:22:3
+
+    Error Context: test-results\revision-integral-el-traba-40d5b-rías-y-conserva-el-borrador-chromium\error-context.md
+
+  2 failed
+    [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora 
+    [chromium] › pruebas\revision-integral.spec.ts:21:1 › el trabajador vuelve a las categorías y conserva el borrador 
+Salida: 1

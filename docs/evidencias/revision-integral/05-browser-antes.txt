@@ -1,0 +1,63 @@
+﻿Comando: PRUEBA_API_URL=http://127.0.0.1:18100 npx playwright test pruebas/revision-integral.spec.ts
+Fecha: 2026-11-26T15:30:58.9182455-05:00
+Commit: 15982a1f14e47db0ce53ec1c6e085967f7d40f78
+[WebServer] (node:26756) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:26700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+  x  1 [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (18.3s)
+  x  2 [chromium] › pruebas\revision-integral.spec.ts:19:1 › el trabajador vuelve a las categorías y conserva el borrador (21.9s)
+
+
+  1) [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  locator('html')
+    Expected: "claro"
+    Received: "oscuro"
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toHaveAttribute" locator('html') with timeout 15000ms
+      - waiting for locator('html')
+        32 × locator resolved to <html lang="es" data-tema="oscuro" data-rol="administrador">…</html>
+           - unexpected value "oscuro"
+
+
+       6 | test('tema claro en una cuenta nueva y preferencia aislada en la misma computadora', async ({ page }) => {
+       7 |   await entrar(page, 'administrador')
+    >  8 |   await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro')
+         |                                      ^
+       9 |   await page.getByRole('button', { name: 'Cambiar a tema oscuro' }).click()
+      10 |   await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro')
+      11 |   await page.reload()
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:8:38
+
+    Error Context: test-results\revision-integral-tema-cla-13c01-ada-en-la-misma-computadora-chromium\error-context.md
+
+  2) [chromium] › pruebas\revision-integral.spec.ts:19:1 › el trabajador vuelve a las categorías y conserva el borrador 
+
+    TimeoutError: locator.click: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Volver a las categorías' })
+
+
+      22 |   const descripcion = 'El problema comenzó hoy en la mañana'
+      23 |   await page.getByRole('textbox', { name: '¿Qué está pasando?' }).fill(descripcion)
+    > 24 |   await page.getByRole('button', { name: 'Volver a las categorías' }).click()
+         |                                                                       ^
+      25 |   await expect(page).toHaveURL(/\/reportar$/)
+      26 |   await expect(page.getByRole('heading', { name: '¿Con qué necesitas ayuda?' })).toBeVisible()
+      27 |   await page.getByRole('button', { name: /^Internet/ }).click()
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:24:71
+
+    Error Context: test-results\revision-integral-el-traba-40d5b-rías-y-conserva-el-borrador-chromium\error-context.md
+
+  2 failed
+    [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora 
+    [chromium] › pruebas\revision-integral.spec.ts:19:1 › el trabajador vuelve a las categorías y conserva el borrador 
+Salida: 1

@@ -1,0 +1,14 @@
+﻿Comando: npm run build
+Fecha: 2026-11-26T15:46:35.1665201-05:00
+Commit: 15982a1f14e47db0ce53ec1c6e085967f7d40f78
+
+> mesa-ayuda-web@1.0.0 build
+> tsc -b && vite build
+
+src/paginas/panel/RegistrarTicketManual.tsx(126,13): error TS2322: Type '{ sistema_afectado?: string | undefined; conjunto_id?: string | undefined; activo_id?: string | undefined; asignacion: "sin_asignar"; equipo_pendiente?: true | undefined; oficina_id?: string | undefined; ... 6 more ...; adjuntos: never[]; } | { ...; } | { ...; }' is not assignable to type 'CuerpoTicketManual'.
+  Type '{ sistema_afectado?: string | undefined; conjunto_id?: string | undefined; activo_id?: string | undefined; asignacion: "sin_asignar"; equipo_pendiente?: true | undefined; oficina_id?: string | undefined; ... 6 more ...; adjuntos: never[]; }' is not assignable to type 'CuerpoTicketManual'.
+    Type '{ sistema_afectado?: string | undefined; conjunto_id?: string | undefined; activo_id?: string | undefined; asignacion: "sin_asignar"; equipo_pendiente?: true | undefined; oficina_id?: string | undefined; ... 6 more ...; adjuntos: never[]; }' is not assignable to type '{ sistema_afectado?: string | null | undefined; persona?: { afectado_id?: string | null | undefined; persona_no_registrada?: { [key: string]: unknown; } | null | undefined; detectado_por_tec: boolean; } | undefined; ... 13 more ...; origen: string; }'.
+      Types of property 'equipo_pendiente' are incompatible.
+        Type 'boolean | undefined' is not assignable to type 'boolean'.
+          Type 'undefined' is not assignable to type 'boolean'.
+Salida: 2

@@ -1,0 +1,47 @@
+﻿Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/8 tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_conteos.py tests/test_archivo_usuarios.py tests/test_imagenes_webp.py tests/test_auditoria_conservacion.py tests/test_historial_herencia_componentes.py
+Fecha: 2026-11-26T15:52:44.5627371-05:00
+Commit: ecca744de90a52e3d3209028c7863cb684cca4c5
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-4fa15b6fde31 Creating 
+ Container helpdesk-revision-integral-tests-run-4fa15b6fde31 Created 
+..FF......................                                               [100%]
+=================================== FAILURES ===================================
+___________________ test_baja_archivo_filtros_y_reactivacion ___________________
+tests/test_archivo_usuarios.py:10: in test_baja_archivo_filtros_y_reactivacion
+    ids, _, admin, _ = await mundo(api)
+                       ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+_________ test_bajas_antiguas_inician_plazo_y_principal_no_se_archiva __________
+tests/test_archivo_usuarios.py:37: in test_bajas_antiguas_inician_plazo_y_principal_no_se_archiva
+    ids, _, _, _ = await mundo(api)
+                   ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+=============================== warnings summary ===============================
+tests/test_auditoria_conservacion.py::test_worker_real_ejecuta_tarea_vigente_y_conserva_ambas_edades
+  /usr/local/lib/python3.12/site-packages/arq/worker.py:877: DeprecationWarning: Call to deprecated close. (Use aclose() instead) -- Deprecated since version 5.0.1.
+    await self.pool.close(close_connection_pool=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_archivo_usuarios.py::test_baja_archivo_filtros_y_reactivacion
+FAILED tests/test_archivo_usuarios.py::test_bajas_antiguas_inician_plazo_y_principal_no_se_archiva
+2 failed, 24 passed, 1 warning in 263.69s (0:04:23)
+
+Salida: 1

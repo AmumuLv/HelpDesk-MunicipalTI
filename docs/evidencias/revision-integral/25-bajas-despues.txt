@@ -1,0 +1,59 @@
+﻿Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/10 tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_bajas.py tests/test_revision_integral.py tests/test_revision_conteos.py tests/test_integridad_tickets_inventario.py tests/test_jerarquia_cuentas.py tests/test_archivo_usuarios.py
+Fecha: 2026-11-26T15:57:50.7881403-05:00
+Commit: 729209ad3e30056decec9f20362bec96d894a437
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-2382fef1bc76 Creating 
+ Container helpdesk-revision-integral-tests-run-2382fef1bc76 Created 
+...............................FF..................FF                    [100%]
+=================================== FAILURES ===================================
+___________ test_adjunto_repetido_solo_si_comparte_envio[secuencial] ___________
+tests/test_integridad_tickets_inventario.py:235: in test_adjunto_repetido_solo_si_comparte_envio
+    assert len(list(tmp_path.rglob("*.txt"))) == 2
+E   AssertionError: assert 0 == 2
+E    +  where 0 = len([])
+E    +    where [] = list(<generator object Path.rglob at 0x7261f355bcd0>)
+E    +      where <generator object Path.rglob at 0x7261f355bcd0> = rglob('*.txt')
+E    +        where rglob = PosixPath('/tmp/pytest-of-appuser/pytest-0/test_adjunto_repetido_solo_si_0').rglob
+____________ test_adjunto_repetido_solo_si_comparte_envio[paralelo] ____________
+tests/test_integridad_tickets_inventario.py:235: in test_adjunto_repetido_solo_si_comparte_envio
+    assert len(list(tmp_path.rglob("*.txt"))) == 2
+E   AssertionError: assert 0 == 2
+E    +  where 0 = len([])
+E    +    where [] = list(<generator object Path.rglob at 0x7261f355a460>)
+E    +      where <generator object Path.rglob at 0x7261f355a460> = rglob('*.txt')
+E    +        where rglob = PosixPath('/tmp/pytest-of-appuser/pytest-0/test_adjunto_repetido_solo_si_1').rglob
+___________________ test_baja_archivo_filtros_y_reactivacion ___________________
+tests/test_archivo_usuarios.py:10: in test_baja_archivo_filtros_y_reactivacion
+    pytestmark = pytest.mark.usefixtures('instalar_con_token')
+                           ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+_________ test_bajas_antiguas_inician_plazo_y_principal_no_se_archiva __________
+tests/test_archivo_usuarios.py:37: in test_bajas_antiguas_inician_plazo_y_principal_no_se_archiva
+    assert vuelta['nombre'] == baja['nombre']
+                   ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_integridad_tickets_inventario.py::test_adjunto_repetido_solo_si_comparte_envio[secuencial]
+FAILED tests/test_integridad_tickets_inventario.py::test_adjunto_repetido_solo_si_comparte_envio[paralelo]
+FAILED tests/test_archivo_usuarios.py::test_baja_archivo_filtros_y_reactivacion
+FAILED tests/test_archivo_usuarios.py::test_bajas_antiguas_inician_plazo_y_principal_no_se_archiva
+4 failed, 49 passed in 1002.47s (0:16:42)
+
+Salida: 1

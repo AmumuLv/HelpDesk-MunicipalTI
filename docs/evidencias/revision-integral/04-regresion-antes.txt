@@ -1,0 +1,35 @@
+﻿Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_integral.py
+Fecha: 2026-11-26T15:30:12.2733017-05:00
+Commit: 15982a1f14e47db0ce53ec1c6e085967f7d40f78
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-de08b8768d97 Creating 
+ Container helpdesk-revision-integral-tests-run-de08b8768d97 Created 
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+______________ test_alta_manual_de_oficina_sin_persona_ni_equipo _______________
+tests/test_revision_integral.py:17: in test_alta_manual_de_oficina_sin_persona_ni_equipo
+    assert r.status_code == 201, r.text
+E   AssertionError: {"codigo":"validacion","mensaje":"Escribe el nombre de la persona afectada (minimo 3 caracteres)."}
+E   assert 422 == 201
+E    +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+___________ test_alta_manual_destinos_validos_y_asignacion_explicita ___________
+tests/test_revision_integral.py:65: in test_alta_manual_destinos_validos_y_asignacion_explicita
+    assert r.status_code in (404, 422), r.text
+E   AssertionError: {"ticket": {"id": "6b0896f4e84bd375f0649a5d", "codigo": "TKT-2026-000002", "estado": "en_progreso", "prioridad": "media", "tiene_chat": false, "afectado_nombre": "Usuario creacion-sin-equipo"}, "sugerencia": null}
+E   assert 201 in (404, 422)
+E    +  where 201 = <Response [201 Created]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_revision_integral.py::test_alta_manual_de_oficina_sin_persona_ni_equipo
+FAILED tests/test_revision_integral.py::test_alta_manual_destinos_validos_y_asignacion_explicita
+2 failed in 17.36s
+
+Salida: 1

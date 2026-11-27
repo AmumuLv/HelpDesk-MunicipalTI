@@ -1,0 +1,37 @@
+﻿Comando: npx playwright test pruebas/revision-integral.spec.ts
+Fecha: 2026-11-26T15:52:41.5813488-05:00
+Commit: ecca744de90a52e3d3209028c7863cb684cca4c5
+[WebServer] (node:20372) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:9740) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+  ok 1 [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (18.6s)
+  ok 2 [chromium] › pruebas\revision-integral.spec.ts:21:1 › el trabajador vuelve a las categorías y conserva el borrador (8.1s)
+  x  3 [chromium] › pruebas\revision-integral.spec.ts:33:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (30.6s)
+
+
+  1) [chromium] › pruebas\revision-integral.spec.ts:33:1 › alta manual para una oficina sin equipo identificado ni técnico asignado 
+
+    TimeoutError: locator.fill: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for getByLabel('Asunto', { exact: true })
+
+
+      39 |   await oficinas.selectOption({ index: 1 })
+      40 |   await expect(page.getByText('Equipo por identificar', { exact: true })).toBeVisible()
+    > 41 |   await page.getByLabel('Asunto', { exact: true }).fill('Corte de conexión en la oficina de la prueba')
+         |                                                    ^
+      42 |   await page.getByLabel('Asignar a').selectOption('sin_asignar')
+      43 |   const respuesta = page.waitForResponse(r => r.url().endsWith('/api/tickets/manual') && r.request().method() === 'POST')
+      44 |   await page.getByRole('button', { name: 'Registrar ticket', exact: true }).click()
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:41:52
+
+    Error Context: test-results\revision-integral-alta-man-f3d17-ificado-ni-técnico-asignado-chromium\error-context.md
+
+  1 failed
+    [chromium] › pruebas\revision-integral.spec.ts:33:1 › alta manual para una oficina sin equipo identificado ni técnico asignado 
+  2 passed (1.2m)
+Salida: 1

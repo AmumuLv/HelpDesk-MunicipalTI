@@ -1,0 +1,5 @@
+﻿Comando: docker exec -i helpdesk-revision-integral-api-1 python - (agregados de helpdesk_test_navegador)
+Fecha: 2026-11-26T19:13:50.7389880-05:00
+Commit: c5d07a06a2ff2a555911f7c6badcaf43277fd362
+{"fuente": "solo datos ficticios del navegador", "equipos": 28, "tickets": 50, "tickets_con_equipo": 48, "antiguedad": [{"_id": null, "primero": "2026-09-15 12:30:39.670000-05:00", "ultimo": "2026-11-26 16:07:01.691000-05:00"}], "eventos_con_categoria": []}
+Salida: 0

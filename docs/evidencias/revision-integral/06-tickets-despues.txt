@@ -1,0 +1,29 @@
+﻿Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_integral.py tests/test_destinos_reales_ticket.py tests/test_tickets_horarios.py tests/test_historial_herencia_componentes.py tests/test_conteos_tickets.py
+Fecha: 2026-11-26T15:34:22.6998216-05:00
+Commit: 15982a1f14e47db0ce53ec1c6e085967f7d40f78
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-fa84c2d0cf2a Creating 
+ Container helpdesk-revision-integral-tests-run-fa84c2d0cf2a Created 
+F...........................                                             [100%]
+=================================== FAILURES ===================================
+______________ test_alta_manual_de_oficina_sin_persona_ni_equipo _______________
+tests/test_revision_integral.py:23: in test_alta_manual_de_oficina_sin_persona_ni_equipo
+    assert registro['oficina_nombre'] == 'CONTABILIDAD'
+E   AssertionError: assert 'Contabilidad' == 'CONTABILIDAD'
+E     
+E     - CONTABILIDAD
+E     + Contabilidad
+=========================== short test summary info ============================
+FAILED tests/test_revision_integral.py::test_alta_manual_de_oficina_sin_persona_ni_equipo
+1 failed, 27 passed in 342.92s (0:05:42)
+
+Salida: 1

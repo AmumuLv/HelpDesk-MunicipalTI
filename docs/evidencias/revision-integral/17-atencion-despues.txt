@@ -1,0 +1,24 @@
+﻿Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/6 tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_atencion.py tests/test_cierre_y_reapertura.py tests/test_equipo_ti_flujos.py tests/test_auditoria_conservacion.py tests/test_modelo_validado.py
+Fecha: 2026-11-26T15:46:37.6452839-05:00
+Commit: 15982a1f14e47db0ce53ec1c6e085967f7d40f78
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-055d804501c5 Creating 
+ Container helpdesk-revision-integral-tests-run-055d804501c5 Created 
+..........................................                               [100%]
+=============================== warnings summary ===============================
+tests/test_auditoria_conservacion.py::test_worker_real_ejecuta_tarea_vigente_y_conserva_ambas_edades
+  /usr/local/lib/python3.12/site-packages/arq/worker.py:877: DeprecationWarning: Call to deprecated close. (Use aclose() instead) -- Deprecated since version 5.0.1.
+    await self.pool.close(close_connection_pool=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+42 passed, 1 warning in 279.68s (0:04:39)
+Salida: 0

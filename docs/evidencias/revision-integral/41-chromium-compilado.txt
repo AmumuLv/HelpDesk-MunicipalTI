@@ -1,0 +1,18 @@
+﻿Comando: npx playwright test pruebas/revision-integral.spec.ts
+Fecha: 2026-11-26T19:17:16.6611750-05:00
+Commit: 1840a33296c7ce8011667b9db72ec60ad6f77b5f
+[WebServer] (node:22644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:25700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+  ok 1 [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (3.8s)
+  ok 2 [chromium] › pruebas\revision-integral.spec.ts:21:1 › el trabajador vuelve a las categorías y conserva el borrador (2.4s)
+  ok 3 [chromium] › pruebas\revision-integral.spec.ts:33:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (2.3s)
+  ok 4 [chromium] › pruebas\revision-integral.spec.ts:51:1 › el perfil de TI indica cómo reasignar antes de desactivar (2.6s)
+  ok 5 [chromium] › pruebas\revision-integral.spec.ts:72:1 › el resumen abre los tickets detrás del conteo de fallas físicas (1.8s)
+
+  5 passed (19.3s)
+Salida: 0

@@ -1,0 +1,30 @@
+﻿Comando: npx playwright test pruebas/revision-integral.spec.ts
+Fecha: 2026-11-26T15:39:41.0169378-05:00
+Commit: 15982a1f14e47db0ce53ec1c6e085967f7d40f78
+[WebServer] (node:15892) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:24708) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+  ok 1 [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (25.3s)
+[WebServer] 3:40:42 p. m. [vite] ws proxy socket error:
+[WebServer] Error: write ECONNABORTED
+[WebServer]     at afterWriteDispatched (node:internal/stream_base_commons:161:15)
+[WebServer]     at writeGeneric (node:internal/stream_base_commons:152:3)
+[WebServer]     at Socket._writeGeneric (node:net:958:11)
+[WebServer]     at Socket._write (node:net:970:8)
+[WebServer]     at writeOrBuffer (node:internal/streams/writable:572:12)
+[WebServer]     at _write (node:internal/streams/writable:501:10)
+[WebServer]     at Writable.write (node:internal/streams/writable:510:10)
+[WebServer]     at Socket.ondata (node:internal/streams/readable:1009:22)
+[WebServer]     at Socket.emit (node:events:524:28)
+[WebServer]     at addChunk (node:internal/streams/readable:561:12)
+[WebServer]     at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+[WebServer]     at Readable.push (node:internal/streams/readable:392:5)
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:191:23)
+  ok 2 [chromium] › pruebas\revision-integral.spec.ts:21:1 › el trabajador vuelve a las categorías y conserva el borrador (9.4s)
+
+  2 passed (54.2s)
+Salida: 0

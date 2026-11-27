@@ -1,0 +1,38 @@
+﻿Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_conteos.py
+Fecha: 2026-11-26T15:36:26.3242683-05:00
+Commit: 15982a1f14e47db0ce53ec1c6e085967f7d40f78
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-90faa33e043a Creating 
+ Container helpdesk-revision-integral-tests-run-90faa33e043a Created 
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______ test_totales_historicos_y_orden_de_cierre_coinciden_con_bandeja ________
+tests/test_revision_conteos.py:16: in test_totales_historicos_y_orden_de_cierre_coinciden_con_bandeja
+    await db.tickets.insert_many([
+/usr/local/lib/python3.12/site-packages/pymongo/_csot.py:116: in csot_wrapper
+    return await func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/collection.py:959: in insert_many
+    await blk.execute(write_concern, session, _Op.INSERT)
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/bulk.py:451: in execute
+    return await self.execute_command(generator, write_concern, session, operation)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/bulk.py:320: in execute_command
+    _raise_bulk_write_error(full_result)
+/usr/local/lib/python3.12/site-packages/pymongo/bulk_shared.py:142: in _raise_bulk_write_error
+    raise BulkWriteError(full_result)
+E   pymongo.errors.BulkWriteError: batch op errors occurred, full error: {'writeErrors': [{'index': 0, 'code': 121, 'errmsg': 'Document failed validation', 'errInfo': {'failingDocumentId': ObjectId('6b08986734bf308297bbb9e0'), 'details': {'operatorName': '$jsonSchema', 'schemaRulesNotSatisfied': [{'operatorName': 'properties', 'propertiesNotSatisfied': [{'propertyName': 'estado', 'details': [{'operatorName': 'enum', 'specifiedAs': {'enum': ['nuevo', 'en_progreso', 'en_espera', 'cerrado']}, 'reason': 'value was not found in enum', 'consideredValue': 'resuelto'}]}]}]}}, 'op': {'asunto': 'Incidencia ficticia', 'origen': 'usuario', 'prioridad': 'media', 'creado_en': datetime.datetime(2026, 11, 23, 20, 36, 55, 616351, tzinfo=zoneinfo.ZoneInfo(key='UTC')), 'actualizado_en': datetime.datetime(2026, 11, 26, 20, 36, 55, 616351, tzinfo=zoneinfo.ZoneInfo(key='UTC')), 'zona_id': ObjectId('6b08986534bf308297bbb9d2'), 'oficina_id': ObjectId('6b08986634bf308297bbb9d4'), 'oficina_nombre': 'COMUNA', 'codigo': 'LAB-ANTERIOR', 'estado': 'resuelto', 'resuelto_en': datetime.datetime(2026, 11, 24, 20, 36, 55, 616351, tzinfo=zoneinfo.ZoneInfo(key='UTC')), '_id': ObjectId('6b08986734bf308297bbb9e0')}}], 'writeConcernErrors': [], 'nInserted': 0, 'nUpserted': 0, 'nMatched': 0, 'nModified': 0, 'nRemoved': 0, 'upserted': []}
+=========================== short test summary info ============================
+FAILED tests/test_revision_conteos.py::test_totales_historicos_y_orden_de_cierre_coinciden_con_bandeja
+1 failed in 22.24s
+
+Salida: 1

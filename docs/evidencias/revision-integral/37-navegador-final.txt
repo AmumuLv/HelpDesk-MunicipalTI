@@ -1,0 +1,47 @@
+﻿Comando: npx playwright test pruebas/revision-integral.spec.ts
+Fecha: 2026-11-26T19:15:51.1787567-05:00
+Commit: c5d07a06a2ff2a555911f7c6badcaf43277fd362
+[WebServer] (node:4304) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4256) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+  ok 1 [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (5.1s)
+  ok 2 [chromium] › pruebas\revision-integral.spec.ts:21:1 › el trabajador vuelve a las categorías y conserva el borrador (2.1s)
+  ok 3 [chromium] › pruebas\revision-integral.spec.ts:33:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (2.9s)
+  ok 4 [chromium] › pruebas\revision-integral.spec.ts:51:1 › el perfil de TI indica cómo reasignar antes de desactivar (2.8s)
+  x  5 [chromium] › pruebas\revision-integral.spec.ts:72:1 › el resumen abre los tickets detrás del conteo de fallas físicas (16.7s)
+
+
+  1) [chromium] › pruebas\revision-integral.spec.ts:72:1 › el resumen abre los tickets detrás del conteo de fallas físicas 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator:  getByText('Falla física confirmada', { exact: true }).first()
+    Expected: visible
+    Received: hidden
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toBeVisible" getByText('Falla física confirmada', { exact: true }).first() with timeout 15000ms
+      - waiting for getByText('Falla física confirmada', { exact: true }).first()
+        29 × locator resolved to <option value="1">Falla física confirmada</option>
+           - unexpected value "hidden"
+
+
+      76 |   const respuesta = await page.request.get('/api/health')
+      77 |   expect(respuesta.ok()).toBe(true)
+    > 78 |   await expect(page.getByText('Falla física confirmada', { exact: true }).first()).toBeVisible()
+         |                                                                                    ^
+      79 | })
+      80 |
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:78:84
+
+    Error Context: test-results\revision-integral-el-resum-8f5ac-el-conteo-de-fallas-físicas-chromium\error-context.md
+
+  1 failed
+    [chromium] › pruebas\revision-integral.spec.ts:72:1 › el resumen abre los tickets detrás del conteo de fallas físicas 
+  4 passed (37.6s)
+Salida: 1

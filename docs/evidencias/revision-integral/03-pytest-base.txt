@@ -1,0 +1,369 @@
+Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm tests
+Fecha: 2026-11-26T15:28:34.5269578-05:00
+Commit: 15982a1f14e47db0ce53ec1c6e085967f7d40f78
+ Network helpdesk-revision-integral_default Creating 
+ Volume helpdesk-revision-integral_mongo-pruebas Creating 
+ Volume helpdesk-revision-integral_config-mongo-pruebas Creating 
+ Volume helpdesk-revision-integral_mongo-pruebas Created 
+ Volume helpdesk-revision-integral_config-mongo-pruebas Created 
+ Network helpdesk-revision-integral_default Created 
+ Container helpdesk-revision-integral-redis-1 Creating 
+ Container helpdesk-revision-integral-mongo-1 Creating 
+ Container helpdesk-revision-integral-redis-1 Created 
+ Container helpdesk-revision-integral-mongo-1 Created 
+ Container helpdesk-revision-integral-mongo-init-1 Creating 
+ Container helpdesk-revision-integral-mongo-init-1 Created 
+ Container helpdesk-revision-integral-redis-1 Starting 
+ Container helpdesk-revision-integral-mongo-1 Starting 
+ Container helpdesk-revision-integral-redis-1 Started 
+ Container helpdesk-revision-integral-mongo-1 Started 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-9d6ab5e278cf Creating 
+ Container helpdesk-revision-integral-tests-run-9d6ab5e278cf Created 
+..........................F...........................FF................ [  8%]
+....................................F................................... [ 17%]
+.................................................................... [ 25%]
+......................................................... [ 32%]
+.............................F.................................... [ 39%]
+.....FFFFFFF........................FFFFFFFFFFF......................... [ 48%]
+........................................................................ [ 57%]
+........................................................................ [ 65%]
+........................................................................ [ 74%]
+...............F......................................F.F............... [ 82%]
+...................................................... [ 89%]
+F....................................................................... [ 97%]
+...................                                                      [100%]
+=================================== FAILURES ===================================
+____ test_resumen_continua_periodo_guarda_explicacion_y_no_modifica_negocio ____
+tests/test_analisis_consultas_ampliadas.py:47: in test_resumen_continua_periodo_guarda_explicacion_y_no_modifica_negocio
+    assert sum(f['vencidos'] for f in vencidos['tabla']['filas']) == 1
+E   assert 0 == 1
+E    +  where 0 = sum(<generator object test_resumen_continua_periodo_guarda_explicacion_y_no_modifica_negocio.<locals>.<genexpr> at 0x7f2e082153c0>)
+___________________ test_baja_archivo_filtros_y_reactivacion ___________________
+tests/test_archivo_usuarios.py:10: in test_baja_archivo_filtros_y_reactivacion
+    ids, _, admin, _ = await mundo(api)
+                       ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+_________ test_bajas_antiguas_inician_plazo_y_principal_no_se_archiva __________
+tests/test_archivo_usuarios.py:37: in test_bajas_antiguas_inician_plazo_y_principal_no_se_archiva
+    ids, _, _, _ = await mundo(api)
+                   ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+__________ test_adjunto_ajeno_no_se_puede_secuestrar_al_crear_ticket ___________
+tests/test_autorizacion_matriz.py:273: in test_adjunto_ajeno_no_se_puede_secuestrar_al_crear_ticket
+    assert intento.status_code == 403, intento.text
+E   AssertionError: {"codigo":"validacion","mensaje":"Algun adjunto no esta disponible para este ticket."}
+E   assert 422 == 403
+E    +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+______________ test_auditoria_solo_equipo_ti_retencion_y_vaciado _______________
+tests/test_correcciones_pdf.py:88: in test_auditoria_solo_equipo_ti_retencion_y_vaciado
+    assert {e['rol'] for e in guardados} == {'administrador', 'tecnico'}
+E   AssertionError: assert {'administrad...o', 'usuario'} == {'administrador', 'tecnico'}
+E     
+E     Extra items in the left set:
+E     'sistema'
+E     'usuario'
+E     Use -v to get more diff
+_ test_revocar_y_devolver_permisos_cruza_cuentas_equipos_y_ticket_en_la_misma_sesion _
+tests/test_flujos_combinados_roles.py:45: in test_revocar_y_devolver_permisos_cruza_cuentas_equipos_y_ticket_en_la_misma_sesion
+    m = await _entorno(api, equipo=True)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_flujos_combinados_roles.py:22: in _entorno
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+_ test_bajar_tecnico_a_usuario_retira_acceso_al_ticket_asignado_y_a_sus_permisos_guardados _
+tests/test_flujos_combinados_roles.py:80: in test_bajar_tecnico_a_usuario_retira_acceso_al_ticket_asignado_y_a_sus_permisos_guardados
+    m = await _entorno(api)
+        ^^^^^^^^^^^^^^^^^^^
+tests/test_flujos_combinados_roles.py:22: in _entorno
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+__ test_relevo_archivo_reasignacion_y_reactivacion_no_mezclan_las_identidades __
+tests/test_flujos_combinados_roles.py:105: in test_relevo_archivo_reasignacion_y_reactivacion_no_mezclan_las_identidades
+    m = await _entorno(api, equipo=True)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_flujos_combinados_roles.py:22: in _entorno
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+_ test_operaciones_simultaneas_de_admin_tecnico_y_usuario_conservan_mensaje_y_nota_privada _
+tests/test_flujos_combinados_roles.py:154: in test_operaciones_simultaneas_de_admin_tecnico_y_usuario_conservan_mensaje_y_nota_privada
+    m = await _entorno(api)
+        ^^^^^^^^^^^^^^^^^^^
+tests/test_flujos_combinados_roles.py:22: in _entorno
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+___ test_intentos_cruzados_contra_principal_no_bloquean_su_edicion_legitima ____
+tests/test_flujos_combinados_roles.py:179: in test_intentos_cruzados_contra_principal_no_bloquean_su_edicion_legitima
+    m = await _entorno(api)
+        ^^^^^^^^^^^^^^^^^^^
+tests/test_flujos_combinados_roles.py:22: in _entorno
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+_ test_historial_cruzado_a_b_libre_c_solo_deja_abierto_el_ultimo_tramo[activo] _
+tests/test_flujos_combinados_roles.py:198: in test_historial_cruzado_a_b_libre_c_solo_deja_abierto_el_ultimo_tramo
+    m = await _entorno(api, equipo=True)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_flujos_combinados_roles.py:22: in _entorno
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"demasiadas_peticiones","mensaje":"Demasiadas solicitudes. Espera un momento e intenta de nuevo.","detalles":{"reintenta_en_segundos":40}}
+E   assert 429 == 200
+E    +  where 429 = <Response [429 Too Many Requests]>.status_code
+_ test_historial_cruzado_a_b_libre_c_solo_deja_abierto_el_ultimo_tramo[conjunto] _
+tests/test_flujos_combinados_roles.py:198: in test_historial_cruzado_a_b_libre_c_solo_deja_abierto_el_ultimo_tramo
+    m = await _entorno(api, equipo=True)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_flujos_combinados_roles.py:22: in _entorno
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"demasiadas_peticiones","mensaje":"Demasiadas solicitudes. Espera un momento e intenta de nuevo.","detalles":{"reintenta_en_segundos":35}}
+E   assert 429 == 200
+E    +  where 429 = <Response [429 Too Many Requests]>.status_code
+___________ test_tecnico_sin_reasignar_no_usa_ia_para_elegir_a_otro ____________
+tests/test_ia_aplicar_permisos.py:40: in test_tecnico_sin_reasignar_no_usa_ia_para_elegir_a_otro
+    m = await _preparar(api, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_ia_aplicar_permisos.py:11: in _preparar
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+_____________ test_ia_no_permite_tomar_un_caso_de_otro_sin_permiso _____________
+tests/test_ia_aplicar_permisos.py:55: in test_ia_no_permite_tomar_un_caso_de_otro_sin_permiso
+    m = await _preparar(api, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_ia_aplicar_permisos.py:11: in _preparar
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+_ test_asignacion_ia_autorizada_emite_evento_aviso_y_primera_atencion[principal] _
+tests/test_ia_aplicar_permisos.py:69: in test_asignacion_ia_autorizada_emite_evento_aviso_y_primera_atencion
+    m = await _preparar(api, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_ia_aplicar_permisos.py:11: in _preparar
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+__ test_asignacion_ia_autorizada_emite_evento_aviso_y_primera_atencion[admin] __
+tests/test_ia_aplicar_permisos.py:69: in test_asignacion_ia_autorizada_emite_evento_aviso_y_primera_atencion
+    m = await _preparar(api, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_ia_aplicar_permisos.py:11: in _preparar
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+_ test_asignacion_ia_autorizada_emite_evento_aviso_y_primera_atencion[tecnico] _
+tests/test_ia_aplicar_permisos.py:69: in test_asignacion_ia_autorizada_emite_evento_aviso_y_primera_atencion
+    m = await _preparar(api, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_ia_aplicar_permisos.py:11: in _preparar
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"dependencia_no_disponible","mensaje":"Configura el token de instalación en el servidor antes de continuar."}
+E   assert 503 == 200
+E    +  where 503 = <Response [503 Service Unavailable]>.status_code
+________ test_ia_rechaza_destinos_no_tecnicos_o_inactivos[persona-422] _________
+tests/test_ia_aplicar_permisos.py:90: in test_ia_rechaza_destinos_no_tecnicos_o_inactivos
+    m = await _preparar(api, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_ia_aplicar_permisos.py:11: in _preparar
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"demasiadas_peticiones","mensaje":"Demasiadas solicitudes. Espera un momento e intenta de nuevo.","detalles":{"reintenta_en_segundos":43}}
+E   assert 429 == 200
+E    +  where 429 = <Response [429 Too Many Requests]>.status_code
+________ test_ia_rechaza_destinos_no_tecnicos_o_inactivos[inactivo-404] ________
+tests/test_ia_aplicar_permisos.py:90: in test_ia_rechaza_destinos_no_tecnicos_o_inactivos
+    m = await _preparar(api, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_ia_aplicar_permisos.py:11: in _preparar
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"demasiadas_peticiones","mensaje":"Demasiadas solicitudes. Espera un momento e intenta de nuevo.","detalles":{"reintenta_en_segundos":40}}
+E   assert 429 == 200
+E    +  where 429 = <Response [429 Too Many Requests]>.status_code
+________________ test_nombre_en_vez_de_id_no_se_da_por_aplicado ________________
+tests/test_ia_aplicar_permisos.py:103: in test_nombre_en_vez_de_id_no_se_da_por_aplicado
+    m = await _preparar(api, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_ia_aplicar_permisos.py:11: in _preparar
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"demasiadas_peticiones","mensaje":"Demasiadas solicitudes. Espera un momento e intenta de nuevo.","detalles":{"reintenta_en_segundos":37}}
+E   assert 429 == 200
+E    +  where 429 = <Response [429 Too Many Requests]>.status_code
+____ test_fuera_de_horario_requiere_confirmacion_normal_y_no_marca_aplicado ____
+tests/test_ia_aplicar_permisos.py:111: in test_fuera_de_horario_requiere_confirmacion_normal_y_no_marca_aplicado
+    m = await _preparar(api, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_ia_aplicar_permisos.py:11: in _preparar
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"demasiadas_peticiones","mensaje":"Demasiadas solicitudes. Espera un momento e intenta de nuevo.","detalles":{"reintenta_en_segundos":34}}
+E   assert 429 == 200
+E    +  where 429 = <Response [429 Too Many Requests]>.status_code
+__________ test_usuario_y_ticket_eliminado_no_reciben_via_alternativa __________
+tests/test_ia_aplicar_permisos.py:129: in test_usuario_y_ticket_eliminado_no_reciben_via_alternativa
+    m = await _preparar(api, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_ia_aplicar_permisos.py:11: in _preparar
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"demasiadas_peticiones","mensaje":"Demasiadas solicitudes. Espera un momento e intenta de nuevo.","detalles":{"reintenta_en_segundos":31}}
+E   assert 429 == 200
+E    +  where 429 = <Response [429 Too Many Requests]>.status_code
+_____ test_paquete_mixto_no_escribe_categoria_antes_de_rechazar_asignacion _____
+tests/test_ia_aplicar_permisos.py:143: in test_paquete_mixto_no_escribe_categoria_antes_de_rechazar_asignacion
+    m = await _preparar(api, monkeypatch)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_ia_aplicar_permisos.py:11: in _preparar
+    ids, principal, admin, tecnico = await mundo(api)
+                                     ^^^^^^^^^^^^^^^^
+tests/test_jerarquia_cuentas.py:19: in mundo
+    assert inicial.status_code == 200, inicial.text
+E   AssertionError: {"codigo":"demasiadas_peticiones","mensaje":"Demasiadas solicitudes. Espera un momento e intenta de nuevo.","detalles":{"reintenta_en_segundos":28}}
+E   assert 429 == 200
+E    +  where 429 = <Response [429 Too Many Requests]>.status_code
+________ test_historial_sigue_equipo_y_conjunto_sin_cambiar_reportante _________
+tests/test_mejoras_historial.py:49: in test_historial_sigue_equipo_y_conjunto_sin_cambiar_reportante
+    assert r.json()['total'] == 17 and len(r.json()['items']) == 15 and r.json()['total_paginas'] == 2
+E   assert (16 == 17)
+___ ReglasPlantilla.test_importacion_laptops_e_impresoras_son_independientes ___
+tests/test_plantilla_reglas.py:21: in test_importacion_laptops_e_impresoras_son_independientes
+    with patch.object(import_service, 'get_db', return_value={}), patch.object(import_service, '_resolucion_hoja', new=AsyncMock(return_value=({'_id': ObjectId(), 'nombre': 'PALACIO'}, False))), patch.object(import_service.catalogo_service, 'mapa_sinonimos', new=AsyncMock(return_value={})), patch.object(import_service.catalogo_service, 'tipos_existentes', new=AsyncMock(return_value=['CPU', 'Monitor', 'Laptop', 'Impresora'])):
+                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/unittest/mock.py:1467: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/unittest/mock.py:1437: in get_original
+    raise AttributeError(
+E   AttributeError: <module 'app.services.import_service' from '/app/app/services/import_service.py'> does not have the attribute '_resolucion_hoja'
+_________ ReglasPlantilla.test_previa_redes_repetidas_y_reimportacion __________
+tests/test_plantilla_reglas.py:112: in test_previa_redes_repetidas_y_reimportacion
+    previa = await import_service.previsualizar('lote', usuario={})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/services/import_service.py:929: in previsualizar
+    raise Conflicto("El lote ya se confirmo o tiene una operacion en curso.")
+E   app.core.errors.Conflicto: El lote ya se confirmo o tiene una operacion en curso.
+________ test_auditoria_importante_fecha_final_y_exportacion_coinciden _________
+tests/test_reportes_flujos.py:144: in test_auditoria_importante_fecha_final_y_exportacion_coinciden
+    assert not any(a['clave'] == 'auth.login' for a in vista.json()['acciones'])
+E   assert not True
+E    +  where True = any(<generator object test_auditoria_importante_fecha_final_y_exportacion_coinciden.<locals>.<genexpr> at 0x7f2df94e8110>)
+=============================== warnings summary ===============================
+tests/test_auditoria_conservacion.py::test_worker_real_ejecuta_tarea_vigente_y_conserva_ambas_edades
+  /usr/local/lib/python3.12/site-packages/arq/worker.py:877: DeprecationWarning: Call to deprecated close. (Use aclose() instead) -- Deprecated since version 5.0.1.
+    await self.pool.close(close_connection_pool=True)
+
+tests/test_sesiones_seguridad.py::test_reutilizacion_fuera_de_gracia_revoca_la_sesion_y_registra
+tests/test_sesiones_seguridad.py::test_reutilizacion_de_una_generacion_anterior_tambien_revoca
+tests/test_sesiones_seguridad.py::test_dos_pestanas_legitimas_que_renuevan_a_la_vez_no_cierran_la_sesion
+tests/test_sesiones_seguridad.py::test_logout_invalida_refresh_y_access
+tests/test_sesiones_seguridad.py::test_cambio_de_contrasena_invalida_refresh_y_access
+tests/test_sesiones_seguridad.py::test_cierre_remoto_de_dispositivo_invalida_refresh_y_access
+  /usr/local/lib/python3.12/site-packages/httpx/_client.py:1859: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return await self.request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_analisis_consultas_ampliadas.py::test_resumen_continua_periodo_guarda_explicacion_y_no_modifica_negocio
+FAILED tests/test_archivo_usuarios.py::test_baja_archivo_filtros_y_reactivacion
+FAILED tests/test_archivo_usuarios.py::test_bajas_antiguas_inician_plazo_y_principal_no_se_archiva
+FAILED tests/test_autorizacion_matriz.py::test_adjunto_ajeno_no_se_puede_secuestrar_al_crear_ticket
+FAILED tests/test_correcciones_pdf.py::test_auditoria_solo_equipo_ti_retencion_y_vaciado
+FAILED tests/test_flujos_combinados_roles.py::test_revocar_y_devolver_permisos_cruza_cuentas_equipos_y_ticket_en_la_misma_sesion
+FAILED tests/test_flujos_combinados_roles.py::test_bajar_tecnico_a_usuario_retira_acceso_al_ticket_asignado_y_a_sus_permisos_guardados
+FAILED tests/test_flujos_combinados_roles.py::test_relevo_archivo_reasignacion_y_reactivacion_no_mezclan_las_identidades
+FAILED tests/test_flujos_combinados_roles.py::test_operaciones_simultaneas_de_admin_tecnico_y_usuario_conservan_mensaje_y_nota_privada
+FAILED tests/test_flujos_combinados_roles.py::test_intentos_cruzados_contra_principal_no_bloquean_su_edicion_legitima
+FAILED tests/test_flujos_combinados_roles.py::test_historial_cruzado_a_b_libre_c_solo_deja_abierto_el_ultimo_tramo[activo]
+FAILED tests/test_flujos_combinados_roles.py::test_historial_cruzado_a_b_libre_c_solo_deja_abierto_el_ultimo_tramo[conjunto]
+FAILED tests/test_ia_aplicar_permisos.py::test_tecnico_sin_reasignar_no_usa_ia_para_elegir_a_otro
+FAILED tests/test_ia_aplicar_permisos.py::test_ia_no_permite_tomar_un_caso_de_otro_sin_permiso
+FAILED tests/test_ia_aplicar_permisos.py::test_asignacion_ia_autorizada_emite_evento_aviso_y_primera_atencion[principal]
+FAILED tests/test_ia_aplicar_permisos.py::test_asignacion_ia_autorizada_emite_evento_aviso_y_primera_atencion[admin]
+FAILED tests/test_ia_aplicar_permisos.py::test_asignacion_ia_autorizada_emite_evento_aviso_y_primera_atencion[tecnico]
+FAILED tests/test_ia_aplicar_permisos.py::test_ia_rechaza_destinos_no_tecnicos_o_inactivos[persona-422]
+FAILED tests/test_ia_aplicar_permisos.py::test_ia_rechaza_destinos_no_tecnicos_o_inactivos[inactivo-404]
+FAILED tests/test_ia_aplicar_permisos.py::test_nombre_en_vez_de_id_no_se_da_por_aplicado
+FAILED tests/test_ia_aplicar_permisos.py::test_fuera_de_horario_requiere_confirmacion_normal_y_no_marca_aplicado
+FAILED tests/test_ia_aplicar_permisos.py::test_usuario_y_ticket_eliminado_no_reciben_via_alternativa
+FAILED tests/test_ia_aplicar_permisos.py::test_paquete_mixto_no_escribe_categoria_antes_de_rechazar_asignacion
+FAILED tests/test_mejoras_historial.py::test_historial_sigue_equipo_y_conjunto_sin_cambiar_reportante
+FAILED tests/test_plantilla_reglas.py::ReglasPlantilla::test_importacion_laptops_e_impresoras_son_independientes
+FAILED tests/test_plantilla_reglas.py::ReglasPlantilla::test_previa_redes_repetidas_y_reimportacion
+FAILED tests/test_reportes_flujos.py::test_auditoria_importante_fecha_final_y_exportacion_coinciden
+27 failed, 813 passed, 7 warnings, 43 subtests passed in 3787.31s (1:03:07)
+
+Salida: 1

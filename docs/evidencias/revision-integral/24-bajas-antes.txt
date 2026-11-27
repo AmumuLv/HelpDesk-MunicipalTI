@@ -1,0 +1,29 @@
+﻿Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/9 tests python -m pytest -x -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_bajas.py
+Fecha: 2026-11-26T15:57:02.1219957-05:00
+Commit: 729209ad3e30056decec9f20362bec96d894a437
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-21a1ad66349c Creating 
+ Container helpdesk-revision-integral-tests-run-21a1ad66349c Created 
+F
+=================================== FAILURES ===================================
+___ test_antes_de_dar_de_baja_se_exige_reasignar_y_se_conserva_el_historial ____
+tests/test_revision_bajas.py:18: in test_antes_de_dar_de_baja_se_exige_reasignar_y_se_conserva_el_historial
+    assert intento.status_code == 409, intento.text
+E   AssertionError: {"id": "6b089d2fae4b3f8b5902e365", "nombre": "Tecnico baja-ti", "email": "tecnico-baja-ti@prueba.local", "telefono": null, "anexo": null, "cargo": null, "rol": "tecnico", "administrador_principal": false, "activo": false, "archivado": false, "desactivado_en": "2026-11-26T15:57:20.363000-05:00", "archivado_en": null, "zona_id": "6b089d2eae4b3f8b5902e361", "zona_nombre": "Zona baja-ti", "oficina_id": "6b089d2fae4b3f8b5902e363", "oficina_nombre": "COMUNA", "iniciales": "TB", "tiene_foto": false, "ultimo_acceso": "2026-11-26T15:57:19.771000-05:00", "creado_en": "2026-11-26T15:57:19.244000-05:00", "recomendaciones_ia": true}
+E   assert 200 == 409
+E    +  where 200 = <Response [200 OK]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_revision_bajas.py::test_antes_de_dar_de_baja_se_exige_reasignar_y_se_conserva_el_historial
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 14.93s
+
+Salida: 1

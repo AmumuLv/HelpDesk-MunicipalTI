@@ -1,0 +1,11 @@
+﻿Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\Leyva Calderon\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm --no-build tests
+Fecha: 2026-11-26T15:27:48.0370647-05:00
+Commit: 15982a1f14e47db0ce53ec1c6e085967f7d40f78
+docker : unknown flag: --no-build
+En línea: 2 Carácter: 959
++ ... +"`nCommit: "+(git rev-parse HEAD)); docker @argsCompose 2>&1 | Out-F ...
++                                          ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (unknown flag: --no-build:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Salida: 1

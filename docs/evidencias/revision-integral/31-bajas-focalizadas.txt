@@ -1,0 +1,28 @@
+﻿Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/12 tests python -m pytest -vv -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_bajas.py
+Fecha: 2026-11-26T16:04:16.9512446-05:00
+Commit: 729209ad3e30056decec9f20362bec96d894a437
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-da5d00481e85 Creating 
+ Container helpdesk-revision-integral-tests-run-da5d00481e85 Created 
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.7.0 -- /usr/local/bin/python
+rootdir: /app
+configfile: pytest.ini
+plugins: asyncio-1.4.0, anyio-4.15.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 2 items
+
+tests/test_revision_bajas.py::test_antes_de_dar_de_baja_se_exige_reasignar_y_se_conserva_el_historial PASSED [ 50%]
+tests/test_revision_bajas.py::test_baja_y_asignacion_concurrentes_no_dejan_un_ticket_activo_huerfano PASSED [100%]
+
+======================== 2 passed in 242.76s (0:04:02) =========================
+Salida: 0

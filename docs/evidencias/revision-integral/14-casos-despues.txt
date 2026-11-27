@@ -1,0 +1,59 @@
+﻿Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/4 tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_integral.py tests/test_revision_conteos.py tests/test_revision_kb.py
+Fecha: 2026-11-26T15:42:14.1191843-05:00
+Commit: 15982a1f14e47db0ce53ec1c6e085967f7d40f78
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-2b7014133ae3 Creating 
+ Container helpdesk-revision-integral-tests-run-2b7014133ae3 Created 
+F..F                                                                     [100%]
+=================================== FAILURES ===================================
+______________ test_alta_manual_de_oficina_sin_persona_ni_equipo _______________
+tests/test_revision_integral.py:32: in test_alta_manual_de_oficina_sin_persona_ni_equipo
+    impresora = (await db.activos.insert_one({
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/collection.py:875: in insert_one
+    await self._insert_one(
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/collection.py:815: in _insert_one
+    await self._database.client._retryable_write(
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:2159: in _retryable_write
+    return await self._retry_with_session(retryable, func, s, bulk, operation, operation_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:2029: in _retry_with_session
+    return await self._retry_internal(
+/usr/local/lib/python3.12/site-packages/pymongo/_csot.py:116: in csot_wrapper
+    return await func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:2069: in _retry_internal
+    return await _ClientConnectionRetryable(
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:2958: in run
+    res = await self._read() if self._is_read else await self._write()
+                                                   ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:3171: in _write
+    return await self._func(self._session, conn, self._retryable)  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/collection.py:813: in _insert_command
+    _check_write_command_response(result)
+/usr/local/lib/python3.12/site-packages/pymongo/helpers_shared.py:365: in _check_write_command_response
+    _raise_last_write_error(write_errors)
+/usr/local/lib/python3.12/site-packages/pymongo/helpers_shared.py:336: in _raise_last_write_error
+    raise WriteError(error.get("errmsg"), error.get("code"), error)
+E   pymongo.errors.WriteError: Document failed validation, full error: {'index': 0, 'code': 121, 'errmsg': 'Document failed validation', 'errInfo': {'failingDocumentId': ObjectId('6b0899f836a7b02a2c1769b3'), 'details': {'operatorName': '$jsonSchema', 'schemaRulesNotSatisfied': [{'operatorName': 'required', 'specifiedAs': {'required': ['tipo', 'oficina_id', 'campos_estado']}, 'missingProperties': ['campos_estado']}]}}}
+_______ test_publicar_articulo_interno_requiere_pin_y_conserva_auditoria _______
+tests/test_revision_kb.py:26: in test_publicar_articulo_interno_requiere_pin_y_conserva_auditoria
+    assert configurado.status_code == 200, configurado.text
+E   AssertionError: {"codigo":"sin_permiso","mensaje":"Solo el administrador principal puede configurar el PIN."}
+E   assert 403 == 200
+E    +  where 403 = <Response [403 Forbidden]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_revision_integral.py::test_alta_manual_de_oficina_sin_persona_ni_equipo
+FAILED tests/test_revision_kb.py::test_publicar_articulo_interno_requiere_pin_y_conserva_auditoria
+2 failed, 2 passed in 90.49s (0:01:30)
+
+Salida: 1

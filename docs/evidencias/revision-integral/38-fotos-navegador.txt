@@ -1,0 +1,16 @@
+﻿Comando: npx playwright test pruebas/portal-sencillo.spec.ts --grep=foto
+Fecha: 2026-11-26T19:16:36.0300467-05:00
+Commit: c5d07a06a2ff2a555911f7c6badcaf43277fd362
+[WebServer] (node:10316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:16792) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+  ok 1 [chromium] › pruebas\portal-sencillo.spec.ts:72:3 › tecnico cambia y quita su foto desde Mi perfil sin cambiar de portal (1.8s)
+  ok 2 [chromium] › pruebas\portal-sencillo.spec.ts:72:3 › administrador cambia y quita su foto desde Mi perfil sin cambiar de portal (981ms)
+  ok 3 [chromium] › pruebas\portal-sencillo.spec.ts:175:1 › cambios remotos actualizan nombre, foto y compañeros en cuentas abiertas (1.7s)
+
+  3 passed (10.9s)
+Salida: 0

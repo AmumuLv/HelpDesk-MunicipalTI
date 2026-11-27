@@ -1,0 +1,31 @@
+﻿Comando: npx playwright test pruebas/revision-integral.spec.ts
+Fecha: 2026-11-26T15:54:46.1329368-05:00
+Commit: ecca744de90a52e3d3209028c7863cb684cca4c5
+[WebServer] (node:12320) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:29376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+[WebServer] 3:55:59 p. m. [vite] ws proxy socket error:
+[WebServer] Error: write ECONNABORTED
+[WebServer]     at afterWriteDispatched (node:internal/stream_base_commons:161:15)
+[WebServer]     at writeGeneric (node:internal/stream_base_commons:152:3)
+[WebServer]     at Socket._writeGeneric (node:net:958:11)
+[WebServer]     at Socket._write (node:net:970:8)
+[WebServer]     at writeOrBuffer (node:internal/streams/writable:572:12)
+[WebServer]     at _write (node:internal/streams/writable:501:10)
+[WebServer]     at Writable.write (node:internal/streams/writable:510:10)
+[WebServer]     at Socket.ondata (node:internal/streams/readable:1009:22)
+[WebServer]     at Socket.emit (node:events:524:28)
+[WebServer]     at addChunk (node:internal/streams/readable:561:12)
+[WebServer]     at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+[WebServer]     at Readable.push (node:internal/streams/readable:392:5)
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:191:23)
+  ok 1 [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (32.9s)
+  ok 2 [chromium] › pruebas\revision-integral.spec.ts:21:1 › el trabajador vuelve a las categorías y conserva el borrador (11.0s)
+  ok 3 [chromium] › pruebas\revision-integral.spec.ts:33:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (6.4s)
+
+  3 passed (1.3m)
+Salida: 0

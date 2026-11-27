@@ -1,0 +1,63 @@
+﻿Comando: npx playwright test pruebas/revision-integral.spec.ts
+Fecha: 2026-11-26T16:03:52.1564407-05:00
+Commit: 729209ad3e30056decec9f20362bec96d894a437
+[WebServer] (node:16308) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:22032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+  x  1 [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (31.0s)
+  x  2 [chromium] › pruebas\revision-integral.spec.ts:21:1 › el trabajador vuelve a las categorías y conserva el borrador (38.4s)
+  ok 3 [chromium] › pruebas\revision-integral.spec.ts:33:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (40.8s)
+  ok 4 [chromium] › pruebas\revision-integral.spec.ts:51:1 › el perfil de TI indica cómo reasignar antes de desactivar (18.5s)
+
+
+  1) [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora 
+
+    TimeoutError: locator.fill: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for getByLabel('Correo institucional')
+
+
+       at utilidades.ts:119
+
+      117 |   // las navegaciones siguientes conservan 60 s y los controles sus aserciones.
+      118 |   await pagina.goto('/acceder', { waitUntil: 'domcontentloaded', timeout: 180_000 })
+    > 119 |   await pagina.getByLabel('Correo institucional').fill(correo)
+          |                                                   ^
+      120 |   await pagina.getByLabel('Contraseña', { exact: true }).fill(password)
+      121 |   await pagina.getByRole('button', { name: 'Entrar' }).click()
+      122 |   await pagina.waitForURL((url) => !url.pathname.includes('/acceder'), { timeout: 30_000 })
+        at entrar (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\utilidades.ts:119:51)
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:7:3
+
+    Error Context: test-results\revision-integral-tema-cla-13c01-ada-en-la-misma-computadora-chromium\error-context.md
+
+  2) [chromium] › pruebas\revision-integral.spec.ts:21:1 › el trabajador vuelve a las categorías y conserva el borrador 
+
+    TimeoutError: page.waitForURL: Timeout 30000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
+
+       at utilidades.ts:122
+
+      120 |   await pagina.getByLabel('Contraseña', { exact: true }).fill(password)
+      121 |   await pagina.getByRole('button', { name: 'Entrar' }).click()
+    > 122 |   await pagina.waitForURL((url) => !url.pathname.includes('/acceder'), { timeout: 30_000 })
+          |                ^
+      123 |   // Esperar también el destino evita competir con la navegación del login.
+      124 |   await expect(pagina.getByRole('heading', { name: rol === 'usuario' ? '¿Algo no funciona?' : 'Resumen', exact: true })).toBeVisible()
+      125 |   // El portal mantiene consultas en vivo; esperar a que toda la red esté ociosa
+        at entrar (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\utilidades.ts:122:16)
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:22:3
+
+    Error Context: test-results\revision-integral-el-traba-40d5b-rías-y-conserva-el-borrador-chromium\error-context.md
+
+  2 failed
+    [chromium] › pruebas\revision-integral.spec.ts:6:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora 
+    [chromium] › pruebas\revision-integral.spec.ts:21:1 › el trabajador vuelve a las categorías y conserva el borrador 
+  2 passed (3.4m)
+Salida: 1
