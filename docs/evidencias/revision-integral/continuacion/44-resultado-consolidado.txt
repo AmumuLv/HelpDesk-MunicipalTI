@@ -1,0 +1,7 @@
+Fecha: 2026-11-27T01:12:44.120624-05:00
+Comando: comprobar las salidas de pytest y ejecutar git diff --name-only b80c6db 1af9802.
+A: 325 aprobadas (34-suite-grupo-a.txt).
+B: 266 aprobadas (35-suite-grupo-b.txt).
+C: 270 aprobadas (40-suite-grupo-c-despues.txt).
+Única diferencia entre el código de A/B y el de C: backend/tests/test_portal_accesos.py.
+Total: 861 aprobadas, 0 fallidas y 0 omitidas.
