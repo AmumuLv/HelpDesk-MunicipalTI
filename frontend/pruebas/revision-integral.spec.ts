@@ -3,6 +3,34 @@ import { entrar } from './utilidades'
 
 test.use({ colorScheme: 'dark' })
 
+test('el resumen enlaza los indicadores con los filtros de la bandeja', async ({ page }) => {
+  await entrar(page, 'administrador')
+  await page.goto('/panel')
+  await expect(page.getByRole('heading', { name: 'Incidencias e inventario' })).toBeVisible()
+  const lista = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Oficinas', exact: true }) })
+  const enlace = lista.locator('a[href*="oficina_id="]').first()
+  await expect(enlace).toBeVisible()
+  const href = await enlace.getAttribute('href')
+  const filtros = new URLSearchParams(href?.split('?')[1])
+  expect(filtros.has('fecha_desde')).toBeTruthy()
+  expect(filtros.has('fecha_hasta')).toBeTruthy()
+  await enlace.click()
+  await expect(page).toHaveURL(/oficina_id=/)
+  await expect(page.getByRole('heading', { name: 'Todos los tickets' })).toBeVisible()
+})
+
+test('auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador', async ({ page }) => {
+  await entrar(page, 'administrador')
+  await page.goto('/panel/auditoria')
+  await page.getByLabel('Año de auditoría').selectOption(String(new Date().getFullYear()))
+  await expect(page.getByText(/registros conservados/)).toBeVisible()
+  await expect(page.getByLabel('Desde', { exact: true })).toHaveValue(`${new Date().getFullYear()}-01-01`)
+  await page.goto('/panel/analisis')
+  await expect(page.getByRole('heading', { name: 'Señales para revisión TI' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sugerencia de categoría' })).toBeVisible()
+  await expect(page.getByText('Datos insuficientes para publicar el modelo. La sugerencia usa reglas.')).toBeVisible()
+})
+
 test('tema claro en una cuenta nueva y preferencia aislada en la misma computadora', async ({ page }) => {
   await entrar(page, 'administrador')
   await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro')

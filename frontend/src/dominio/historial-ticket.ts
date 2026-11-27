@@ -2,7 +2,7 @@ export type EventoTicket = {
   id: string
   tipo: string
   fecha: string
-  actor?: { id?: string; nombre?: string; rol?: string }
+  actor?: { id?: string; nombre?: string; rol?: string; tiene_foto?: boolean }
   resumen?: string
   detalle?: Record<string, unknown>
   origen_ia?: boolean

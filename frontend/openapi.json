@@ -7102,6 +7102,72 @@
             }
           },
           {
+            "name": "reportante_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reportante Id"
+            }
+          },
+          {
+            "name": "afectado_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Afectado Id"
+            }
+          },
+          {
+            "name": "tipo_activo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo Activo"
+            }
+          },
+          {
+            "name": "sistema_afectado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sistema Afectado"
+            }
+          },
+          {
             "name": "estado",
             "in": "query",
             "required": false,
@@ -7428,6 +7494,16 @@
             }
           },
           {
+            "name": "falla_fisica_confirmada",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Falla Fisica Confirmada"
+            }
+          },
+          {
             "name": "ma_csrf",
             "in": "cookie",
             "required": false,
@@ -7441,16 +7517,6 @@
                 }
               ],
               "title": "Ma Csrf"
-            }
-          },
-          {
-            "name": "falla_fisica_confirmada",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Falla Fisica Confirmada"
             }
           }
         ],
@@ -14794,6 +14860,16 @@
             }
           },
           {
+            "name": "incluir_cotidianos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Incluir Cotidianos"
+            }
+          },
+          {
             "name": "ma_csrf",
             "in": "cookie",
             "required": false,
@@ -15358,6 +15434,296 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PinVisibilidadKb"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auditoria/revision-anual": {
+      "get": {
+        "tags": [
+          "auditoria"
+        ],
+        "summary": "Revision Anual Auditoria",
+        "operationId": "revision_anual_auditoria_api_auditoria_revision_anual_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "anio",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9998,
+              "minimum": 2000,
+              "title": "Anio"
+            }
+          },
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analitica/prevencion": {
+      "get": {
+        "tags": [
+          "analitica"
+        ],
+        "summary": "Prevencion Analitica",
+        "operationId": "prevencion_analitica_api_analitica_prevencion_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "30d",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analitica/prevencion/revision": {
+      "post": {
+        "tags": [
+          "analitica"
+        ],
+        "summary": "Revisar Senal Analitica",
+        "operationId": "revisar_senal_analitica_api_analitica_prevencion_revision_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionSenalIA"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets/{ticket_id}/ia/similitud/revision": {
+      "post": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Revisar Similitud",
+        "operationId": "revisar_similitud_api_tickets__ticket_id__ia_similitud_revision_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ticket_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ticket Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionSimilitud"
               }
             }
           }
@@ -19228,6 +19594,11 @@
       },
       "TicketActualizar": {
         "properties": {
+          "confirmar_categoria": {
+            "type": "boolean",
+            "title": "Confirmar Categoria",
+            "default": false
+          },
           "diagnostico_causa": {
             "anyOf": [
               {
@@ -20401,6 +20772,58 @@
           "pin"
         ],
         "title": "PinVisibilidadKb"
+      },
+      "RevisionSenalIA": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "posible_colectiva",
+              "aumento_atipico"
+            ],
+            "title": "Tipo"
+          },
+          "firma": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Firma"
+          },
+          "util": {
+            "type": "boolean",
+            "title": "Util"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "firma",
+          "util"
+        ],
+        "title": "RevisionSenalIA"
+      },
+      "RevisionSimilitud": {
+        "properties": {
+          "sugerido_id": {
+            "type": "string",
+            "title": "Sugerido Id"
+          },
+          "util": {
+            "type": "boolean",
+            "title": "Util"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sugerido_id",
+          "util"
+        ],
+        "title": "RevisionSimilitud"
       }
     },
     "securitySchemes": {

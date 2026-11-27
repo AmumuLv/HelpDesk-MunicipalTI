@@ -8,6 +8,9 @@
 
 import { ScrollText, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { api, consulta } from '../../api/cliente'
+import { useSesion } from '../../estado/useSesion'
 import { Link } from 'react-router-dom'
 
 import { useAuditoria } from '../../api/hooks'
@@ -42,16 +45,36 @@ export function Auditoria() {
   const [cursores, setCursores] = useState<(string | undefined)[]>([undefined])
   const [pagina, setPagina] = useState(1)
   const [totalInicial, setTotalInicial] = useState<number | null>(null)
+  const { usuario } = useSesion()
+  const principal = usuario?.administrador_principal === true
+  const [anio, setAnio] = useState<number | null>(null)
+  const revision = useQuery({
+    queryKey: ['auditoria', 'revision-anual', anio], enabled: principal && anio !== null,
+    queryFn: () => api.obtener<{ total: number; movimientos_visibles: number; plazo_revision_dias?: number | null }>(`/auditoria/revision-anual${consulta({ anio })}`),
+  })
   const porPagina = 20
   const auditoria = useAuditoria({ ...filtros, pagina, por_pagina: porPagina, cursor: cursores[pagina - 1] })
   const total = auditoria.data?.total ?? totalInicial
   const siguiente = auditoria.data?.siguiente_cursor
 
   function cambiarFiltro(cambio: Partial<FiltrosAuditoria>) {
-    setFiltros((actual) => ({ ...actual, ...cambio }))
+    if ('desde' in cambio || 'hasta' in cambio) setAnio(null)
+    setFiltros((actual) => ({ ...actual, ...cambio,
+      ...(('desde' in cambio || 'hasta' in cambio) ? { incluir_cotidianos: false } : {}),
+    }))
     setPagina(1)
     setCursores([undefined])
     setTotalInicial(null)
+  }
+
+  function seleccionarAnio(valor: string) {
+    const elegido = valor ? Number(valor) : null
+    cambiarFiltro({
+      desde: elegido ? `${elegido}-01-01` : '',
+      hasta: elegido ? `${elegido}-12-31` : '',
+    })
+    setAnio(elegido)
+    setFiltros((actual) => ({ ...actual, incluir_cotidianos: Boolean(elegido), accion: undefined, entidad: undefined }))
   }
 
   function avanzar() {
@@ -115,6 +138,23 @@ export function Auditoria() {
         </>}
       />
 
+      {principal ? (
+        <Panel titulo="Revisión anual">
+          <div className="flex flex-wrap items-end gap-3">
+            <Select etiqueta="Año de auditoría" value={anio ? String(anio) : ''} placeholder="Seleccionar año"
+              opciones={Array.from({ length: new Date().getFullYear() - 1999 }, (_, indice) => {
+                const valor = String(new Date().getFullYear() - indice)
+                return { valor, etiqueta: valor }
+              })}
+              onChange={(evento) => seleccionarAnio(evento.target.value)} />
+            {revision.data ? <p className="text-sm">
+              {numero(revision.data.total)} registros conservados. {numero(revision.data.movimientos_visibles)} se incluyen en la vista habitual.
+              {revision.data.plazo_revision_dias ? ` Plazo de revisión: ${revision.data.plazo_revision_dias} días.` : ' Conservación sin caducidad configurada.'}
+            </p> : null}
+            {revision.isError ? <ErrorState compacto mensaje="No pudimos cargar la revisión anual." alReintentar={() => void revision.refetch()} /> : null}
+          </div>
+        </Panel>
+      ) : null}
       <Panel>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="flex flex-col gap-1.5">

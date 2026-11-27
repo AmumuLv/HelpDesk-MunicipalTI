@@ -18,6 +18,7 @@ import { useEstadoIa, usePanelAnalitica, usePrediccionEquipos } from '../../api/
 import { AsistenteAnalisis } from '../../componentes/dominio/AsistenteAnalisis'
 import { KpiCard, KpiPorcentaje } from '../../componentes/dominio/KpiCard'
 import { BarrasCampos, ChartCard, GraficoLinea, SinDatos } from '../../componentes/graficos/Graficos'
+import { PrevencionAnalisis } from '../../componentes/dominio/PrevencionAnalisis'
 import { ContenidoTab, ErrorState, ListaTabs, Nota, PageHeader, Panel, SkeletonPanel, Tab, TabsPanel } from '../../componentes/base/Estructura'
 import { Button } from '../../componentes/base/Button'
 import { Select } from '../../componentes/base/Campo'
@@ -195,6 +196,7 @@ export function Analisis() {
 
           </>}
           {(panel.isPending || panel.isError) && panelFamilias}
+          <PrevencionAnalisis periodo={periodo} />
         </ContenidoTab>
 
         <ContenidoTab valor="asistente">

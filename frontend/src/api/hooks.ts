@@ -728,6 +728,7 @@ type MensajeShape = {
   ticket_id: string
   autor_id: string
   autor_nombre: string
+  autor_tiene_foto?: boolean
   autor_rol: string
   cuerpo: string
   adjunto?: unknown

@@ -53,7 +53,7 @@ export function TicketDetalle() {
 
   const ticket = useTicket(id)
   const ajustes = useAjustesTicket()
-  const [edicion, setEdicion] = useState<({ asunto: string; categoria: string; version_esperada?: string; diagnostico_causa: string; falla_fisica_confirmada: boolean } & VinculoTicket) | null>(null)
+  const [edicion, setEdicion] = useState<({ asunto: string; categoria: string; version_esperada?: string; confirmar_categoria?: boolean; diagnostico_causa: string; falla_fisica_confirmada: boolean } & VinculoTicket) | null>(null)
   const [guardandoFicha, setGuardandoFicha] = useState(false)
   useEffect(() => { setEdicion(null) }, [id])
   const guardarFicha = async () => {
@@ -314,7 +314,12 @@ export function TicketDetalle() {
             <div className="p-4 sm:p-5">
             {edicion ? <div className="mb-5 flex flex-col gap-3 border-b border-border pb-4">
               <Input etiqueta="Título de la incidencia" value={edicion.asunto} minLength={4} maxLength={200} onChange={evento => setEdicion({ ...edicion, asunto: evento.target.value })} />
-              <Select etiqueta="Categoría" value={edicion.categoria} placeholder="Sin categoría" opciones={[...new Set([...(ajustes.data?.categorias ?? []), ...(datos.categoria ? [datos.categoria] : [])])].map(categoria => ({ valor: categoria, etiqueta: categoria }))} onChange={evento => setEdicion({ ...edicion, categoria: evento.target.value })} />
+              <Select etiqueta="Categoría" value={edicion.categoria} placeholder="Sin categoría" opciones={[...new Set([...(ajustes.data?.categorias ?? []), ...(datos.categoria ? [datos.categoria] : [])])].map(categoria => ({ valor: categoria, etiqueta: categoria }))} onChange={evento => setEdicion({ ...edicion, categoria: evento.target.value, confirmar_categoria: false })} />
+              {edicion.categoria ? <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={edicion.confirmar_categoria ?? false}
+                  onChange={evento => setEdicion({ ...edicion, confirmar_categoria: evento.target.checked })} />
+                Confirmar esta categoría para el aprendizaje local
+              </label> : null}
               <EditorVinculoTicket categoria={edicion.categoria} ticket={datos} valor={edicion} alCambiar={valor => setEdicion({
                 ...edicion, ...valor, falla_fisica_confirmada: edicion.falla_fisica_confirmada && valor.activo_id === edicion.activo_id,
               })} />
@@ -461,6 +466,7 @@ export function TicketDetalle() {
                 {(notas.data?.items ?? []).map((item) => (
                   <li key={item.id} className="rounded-[var(--radius-panel)] border border-border bg-muted/40 p-3">
                     <p className="flex flex-wrap items-center gap-2 text-sm">
+                      {item.autor_id ? <AvatarTecnico id={item.autor_id} nombre={item.autor_nombre} tieneFoto={item.autor_tiene_foto} tamano="sm" /> : null}
                       <span className="font-semibold">{item.autor_nombre}</span>
                       <span className="flex items-center gap-1 text-muted-foreground">
                         <Lock size={12} aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { ResumenGestion } from '../../componentes/dominio/ResumenGestion'
 import { TicketsAtencion } from '../../componentes/dominio/TicketsAtencion'
 /**
  * Resumen del panel: lo primero que ve el equipo TI al entrar.
@@ -267,6 +268,8 @@ export function Resumen() {
           )}
         </Panel>
       </div>
+
+      <ResumenGestion />
 
       {datosResumen && datosResumen.sla_riesgo > 0 ? (
         <Nota tono="peligro" titulo="Hay casos fuera de tiempo" icono={<CircleAlert size={16} aria-hidden="true" />}>

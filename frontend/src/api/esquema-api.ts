@@ -2829,6 +2829,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auditoria/revision-anual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Revision Anual Auditoria */
+        get: operations["revision_anual_auditoria_api_auditoria_revision_anual_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analitica/prevencion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prevencion Analitica */
+        get: operations["prevencion_analitica_api_analitica_prevencion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analitica/prevencion/revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revisar Senal Analitica */
+        post: operations["revisar_senal_analitica_api_analitica_prevencion_revision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{ticket_id}/ia/similitud/revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revisar Similitud */
+        post: operations["revisar_similitud_api_tickets__ticket_id__ia_similitud_revision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4031,6 +4099,11 @@ export interface components {
         };
         /** TicketActualizar */
         TicketActualizar: {
+            /**
+             * Confirmar Categoria
+             * @default false
+             */
+            confirmar_categoria: boolean;
             /** Diagnostico Causa */
             diagnostico_causa?: string | null;
             /** Falla Fisica Confirmada */
@@ -4358,6 +4431,27 @@ export interface components {
              * Format: password
              */
             pin: string;
+        };
+        /** RevisionSenalIA */
+        RevisionSenalIA: {
+            /** Id */
+            id: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "posible_colectiva" | "aumento_atipico";
+            /** Firma */
+            firma: string;
+            /** Util */
+            util: boolean;
+        };
+        /** RevisionSimilitud */
+        RevisionSimilitud: {
+            /** Sugerido Id */
+            sugerido_id: string;
+            /** Util */
+            util: boolean;
         };
     };
     responses: never;
@@ -7570,6 +7664,10 @@ export interface operations {
         parameters: {
             query?: {
                 conjunto_id?: string | null;
+                reportante_id?: string | null;
+                afectado_id?: string | null;
+                tipo_activo?: string | null;
+                sistema_afectado?: string | null;
                 estado?: string[] | null;
                 prioridad?: string[] | null;
                 categoria?: string[] | null;
@@ -11028,6 +11126,7 @@ export interface operations {
                 pagina?: number;
                 por_pagina?: number;
                 cursor?: string | null;
+                incluir_cotidianos?: boolean;
             };
             header?: never;
             path?: never;
@@ -11328,6 +11427,148 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PinVisibilidadKb"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revision_anual_auditoria_api_auditoria_revision_anual_get: {
+        parameters: {
+            query: {
+                anio: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prevencion_analitica_api_analitica_prevencion_get: {
+        parameters: {
+            query?: {
+                periodo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revisar_senal_analitica_api_analitica_prevencion_revision_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevisionSenalIA"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revisar_similitud_api_tickets__ticket_id__ia_similitud_revision_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                ticket_id: string;
+            };
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevisionSimilitud"];
             };
         };
         responses: {

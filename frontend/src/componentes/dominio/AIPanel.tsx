@@ -46,6 +46,19 @@ export function AIPanel({
   const [editando, setEditando] = useState<string | null>(null)
   const [valorEditado, setValorEditado] = useState('')
   const [ocupado, setOcupado] = useState<string | null>(null)
+  const [revisando, setRevisando] = useState(false)
+
+  async function revisarCoincidencia(sugeridoId: string, util: boolean) {
+    setRevisando(true)
+    try {
+      await api.crear(`/tickets/${ticketId}/ia/similitud/revision`, { sugerido_id: sugeridoId, util })
+      alAplicar()
+    } catch {
+      avisos.error('No se guardó la revisión de esta coincidencia.')
+    } finally {
+      setRevisando(false)
+    }
+  }
 
   const datos = consulta.data
 
@@ -226,6 +239,15 @@ export function AIPanel({
           <ul className="mt-1 space-y-1 text-sm">
             {datos.soluciones_similares.map(solucion => <li key={solucion.id}>
               <Link className="text-primary-strong hover:underline" to={`/panel/tickets/${solucion.id}`}>{solucion.codigo} · {solucion.asunto}</Link>
+              <div className="flex gap-3 text-xs text-muted-foreground">
+                {([true, false] as const).map(util => (
+                  <button type="button" key={String(util)} aria-pressed={solucion.mi_revision === util}
+                    disabled={revisando} onClick={() => void revisarCoincidencia(solucion.id, util)}
+                    className="py-1 hover:underline aria-pressed:font-bold">
+                    {util ? 'Útil' : 'No útil'}
+                  </button>
+                ))}
+              </div>
             </li>)}
           </ul>
           <p className="mt-1 text-xs text-muted-foreground">Coincidencias de texto. Revisa cada solución antes de aplicarla.</p>
@@ -336,7 +358,9 @@ function aSugerencias(datos: SugerenciasTicket): Sugerencia[] {
       clave: 'categoria',
       etiqueta: 'Categoría',
       valor: datos.categoria,
-      explicacion: `Palabras clave del texto. ${datos.explicacion ?? ''}`.trim(),
+      explicacion: datos.metodo_categoria === 'linear_svc'
+        ? datos.explicacion ?? 'Clasificador local evaluado.'
+        : `Palabras clave del texto. ${datos.explicacion ?? ''}`.trim(),
     })
   }
   if (datos.prioridad) {

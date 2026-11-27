@@ -79,6 +79,10 @@ export type FiltrosTicket = Omit<Respuestas.ConsultaTickets, 'orden'> & {
   fecha_por?: 'creacion' | 'cierre'
   sin_asignar?: boolean
   falla_fisica_confirmada?: boolean
+  reportante_id?: string
+  afectado_id?: string
+  tipo_activo?: string
+  sistema_afectado?: string
   estado?: string | string[]
   prioridad?: string | string[]
   categoria?: string | string[]
@@ -133,6 +137,7 @@ export type TicketDetalle = Respuestas.RespuestaTicketsPorticket_id & {
   alcance_incidencia?: 'equipo' | 'conjunto' | 'programa' | 'servicio' | 'pendiente'
   sistema_afectado?: string | null
   diagnostico_causa?: string | null
+  categoria_confirmada_ti?: string | null
   falla_fisica_confirmada?: boolean
   tipo_problema?: string | null
   puede_operar?: boolean
@@ -142,7 +147,9 @@ export type TicketDetalle = Respuestas.RespuestaTicketsPorticket_id & {
 }
 
 export type SugerenciasTicket = Respuestas.RespuestaTicketsPorticket_idIa & {
-  soluciones_similares?: { id: string; codigo: string; asunto: string; similitud: number }[]
+  metodo_categoria?: 'reglas' | 'linear_svc'
+  version_clasificador?: string | null
+  soluciones_similares?: { id: string; codigo: string; asunto: string; similitud: number; mi_revision?: boolean | null }[]
   decisiones?: Record<string, DecisionIA | undefined>
   tecnico_sugerido_aplicable?: boolean
 }
@@ -309,7 +316,16 @@ export type MiHorarioPermiso = Respuestas.RespuestaEquipoTiMiHorarioPermiso
 
 /* ══ Análisis e IA ═════════════════════════════════════════ */
 
-export type ResumenAnalitica = Respuestas.RespuestaAnaliticaResumen
+export type ResumenAnalitica = Respuestas.RespuestaAnaliticaResumen & {
+  gestion?: {
+    desde: string
+    hasta: string
+    estados: Record<string, number>
+    dimensiones: Record<string, { valor: string; nombre: string; total: number }[]>
+    inventario: { estado: string | null; total: number }[]
+    valoraciones: number
+  }
+}
 export type FiltrosAnalitica = Respuestas.ConsultaAnaliticaPanel
 type ProyeccionVolumen = Omit<Respuestas.RespuestaAnaliticaPanel['tendencia']['proyeccion'],
   'proyectado' | 'tendencia' | 'pendiente'> & {
@@ -370,7 +386,7 @@ export type RespuestaRapida = NonNullable<RespuestasRapidasRespuesta['items']>[n
 
 /* ══ Administración ════════════════════════════════════════ */
 
-export type FiltrosAuditoria = Respuestas.ConsultaAuditoria & { cursor?: string }
+export type FiltrosAuditoria = Respuestas.ConsultaAuditoria & { cursor?: string; incluir_cotidianos?: boolean }
 export type RegistroAuditoria = Omit<Respuestas.RespuestaAuditoria['items'][number], 'ip' | 'user_agent'> & {
   fuera_plazo_revision: boolean
 }

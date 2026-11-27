@@ -26,6 +26,7 @@ import { SearchInput, Select, Input } from '../../componentes/base/Campo'
 import { ConfirmDialog, DialogModal } from '../../componentes/base/Sobreposiciones'
 import { EmptyState, ErrorState, PageHeader, Panel } from '../../componentes/base/Estructura'
 import { AvatarTecnico } from '../../componentes/dominio/AvatarTecnico'
+import { FiltrosReferenciasTicket } from '../../componentes/dominio/FiltrosReferenciasTicket'
 import { FechasTicket } from '../../componentes/dominio/FechasTicket'
 import { desdeHace, fechaCorta, fechaHora } from '../../dominio/formato'
 import { ESTADOS, PRIORIDADES, estadoDe, tonoUrgenciaTicket } from '../../dominio/estados'
@@ -100,6 +101,10 @@ const FILTROS_URL: Record<string, FiltroUrl> = {
   oficina_id: { lectura: (p) => p.get('oficina_id') },
   tecnico_id: { lectura: (p) => p.get('tecnico_id') },
   activo_id: { lectura: (p) => p.get('activo_id') },
+  afectado_id: { lectura: (p) => p.get('afectado_id') },
+  reportante_id: { lectura: (p) => p.get('reportante_id') },
+  tipo_activo: { lectura: (p) => p.get('tipo_activo') },
+  sistema_afectado: { lectura: (p) => p.get('sistema_afectado') },
   conjunto_id: { lectura: (p) => p.get('conjunto_id') },
   fecha_por: { lectura: (p) => p.get('fecha_por') === 'cierre' ? 'cierre' : null },
   direccion: { lectura: (p) => p.get('direccion') === 'asc' ? 'asc' : null },
@@ -209,6 +214,10 @@ const ETIQUETAS_FILTRO: [string, string][] = [
   ['sin_asignar', 'Sin asignar'],
   ['falla_fisica_confirmada', 'Falla física confirmada'],
   ['activo_id', 'Equipo'],
+  ['afectado_id', 'Persona afectada'],
+  ['reportante_id', 'Persona que reportó'],
+  ['tipo_activo', 'Tipo de equipo'],
+  ['sistema_afectado', 'Programa o sistema'],
 ]
 
 /**
@@ -741,7 +750,7 @@ export function Bandeja({
   const hayFiltros = Boolean(
     texto ||
       vistaActiva !== 'abiertos' ||
-      ['estado', 'prioridad', 'zona_id', 'oficina_id', 'tecnico_id', 'sin_asignar', 'sla', 'falla_fisica_confirmada', 'activo_id', 'conjunto_id', 'categoria', 'fecha_desde', 'fecha_hasta', 'fecha_por', 'orden', 'direccion']
+      ['estado', 'prioridad', 'zona_id', 'oficina_id', 'tecnico_id', 'sin_asignar', 'sla', 'falla_fisica_confirmada', 'activo_id', 'conjunto_id', 'afectado_id', 'reportante_id', 'tipo_activo', 'sistema_afectado', 'categoria', 'fecha_desde', 'fecha_hasta', 'fecha_por', 'orden', 'direccion']
         .some((clave) => parametros.get(clave)),
   )
 
@@ -962,6 +971,8 @@ export function Bandeja({
               onChange={evento => cambiarFiltro('conjunto_id', evento.target.value)}
               opciones={(conjuntos.data?.items ?? []).map(c => ({ valor: c.id, etiqueta: [c.nombre, c.responsable_nombre, c.oficina_nombre, c.activo === false ? 'Archivado' : null].filter(Boolean).join(' · ') }))} />
           </div>
+
+          <FiltrosReferenciasTicket valores={parametros} cambiar={cambiarFiltro} />
 
           {/* El rango de fechas filtra por día de creación, en la zona horaria de
               negocio: la API convierte el límite al día laborable correspondiente. */}

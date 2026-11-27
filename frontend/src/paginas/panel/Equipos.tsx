@@ -156,6 +156,7 @@ export function Equipos() {
     : leerUbicacionInventario(claveUbicacion).soloFaltantes
 
   const soloUsoComun = parametros.get('solo_uso_comun') === '1'
+  const estado = parametros.get('estado') ?? ''
   const [texto, setTexto] = useState(() => parametros.get('texto') ?? '')
   const [zonaId, setZonaId] = useState(() => enlaceConUbicacion ? parametros.get('zona_id') ?? '' : leerUbicacionInventario(claveUbicacion).zona)
   const [oficinaId, setOficinaId] = useState(() => enlaceConUbicacion ? parametros.get('oficina_id') ?? '' : leerUbicacionInventario(claveUbicacion).oficina)
@@ -204,6 +205,7 @@ export function Equipos() {
     ...(zonaId ? { zona_id: zonaId } : {}),
     ...(oficinaId ? { oficina_id: oficinaId } : {}),
     ...(tipo ? { tipo } : {}),
+    ...(estado ? { estado } : {}),
     orden: 'creado_en',
     pagina,
     por_pagina: 25,
@@ -229,6 +231,7 @@ export function Equipos() {
         zona_id: zonaId || undefined,
         oficina_id: oficinaId || undefined,
         tipo: tipo || undefined,
+        estado: estado || undefined,
         texto: textoBusqueda.trim() || undefined,
         solo_faltantes: soloFaltantes || undefined,
         solo_uso_comun: soloUsoComun || undefined,
@@ -469,6 +472,17 @@ export function Equipos() {
           }}
           placeholder="Todos"
           opciones={tipos.map((valor) => ({ valor, etiqueta: valor }))}
+        />
+        <Select etiqueta="Estado" value={estado} placeholder="Todos"
+          opciones={[...new Set([...(catalogos.data?.estados_activo ?? []).map((item) => item.valor), estado].filter(Boolean))]
+            .map((valor) => ({ valor, etiqueta: valor }))}
+          onChange={(evento) => {
+            const nuevos = new URLSearchParams(parametros)
+            if (evento.target.value) nuevos.set('estado', evento.target.value)
+            else nuevos.delete('estado')
+            cambiarParametros(nuevos)
+            setPagina(1)
+          }}
         />
         <Select etiqueta="Asignación" value={soloUsoComun ? 'comun' : 'todos'} onChange={evento => { const nuevos = new URLSearchParams(parametros); if (evento.target.value === 'comun') { nuevos.set('solo_uso_comun', '1'); nuevos.delete('conjunto_id') } else nuevos.delete('solo_uso_comun'); cambiarParametros(nuevos); setPagina(1) }} opciones={[{ valor: 'todos', etiqueta: 'Todos los equipos' }, { valor: 'comun', etiqueta: 'Compartidos de la oficina' }]} />
         <Select etiqueta="Conjunto" value={conjuntoId} placeholder="Todos los conjuntos" disabled={soloUsoComun}

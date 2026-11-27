@@ -16,6 +16,7 @@ import { useSesion } from '../../estado/useSesion'
 import { cn } from '../../lib/cn'
 import { fechaHora } from '../../dominio/formato'
 import { Panel } from '../base/Estructura'
+import { AvatarTecnico } from './AvatarTecnico'
 import { AdjuntosMensaje, CompositorMensaje } from './MultimediaChat'
 
 export function ChatThread({
@@ -54,6 +55,7 @@ export function ChatThread({
                 )}
               >
                 <p className="flex flex-wrap items-center gap-2 text-sm">
+                  {!item.es_ia && item.autor_id ? <AvatarTecnico id={item.autor_id} nombre={item.autor_nombre} tieneFoto={item.autor_tiene_foto} tamano="sm" /> : null}
                   {sesion.esTecnico && sesion.puede('usuarios.ver') && item.autor_id && !item.es_ia ? (
                     <Link to={`/panel/usuarios/${item.autor_id}`} className="font-semibold text-primary-strong hover:underline">
                       {item.autor_nombre}

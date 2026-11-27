@@ -5,7 +5,7 @@ const INVENTARIO = ['activos', 'activo', 'equipos', 'equipos-de-persona', 'busca
 const ORGANIZACION = ['zonas', 'zona', 'oficinas', 'oficina']
 const TICKETS = ['tickets', 'mis-tickets', 'ticket', 'activos-tickets', 'analitica', 'reportes', 'auditoria']
 const FAMILIAS: Record<string, string[]> = {
-  usuarios: [...PERSONAS, ...INVENTARIO, ...ORGANIZACION, 'destinos-ticket'],
+  usuarios: [...PERSONAS, ...INVENTARIO, ...ORGANIZACION, ...TICKETS, 'destinos-ticket'],
   equipos: [...INVENTARIO, ...PERSONAS, ...ORGANIZACION, ...TICKETS, 'campanas', 'campana', 'inventario-anual'],
   organizacion: [...ORGANIZACION, ...PERSONAS, ...INVENTARIO, ...TICKETS],
   tickets: [...TICKETS, ...ORGANIZACION, ...PERSONAS, 'activo', 'activos'],

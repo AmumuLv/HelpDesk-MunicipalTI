@@ -17,6 +17,7 @@ import { fechaHora } from '../../dominio/formato'
 import { cn } from '../../lib/cn'
 import { hitosDelTicket, type EventoTicket } from '../../dominio/historial-ticket'
 import { useSesion } from '../../estado/useSesion'
+import { AvatarTecnico } from './AvatarTecnico'
 import { Panel, Skeleton } from '../base/Estructura'
 
 export function Timeline({ ticketId }: { ticketId: string }) {
@@ -67,7 +68,8 @@ export function Timeline({ ticketId }: { ticketId: string }) {
                 <time dateTime={evento.fecha} className="text-xs tabular-nums text-muted-foreground">{fechaHora(evento.fecha)}</time>
               </p>
               {evento.actor?.nombre ? (
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  {sesion.esTecnico && evento.actor.id && !evento.origen_ia ? <AvatarTecnico id={evento.actor.id} nombre={evento.actor.nombre} tieneFoto={evento.actor.tiene_foto} tamano="sm" /> : null}
                   {sesion.esTecnico && sesion.puede('usuarios.ver') && evento.actor.id && !evento.origen_ia ? (
                     <Link to={`/panel/usuarios/${evento.actor.id}`} className="text-foreground hover:text-info-strong hover:underline">
                       {evento.actor.nombre}

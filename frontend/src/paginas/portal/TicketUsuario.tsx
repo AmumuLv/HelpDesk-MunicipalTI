@@ -25,7 +25,8 @@ import { cn } from '../../lib/cn'
 import { useTiempoReal } from '../../api/tiempoReal'
 import { useAvisos } from '../../estado/useAvisos'
 import { AdjuntosMensaje, CompositorMensaje } from '../../componentes/dominio/MultimediaChat'
-import { PerfilTecnicoTicket } from '../../componentes/dominio/PerfilTecnicoTicket'
+import { AvatarTecnicoDeTicket, PerfilTecnicoTicket } from '../../componentes/dominio/PerfilTecnicoTicket'
+import { AvatarTecnico } from '../../componentes/dominio/AvatarTecnico'
 
 export function TicketUsuario() {
   const { id } = useParams<{ id: string }>()
@@ -200,6 +201,11 @@ export function TicketUsuario() {
             {(mensajes.data?.items ?? []).map((item) => (
               <li key={item.id} className={cn('max-w-[94%] break-words rounded-2xl border p-4 sm:max-w-[85%]', item.autor_id === sesion.usuario?.id ? 'self-end rounded-br-sm border-primary/20 bg-primary-soft' : 'self-start rounded-bl-sm border-border bg-surface-2')}>
                 <p className="flex flex-wrap items-center gap-2 text-sm">
+                  {item.autor_id && item.autor_id === sesion.usuario?.id
+                    ? <AvatarTecnico id={item.autor_id} nombre={item.autor_nombre} tieneFoto={item.autor_tiene_foto} tamano="sm" />
+                    : id && item.autor_id && item.autor_id === datos.tecnico_id && ['tecnico', 'administrador'].includes(item.autor_rol)
+                      ? <AvatarTecnicoDeTicket ticketId={id} tecnicoId={item.autor_id} nombre={item.autor_nombre} tieneFoto={item.autor_tiene_foto} />
+                      : null}
                   <span className="font-semibold">{item.autor_id === sesion.usuario?.id ? 'Tú' : item.autor_nombre}</span>
                   <span className="text-xs text-muted-foreground">{fechaHora(item.creado_en)}</span>
                 </p>
