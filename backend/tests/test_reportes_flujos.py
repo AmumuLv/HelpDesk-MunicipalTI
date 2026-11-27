@@ -141,7 +141,9 @@ async def test_auditoria_importante_fecha_final_y_exportacion_coinciden(db, api,
     vista = await api.get(f'/api/auditoria?desde={dia}&hasta={dia}', headers=mundo['admin'])
     assert vista.status_code == 200, vista.text
     assert vista.json()['total'] == 3
-    assert not any(a['clave'] == 'auth.login' for a in vista.json()['acciones'])
+    assert any(a['clave'] == 'auth.login' for a in vista.json()['acciones'])
+    rutinas = await api.get(f'/api/auditoria?desde={dia}&hasta={dia}&accion=auth.login', headers=mundo['admin'])
+    assert rutinas.json()['total'] == 1
     filtrado = await api.get(f'/api/auditoria?desde={dia}&hasta={dia}&accion=activo.editar', headers=mundo['admin'])
     assert filtrado.json()['total'] == 1
     archivo = await _exportar(api, mundo['admin'], 'auditoria', 'csv', {'fecha_desde': str(dia), 'fecha_hasta': str(dia)})

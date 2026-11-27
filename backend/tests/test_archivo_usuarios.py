@@ -1,9 +1,13 @@
 """Bajas, conservaci?n de identidad y archivo autom?tico sin borrar registros."""
 from datetime import timedelta
+
+import pytest
 from bson import ObjectId
 from app.core.time import utcnow
 from app.services import usuario_service
 from tests.test_jerarquia_cuentas import mundo
+
+pytestmark = pytest.mark.usefixtures('instalar_con_token')
 
 
 async def test_baja_archivo_filtros_y_reactivacion(db, api):

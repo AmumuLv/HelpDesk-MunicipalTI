@@ -6,6 +6,8 @@ from app.services import horario_service
 from tests.test_jerarquia_cuentas import mundo
 from tests.test_tickets_horarios import _sesion
 
+pytestmark = pytest.mark.usefixtures('instalar_con_token')
+
 
 async def _preparar(api, monkeypatch):
     ids, principal, admin, tecnico = await mundo(api)

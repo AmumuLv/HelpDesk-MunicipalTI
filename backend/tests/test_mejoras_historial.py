@@ -36,7 +36,7 @@ async def test_historial_sigue_equipo_y_conjunto_sin_cambiar_reportante(db, api)
     r = await api.post('/api/tickets', headers=m['usuario'], json={'tipo_problema': 'Impresora', 'descripcion': 'La impresora no funciona', 'persona': {'es_para_mi': True}})
     assert r.status_code == 201, r.text
     t = ObjectId(r.json()['ticket']['id'])
-    # Simula un registro legado: el validador actual ya no permite crear resueltos.
+    # El campo explícitamente vacío preserva que el componente no estaba vinculado a esta PC.
     await db.tickets.update_one({'_id': t}, {'$set': {'activo_id': e, 'conjunto_id': None, 'reportante_id': otro, 'afectado_id': otro, 'estado': 'resuelto'}}, bypass_document_validation=True)
     await db.activos.update_one({'_id': e}, {'$set': {'responsable_id': usuario, 'conjunto_id': c}})
     for i in range(16):
@@ -46,23 +46,23 @@ async def test_historial_sigue_equipo_y_conjunto_sin_cambiar_reportante(db, api)
     ruta = f'/api/usuarios/{usuario}/tickets'
     r = await api.get(ruta, headers=m['admin'], params={'conjunto_id': str(c), 'por_pagina': 15})
     assert r.status_code == 200, r.text
-    assert r.json()['total'] == 17 and len(r.json()['items']) == 15 and r.json()['total_paginas'] == 2
+    assert r.json()['total'] == 16 and len(r.json()['items']) == 15 and r.json()['total_paginas'] == 2
     r = await api.get(ruta, headers=m['admin'], params={'activo_id': str(e), 'estado': 'cerrado'})
     assert r.status_code == 200, r.text
     assert r.json()['total'] == 1 and r.json()['items'][0]['estado'] == 'cerrado'
     assert r.json()['items'][0]['reportante_id'] == str(otro)
     assert (await db.tickets.find_one({'_id': t}))['conjunto_id'] is None
     r = await api.get(f'/api/tickets?conjunto_id={c}', headers=m['admin'])
-    assert r.status_code == 200 and r.json()['total'] == 17, r.text
+    assert r.status_code == 200 and r.json()['total'] == 16, r.text
     opciones = await api.get(f'/api/usuarios/{usuario}/inventario-historial', headers=m['admin'])
-    assert opciones.status_code == 200 and opciones.json()['conjuntos'][0]['tickets'] == 17, opciones.text
+    assert opciones.status_code == 200 and opciones.json()['conjuntos'][0]['tickets'] == 16, opciones.text
     assert (await api.get(f'/api/usuarios/{usuario}/inventario-historial', headers=m['usuario'])).status_code == 403
     ranking = await analitica_service.ranking_conjuntos({'periodo': '30d'})
-    assert ranking['items'][0]['total'] == 17
+    assert ranking['items'][0]['total'] == 16
     assert ranking['items'][0]['programas'] == 16
     assert ranking['items'][0]['responsable_id'] == str(usuario)
     assert analitica_chat._detectar_intencion('Que conjunto tiene mas incidencias')[0] == 'ranking_conjuntos'
-    assert '17 tickets' in analitica_chat._formatear('ranking_conjuntos', ranking)[0]
+    assert '16 tickets' in analitica_chat._formatear('ranking_conjuntos', ranking)[0]
 
 
 async def test_oficina_pagina_25_y_excluye_eliminados_de_indicadores(db, api):

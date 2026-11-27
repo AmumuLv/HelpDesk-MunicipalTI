@@ -13,7 +13,8 @@ async def test_resumen_continua_periodo_guarda_explicacion_y_no_modifica_negocio
     mundo = await _mundo(api, 'analisis-ampliado')
     hoy = analitica_service._a_utc(local_date())
     documentos = [{'codigo': f'ampliado-{i}', 'asunto': 'Caso ficticio', 'creado_en': hoy + timedelta(minutes=i),
-                   'estado': estado, 'oficina_id': ObjectId(mundo['oficina']['id']) if i < 2 else None, 'sla_resolver_en': utcnow() - timedelta(hours=1)}
+                   'estado': estado, 'oficina_id': ObjectId(mundo['oficina']['id']) if i < 2 else None,
+                   'sla_responder_en': utcnow() - timedelta(hours=1), 'sla_resolver_en': utcnow() - timedelta(hours=1)}
                   for i, estado in enumerate(['nuevo', 'cerrado', 'cerrado'])]
     documentos += [{'codigo': 'ampliado-ayer', 'estado': 'en_espera', 'creado_en': hoy - timedelta(hours=1), 'oficina_id': ObjectId(mundo['oficina']['id'])},
                    {'codigo': 'ampliado-eliminado', 'estado': 'nuevo', 'creado_en': hoy, 'eliminado': True}]

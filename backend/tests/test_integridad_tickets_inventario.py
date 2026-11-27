@@ -219,8 +219,10 @@ async def test_asignaciones_concurrentes_no_solapan_historial(db, api):
 
 @pytest.mark.parametrize("paralelo", [False, True], ids=["secuencial", "paralelo"])
 async def test_adjunto_repetido_solo_si_comparte_envio(db, api, monkeypatch, tmp_path, paralelo):
+    from app.services import adjuntos_service
+
     mundo = await _mundo(api, f"adjunto-envio-{paralelo}")
-    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+    monkeypatch.setattr(adjuntos_service.settings, "upload_dir", str(tmp_path))
 
     async def subir(clave):
         return await api.post("/api/adjuntos", headers={**mundo["usuario"], "Idempotency-Key": str(UUID(int=clave))}, files={

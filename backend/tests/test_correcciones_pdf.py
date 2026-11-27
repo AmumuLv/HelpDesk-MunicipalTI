@@ -78,22 +78,17 @@ async def test_limpiezas_respetan_equipos_propietario_y_tareas_en_curso(db, api,
     assert await db['exportaciones'].count_documents({'estado': 'en_proceso'}) == 1
 
 
-async def test_auditoria_solo_equipo_ti_retencion_y_vaciado(db, api):
-    from app.core.audit import registrar
-    from app.migrations.m022_retencion_auditoria import aplicar
+async def test_auditoria_conserva_registros_y_reserva_la_lectura(db, api):
     mundo = await _mundo(api, 'pdf-auditoria')
-    for rol in ['usuario', 'administrador', 'tecnico', 'sistema']:
-        await registrar('equipo.editar', rol=rol, resumen=f'Prueba rol {rol}')
-    guardados = await db['auditoria'].find({'resumen': {'$regex': '^Prueba rol'}}).to_list(None)
-    assert {e['rol'] for e in guardados} == {'administrador', 'tecnico'}
-    await db['auditoria'].insert_one({'rol': 'administrador', 'fecha': utcnow() - timedelta(days=16), 'accion': 'equipo.editar'})
-    await aplicar(db)
-    assert await db['auditoria'].count_documents({'fecha': {'$lt': utcnow() - timedelta(days=15)}}) == 0
-    indices = await db['auditoria'].index_information()
-    assert any(i.get('expireAfterSeconds') == 15 * 86400 for i in indices.values())
-    assert (await api.delete('/api/auditoria', headers=mundo['tecnico'])).status_code == 403
-    assert (await api.delete('/api/auditoria', headers=mundo['admin'])).status_code == 200
-    assert await db['auditoria'].count_documents({}) == 0
+    antiguo = await db.auditoria.insert_one({
+        'rol': 'administrador', 'fecha': utcnow() - timedelta(days=16), 'accion': 'activo.editar',
+    })
+    indices = await db.auditoria.index_information()
+    assert all('expireAfterSeconds' not in i for i in indices.values())
+    assert (await api.get('/api/auditoria', headers=mundo['tecnico'])).status_code == 403
+    assert (await api.get('/api/auditoria', headers=mundo['admin'])).status_code == 200
+    assert (await api.delete('/api/auditoria', headers=mundo['admin'])).status_code == 405
+    assert await db.auditoria.find_one({'_id': antiguo.inserted_id}) is not None
 
 
 async def test_resumen_ejecutivo_excel_etiquetas_unidades_y_ceros(db, api, monkeypatch):
