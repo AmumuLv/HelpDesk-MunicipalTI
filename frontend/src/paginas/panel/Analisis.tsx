@@ -220,6 +220,7 @@ const METODOS_VOLUMEN: Record<string, string> = {
 
 function ProyeccionVolumen({ datos }: { datos?: PanelAnalitica['tendencia']['proyeccion'] }) {
   if (!datos?.estado) return null
+  const formatearError = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format
   return (
     <details className="mt-2 rounded-md border border-border px-3 py-2 text-sm">
       <summary className="cursor-pointer font-semibold">Proyección de volumen · {datos.estado === 'validado' ? 'Evaluada retrospectivamente' : 'Datos insuficientes'}</summary>
@@ -228,8 +229,32 @@ function ProyeccionVolumen({ datos }: { datos?: PanelAnalitica['tendencia']['pro
         <>
           <p className="mt-2">Historia del {fechaNumerica(datos.desde_observado)} al {fechaNumerica(datos.hasta_observado)}.</p>
           <p>{datos.horizonte_dias} días proyectados, del {fechaNumerica(datos.desde_proyeccion)} al {fechaNumerica(datos.hasta_proyeccion)}.</p>
-          <p>{METODOS_VOLUMEN[datos.metodo] ?? datos.metodo}. Error medio de {new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(datos.mae[datos.metodo])} tickets por día.</p>
+          <p>{METODOS_VOLUMEN[datos.metodo] ?? datos.metodo}. Error medio de {formatearError(datos.mae[datos.metodo])} tickets por día.</p>
           <p className="mt-2 text-muted-foreground">{datos.limitacion}</p>
+          <details className="my-3">
+            <summary className="cursor-pointer font-medium text-primary-strong">Comparar error por método</summary>
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <caption className="mb-2 text-left text-muted-foreground">Error absoluto medio en tickets por día. Un valor menor indica un mejor resultado en esa ventana.</caption>
+                <thead><tr className="border-b border-border">
+                  <th scope="col" className="p-2">Método</th>
+                  <th scope="col" className="p-2">MAE</th>
+                  {(datos.tramos ?? []).map(tramo => (
+                    <th key={tramo.desde} scope="col" className="p-2">{fechaNumerica(tramo.desde)} al {fechaNumerica(tramo.hasta)}</th>
+                  ))}
+                </tr></thead>
+                <tbody>{Object.entries(datos.mae).sort((a, b) => a[1] - b[1]).map(([metodo, mae]) => (
+                  <tr key={metodo} className="border-b border-border">
+                    <th scope="row" className="p-2 font-medium">{METODOS_VOLUMEN[metodo] ?? metodo}</th>
+                    <td className="p-2 tabular-nums">{formatearError(mae)}</td>
+                    {(datos.tramos ?? []).map(tramo => <td key={tramo.desde} className="p-2 tabular-nums">
+                      {tramo.mae[metodo] === undefined ? '—' : formatearError(tramo.mae[metodo])}
+                    </td>)}
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          </details>
           <ul className="mt-2 grid gap-1 sm:grid-cols-2" aria-label="Tickets proyectados por día">
             {datos.proyectado.map((punto) => <li key={punto.fecha}>{fechaNumerica(punto.fecha)} · {punto.valor} tickets</li>)}
           </ul>

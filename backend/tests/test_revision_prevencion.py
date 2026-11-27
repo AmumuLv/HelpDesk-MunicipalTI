@@ -31,6 +31,32 @@ def test_clasificador_evaluacion_temporal_y_artefacto_verificable():
     assert clasificacion_local.entrenar(filas[::-1], clases)["metricas"] == resultado["metricas"]
 
 
+async def test_evaluacion_publica_artefacto_local_y_conserva_la_version_ante_un_lote_insuficiente(db):
+    inicio = utcnow() - timedelta(days=100)
+    clases = (await categorias_activas())[:2]
+    await db.tickets.insert_many([
+        {"codigo": f"LAB-CLASIFICADOR-{i}", "asunto": "Caso ficticio de evaluación", "origen": "usuario", "estado": "nuevo",
+         "creado_en": inicio + timedelta(days=i), "categoria_confirmada_en": inicio + timedelta(days=i),
+         "categoria_confirmada_ti": clases[i % 2], "categoria": clases[i % 2],
+         "descripcion": f"{'Turbina oscilación' if i % 2 else 'Compuerta hidráulica'} observación {i:04d}"}
+        for i in range(80)
+    ])
+    evaluacion = await clasificacion_local.evaluar(fuente="ficticia")
+    assert evaluacion["estado"] == "validado" and evaluacion["publicado"] is False
+    assert (await clasificacion_local.estado())["estado"] == "no_validado"
+    publicada = await clasificacion_local.evaluar(fuente="ficticia", publicar=True)
+    estado = await clasificacion_local.estado()
+    assert publicada["publicado"] is True and estado["publicada"] == publicada["version"]
+    assert len(estado["evaluaciones"]) == 2
+    categoria = await clasificacion_local.sugerir({"descripcion": "Turbina con oscilación"}, clases)
+    assert categoria == (clases[1], publicada["version"])
+
+    await db.tickets.update_many({"codigo": {"$regex": "^LAB-CLASIFICADOR-"}}, {"$unset": {"categoria_confirmada_en": ""}})
+    insuficiente = await clasificacion_local.evaluar(fuente="ficticia", publicar=True)
+    assert insuficiente["estado"] == "datos_insuficientes" and insuficiente["publicado"] is False
+    assert (await clasificacion_local.estado())["publicada"] == publicada["version"]
+
+
 def test_dbscan_y_anomalias_distinguen_dias_y_ubicaciones():
     momento = utcnow()
     zona, contabilidad, padron = (ObjectId() for _ in range(3))

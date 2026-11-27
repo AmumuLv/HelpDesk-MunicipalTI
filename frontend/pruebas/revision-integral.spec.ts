@@ -31,6 +31,32 @@ test('auditoría anual conserva su rango y el panel local muestra señales y est
   await expect(page.getByText('Datos insuficientes para publicar el modelo. La sugerencia usa reglas.')).toBeVisible()
 })
 
+test('el detalle del pronóstico compara el MAE y conserva el aviso sobre intervalos', async ({ page }) => {
+  await entrar(page, 'administrador')
+  await page.route('**/api/analitica/panel**', async route => {
+    const respuesta = await route.fetch()
+    const datos = await respuesta.json()
+    datos.tendencia.proyeccion = {
+      estado: 'validado', metodo: 'tendencia_lineal', horizonte_dias: 1,
+      desde_observado: '2026-01-01', hasta_observado: '2026-09-30',
+      desde_proyeccion: '2026-10-01', hasta_proyeccion: '2026-10-01',
+      proyectado: [{ fecha: '2026-10-01', valor: 5 }],
+      mae: { tendencia_lineal: 1.25, ultimo_valor: 3 },
+      tramos: [{ desde: '2026-09-01', hasta: '2026-09-30', mae: { tendencia_lineal: 1.5, ultimo_valor: 4 } }],
+      mensaje: 'Método elegido por menor error absoluto.',
+      limitacion: 'La proyección carece de intervalo de predicción validado.',
+    }
+    await route.fulfill({ response: respuesta, json: datos })
+  })
+  await page.goto('/panel/analisis')
+  await page.getByText(/Proyección de volumen · Evaluada retrospectivamente/).click()
+  await page.getByText('Comparar error por método', { exact: true }).click()
+  const tabla = page.getByRole('table', { name: /Error absoluto medio/ })
+  await expect(tabla.getByRole('rowheader', { name: 'Tendencia lineal' })).toBeVisible()
+  await expect(tabla.getByRole('rowheader', { name: 'Último valor' })).toBeVisible()
+  await expect(page.getByText('La proyección carece de intervalo de predicción validado.', { exact: true })).toBeVisible()
+})
+
 test('tema claro en una cuenta nueva y preferencia aislada en la misma computadora', async ({ page }) => {
   await entrar(page, 'administrador')
   await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro')
