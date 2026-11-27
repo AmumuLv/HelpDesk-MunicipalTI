@@ -145,6 +145,8 @@ export function Sheet({
   ancho = 'md',
   lado = 'derecha',
   cerrarFuera = true,
+  restaurarFoco,
+  className,
 }: {
   abierto: boolean
   alCerrar: () => void
@@ -163,6 +165,8 @@ export function Sheet({
    * o con Escape, que son gestos deliberados.
    */
   cerrarFuera?: boolean
+  restaurarFoco?: () => void
+  className?: string
 }) {
   const medidas = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl' }[ancho]
   return (
@@ -170,6 +174,7 @@ export function Sheet({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40" style={{ backgroundColor: 'var(--sombra-atenuacion)' }} />
         <Dialog.Content
+          onCloseAutoFocus={restaurarFoco ? evento => { evento.preventDefault(); restaurarFoco() } : undefined}
           onPointerDownOutside={(evento) => {
             if (!cerrarFuera) evento.preventDefault()
           }}
@@ -178,6 +183,7 @@ export function Sheet({
             'sm:data-[state=open]:animate-in sm:data-[state=open]:slide-in-from-right',
             lado === 'derecha' ? 'border-l' : 'border-r',
             medidas,
+            className,
           )}
         >
           <header className="flex items-start justify-between gap-4 border-b border-border p-4 bg-surface-2">

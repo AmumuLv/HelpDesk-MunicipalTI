@@ -81,6 +81,8 @@ export type FiltrosTicket = Omit<Respuestas.ConsultaTickets, 'orden'> & {
   fecha_por?: 'creacion' | 'cierre'
   sin_asignar?: boolean
   falla_fisica_confirmada?: boolean
+  agrupar_fallas?: boolean
+  con_valoracion?: boolean
   reportante_id?: string
   afectado_id?: string
   tipo_activo?: string
@@ -102,7 +104,9 @@ export type ListaTickets = Omit<Respuestas.RespuestaTickets, 'items'> & {
   items: TicketResumen[]
   resumen?: { tickets_total: number; tickets_abiertos: number; tickets_cerrados: number }
 }
-export type TicketResumen = Respuestas.RespuestaTickets['items'][number] & { reporte_para?: 'propio' | 'companero' | 'oficina' | null; cerrado_en?: string | null; afectado_tiene_foto?: boolean; tecnico_tiene_foto?: boolean }
+export type TicketResumen = Respuestas.RespuestaTickets['items'][number] & {
+  equipo_diagnosticado?: { id: string; nombre?: string | null; codigo?: string | null }
+  reporte_para?: 'propio' | 'companero' | 'oficina' | null; cerrado_en?: string | null; afectado_tiene_foto?: boolean; tecnico_tiene_foto?: boolean }
 export type TicketCreado = {
   ticket: Pick<TicketResumen, 'id' | 'codigo' | 'estado' | 'prioridad' | 'tiene_chat'>
   mensaje?: string
@@ -326,12 +330,28 @@ export type ResumenAnalitica = Respuestas.RespuestaAnaliticaResumen & {
     desde: string
     hasta: string
     estados: Record<string, number>
-    dimensiones: Record<string, { valor: string; nombre: string; total: number; abiertos?: number; cerrados?: number }[]>
+    dimensiones: Record<string, { valor: string; nombre: string; total: number; abiertos?: number; cerrados?: number; oficina?: string; zona?: string; codigo?: string }[]>
     inventario: { estado: string | null; total: number }[]
     valoraciones: number
-    serie?: { fecha: string; valor: number }[]
+    serie?: { fecha: string; valor: number; cerrados?: number }[]
+    inventario_faltantes?: number
     estados_inventario_configurados?: string[]
   }
+}
+export type ResumenEjecutivo = {
+  gestion: NonNullable<ResumenAnalitica['gestion']>
+  total: number
+  abiertos: number
+  cerrados: number
+  criticos: number
+  vencidos: number
+  sin_asignar: number
+  sla_riesgo: number
+  mios: number
+  fallas: number
+  satisfaccion_promedio: number | null
+  actualizado_en: string
+  tecnico_id: string
 }
 export type FiltrosAnalitica = Respuestas.ConsultaAnaliticaPanel
 type ProyeccionVolumen = Omit<Respuestas.RespuestaAnaliticaPanel['tendencia']['proyeccion'],

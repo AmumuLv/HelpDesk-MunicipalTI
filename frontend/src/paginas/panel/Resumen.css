@@ -1,0 +1,29 @@
+.resumen-ejecutivo {
+  --color-resumen-abierto: #315c94;
+  --color-resumen-cerrado: #21866a;
+}
+
+[data-tema="oscuro"] .resumen-ejecutivo {
+  --color-resumen-abierto: #85b6f4;
+  --color-resumen-cerrado: #67c9a6;
+}
+
+.bg-resumen-abierto { background-color: var(--color-resumen-abierto); }
+.bg-resumen-cerrado { background-color: var(--color-resumen-cerrado); }
+
+.resumen-tarjeta-total {
+  color: #f7faff;
+  background: linear-gradient(115deg, #122644, #234674);
+  border-color: #315c94;
+}
+
+.resumen-tarjeta-total:hover { border-color: #d7a33d; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .resumen-panel-detalle[data-state="open"] { animation: resumen-deslizar 170ms ease-out both; }
+}
+
+@keyframes resumen-deslizar {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}

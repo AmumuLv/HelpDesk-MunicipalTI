@@ -1,179 +1,301 @@
-import { ArrowRight, Clock, Flame, HardDrive, Inbox, ListChecks, Star, TicketCheck, UsersRound, Wrench } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, ArrowUpRight, Clock, Flame, HardDrive, Inbox, ListChecks, Star, TicketCheck, UsersRound, Wrench } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { consulta } from '../../api/cliente'
-import { usePanelEquipo, useResumenAnalitica, useResumenTickets, useTickets } from '../../api/hooks'
-import type { FiltrosTicket, ItemPanelEquipo } from '../../api/tipos'
-import { ErrorState, PageHeader, Panel, SkeletonKpis, SkeletonPanel } from '../../componentes/base/Estructura'
+import { useOficinas, usePanelEquipo, useResumenEjecutivo, useTickets, useZonas } from '../../api/hooks'
+import type { FiltrosActivos, FiltrosTicket, ItemPanelEquipo, ResumenEjecutivo } from '../../api/tipos'
+import { Select } from '../../componentes/base/Campo'
+import { ErrorState, Panel, SkeletonKpis, SkeletonPanel } from '../../componentes/base/Estructura'
 import { AvatarTecnico } from '../../componentes/dominio/AvatarTecnico'
 import { DisponibilidadBadge, EstadoBadge, PrioridadBadge } from '../../componentes/dominio/Badge'
+import { DetalleResumen, type SeleccionResumen } from '../../componentes/dominio/DetalleResumen'
 import { EquipoTicket } from '../../componentes/dominio/EquipoTicket'
 import { IndicadorResumen } from '../../componentes/dominio/IndicadorResumen'
-import { ResumenGestion } from '../../componentes/dominio/ResumenGestion'
-import { fechaNumerica, numero } from '../../dominio/formato'
-import { enlaceInventario, estadoRegistrado, periodoBandeja } from '../../dominio/resumen'
+import { ResumenGraficos, ResumenRankings } from '../../componentes/dominio/ResumenGestion'
+import { fechaHora, fechaNumerica, numero } from '../../dominio/formato'
+import { estadoRegistrado } from '../../dominio/resumen'
+import { useSesion } from '../../estado/useSesion'
 import { cn } from '../../lib/cn'
+import './Resumen.css'
 
-const ATENCION: { clave: string; etiqueta: string; filtro: FiltrosTicket; destino: string }[] = [
-  { clave: 'criticos', etiqueta: 'Críticos o vencidos', filtro: { vista: 'criticos' }, destino: 'vista=criticos' },
-  { clave: 'vencidos', etiqueta: 'SLA vencido', filtro: { sla: 'vencido', solo_abiertos: true }, destino: 'vista=todos_estados&solo_abiertos=1&sla=vencido' },
-  { clave: 'sin_asignar', etiqueta: 'Sin asignar', filtro: { vista: 'sin_asignar' }, destino: 'vista=sin_asignar' },
-  { clave: 'riesgo', etiqueta: 'SLA en riesgo', filtro: { sla: 'riesgo', solo_abiertos: true }, destino: 'vista=sla_riesgo' },
+const PERIODOS = [{ valor: '7', etiqueta: 'Últimos 7 días' }, { valor: '30', etiqueta: 'Últimos 30 días' }, { valor: '90', etiqueta: 'Últimos 90 días' }]
+const ATENCION: { clave: 'criticos' | 'vencidos' | 'sin_asignar' | 'sla_riesgo'; etiqueta: string; filtro: FiltrosTicket }[] = [
+  { clave: 'criticos', etiqueta: 'Críticos o vencidos', filtro: { vista: 'criticos', solo_abiertos: true } },
+  { clave: 'vencidos', etiqueta: 'SLA vencido', filtro: { sla: 'vencido', solo_abiertos: true } },
+  { clave: 'sin_asignar', etiqueta: 'Sin asignar', filtro: { vista: 'sin_asignar', solo_abiertos: true } },
+  { clave: 'sla_riesgo', etiqueta: 'SLA en riesgo', filtro: { sla: 'riesgo', solo_abiertos: true } },
 ]
-
-const TONO_BARRA = { exito: 'bg-success', aviso: 'bg-warning', peligro: 'bg-destructive' }
 
 export function Resumen() {
   useEffect(() => { document.title = 'Resumen · Mesa de Ayuda TI' }, [])
-
-  const resumen = useResumenTickets()
-  const gestion = useResumenAnalitica()
-  const panel = usePanelEquipo()
+  const [parametros, setParametros] = useSearchParams()
+  const [detalle, setDetalle] = useState<SeleccionResumen | null>(null)
+  const foco = useRef<HTMLElement | null>(null)
+  const sesion = useSesion()
+  const ubicacion = { zona_id: parametros.get('zona') || undefined, oficina_id: parametros.get('oficina') || undefined }
+  const dias = PERIODOS.find(p => p.valor === parametros.get('periodo'))?.valor ?? '30'
+  const zonas = useZonas()
+  const oficinas = useOficinas(ubicacion.zona_id ? { zona_id: ubicacion.zona_id } : {})
+  const resumen = useResumenEjecutivo({ dias, ...ubicacion })
+  const equipo = usePanelEquipo()
   const datos = resumen.data
-  const analitica = gestion.data
-  const desglose = analitica?.gestion
-  const [vista, elegirVista] = useState(0)
-  const atencion = ATENCION[vista]
-  const urgentes = useTickets({ ...atencion.filtro, orden: 'urgencia', por_pagina: 6 })
-  const equipo = panel.data?.items ?? []
-  const disponibles = panel.data ? equipo.filter(t => t.estado === 'disponible').length : undefined
-  const totalPeriodo = desglose && Object.values(desglose.estados).reduce((suma, total) => suma + total, 0)
-  const periodo = desglose ? `${fechaNumerica(desglose.desde)} – ${fechaNumerica(desglose.hasta)}` : undefined
-  const obsoletos = desglose && estadoRegistrado(desglose, 'obsoleto')
-  const fallas = datos?.equipos_con_falla_confirmada
-  const cuenta = analitica?.satisfaccion_promedio
-  const reporteAtencion = desglose && periodoBandeja(desglose, { con_valoracion: '1', estado: 'cerrado' })
+  const base = { ...ubicacion, fecha_desde: datos?.gestion.desde, fecha_hasta: datos?.gestion.hasta }
+  const nombreZona = zonas.data?.items.find(zona => zona.id === ubicacion.zona_id)?.nombre
+  const nombreOficina = oficinas.data?.items.find(oficina => oficina.id === ubicacion.oficina_id)?.nombre
+  const ambito = [nombreZona ?? (ubicacion.zona_id ? 'Zona seleccionada' : ''), nombreOficina ?? (ubicacion.oficina_id ? 'Oficina seleccionada' : '')].filter(Boolean).join(' · ') || 'Toda la municipalidad'
+  const periodo = datos ? `${fechaNumerica(datos.gestion.desde)} – ${fechaNumerica(datos.gestion.hasta)}` : ''
+  const alcance = [periodo, ambito].filter(Boolean).join(' · ')
 
-  return <div className="space-y-5">
-    <PageHeader titulo="Resumen" descripcion="Situación de soporte e inventario de la municipalidad." />
-    <section aria-label="Situación de tickets" className="rounded-2xl border border-border bg-surface p-3 sm:p-4">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="text-base font-bold">Situación de tickets</h2>
-        <span className="text-xs text-muted-foreground">Historial completo</span>
+  function cambiar(campo: string, valor: string) {
+    setParametros(previo => {
+      const siguiente = new URLSearchParams(previo)
+      if (valor) siguiente.set(campo, valor)
+      else siguiente.delete(campo)
+      if (campo === 'zona') siguiente.delete('oficina')
+      return siguiente
+    }, { replace: true, preventScrollReset: true })
+  }
+
+  function abrir(seleccion: SeleccionResumen) {
+    foco.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setDetalle(seleccion)
+  }
+
+  function verTickets(titulo: string, filtros: FiltrosTicket = {}) {
+    abrir({ tipo: 'tickets', titulo, filtros: { ...base, ...filtros }, contexto: alcance })
+  }
+
+  function verActuales(titulo: string, filtros: FiltrosTicket = {}) {
+    abrir({ tipo: 'tickets', titulo, filtros: { ...ubicacion, ...filtros }, contexto: `Estado actual · ${ambito}` })
+  }
+
+  return <div className="resumen-ejecutivo grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-12 lg:gap-5">
+    <header className="flex min-w-0 flex-wrap items-end justify-between gap-4 md:col-span-12">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Resumen</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Mesa de Ayuda e inventario municipal</p>
       </div>
-      {resumen.isLoading ? <SkeletonKpis cantidad={6} /> : resumen.isError ? (
-        <ErrorState compacto mensaje="No pudimos cargar los indicadores de tickets." alReintentar={() => void resumen.refetch()} />
-      ) : <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-        <IndicadorResumen etiqueta="Total de tickets" valor={datos?.total} icono={ListChecks} tono="principal" to="/panel/tickets?vista=todos_estados" />
-        <IndicadorResumen etiqueta="Abiertos" valor={datos?.abiertos} icono={Inbox} to="/panel/tickets?vista=abiertos" />
-        <IndicadorResumen etiqueta="Cerrados" valor={datos?.cerrados} icono={TicketCheck} tono="exito" to="/panel/tickets?vista=todos_estados&estado=cerrado" />
-        <IndicadorResumen etiqueta="Críticos o vencidos" valor={datos?.criticos} icono={Flame} tono={datos?.criticos ? 'peligro' : 'neutro'} to="/panel/tickets?vista=criticos" />
-        <IndicadorResumen etiqueta="Sin asignar" valor={datos?.sin_asignar} icono={UsersRound} tono={datos?.sin_asignar ? 'aviso' : 'neutro'} to="/panel/tickets?vista=sin_asignar" />
-        <IndicadorResumen etiqueta="SLA en riesgo" valor={datos?.sla_riesgo} icono={Clock} tono={datos?.sla_riesgo ? 'aviso' : 'neutro'} to="/panel/tickets?vista=sla_riesgo" />
-      </div>}
-      <div className="mt-3 flex justify-end">
-        <Link className="flex items-center gap-1 text-sm font-semibold text-primary-strong hover:underline" to="/panel/mis-asignaciones">
-          Mis asignaciones{datos?.mios !== undefined ? ` · ${numero(datos.mios)}` : ''}<ArrowRight size={15} aria-hidden />
-        </Link>
+      <div className="grid w-full min-w-0 gap-2 sm:grid-cols-3 xl:w-auto xl:grid-cols-[minmax(9rem,1fr)_minmax(9rem,1fr)_minmax(11rem,1.3fr)]">
+        <Select etiqueta="Periodo" value={dias} opciones={PERIODOS} onChange={e => cambiar('periodo', e.target.value)} />
+        <Select etiqueta="Zona" value={ubicacion.zona_id ?? ''} placeholder="Todas las zonas"
+          opciones={(zonas.data?.items ?? []).map(z => ({ valor: z.id, etiqueta: z.nombre }))} onChange={e => cambiar('zona', e.target.value)} />
+        <Select etiqueta="Oficina" value={ubicacion.oficina_id ?? ''} placeholder="Todas las oficinas"
+          opciones={(oficinas.data?.items ?? []).map(o => ({ valor: o.id, etiqueta: o.nombre }))} onChange={e => cambiar('oficina', e.target.value)} />
       </div>
-    </section>
-
-    <section aria-label="Indicadores ejecutivos" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-      <IndicadorResumen compacto etiqueta="Equipos con falla física confirmada" etiquetaAccesible={fallas === undefined ? undefined : `${fallas} equipos con falla física confirmada`}
-        valor={fallas} icono={Wrench} tono={fallas ? 'peligro' : 'neutro'} to="/panel/tickets?vista=todos_estados&falla_fisica_confirmada=1" />
-      <IndicadorResumen compacto etiqueta="Equipos obsoletos" valor={obsoletos?.total} icono={HardDrive}
-        detalle={desglose && !obsoletos ? 'Estado no registrado en inventario' : undefined} to={obsoletos && enlaceInventario(obsoletos.estado)} />
-      <IndicadorResumen compacto etiqueta="Técnicos disponibles" valor={disponibles === undefined ? null : `${disponibles} de ${equipo.length}`} icono={UsersRound} to="#carga-equipo" />
-      <IndicadorResumen compacto etiqueta="Tickets del periodo" valor={totalPeriodo} icono={ListChecks} detalle={periodo} to={desglose && periodoBandeja(desglose)} />
-      <IndicadorResumen compacto etiqueta="Satisfacción de atención" valor={cuenta == null ? null : `${numero(cuenta)}/5`} icono={Star}
-        detalle={desglose ? desglose.valoraciones ? `${numero(desglose.valoraciones)} valoraciones · 30 días` : 'Sin valoraciones en el periodo' : undefined} to={reporteAtencion} />
-    </section>
-
-    <Panel titulo="Necesitan atención ya" descripcion="Hasta seis tickets de la vista seleccionada.">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label="Tipo de atención" className="flex flex-wrap gap-1.5">
-          {ATENCION.map(({ clave, etiqueta }, indice) => <button type="button" key={clave} aria-pressed={vista === indice}
-            className={cn('min-h-10 rounded-lg border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring',
-              vista === indice ? 'border-primary/45 bg-primary-soft text-primary-strong' : 'border-border bg-surface hover:bg-muted')}
-            onClick={() => elegirVista(indice)}>{etiqueta}</button>)}
+      <div className="flex w-full flex-wrap justify-between gap-x-4 gap-y-1 border-b border-border pb-3 text-sm text-muted-foreground">
+        <span>{alcance}</span><span>{datos && `Actualizado ${fechaHora(datos.actualizado_en)}`}</span>
+      </div>
+    </header>
+    {resumen.isPending ? <div className="md:col-span-12"><SkeletonKpis cantidad={3} /></div>
+    : resumen.isError || !datos ? <div className="md:col-span-12"><ErrorState compacto mensaje="No pudimos cargar el Resumen." alReintentar={() => void resumen.refetch()} /></div>
+    : <>
+      <section aria-label="Situación de tickets" className="grid gap-3 sm:grid-cols-3 md:col-span-12 lg:gap-4">
+        <IndicadorResumen destacado etiqueta="Total de tickets" valor={datos.total} icono={ListChecks} alAbrir={() => verTickets('Total de tickets')} />
+        <IndicadorResumen etiqueta="Abiertos" valor={datos.abiertos} icono={Inbox} alAbrir={() => verTickets('Tickets abiertos', { solo_abiertos: true })} />
+        <IndicadorResumen etiqueta="Cerrados" valor={datos.cerrados} icono={TicketCheck} alAbrir={() => verTickets('Tickets cerrados', { estado: 'cerrado' })} />
+      </section>
+      <section aria-label="Proporción de tickets" className="rounded-xl border border-border bg-surface px-4 py-3 md:col-span-12">
+        <Proporcion datos={datos} verTickets={verTickets} />
+      </section>
+      <div className="flex flex-wrap justify-between gap-2 text-sm md:col-span-12">
+        <h2 className="font-semibold">Operación actual</h2><span className="text-muted-foreground">{ambito}</span>
+      </div>
+      <section aria-label="Indicadores operativos" className="grid grid-cols-2 gap-3 md:col-span-12 lg:grid-cols-4 lg:gap-4">
+        {([['criticos', Flame, 'peligro'], ['sin_asignar', UsersRound, 'aviso'], ['sla_riesgo', Clock, 'aviso']] as const).map(([clave, Icono, tono]) => {
+          const item = ATENCION.find(estado => estado.clave === clave)!
+          return <IndicadorResumen key={clave} compacto etiqueta={item.etiqueta} valor={datos[clave]} icono={Icono}
+            tono={datos[clave] ? tono : undefined} alAbrir={() => verActuales(item.etiqueta, item.filtro)} />
+        })}
+        <IndicadorResumen compacto etiqueta="Mis asignaciones" valor={datos.mios} icono={Inbox} detalle="Personal"
+          alAbrir={() => verActuales('Mis asignaciones', { tecnico_id: datos.tecnico_id, solo_abiertos: true })} />
+      </section>
+      <div className="grid min-w-0 items-start gap-4 md:col-span-12 xl:grid-cols-12 lg:gap-5">
+        <ResumenGraficos datos={datos} base={base} alcance={alcance} abrir={abrir} />
+      </div>
+      <section className="min-w-0 md:col-span-12">
+        <Panel titulo="Estado del inventario" descripcion={`Inventario actual · ${ambito}. Las fallas confirmadas corresponden al periodo elegido.`}>
+          <Inventario datos={datos} ubicacion={ubicacion} puedeVer={sesion.puede('equipos.ver')}
+            abrirInventario={(titulo, filtros) => abrir({ tipo: 'inventario', titulo, filtros: { ...ubicacion, ...filtros }, contexto: `Inventario actual · ${ambito}` })}
+            verFallas={() => verTickets('Equipos con falla física confirmada', { agrupar_fallas: true })} />
+        </Panel>
+      </section>
+      <div className="grid min-w-0 items-start gap-4 md:col-span-12 lg:grid-cols-12 lg:gap-5">
+        <ResumenRankings datos={datos} base={base} alcance={alcance} abrir={abrir} />
+      </div>
+      <div className="grid min-w-0 items-start gap-4 md:col-span-12 xl:grid-cols-12 lg:gap-5">
+        <div className="min-w-0 xl:col-span-7"><Atencion datos={datos} filtros={ubicacion} verTickets={verActuales} /></div>
+        <div className="min-w-0 space-y-4 xl:col-span-5">
+          <Panel titulo="Carga del Equipo TI" descripcion="Disponibilidad actual de toda la municipalidad.">
+            {equipo.isPending ? <SkeletonPanel filas={3} /> : equipo.isError ? (
+              <ErrorState compacto mensaje="No pudimos cargar el equipo." alReintentar={() => void equipo.refetch()} />
+            ) : <Equipo equipo={equipo.data?.items ?? []} abrir={abrir} />}
+          </Panel>
+          <Satisfaccion promedio={datos.satisfaccion_promedio} cantidad={datos.gestion.valoraciones} periodo={periodo}
+            abrir={() => verTickets('Valoraciones de atención', { estado: 'cerrado', con_valoracion: true })} />
         </div>
-        <Link className="flex items-center gap-1 text-sm font-semibold text-primary-strong hover:underline" to={`/panel/tickets?${atencion.destino}`}>
-          Abrir vista completa <ArrowRight size={15} aria-hidden />
-        </Link>
       </div>
-      {urgentes.isLoading ? <SkeletonPanel filas={3} /> : urgentes.isError ? (
-        <ErrorState compacto mensaje="No pudimos cargar los tickets de esta vista." alReintentar={() => void urgentes.refetch()} />
-      ) : urgentes.data?.items.length ? <ul className="divide-y divide-border">
-        {urgentes.data.items.map(ticket => <li key={ticket.id} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
-          <div className="min-w-0">
-            <Link to={`/panel/tickets/${ticket.id}`} className="block min-w-0 font-semibold text-primary-strong hover:underline">
-              <span className="block font-mono text-xs">{ticket.codigo}</span>
-              <span className="block break-words">{ticket.asunto}</span>
-            </Link>
-            <p className="mt-0.5 break-words text-sm text-muted-foreground">
-              {[ticket.reporte_para !== 'oficina' ? ticket.afectado_nombre : null, ticket.oficina_nombre].filter(Boolean).join(' · ') || 'Afectado sin registrar'}
-            </p>
-          </div>
-          <div className="min-w-0 text-sm"><EquipoTicket ticket={ticket} />
-            <p className="mt-0.5 break-words text-muted-foreground">{ticket.tecnico_nombre || 'Sin asignar'}</p>
-          </div>
-          <div className="flex flex-wrap gap-1.5 sm:justify-end">
-            <EstadoBadge estado={ticket.estado} tamano="sm" /><PrioridadBadge prioridad={ticket.prioridad} tamano="sm" />
-          </div>
-        </li>)}
-      </ul> : <p className="py-4 text-sm text-muted-foreground">No hay tickets en esta vista.</p>}
-    </Panel>
-
-    <ResumenGestion resumen={gestion} />
-
-    <section id="carga-equipo" className="scroll-mt-24" aria-label="Carga del equipo">
-      <Panel titulo="Carga del equipo" descripcion="Disponibilidad según horario y ausencias. La carga compara las asignaciones con la capacidad diaria."
-        acciones={<Link className="text-sm font-semibold text-primary-strong hover:underline" to="/panel/equipo-ti">Ver Equipo TI</Link>}>
-        {panel.isLoading ? <SkeletonPanel filas={4} /> : panel.isError ? (
-          <ErrorState compacto mensaje="No pudimos cargar el equipo." alReintentar={() => void panel.refetch()} />
-        ) : !equipo.length ? <p className="text-sm text-muted-foreground">Sin integrantes activos para mostrar.</p> : (
-          <ul className="divide-y divide-border">{[...equipo].sort((a, b) => b.porcentaje_carga - a.porcentaje_carga).map(tecnico =>
-            <FilaTecnico key={tecnico.tecnico_id} tecnico={tecnico} />)}</ul>
-        )}
-      </Panel>
-    </section>
+    </>}
+    <DetalleResumen seleccion={detalle} cerrar={() => setDetalle(null)} restaurarFoco={() => foco.current?.focus({ preventScroll: true })}
+      filaTecnico={tecnico => <FilaTecnico key={tecnico.tecnico_id} tecnico={tecnico} />} />
   </div>
+}
+
+type VerTickets = (titulo: string, filtros?: FiltrosTicket) => void
+
+function Proporcion({ datos, verTickets }: { datos: ResumenEjecutivo; verTickets: VerTickets }) {
+  const abiertos = datos.total ? 100 * datos.abiertos / datos.total : 0
+  const cerrados = datos.total ? 100 * datos.cerrados / datos.total : 0
+  const porcentaje = new Intl.NumberFormat('es-PE', { style: 'percent', maximumFractionDigits: 1 })
+  return <div className="space-y-2">
+    <div className="flex flex-wrap justify-between gap-2 text-sm">
+      <button className="font-semibold hover:underline" onClick={() => verTickets('Tickets abiertos', { solo_abiertos: true })}>
+        <span className="mr-2 inline-block size-2.5 rounded-sm bg-resumen-abierto" aria-hidden />
+        {numero(datos.abiertos)} abiertos · {porcentaje.format(abiertos / 100)}
+      </button>
+      <button className="font-semibold hover:underline" onClick={() => verTickets('Tickets cerrados', { estado: 'cerrado' })}>
+        <span className="mr-2 inline-block size-2.5 rounded-sm bg-resumen-cerrado" aria-hidden />
+        {numero(datos.cerrados)} cerrados · {porcentaje.format(cerrados / 100)}
+      </button>
+    </div>
+    <div className="flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+      <span className="bg-resumen-abierto" style={{ width: `${abiertos}%` }} /><span className="bg-resumen-cerrado" style={{ width: `${cerrados}%` }} />
+    </div>
+  </div>
+}
+
+function Inventario({ datos, ubicacion, puedeVer, abrirInventario, verFallas }: {
+  datos: ResumenEjecutivo
+  ubicacion: Pick<FiltrosActivos, 'zona_id' | 'oficina_id'>
+  puedeVer: boolean
+  abrirInventario: (titulo: string, filtros: FiltrosActivos) => void
+  verFallas: () => void
+}) {
+  const gestion = datos.gestion
+  const estados = [
+    { etiqueta: 'Operativos', estado: estadoRegistrado(gestion, 'operativo') },
+    { etiqueta: 'En reparación', estado: estadoRegistrado(gestion, 'en reparación') },
+    { etiqueta: 'Obsoletos', estado: estadoRegistrado(gestion, 'obsoleto') },
+  ]
+  const destacados = new Set(estados.map(item => item.estado?.estado))
+  const restantes = gestion.inventario.filter(item => !destacados.has(item.estado ?? undefined) || !item.estado)
+  const total = gestion.inventario.reduce((suma, item) => suma + item.total, 0)
+  return <>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <IndicadorResumen compacto etiqueta="Registrados" valor={total} icono={HardDrive}
+        alAbrir={puedeVer ? () => abrirInventario('Equipos registrados', ubicacion) : undefined} />
+      {estados.map(({ etiqueta, estado }) => <IndicadorResumen key={etiqueta} compacto etiqueta={etiqueta}
+        valor={estado?.total} icono={HardDrive} detalle={estado ? undefined : 'Estado sin registrar'}
+        alAbrir={puedeVer && estado ? () => abrirInventario(etiqueta, { estado: estado.estado }) : undefined} />)}
+      <IndicadorResumen compacto etiqueta="Equipos con falla física confirmada" valor={datos.fallas} icono={Wrench}
+        tono={datos.fallas ? 'peligro' : undefined} alAbrir={verFallas} />
+      <IndicadorResumen compacto etiqueta="Datos pendientes" valor={gestion.inventario_faltantes} icono={ListChecks}
+        alAbrir={puedeVer ? () => abrirInventario('Equipos con datos pendientes', { solo_faltantes: true }) : undefined} />
+    </div>
+    {restantes.length ? <details className="mt-3 text-sm">
+      <summary className="cursor-pointer font-semibold text-primary-strong">Otros estados del inventario</summary>
+      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2">{restantes.map(({ estado, total }) => <li key={estado ?? 'sin-estado'}>
+        {estado && puedeVer ? <button className="text-primary-strong hover:underline"
+          onClick={() => abrirInventario(estado, { estado })}>{estado} · {numero(total)}</button>
+        : <span>{estado || 'Sin estado registrado'} · {numero(total)}</span>}
+      </li>)}</ul>
+    </details> : null}
+  </>
+}
+
+function Atencion({ datos, filtros, verTickets }: { datos: ResumenEjecutivo; filtros: FiltrosTicket; verTickets: VerTickets }) {
+  const [vista, setVista] = useState(0)
+  const atencion = ATENCION[vista]
+  const urgentes = useTickets({ ...filtros, ...atencion.filtro, orden: 'urgencia', por_pagina: 5 }, true, false)
+  const abrir = () => verTickets(atencion.etiqueta, atencion.filtro)
+  return <Panel titulo="Atención prioritaria" descripcion="Casos abiertos que requieren intervención · ubicación seleccionada.">
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo de atención">
+      {ATENCION.map((item, i) => <button key={item.clave} type="button" aria-pressed={i === vista}
+        className={cn('min-h-9 rounded-lg border px-2.5 text-sm font-semibold', i === vista ? 'border-primary/40 bg-primary-soft text-primary-strong' : 'border-border hover:bg-muted')}
+        onClick={() => setVista(i)}>{item.etiqueta} · {numero(datos[item.clave])}</button>)}
+    </div>
+    {urgentes.isPending ? <SkeletonPanel filas={3} /> : urgentes.isError ? <ErrorState compacto mensaje="No pudimos cargar las prioridades."
+      alReintentar={() => void urgentes.refetch()} /> : urgentes.data?.items.length ? <ul className="mt-2 divide-y divide-border">
+      {urgentes.data.items.map(ticket => <li key={ticket.id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.95fr)_auto] sm:items-center">
+        <div className="min-w-0 break-words text-sm">
+          <Link to={`/panel/tickets/${ticket.id}`} className="font-semibold text-primary-strong hover:underline">
+            <span className="block font-mono text-xs">{ticket.codigo}</span>{ticket.asunto}
+          </Link>
+          <p className="text-muted-foreground">{[ticket.reporte_para !== 'oficina' ? ticket.afectado_nombre : null, ticket.oficina_nombre].filter(Boolean).join(' · ') || 'Afectado sin registrar'}</p>
+        </div>
+        <div className="min-w-0 text-sm"><EquipoTicket ticket={ticket} /><p className="break-words text-muted-foreground">{ticket.tecnico_nombre || 'Sin asignar'}</p></div>
+        <div className="flex flex-wrap gap-1"><EstadoBadge estado={ticket.estado} tamano="sm" /><PrioridadBadge prioridad={ticket.prioridad} tamano="sm" /></div>
+      </li>)}
+    </ul> : <p className="py-4 text-sm text-muted-foreground">No hay tickets en esta vista.</p>}
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-sm">
+      <button className="font-semibold text-primary-strong hover:underline" onClick={abrir}>Consultar {numero(datos[atencion.clave])} registros</button>
+      <Link className="font-semibold text-primary-strong hover:underline"
+        to={`/panel/tickets${consulta({ vista: 'todos_estados', ...filtros, ...atencion.filtro, solo_abiertos: '1' })}`}>
+        Abrir bandeja <ArrowUpRight size={14} className="inline" aria-hidden />
+      </Link>
+    </div>
+  </Panel>
+}
+
+function Equipo({ equipo, abrir }: { equipo: ItemPanelEquipo[]; abrir: (seleccion: SeleccionResumen) => void }) {
+  const disponibles = equipo.filter(tecnico => tecnico.estado === 'disponible').length
+  const prioridad = [...equipo].sort((a, b) => b.porcentaje_carga - a.porcentaje_carga).slice(0, 3)
+  return <>
+    <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2">
+      <p><strong className="text-2xl tabular-nums">{numero(disponibles)} de {numero(equipo.length)}</strong> <span className="text-sm text-muted-foreground">disponibles</span></p>
+      <button className="text-sm font-semibold text-primary-strong hover:underline"
+        onClick={() => abrir({ tipo: 'equipo', titulo: 'Disponibilidad y carga del Equipo TI', equipo, contexto: 'Estado actual · Toda la municipalidad' })}>
+        Consultar equipo <ArrowRight size={14} className="inline" aria-hidden />
+      </button>
+    </div>
+    <ul className="divide-y divide-border">{prioridad.map(tecnico => <FilaTecnico key={tecnico.tecnico_id} tecnico={tecnico} />)}</ul>
+  </>
 }
 
 function FilaTecnico({ tecnico }: { tecnico: ItemPanelEquipo }) {
   const porcentaje = Math.max(0, Math.round(tecnico.porcentaje_carga))
-  const apoyo = porcentaje >= 90
-  const tono = apoyo ? 'peligro' : porcentaje >= 60 ? 'aviso' : 'exito'
-  const sobreCupo = Math.max(0, tecnico.carga_asignados - tecnico.capacidad_diaria)
-  return <li className="grid gap-2 py-3 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-4">
-    <div className="flex min-w-0 items-center gap-2">
-      <AvatarTecnico id={tecnico.tecnico_id} nombre={tecnico.tecnico_nombre} tieneFoto={tecnico.tiene_foto} tamano="sm" />
-      <div className="min-w-0"><p className="break-words text-sm font-semibold">{tecnico.tecnico_nombre}</p>
-        <DisponibilidadBadge estado={tecnico.estado} etiqueta={tecnico.etiqueta} tamano="sm" /></div>
-    </div>
-    <div className="min-w-0">
-      <div className="flex flex-wrap justify-between gap-1 text-sm">
-        <Link className="font-semibold text-primary-strong hover:underline"
-          to={`/panel/tickets${consulta({ vista: 'abiertos', tecnico_id: tecnico.tecnico_id })}`}>
-          {numero(tecnico.carga_asignados)} asignados
-        </Link>
-        <span className="tabular-nums">{porcentaje}%</span>
+  const tono = porcentaje >= 90 ? 'bg-destructive' : porcentaje >= 60 ? 'bg-warning' : 'bg-success'
+  const plazo = tecnico.sla_mas_critico_min
+  return <li className="py-2.5">
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-2">
+        <AvatarTecnico id={tecnico.tecnico_id} nombre={tecnico.tecnico_nombre} tieneFoto={tecnico.tiene_foto} tamano="sm" />
+        <div className="min-w-0"><p className="break-words text-sm font-semibold">{tecnico.tecnico_nombre}</p>
+          <DisponibilidadBadge estado={tecnico.estado} etiqueta={tecnico.etiqueta} tamano="sm" /></div>
       </div>
-      <div role="meter" aria-label={`Carga de ${tecnico.tecnico_nombre}`} aria-valuemin={0} aria-valuemax={100}
-        aria-valuenow={Math.min(porcentaje, 100)} aria-valuetext={`${porcentaje}% de la capacidad diaria`}
-        className="my-1 h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className={cn('h-full rounded-full', TONO_BARRA[tono])} style={{ width: `${Math.min(porcentaje, 100)}%` }} />
-      </div>
-      <p className="text-xs text-muted-foreground">{numero(tecnico.capacidad_diaria)} al día · {numero(tecnico.carga_espera)} en espera</p>
+      <Link className="text-sm font-semibold text-primary-strong hover:underline" to={`/panel/tickets${consulta({ vista: 'abiertos', tecnico_id: tecnico.tecnico_id })}`}>
+        {numero(tecnico.carga_asignados)} asignados
+      </Link>
     </div>
-    <div className="space-y-1 text-sm">
-      {apoyo ? <p className="font-semibold text-destructive-strong">{sobreCupo ? `Necesita apoyo · ${sobreCupo} sobre el cupo` : 'Carga alta'}</p> : null}
-      {tecnico.satisfaccion_atencion == null ? <p className="text-xs text-muted-foreground">Sin valoraciones</p> :
-        <p className="flex items-center gap-1"><Star size={14} aria-hidden className="text-warning-strong" />
-          {numero(tecnico.satisfaccion_atencion)}/5 · {numero(tecnico.valoraciones_atencion)} valoraciones</p>}
-      {tecnico.ticket_actual_id && tecnico.ticket_actual_codigo ? <Link to={`/panel/tickets/${tecnico.ticket_actual_id}`}
-        className="block break-words text-xs font-medium text-primary-strong hover:underline">
-        Atendiendo {tecnico.ticket_actual_codigo}{tecnico.ticket_oficina ? ` · ${tecnico.ticket_oficina}` : ''}
-      </Link> : null}
-      {tecnico.sla_mas_critico_min != null ? <p className="text-xs text-warning-strong">
-        {tecnico.sla_mas_critico_min < 0 ? 'SLA vencido' : `SLA más cercano · ${numero(Math.round(tecnico.sla_mas_critico_min))} min`}
-      </p> : null}
-      {tecnico.ausencias?.length ? <p className="text-xs text-muted-foreground">
-        Ausencia: {tecnico.ausencias.map((ausencia: unknown) => {
-          const rango = ausencia as { inicio?: string; fin?: string }
-          return `${fechaNumerica(rango.inicio)} – ${fechaNumerica(rango.fin)}`
-        }).join(', ')}
-      </p> : null}
+    <div className="mt-2 h-1.5 rounded-full bg-muted" role="meter" aria-label={`Carga de ${tecnico.tecnico_nombre}`}
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(porcentaje, 100)} aria-valuetext={`${porcentaje}% de la capacidad diaria`}>
+      <div className={cn('h-full rounded-full', tono)} style={{ width: `${Math.min(porcentaje, 100)}%` }} />
+    </div>
+    <div className="mt-1 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+      <span>{porcentaje}% · {numero(tecnico.capacidad_diaria)} al día · {numero(tecnico.carga_espera)} en espera</span>
+      {porcentaje >= 90 ? <strong className="text-destructive-strong">Necesita apoyo</strong> : null}
+      {plazo != null ? <span className="text-warning-strong">{plazo <= 0 ? 'SLA vencido' : `SLA más cercano · ${numero(Math.ceil(plazo))} min`}</span> : null}
+      {tecnico.satisfaccion_atencion != null ? <span>{numero(tecnico.satisfaccion_atencion)}/5 · {numero(tecnico.valoraciones_atencion)} valoraciones</span> : null}
+      {tecnico.ticket_actual_id ? <Link to={`/panel/tickets/${tecnico.ticket_actual_id}`} className="text-primary-strong hover:underline">{tecnico.ticket_actual_codigo}</Link> : null}
+      {tecnico.ausencias?.length ? <span>Ausencia registrada</span> : null}
     </div>
   </li>
+}
+
+function Satisfaccion({ promedio, cantidad, periodo, abrir }: { promedio: number | null; cantidad: number; periodo: string; abrir: () => void }) {
+  return <Panel titulo="Satisfacción de atención" descripcion={periodo}>
+    <button onClick={abrir} className="group flex w-full min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-2 p-3 text-left hover:border-primary">
+      <span className="min-w-0">
+        <span className="block text-3xl font-bold tabular-nums">{promedio == null ? '—' : `${numero(promedio)}/5`}</span>
+        <span className="text-sm text-muted-foreground">{cantidad ? `${numero(cantidad)} valoraciones` : 'Sin valoraciones en el periodo'}</span>
+      </span>
+      {promedio != null ? <span className="flex gap-1 text-warning-strong" aria-label={`${numero(promedio)} de 5 estrellas`}>
+        {Array.from({ length: 5 }, (_, i) => <span className="relative" key={i} aria-hidden>
+          <Star size={20} /><span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${Math.min(1, Math.max(0, promedio - i)) * 100}%` }}>
+            <Star size={20} className="max-w-none fill-current" />
+          </span>
+        </span>)}
+      </span> : null}
+      <ArrowUpRight size={17} aria-hidden className="text-primary-strong" />
+    </button>
+  </Panel>
 }

@@ -9,7 +9,7 @@
  * NoPermission y no reintenta. El backend es la autoridad.
  */
 
-import { useMutation, useQuery, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
 
 import { api, consulta } from './cliente'
 import { claves } from './consultas'
@@ -165,10 +165,11 @@ export function useAjustesTicket() {
   })
 }
 
-export function useTickets(filtros: FiltrosTicket = {}, enabled = true) {
+export function useTickets(filtros: FiltrosTicket = {}, enabled = true, mostrarAnterior = true) {
   return useQuery({
     queryKey: claves.tickets(filtros),
     enabled,
+    placeholderData: mostrarAnterior ? keepPreviousData : undefined,
     queryFn: () => api.obtener<ListaTickets>(`/tickets${consulta(filtros)}`),
     retry: false,
   })
@@ -247,9 +248,11 @@ export function useVistasGuardadas() {
 
 /* ══ Inventario ══ */
 
-export function useActivos(filtros: FiltrosActivos = {}) {
+export function useActivos(filtros: FiltrosActivos = {}, enabled = true, mostrarAnterior = true) {
   return useQuery({
     queryKey: claves.activos(filtros),
+    enabled,
+    placeholderData: mostrarAnterior ? keepPreviousData : undefined,
     queryFn: () => api.obtener<ListaActivos>(`/activos${consulta(filtros)}`),
     retry: false,
   })
@@ -490,6 +493,15 @@ export function useMiHorarioPermiso() {
 }
 
 /* ══ Análisis e IA ══ */
+
+export function useResumenEjecutivo(filtros: { dias: string; zona_id?: string; oficina_id?: string }) {
+  return useQuery({
+    queryKey: [...claves.analiticaResumen, 'ejecutivo', filtros],
+    placeholderData: undefined,
+    queryFn: () => api.obtener<import('./tipos').ResumenEjecutivo>(`/analitica/resumen${consulta({ modo: 'ejecutivo', ...filtros })}`),
+    retry: false,
+  })
+}
 
 export function useResumenAnalitica() {
   return useQuery({

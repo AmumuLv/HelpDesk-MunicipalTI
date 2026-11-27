@@ -1,150 +1,196 @@
-import { Link } from 'react-router-dom'
-import type { useResumenAnalitica } from '../../api/hooks'
-import type { ResumenAnalitica } from '../../api/tipos'
+import { useState } from 'react'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ArrowRight } from 'lucide-react'
+import type { FiltrosTicket, ResumenEjecutivo } from '../../api/tipos'
 import { fechaNumerica, numero } from '../../dominio/formato'
-import { enlaceInventario, estadoRegistrado, periodoBandeja, type PeriodoResumen as Periodo } from '../../dominio/resumen'
-import { ErrorState, Panel } from '../base/Estructura'
-import { GraficoLinea } from '../graficos/Graficos'
+import { ContenidoTab, ListaTabs, Panel, Tab, TabsPanel } from '../base/Estructura'
+import type { AbrirDetalle } from './DetalleResumen'
 
-type Gestion = NonNullable<ResumenAnalitica['gestion']>
-type Fila = Gestion['dimensiones'][string][number]
+type Fila = ResumenEjecutivo['gestion']['dimensiones'][string][number]
+type Props = { datos: ResumenEjecutivo; base: FiltrosTicket; alcance: string; abrir: AbrirDetalle }
 
-const enlace = 'text-primary-strong hover:underline'
-const secundarios = [
-  ['tipos', 'Tipos de equipo o componente', 'tipo_activo'],
-  ['programas', 'Programas y sistemas', 'sistema_afectado'],
-  ['reportantes', 'Personas que reportaron', 'reportante_id'],
-  ['afectados', 'Personas afectadas', 'afectado_id'],
-] as const
+const etiquetas = {
+  oficinas: 'Oficinas',
+  zonas: 'Zonas',
+  categorias: 'Categorías',
+  programas: 'Programas',
+  tipos: 'Tipos de equipo',
+  afectados: 'Personas afectadas',
+  reportantes: 'Personas que reportaron',
+}
 
-export function ResumenGestion({ resumen }: { resumen: ReturnType<typeof useResumenAnalitica> }) {
-  const data = resumen.data
-  const gestion = data?.gestion
-  if (!data || !gestion) {
-    return <Panel titulo="Incidencias e inventario">
-      {resumen.isPending ? <p role="status" className="text-sm">Cargando indicadores…</p> : (
-        <ErrorState compacto mensaje="No se pudieron cargar los indicadores." alReintentar={() => void resumen.refetch()} />
-      )}
-    </Panel>
+const CAMPOS: Record<keyof typeof etiquetas | 'equipos' | 'conjuntos', keyof FiltrosTicket> = {
+  oficinas: 'oficina_id', zonas: 'zona_id', categorias: 'categoria', programas: 'sistema_afectado',
+  tipos: 'tipo_activo', afectados: 'afectado_id', reportantes: 'reportante_id', equipos: 'activo_id', conjuntos: 'conjunto_id',
+}
+
+export function ResumenGraficos({ datos, base, alcance, abrir }: Props) {
+  const [lugar, setLugar] = useState('oficinas')
+  const serie = datos.gestion.serie ?? []
+  const filas = datos.gestion.dimensiones
+  const verDia = (fecha: string, cierre: boolean) => {
+    abrir({
+      tipo: 'tickets', titulo: cierre ? 'Tickets cerrados el día' : 'Tickets creados el día',
+      filtros: { ...base, fecha_desde: fecha, fecha_hasta: fecha, fecha_por: cierre ? 'cierre' : 'creacion' },
+      contexto: [fechaNumerica(fecha), alcance].join(' · '),
+    })
   }
-  const periodo = `Del ${fechaNumerica(gestion.desde)} al ${fechaNumerica(gestion.hasta)}`
-  const reparacion = estadoRegistrado(gestion, 'en reparación')
-  const mantenimiento = estadoRegistrado(gestion, 'en mantenimiento')
-  const evaluacion = estadoRegistrado(gestion, 'pendiente de evaluación técnica', 'en evaluación técnica', 'en evaluación')
-  const serie = gestion.serie ?? []
-
   return <>
-    <Panel titulo="Incidencias e inventario" descripcion={`Tickets creados en el periodo. ${periodo}.`}>
-      <div className="flex flex-wrap gap-x-5 gap-y-2 border-b border-border pb-3 text-sm">
-        {([['nuevo', 'nuevos'], ['en_progreso', 'en progreso'], ['en_espera', 'en espera'], ['cerrado', 'cerrados']] as const).map(([estado, etiqueta]) =>
-          <Link key={estado} className={enlace} to={periodoBandeja(gestion, { estado })}>{numero(gestion.estados[estado] ?? 0)} {etiqueta}</Link>
-        )}
-      </div>
-      <div className="mt-4 grid gap-5 lg:grid-cols-2">
-        <Distribucion titulo="Oficinas con más incidencias" campo="oficina_id" filas={gestion.dimensiones.oficinas ?? []} periodo={gestion} />
-        <Distribucion titulo="Zonas con más incidencias" campo="zona_id" filas={gestion.dimensiones.zonas ?? []} periodo={gestion} />
-      </div>
-    </Panel>
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Panel titulo="Incidencias por categoría">
-        <ListaDimension filas={gestion.dimensiones.categorias ?? []} campo="categoria" periodo={gestion} barras />
+    <div className="min-w-0 xl:col-span-7">
+      <Panel titulo="Evolución de incidencias" descripcion="Movimientos de creación y cierre por fecha de cada evento.">
+        <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+          <button className="hover:underline" onClick={() => abrir({ tipo: 'tickets', titulo: 'Tickets creados en el periodo', filtros: base, contexto: alcance })}>
+            <Leyenda tono="bg-resumen-abierto" titulo={`${numero(datos.total)} creados`} />
+          </button>
+          <button className="hover:underline" onClick={() => abrir({
+            tipo: 'tickets', titulo: 'Tickets cerrados en el periodo', filtros: { ...base, fecha_por: 'cierre' }, contexto: alcance,
+          })}>
+            <Leyenda tono="bg-resumen-cerrado" titulo={`${numero(serie.reduce((total, punto) => total + (punto.cerrados ?? 0), 0))} cerrados`} />
+          </button>
+        </div>
+        <div className="h-56 w-full min-w-0 sm:h-64" role="group" aria-label="Histograma de incidencias">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+            <BarChart data={serie} margin={{ top: 5, left: -22, right: 8 }}>
+              <CartesianGrid stroke="var(--color-border)" vertical={false} strokeDasharray="3 3" />
+              <XAxis dataKey="fecha" tickFormatter={(valor: string) => fechaNumerica(valor).slice(0, 5)}
+                tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }} minTickGap={20} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }} />
+              <Tooltip isAnimationActive={false} labelFormatter={valor => fechaNumerica(String(valor))}
+                contentStyle={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', borderRadius: 8 }}
+                labelStyle={{ color: 'var(--color-foreground)' }} itemStyle={{ color: 'var(--color-foreground)' }} />
+              <Bar dataKey="valor" name="Creados" fill="var(--color-resumen-abierto)" radius={[3, 3, 0, 0]} isAnimationActive={false}
+                className="cursor-pointer" onClick={punto => { if (punto.payload?.fecha) verDia(punto.payload.fecha, false) }} />
+              <Bar dataKey="cerrados" name="Cerrados" fill="var(--color-resumen-cerrado)" radius={[3, 3, 0, 0]} isAnimationActive={false}
+                className="cursor-pointer" onClick={punto => { if (punto.payload?.fecha) verDia(punto.payload.fecha, true) }} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer font-semibold text-primary-strong">Consultar cantidades por día</summary>
+          <div className="mt-2 max-h-56 overflow-auto">
+            <table className="w-full text-left">
+              <caption className="sr-only">Tickets creados y cerrados por día</caption>
+              <thead className="sticky top-0 bg-surface-2"><tr><th scope="col">Fecha</th><th scope="col">Creados</th><th scope="col">Cerrados</th></tr></thead>
+              <tbody className="divide-y divide-border">{[...serie].reverse().map(punto => <tr key={punto.fecha}>
+                <th scope="row" className="py-2 font-medium">{fechaNumerica(punto.fecha)}</th>
+                <td><button className="min-h-8 min-w-8 text-primary-strong hover:underline" aria-label={`${punto.valor} creados el ${fechaNumerica(punto.fecha)}`}
+                  onClick={() => verDia(punto.fecha, false)}>{numero(punto.valor)}</button></td>
+                <td><button className="min-h-8 min-w-8 text-primary-strong hover:underline" aria-label={`${punto.cerrados ?? 0} cerrados el ${fechaNumerica(punto.fecha)}`}
+                  onClick={() => verDia(punto.fecha, true)}>{numero(punto.cerrados ?? 0)}</button></td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </details>
       </Panel>
-      <div className="min-w-0">
-        <GraficoLinea titulo="Tickets creados por día" descripcion={periodo} unidad="tickets"
-          datos={serie.map(({ fecha, valor }) => ({ etiqueta: fecha, valor }))} />
-      </div>
     </div>
-    <Panel titulo="Equipos que requieren atención" descripcion="Vínculos históricos de tickets del periodo y estado actual del inventario.">
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div>
-          <h3 className="mb-1 text-sm font-semibold">Equipos individuales con incidencias</h3>
-          <ListaDimension filas={gestion.dimensiones.equipos ?? []} campo="activo_id" periodo={gestion} />
-        </div>
-        <div>
-          <h3 className="mb-1 text-sm font-semibold">Conjuntos con incidencias</h3>
-          <ListaDimension filas={gestion.dimensiones.conjuntos ?? []} campo="conjunto_id" periodo={gestion} />
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-3 text-sm">
-        <Link className={enlace} to={enlaceInventario()}>{numero(data.total_activos)} equipos registrados</Link>
-        <Link className={enlace} to="/panel/equipos?zona_id=&solo_faltantes=1&responsables_pendientes=0">
-          {numero(data.activos_con_datos_faltantes)} con datos por completar
-        </Link>
-        {[reparacion, mantenimiento, evaluacion].map(fila => fila && <Link key={fila.estado} className={enlace} to={enlaceInventario(fila.estado)}>
-          {fila.estado} · {numero(fila.total)}
-        </Link>)}
-      </div>
-      <details className="mt-3 text-sm">
-        <summary className="cursor-pointer font-semibold">Estados del inventario</summary>
-        <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
-          {gestion.inventario.map(fila => <li key={fila.estado || 'sin-estado'}>
-            {fila.estado ? <Link className={enlace} to={enlaceInventario(fila.estado)}>{fila.estado} · {numero(fila.total)}</Link> :
-              <span>Sin estado registrado · {numero(fila.total)}</span>}
-          </li>)}
-        </ul>
-      </details>
-      <details className="mt-3 text-sm">
-        <summary className="cursor-pointer font-semibold">Otros desgloses de incidencias</summary>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          {secundarios.map(([grupo, titulo, campo]) => <div key={grupo}>
-            <h3 className="font-semibold">{titulo}</h3>
-            <ListaDimension filas={gestion.dimensiones[grupo] ?? []} campo={campo} periodo={gestion} />
-          </div>)}
-        </div>
-      </details>
-    </Panel>
+    <div className="min-w-0 xl:col-span-5">
+      <Panel titulo="Incidencias por ubicación">
+        <TabsPanel valor={lugar} alCambiar={setLugar}>
+          <ListaTabs><Tab valor="oficinas">Oficinas</Tab><Tab valor="zonas">Zonas</Tab></ListaTabs>
+          {(['oficinas', 'zonas'] as const).map(clave => <ContenidoTab valor={clave} key={clave}>
+            <Distribucion filas={filas[clave] ?? []} campo={clave} base={base} alcance={alcance} abrir={abrir} />
+          </ContenidoTab>)}
+        </TabsPanel>
+      </Panel>
+    </div>
   </>
 }
 
-function Distribucion({ titulo, campo, filas, periodo }: { titulo: string; campo: string; filas: Fila[]; periodo: Periodo }) {
-  const maximo = Math.max(1, ...filas.map(fila => fila.total))
-  return <section className="min-w-0">
-    <h3 className="text-sm font-semibold">{titulo}</h3>
-    {filas.length ? <table aria-label={titulo} className="mt-2 w-full table-fixed text-xs sm:text-sm">
-      <thead className="text-xs text-muted-foreground"><tr>
-        <th scope="col" className="w-[46%] text-left">Ubicación</th>
-        <th scope="col" className="text-right">Abiertos</th>
-        <th scope="col" className="text-right">Cerrados</th>
-        <th scope="col" className="text-right">Total</th>
-      </tr></thead>
-      <tbody className="divide-y divide-border">{filas.map(fila => {
-        const filtro = { [campo]: fila.valor }
-        return <tr key={fila.valor}>
-          <th scope="row" className="break-words py-2 pr-2 text-left font-medium">
-            {fila.nombre}<Barra total={fila.total} maximo={maximo} />
-          </th>
-          <td className="text-right tabular-nums">{fila.abiertos === undefined ? '—' :
-            <Link aria-label={`${fila.nombre}, ${fila.abiertos} abiertos`} className={enlace}
-              to={periodoBandeja(periodo, { ...filtro, solo_abiertos: '1' })}>{numero(fila.abiertos)}</Link>}</td>
-          <td className="text-right tabular-nums">{fila.cerrados === undefined ? '—' :
-            <Link aria-label={`${fila.nombre}, ${fila.cerrados} cerrados`} className={enlace}
-              to={periodoBandeja(periodo, { ...filtro, estado: 'cerrado' })}>{numero(fila.cerrados)}</Link>}</td>
-          <td className="text-right font-semibold tabular-nums">
-            <Link aria-label={`${fila.nombre}, ${fila.total} en total`} className={enlace}
-              to={periodoBandeja(periodo, filtro)}>{numero(fila.total)}</Link>
-          </td>
-        </tr>
-      })}</tbody>
-    </table> : <SinRegistros />}
-  </section>
+export function ResumenRankings({ datos, base, alcance, abrir }: Props) {
+  const filas = datos.gestion.dimensiones
+  return <>
+    {([['equipos', 'Equipos individuales con más incidencias'], ['conjuntos', 'Conjuntos con más incidencias']] as const).map(([clave, titulo]) =>
+      <div className="min-w-0 lg:col-span-6" key={clave}>
+        <Panel titulo={titulo}><Ranking filas={filas[clave] ?? []} campo={clave} base={base} alcance={alcance} abrir={abrir} /></Panel>
+      </div>,
+    )}
+    <div className="min-w-0 lg:col-span-6">
+      <RankingsTabs titulo="Motivos de incidencia" claves={['categorias', 'programas', 'tipos']} datos={datos} base={base} alcance={alcance} abrir={abrir} />
+    </div>
+    <div className="min-w-0 lg:col-span-6">
+      <RankingsTabs titulo="Personas" claves={['afectados', 'reportantes']} datos={datos} base={base} alcance={alcance} abrir={abrir} />
+    </div>
+  </>
 }
 
-function ListaDimension({ filas, campo, periodo, barras = false }: { filas: Fila[]; campo: string; periodo: Periodo; barras?: boolean }) {
-  const maximo = Math.max(1, ...filas.map(fila => fila.total))
-  return filas.length ? <ul className="divide-y divide-border">{filas.map(fila => <li key={fila.valor} className="py-2">
-    <Link className={`flex justify-between gap-2 text-sm ${enlace}`} to={periodoBandeja(periodo, { [campo]: fila.valor })}>
-      <span className="min-w-0 break-words">{fila.nombre}</span><strong className="tabular-nums">{numero(fila.total)}</strong>
-    </Link>
-    {barras ? <Barra total={fila.total} maximo={maximo} /> : null}
-  </li>)}</ul> : <SinRegistros />
+function RankingsTabs({ titulo, claves, datos, base, alcance, abrir }: Props & { titulo: string; claves: (keyof typeof etiquetas)[] }) {
+  const [tab, setTab] = useState<string>(claves[0])
+  return <Panel titulo={titulo}>
+    <TabsPanel valor={tab} alCambiar={setTab}>
+      <ListaTabs>{claves.map(clave => <Tab key={clave} valor={clave}>{etiquetas[clave]}</Tab>)}</ListaTabs>
+      {claves.map(clave => <ContenidoTab valor={clave} key={clave}>
+        <Ranking filas={datos.gestion.dimensiones[clave] ?? []} campo={clave} base={base} alcance={alcance} abrir={abrir} />
+      </ContenidoTab>)}
+    </TabsPanel>
+  </Panel>
 }
 
-function Barra({ total, maximo }: { total: number; maximo: number }) {
-  return <div aria-hidden className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
-    <div className="h-full rounded-full bg-primary/65" style={{ width: `${100 * total / maximo}%` }} />
+function Leyenda({ tono, titulo }: { tono: string; titulo: string }) {
+  return <span className="inline-flex items-center gap-2"><span aria-hidden className={`size-2.5 rounded-sm ${tono}`} />{titulo}</span>
+}
+
+function Distribucion({ filas, campo, base, alcance, abrir }: {
+  filas: Fila[]; campo: 'oficinas' | 'zonas'; base: FiltrosTicket; alcance: string; abrir: AbrirDetalle
+}) {
+  if (!filas.length) return <SinRegistros />
+  const max = Math.max(1, ...filas.map(fila => fila.total))
+  return <div className="mt-3">
+    <div className="flex flex-wrap gap-3 text-sm"><Leyenda tono="bg-resumen-abierto" titulo="Abiertos" /><Leyenda tono="bg-resumen-cerrado" titulo="Cerrados" /></div>
+    <ul className="mt-2 divide-y divide-border" aria-label={etiquetas[campo]}>
+      {filas.map(fila => {
+        const filtros = { ...base, [CAMPOS[campo]]: fila.valor }
+        function ver(titulo: string, extra: FiltrosTicket = {}) {
+          abrir({ tipo: 'tickets', titulo: `${fila.nombre} · ${titulo}`, filtros: { ...filtros, ...extra }, contexto: alcance })
+        }
+        return <li key={fila.valor} className="py-2.5">
+          <button onClick={() => ver('Todos los tickets')} aria-label={`${fila.nombre}, ${fila.total} en total`}
+            className="flex w-full items-start justify-between gap-2 text-left text-sm font-semibold hover:text-primary-strong hover:underline">
+            <span className="min-w-0 break-words">{fila.nombre}</span><span className="shrink-0 tabular-nums">{numero(fila.total)}</span>
+          </button>
+          <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+            <span className="bg-resumen-abierto" style={{ width: `${100 * (fila.abiertos ?? 0) / max}%` }} />
+            <span className="bg-resumen-cerrado" style={{ width: `${100 * (fila.cerrados ?? 0) / max}%` }} />
+          </div>
+          <div className="mt-1 flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+            <button className="hover:underline" onClick={() => ver('Abiertos', { solo_abiertos: true })}>{numero(fila.abiertos ?? 0)} abiertos</button>
+            <button className="hover:underline" onClick={() => ver('Cerrados', { estado: 'cerrado' })}>{numero(fila.cerrados ?? 0)} cerrados</button>
+          </div>
+        </li>
+      })}
+    </ul>
   </div>
 }
 
-function SinRegistros() {
-  return <p className="mt-1 text-sm text-muted-foreground">Sin registros en el periodo.</p>
+function Ranking({ filas, campo, base, alcance, abrir }: {
+  filas: Fila[]; campo: keyof typeof CAMPOS; base: FiltrosTicket; alcance: string; abrir: AbrirDetalle
+}) {
+  if (!filas.length) return <SinRegistros />
+  const max = Math.max(1, ...filas.map(fila => fila.total))
+  const identificaEquipo = campo === 'equipos' || campo === 'conjuntos'
+  return <ul className="divide-y divide-border">{filas.map(fila => {
+    const homonimo = identificaEquipo && filas.some(otra => otra.valor !== fila.valor &&
+      otra.nombre === fila.nombre && otra.oficina === fila.oficina && otra.zona === fila.zona && otra.codigo === fila.codigo)
+    const referencia = homonimo ? `Ref. ${fila.valor.slice(-6).toUpperCase()}` : ''
+    const detalle = [fila.oficina, fila.zona, fila.codigo, referencia].filter(Boolean).join(' · ')
+    return <li key={fila.valor}>
+      <button className="group block w-full rounded-md px-1 py-2.5 text-left hover:bg-muted/50"
+        onClick={() => abrir({
+          tipo: 'tickets', titulo: referencia ? `${fila.nombre} · ${referencia}` : fila.nombre,
+          filtros: { ...base, [CAMPOS[campo]]: fila.valor }, contexto: alcance,
+        })}>
+        <span className="flex items-start justify-between gap-3 text-sm">
+          <span className="min-w-0 break-words font-semibold">{fila.nombre}</span>
+          <span className="flex shrink-0 items-center gap-2 font-semibold tabular-nums text-primary-strong">
+            {numero(fila.total)}<ArrowRight size={14} aria-hidden className="opacity-60" />
+          </span>
+        </span>
+        {detalle ? <span className="mt-0.5 block break-words text-sm text-muted-foreground">{detalle}</span> : null}
+        <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+          <span className="block h-full rounded-full bg-resumen-abierto opacity-75" style={{ width: `${100 * fila.total / max}%` }} />
+        </span>
+      </button>
+    </li>
+  })}</ul>
 }
+
+function SinRegistros() { return <p className="py-4 text-sm text-muted-foreground">Sin registros en el periodo.</p> }
