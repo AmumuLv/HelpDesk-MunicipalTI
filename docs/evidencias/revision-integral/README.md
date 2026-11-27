@@ -43,7 +43,11 @@ La revisión se realizó en un worktree independiente y el proyecto Docker `help
 - Preferencia de tema y navegación en `tema-inicial.js`, `tema.ts`, `Sesion.tsx`, `Reportar.tsx`, `MisEquipos.tsx` y `Perfil.tsx`.
 - Contrato TypeScript en `frontend/openapi.json`, `esquema-api.ts` y `tipos.ts`. Pruebas en `backend/tests/test_revision_*.py` y `frontend/pruebas/revision-integral.spec.ts`.
 
-## Pendientes y riesgos
+## Continuación de la revisión
+
+Los cambios siguientes quedaron registrados en la rama `diseno/nuevo-concepto`. Consulta el [informe de cierre y sus salidas](continuacion/README.md) para comprobar el Resumen de gestión, la revisión anual, las reaperturas, las fotos en conversaciones y los modelos locales.
+
+## Pendientes y riesgos de la primera entrega
 
 - **Pendiente | Auditoría anual.** La operación que cambia o elimina registros queda pendiente de plazos institucionales, autorización, protocolo de bloqueo por investigación y respaldo restaurado. La conservación actual sigue activa.
 - **Pendiente | IA local.** Falta incorporar LinearSVC de categorías con confirmaciones de TI, DBSCAN e Isolation Forest. La relevancia de KNN requiere un conjunto de casos evaluados por TI. La validación predictiva municipal sigue pendiente de historial autorizado. El laboratorio tenía 28 equipos, 50 tickets vigentes y cero eventos con categoría elegida en la muestra de navegador. Las pruebas ficticias prueban el algoritmo y ese recuento describe solo el laboratorio. [Agregados ficticios](39-datos-ia-ficticios.txt)

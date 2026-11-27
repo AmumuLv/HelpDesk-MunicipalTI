@@ -1,0 +1,71 @@
+﻿Fecha: 2026-11-26T20:13:23.8367440-05:00 Commit de partida: b80c6db4b009a372ca9a68914abeb43ff44453ae Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/8 -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 tests python -m pytest -v -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_auditoria_ia_integrada.py tests/test_auditoria_integracion.py tests/test_ayuda_analisis.py tests/test_borrado_organizacion.py tests/test_campana_claves_duplicadas.py tests/test_catalogo_reporte.py tests/test_cierre_y_reapertura.py tests/test_conocimiento_relevo_ia.py tests/test_consultas_chatbot.py tests/test_conteos_tickets.py tests/test_contexto_herramientas_analisis.py tests/test_contexto_roles.py tests/test_datos_predictivos.py tests/test_explain_tickets_inventario.py tests/test_ia_aplicar_permisos.py tests/test_imagenes_webp.py tests/test_importacion_excel.py tests/test_importacion_y_perfiles.py tests/test_impresora_usb.py tests/test_lectura_analisis.py tests/test_mas_flujos.py tests/test_organizacion_desactivar.py tests/test_organizacion_inventario.py tests/test_personas_excel.py tests/test_plantilla_reglas.py tests/test_presentacion_ticket.py tests/test_puesta_en_marcha.py tests/test_regresiones_permisos_asignacion.py tests/test_resiliencia_concurrencia.py tests/test_revision_conteos.py tests/test_revision_prevencion.py tests/test_seguridad_publicacion.py tests/test_sesiones_seguridad.py tests/test_sincronizacion.py tests/test_usuarios_flujos.py tests/test_worker_auditoria.py 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-daba16e8e24c Creating 
+ Container helpdesk-revision-integral-tests-run-daba16e8e24c Created 
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.7.0
+rootdir: /app
+configfile: pytest.ini
+plugins: asyncio-1.4.0, anyio-4.15.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 266 items
+
+tests/test_auditoria_ia_integrada.py ..............................      [ 11%]
+tests/test_auditoria_integracion.py ....                                 [ 12%]
+tests/test_ayuda_analisis.py ..                                          [ 13%]
+tests/test_borrado_organizacion.py .....                                 [ 15%]
+tests/test_campana_claves_duplicadas.py .                                [ 15%]
+tests/test_catalogo_reporte.py ..                                        [ 16%]
+tests/test_cierre_y_reapertura.py .............                          [ 21%]
+tests/test_conocimiento_relevo_ia.py ..................................  [ 34%]
+tests/test_consultas_chatbot.py ..................                       [ 40%]
+tests/test_conteos_tickets.py ..                                         [ 41%]
+tests/test_contexto_herramientas_analisis.py .......                     [ 44%]
+tests/test_contexto_roles.py ....                                        [ 45%]
+tests/test_datos_predictivos.py ......                                   [ 48%]
+tests/test_explain_tickets_inventario.py .                               [ 48%]
+tests/test_ia_aplicar_permisos.py ...........                            [ 52%]
+tests/test_imagenes_webp.py ..........                                   [ 56%]
+tests/test_importacion_excel.py .....                                    [ 58%]
+tests/test_importacion_y_perfiles.py ...                                 [ 59%]
+tests/test_impresora_usb.py ....                                         [ 60%]
+tests/test_lectura_analisis.py ........                                  [ 63%]
+tests/test_mas_flujos.py ......                                          [ 66%]
+tests/test_organizacion_desactivar.py ....                               [ 67%]
+tests/test_organizacion_inventario.py ..........                         [ 71%]
+tests/test_personas_excel.py .                                           [ 71%]
+tests/test_plantilla_reglas.py .......                                   [ 74%]
+tests/test_presentacion_ticket.py ..                                     [ 75%]
+tests/test_puesta_en_marcha.py ...                                       [ 76%]
+tests/test_regresiones_permisos_asignacion.py ...........                [ 80%]
+tests/test_resiliencia_concurrencia.py ...........                       [ 84%]
+tests/test_revision_conteos.py ..                                        [ 85%]
+tests/test_revision_prevencion.py .....                                  [ 87%]
+tests/test_seguridad_publicacion.py ............                         [ 91%]
+tests/test_sesiones_seguridad.py ...............                         [ 97%]
+tests/test_sincronizacion.py ..                                          [ 98%]
+tests/test_usuarios_flujos.py ....                                       [ 99%]
+tests/test_worker_auditoria.py .                                         [100%]
+
+=============================== warnings summary ===============================
+tests/test_sesiones_seguridad.py::test_reutilizacion_fuera_de_gracia_revoca_la_sesion_y_registra
+tests/test_sesiones_seguridad.py::test_reutilizacion_de_una_generacion_anterior_tambien_revoca
+tests/test_sesiones_seguridad.py::test_dos_pestanas_legitimas_que_renuevan_a_la_vez_no_cierran_la_sesion
+tests/test_sesiones_seguridad.py::test_logout_invalida_refresh_y_access
+tests/test_sesiones_seguridad.py::test_cambio_de_contrasena_invalida_refresh_y_access
+tests/test_sesiones_seguridad.py::test_cierre_remoto_de_dispositivo_invalida_refresh_y_access
+  /usr/local/lib/python3.12/site-packages/httpx/_client.py:1859: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return await self.request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 266 passed, 6 warnings in 1337.59s (0:22:17) =================
+Salida: 0

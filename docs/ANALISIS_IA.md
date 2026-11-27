@@ -118,6 +118,27 @@ Las fechas reconocidas incluyen «esta semana» y «la semana pasada», además 
 
 Las respuestas pueden incluir enlaces a tickets, equipos, oficinas, guías, inventario anual, calidad, equipo TI o auditoría. La interfaz y la exportación admiten únicamente rutas locales reconocidas; abrirlas mantiene las comprobaciones de sesión y permisos de cada página. «De dónde sale esta respuesta» identifica las fuentes, y «Entender este resultado» resume su significado, qué revisar y sus límites.
 
+## Modelos locales de la revisión integral
+
+| Componente | Qué muestra | Cómo se comprueba |
+| --- | --- | --- |
+| Regresión lineal | Pronóstico del volumen de tickets cuando gana la evaluación retrospectiva. | MAE frente a los métodos de referencia en cuatro ventanas históricas. La proyección todavía carece de un intervalo validado. |
+| Regresión logística | Probabilidad estimada de que un equipo registre un ticket en los próximos 90 días, cuando hay un modelo validado y publicado. | Evaluación temporal, clase mayoritaria, tasa por equipo/tipo y métricas de calibración. Un ticket de hardware no acredita una avería. |
+| LinearSVC | Categoría del catálogo sugerida en la ficha. Soporte TI confirma la categoría. | F1 macro frente a reglas y clase mayoritaria. El panel muestra muestra, corte, versión y evaluaciones recientes. |
+| KNN, TF-IDF y coseno | Hasta cuatro soluciones de tickets cerrados parecidos. | Coincidencia textual y revisiones útiles de TI. La coincidencia textual se usa para ordenar. |
+| DBSCAN | Posibles incidencias colectivas en la misma zona y categoría, con texto y horarios cercanos en al menos dos oficinas. | Tickets de origen y revisiones de TI. |
+| Isolation Forest | Aumentos atípicos de reportes por oficina. | Compara hasta siete días completos con los 56 días anteriores, incluidos los días sin tickets. Cada señal cita el periodo de comparación y admite revisión de TI. |
+
+La evaluación de categorías se ejecuta de forma explícita. Usa una copia aislada y el origen correspondiente. El ejemplo siguiente registra métricas en el laboratorio. Los modelos publicados de prueba se mantienen separados de los institucionales.
+
+```sh
+python -m app.scripts.clasificador_tickets --fuente ficticia
+```
+
+Se toman hasta 5.000 tickets con categoría vigente confirmada. Una edición posterior de la descripción o la categoría invalida la confirmación si TI no vuelve a marcarla. El tramo de evaluación empieza en un corte cronológico. Las confirmaciones posteriores al corte quedan fuera del entrenamiento y se excluyen textos idénticos normalizados. Se requieren al menos 12 ejemplos de entrenamiento y 5 de evaluación por categoría para comparar contra las referencias. Estos mínimos permiten evaluar el algoritmo y no determinan su precisión institucional. `--publicar` activa una versión solo si supera ambas referencias. El artefacto JSON contiene parámetros numéricos y la lista de categorías. Las reglas siguen disponibles mientras no haya una versión publicada que pueda sugerir una categoría vigente.
+
+Las marcas «Útil» y «No útil» se guardan por cuenta y por resultado. Actualizan las colecciones de evaluación sin modificar las incidencias. El periodo de las señales usa los días completos disponibles y los enlaces abren los reportes originales. El chatbot conserva sus proveedores y su recorrido.
+
 ## Funcionamiento y límites
 
 Las consultas reconocidas usan reglas y agregaciones internas de solo lectura, sin tokens de Groq. Cada herramienta verifica los permisos vigentes; no habilita acciones de creación, edición o eliminación. Se conservan únicamente los argumentos de contexto admitidos, nunca operadores de base de datos aportados en el texto.

@@ -1,0 +1,50 @@
+﻿Fecha: 2026-11-26T19:37:19.3302448-05:00 Commit de partida: 92aeb983373be0110358dd64fbc14f1863a7fe0e Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/8 tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_prevencion.py tests/test_revision_gestion.py tests/test_revision_bajas.py tests/test_revision_conteos.py tests/test_politica_autorizacion.py 
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-81ae43f343d3 Creating 
+ Container helpdesk-revision-integral-tests-run-81ae43f343d3 Created 
+......F.........                                                         [100%]
+=================================== FAILURES ===================================
+_ test_reabrir_ticket_historico_quita_asignacion_inactiva_sin_perder_responsable_del_cierre _
+tests/test_revision_gestion.py:76: in test_reabrir_ticket_historico_quita_asignacion_inactiva_sin_perder_responsable_del_cierre
+    fila = await db.tickets.insert_one({
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/collection.py:875: in insert_one
+    await self._insert_one(
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/collection.py:815: in _insert_one
+    await self._database.client._retryable_write(
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:2159: in _retryable_write
+    return await self._retry_with_session(retryable, func, s, bulk, operation, operation_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:2029: in _retry_with_session
+    return await self._retry_internal(
+/usr/local/lib/python3.12/site-packages/pymongo/_csot.py:116: in csot_wrapper
+    return await func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:2069: in _retry_internal
+    return await _ClientConnectionRetryable(
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:2958: in run
+    res = await self._read() if self._is_read else await self._write()
+                                                   ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/mongo_client.py:3171: in _write
+    return await self._func(self._session, conn, self._retryable)  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/pymongo/asynchronous/collection.py:813: in _insert_command
+    _check_write_command_response(result)
+/usr/local/lib/python3.12/site-packages/pymongo/helpers_shared.py:365: in _check_write_command_response
+    _raise_last_write_error(write_errors)
+/usr/local/lib/python3.12/site-packages/pymongo/helpers_shared.py:336: in _raise_last_write_error
+    raise WriteError(error.get("errmsg"), error.get("code"), error)
+E   pymongo.errors.WriteError: Document failed validation, full error: {'index': 0, 'code': 121, 'errmsg': 'Document failed validation', 'errInfo': {'failingDocumentId': ObjectId('6b08d147adf14f1b8bd72249'), 'details': {'operatorName': '$jsonSchema', 'schemaRulesNotSatisfied': [{'operatorName': 'required', 'specifiedAs': {'required': ['codigo', 'asunto', 'estado', 'origen']}, 'missingProperties': ['origen']}]}}}
+=========================== short test summary info ============================
+FAILED tests/test_revision_gestion.py::test_reabrir_ticket_historico_quita_asignacion_inactiva_sin_perder_responsable_del_cierre
+1 failed, 15 passed in 191.18s (0:03:11)
+
+Salida: 1

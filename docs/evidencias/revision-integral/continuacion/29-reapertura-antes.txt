@@ -1,0 +1,59 @@
+Fecha: 2026-11-26T20:06:40.3194800-05:00
+Commit de aplicación: 92aeb98
+Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm --volume C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-linea-base-46d446df9eb54bbc9a07da1e65a44fed\backend:/app:ro -e TEST_REDIS_URL=redis://redis:6379/16 tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_gestion.py::test_reabrir_ticket_historico_quita_asignacion_inactiva_sin_perder_responsable_del_cierre
+docker.exe :  Container helpdesk-revision-integral-mongo-1 Running 
+En línea: 16 Carácter: 1
++ & docker compose -p helpdesk-revision-integral -f compose.pruebas.yml ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...ongo-1 Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-bf87dc7f550a Creating 
+ Container helpdesk-revision-integral-tests-run-bf87dc7f550a Created 
+E                                                                        [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_reabrir_ticket_historico_quita_asignacion_inactiva_sin_perder_responsable_del_cierre _
+/home/appuser/.local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:558: in setup
+    return super().setup()
+           ^^^^^^^^^^^^^^^
+/home/appuser/.local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+tests/conftest.py:127: in redis_limpio
+    cliente.ping()
+/usr/local/lib/python3.12/site-packages/redis/commands/core.py:1212: in ping
+    return self.execute_command("PING", **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/redis/client.py:605: in execute_command
+    return self._execute_command(*args, **options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/redis/client.py:611: in _execute_command
+    conn = self.connection or pool.get_connection()
+                              ^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/redis/utils.py:183: in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/redis/connection.py:1483: in get_connection
+    connection.connect()
+/usr/local/lib/python3.12/site-packages/redis/connection.py:390: in connect
+    self.on_connect()
+/usr/local/lib/python3.12/site-packages/redis/connection.py:506: in on_connect
+    if str_if_bytes(self.read_response()) != "OK":
+                    ^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/site-packages/redis/connection.py:637: in read_response
+    raise response
+E   redis.exceptions.ResponseError: DB index is out of range
+=========================== short test summary info ============================
+ERROR tests/test_revision_gestion.py::test_reabrir_ticket_historico_quita_asignacion_inactiva_sin_perder_responsable_del_cierre
+1 error in 9.33s
+
+Salida: 1

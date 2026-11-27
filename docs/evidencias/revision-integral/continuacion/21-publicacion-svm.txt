@@ -1,0 +1,16 @@
+﻿Fecha: 2026-11-26T19:54:33.1312227-05:00 Commit de partida: 3abd3893286adfa79c65eed13fe02c6bed8817ee Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/15 tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_prevencion.py::test_evaluacion_publica_artefacto_local_y_conserva_la_version_ante_un_lote_insuficiente 
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-45e615b4ca39 Creating 
+ Container helpdesk-revision-integral-tests-run-45e615b4ca39 Created 
+.                                                                        [100%]
+1 passed in 98.46s (0:01:38)
+Salida: 0

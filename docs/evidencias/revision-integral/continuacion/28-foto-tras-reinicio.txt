@@ -1,0 +1,39 @@
+﻿Fecha: 2026-11-26T20:03:30.9942259-05:00
+Commit: b80c6db4b009a372ca9a68914abeb43ff44453ae
+Comandos: docker exec -i helpdesk-revision-integral-api-1 python -c <guion>; docker restart helpdesk-revision-integral-api-1
+import hashlib
+import io
+import json
+import sys
+import httpx
+from PIL import Image
+from app.core.config import settings
+
+if settings.mongo_db != "helpdesk_test_navegador":
+    raise SystemExit("Se requiere la base ficticia.")
+modo = sys.argv[1]
+with httpx.Client(base_url="http://127.0.0.1:8000/api", timeout=30) as cliente:
+    respuesta = cliente.post("/auth/login", json={"correo": "usuario1@demo.local", "password": sys.stdin.read().strip()})
+    assert respuesta.status_code == 200, f"login {respuesta.status_code}"
+    datos = respuesta.json()
+    cliente.headers.update({"Authorization": "Bearer " + datos["access_token"], "X-CSRF-Token": datos["csrf_token"]})
+    ruta = f"/usuarios/{datos['id']}/foto"
+    if modo == "subir":
+        assert cliente.get(ruta).status_code == 404, "La foto previa debe estar vacía."
+        contenido = io.BytesIO()
+        Image.new("RGB", (32, 32), "#1F72A5").save(contenido, format="PNG")
+        subida = cliente.post(ruta, files={"archivo": ("avatar-ficticio.png", contenido.getvalue(), "image/png")})
+        assert subida.status_code == 200, f"subida {subida.status_code}"
+    if modo == "limpiar":
+        borrado = cliente.delete(ruta)
+        assert borrado.status_code == 200, f"retiro de foto ficticia {borrado.status_code}"
+    else:
+        captura = cliente.get(ruta)
+        assert captura.status_code == 200, f"descarga {captura.status_code}"
+        print(json.dumps({"tipo": captura.headers["Content-Type"], "bytes": len(captura.content),
+                          "sha256": hashlib.sha256(captura.content).hexdigest()}))
+{"tipo": "image/webp", "bytes": 78, "sha256": "daa122874194af035dbc94124e3b06c385c20962930cbdf4d05a6fded7fbe3f6"}
+helpdesk-revision-integral-api-1
+Estado después del reinicio: healthy
+{"tipo": "image/webp", "bytes": 78, "sha256": "daa122874194af035dbc94124e3b06c385c20962930cbdf4d05a6fded7fbe3f6"}
+La foto ficticia coincidió byte a byte y se retiró. Salida: 0

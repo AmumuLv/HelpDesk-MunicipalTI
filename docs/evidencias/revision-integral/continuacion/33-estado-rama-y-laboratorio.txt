@@ -1,0 +1,16 @@
+﻿Fecha: 2026-11-26T20:09:45.7305142-05:00 Commit de partida: b80c6db4b009a372ca9a68914abeb43ff44453ae Comando: git status --short --branch && git log -5 --oneline && docker ps --filter label=com.docker.compose.project=helpdesk-revision-integral --format "{{.Names}} {{.Status}}" 
+## diseno/nuevo-concepto
+ M docs/ANALISIS_IA.md
+ M docs/evidencias/revision-integral/README.md
+?? docs/evidencias/revision-integral/continuacion/
+b80c6db test: comprobar publicación local y comparar el MAE por método
+3abd389 feat: presentar indicadores, filtros, avatares y revisión preventiva
+174578f feat: completar gestión, auditoría anual e IA local en la revisión integral
+a6d01f3 test: actualizar fixtures de importación y contrato de adjuntos
+92aeb98 Documenta la revisión integral y sus pruebas en el laboratorio
+helpdesk-revision-integral-tests-run-e26c50ce005e Up 12 seconds (health: starting)
+helpdesk-revision-integral-tests-run-f3db3bd48d37 Up 17 minutes (unhealthy)
+helpdesk-revision-integral-api-1 Up 5 minutes (healthy)
+helpdesk-revision-integral-redis-1 Up 5 hours (healthy)
+helpdesk-revision-integral-mongo-1 Up 5 hours (healthy)
+Salida: 0

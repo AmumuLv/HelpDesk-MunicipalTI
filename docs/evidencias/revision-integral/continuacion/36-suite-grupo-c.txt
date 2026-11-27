@@ -1,0 +1,69 @@
+﻿Fecha: 2026-11-26T20:13:28.1009183-05:00 Commit de partida: b80c6db4b009a372ca9a68914abeb43ff44453ae Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/10 -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 tests python -m pytest -v -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_analisis_consultas_ampliadas.py tests/test_archivo_anual_revision.py tests/test_asistente_ampliado_flujo.py tests/test_chat_multimedia.py tests/test_comprobador_integridad.py tests/test_consultas_ia_regresiones.py tests/test_conversacion_analisis.py tests/test_conversaciones_chatbot.py tests/test_descarga_y_borrado.py tests/test_diagnostico.py tests/test_historial_herencia_componentes.py tests/test_ia_conocimiento_ampliado.py tests/test_ia_inventario_ampliado.py tests/test_ia_textos.py tests/test_importacion_atomicidad.py tests/test_importacion_formatos.py tests/test_importacion_relevo.py tests/test_inventario_consultas.py tests/test_m009_codigo_patrimonial_no_unico.py tests/test_modelo_validado.py tests/test_orden_recientes.py tests/test_portal_accesos.py tests/test_predictivos_integracion.py tests/test_presentacion_analisis.py tests/test_reportes_calidad.py tests/test_revision_atencion.py tests/test_revision_integral.py tests/test_revision_kb.py tests/test_salud_bucle_evento.py tests/test_sesiones_gracia.py tests/test_sla_horas_de_trabajo.py tests/test_sla_lecturas_por_operacion.py tests/test_tickets_horarios.py tests/test_usuarios_foto.py tests/test_usuarios_permisos.py 
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-init-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-66a97f235c89 Creating 
+ Container helpdesk-revision-integral-tests-run-66a97f235c89 Created 
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.7.0
+rootdir: /app
+configfile: pytest.ini
+plugins: asyncio-1.4.0, anyio-4.15.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 270 items
+
+tests/test_analisis_consultas_ampliadas.py ...                           [  1%]
+tests/test_archivo_anual_revision.py .................                   [  7%]
+tests/test_asistente_ampliado_flujo.py ...                               [  8%]
+tests/test_chat_multimedia.py .                                          [  8%]
+tests/test_comprobador_integridad.py ..                                  [  9%]
+tests/test_consultas_ia_regresiones.py ...............                   [ 15%]
+tests/test_conversacion_analisis.py ........                             [ 18%]
+tests/test_conversaciones_chatbot.py ....                                [ 19%]
+tests/test_descarga_y_borrado.py .......                                 [ 22%]
+tests/test_diagnostico.py ......                                         [ 24%]
+tests/test_historial_herencia_componentes.py ..                          [ 25%]
+tests/test_ia_conocimiento_ampliado.py ................................. [ 37%]
+..                                                                       [ 38%]
+tests/test_ia_inventario_ampliado.py ................................... [ 51%]
+..                                                                       [ 51%]
+tests/test_ia_textos.py ...                                              [ 52%]
+tests/test_importacion_atomicidad.py ........                            [ 55%]
+tests/test_importacion_formatos.py ......                                [ 58%]
+tests/test_importacion_relevo.py .........                               [ 61%]
+tests/test_inventario_consultas.py ...                                   [ 62%]
+tests/test_m009_codigo_patrimonial_no_unico.py ..                        [ 63%]
+tests/test_modelo_validado.py ............                               [ 67%]
+tests/test_orden_recientes.py .                                          [ 68%]
+tests/test_portal_accesos.py ..F..........                               [ 72%]
+tests/test_predictivos_integracion.py ......                             [ 75%]
+tests/test_presentacion_analisis.py .......                              [ 77%]
+tests/test_reportes_calidad.py ............                              [ 82%]
+tests/test_revision_atencion.py ..                                       [ 82%]
+tests/test_revision_integral.py ..                                       [ 83%]
+tests/test_revision_kb.py .                                              [ 84%]
+tests/test_salud_bucle_evento.py ...                                     [ 85%]
+tests/test_sesiones_gracia.py .....                                      [ 87%]
+tests/test_sla_horas_de_trabajo.py ......                                [ 89%]
+tests/test_sla_lecturas_por_operacion.py ..                              [ 90%]
+tests/test_tickets_horarios.py ...........                               [ 94%]
+tests/test_usuarios_foto.py .........                                    [ 97%]
+tests/test_usuarios_permisos.py .......                                  [100%]
+
+=================================== FAILURES ===================================
+___________ test_articulo_ti_no_se_filtra_a_usuario_por_ninguna_ruta ___________
+tests/test_portal_accesos.py:67: in test_articulo_ti_no_se_filtra_a_usuario_por_ninguna_ruta
+    assert cambio.status_code == 200
+E   assert 403 == 200
+E    +  where 403 = <Response [403 Forbidden]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_portal_accesos.py::test_articulo_ti_no_se_filtra_a_usuario_por_ninguna_ruta
+================== 1 failed, 269 passed in 1531.05s (0:25:31) ==================
+
+Salida: 1

@@ -1,0 +1,35 @@
+﻿Fecha: 2026-11-26T20:09:16.9891605-05:00
+Commit de aplicación: 92aeb98
+Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm --volume C:\Users\Leyva Calderon\AppData\Local\Temp\helpdesk-revision-linea-base-46d446df9eb54bbc9a07da1e65a44fed\backend:/app:ro -e TEST_REDIS_URL=redis://redis:6379/7 tests python -m pytest -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_revision_gestion.py::test_reabrir_ticket_historico_quita_asignacion_inactiva_sin_perder_responsable_del_cierre
+docker.exe :  Container helpdesk-revision-integral-redis-1 Running 
+En línea: 14 Carácter: 1
++ & docker compose -p helpdesk-revision-integral -f compose.pruebas.yml ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...edis-1 Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-e26c50ce005e Creating 
+ Container helpdesk-revision-integral-tests-run-e26c50ce005e Created 
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_reabrir_ticket_historico_quita_asignacion_inactiva_sin_perder_responsable_del_cierre _
+tests/test_revision_gestion.py:117: in test_reabrir_ticket_historico_quita_asignacion_inactiva_sin_perder_responsable_del_cierre
+    assert (ticket["estado"], ticket["tecnico_id"], ticket["tecnico_al_cierre_id"]) == ("en_progreso", None, personal)
+E   AssertionError: assert ('en_progreso...fba10003e42')) == ('en_progreso...fba10003e42'))
+E     
+E     At index 1 diff: ObjectId('6b08d8b418cf7fba10003e42') != None
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_revision_gestion.py::test_reabrir_ticket_historico_quita_asignacion_inactiva_sin_perder_responsable_del_cierre
+1 failed in 90.76s (0:01:30)
+
+Salida: 1

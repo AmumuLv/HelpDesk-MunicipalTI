@@ -1,0 +1,45 @@
+﻿Fecha: 2026-11-26T19:52:44.0529509-05:00 Commit de partida: 3abd3893286adfa79c65eed13fe02c6bed8817ee Comando: set "PRUEBA_API_URL=http://127.0.0.1:18100" && set "PRUEBA_FRONTEND_COMPILADO=windows" && npx playwright test pruebas/revision-integral.spec.ts pruebas/flujos-combinados-roles.spec.ts 
+[WebServer] (node:21828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:10780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 10 tests using 1 worker
+
+  ok  1 [chromium] › pruebas\flujos-combinados-roles.spec.ts:111:1 › un mismo reporte pasa de usuario a técnico y administrador con las tres vistas abiertas (49.2s)
+[WebServer] 7:54:32 p. m. [vite] ws proxy socket error:
+[WebServer] Error: write ECONNABORTED
+[WebServer]     at afterWriteDispatched (node:internal/stream_base_commons:161:15)
+[WebServer]     at writeGeneric (node:internal/stream_base_commons:152:3)
+[WebServer]     at Socket._writeGeneric (node:net:958:11)
+[WebServer]     at Socket._write (node:net:970:8)
+[WebServer]     at writeOrBuffer (node:internal/streams/writable:572:12)
+[WebServer]     at _write (node:internal/streams/writable:501:10)
+[WebServer]     at Writable.write (node:internal/streams/writable:510:10)
+[WebServer]     at Socket.ondata (node:internal/streams/readable:1009:22)
+[WebServer]     at Socket.emit (node:events:524:28)
+[WebServer]     at addChunk (node:internal/streams/readable:561:12)
+  ok  2 [chromium] › pruebas\flujos-combinados-roles.spec.ts:175:1 › conceder y retirar permisos afecta al técnico con el formulario abierto y el mismo token (34.9s)
+  ok  3 [chromium] › pruebas\flujos-combinados-roles.spec.ts:221:1 › un ascenso por el principal retira al técnico la edición abierta de esa cuenta (12.4s)
+  ok  4 [chromium] › pruebas\revision-integral.spec.ts:6:1 › el resumen enlaza los indicadores con los filtros de la bandeja (13.7s)
+  ok  5 [chromium] › pruebas\revision-integral.spec.ts:22:1 › auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador (12.3s)
+  ok  6 [chromium] › pruebas\revision-integral.spec.ts:34:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (17.1s)
+[WebServer] 7:56:09 p. m. [vite] ws proxy socket error:
+[WebServer] Error: write ECONNABORTED
+[WebServer]     at afterWriteDispatched (node:internal/stream_base_commons:161:15)
+[WebServer]     at writeGeneric (node:internal/stream_base_commons:152:3)
+[WebServer]     at Socket._writeGeneric (node:net:958:11)
+[WebServer]     at Socket._write (node:net:970:8)
+[WebServer]     at writeOrBuffer (node:internal/streams/writable:572:12)
+[WebServer]     at _write (node:internal/streams/writable:501:10)
+[WebServer]     at Writable.write (node:internal/streams/writable:510:10)
+[WebServer]     at Socket.ondata (node:internal/streams/readable:1009:22)
+[WebServer]     at Socket.emit (node:events:524:28)
+[WebServer]     at addChunk (node:internal/streams/readable:561:12)
+  ok  7 [chromium] › pruebas\revision-integral.spec.ts:49:1 › el trabajador vuelve a las categorías y conserva el borrador (6.2s)
+  ok  8 [chromium] › pruebas\revision-integral.spec.ts:61:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (9.4s)
+  ok  9 [chromium] › pruebas\revision-integral.spec.ts:79:1 › el perfil de TI indica cómo reasignar antes de desactivar (11.1s)
+  ok 10 [chromium] › pruebas\revision-integral.spec.ts:100:1 › el resumen abre los tickets detrás del conteo de fallas físicas (7.9s)
+
+  10 passed (3.7m)
+Salida: 0

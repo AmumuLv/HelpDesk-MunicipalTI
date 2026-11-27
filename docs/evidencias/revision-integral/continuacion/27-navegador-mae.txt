@@ -1,0 +1,12 @@
+﻿Fecha: 2026-11-26T20:02:37.4288437-05:00 Commit de partida: b80c6db4b009a372ca9a68914abeb43ff44453ae Comando: set "PRUEBA_API_URL=http://127.0.0.1:18100" && set "PRUEBA_FRONTEND_COMPILADO=windows" && npx playwright test pruebas/revision-integral.spec.ts --grep="detalle del pron" 
+[WebServer] (node:25596) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27236) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › pruebas\revision-integral.spec.ts:34:1 › el detalle del pronóstico compara el MAE y conserva el aviso sobre intervalos (21.8s)
+
+  1 passed (49.1s)
+Salida: 0

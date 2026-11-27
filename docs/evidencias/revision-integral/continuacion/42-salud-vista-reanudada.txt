@@ -1,0 +1,13 @@
+Fecha: 2026-11-27T00:46:57.265404-05:00
+Commit: 1af98024f4ce586bd4953ecd14784e2bb9ba7856
+Comando: curl.exe --silent --show-error --fail --retry 6 --retry-delay 2 --retry-connrefused --max-time 4 http://127.0.0.1:18180/api/health
+
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+curl: (22) The requested URL returned error: 500
+
+Salida: 22

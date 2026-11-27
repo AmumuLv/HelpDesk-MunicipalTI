@@ -1,0 +1,68 @@
+﻿Fecha: 2026-11-26T20:13:23.7327174-05:00 Commit de partida: b80c6db4b009a372ca9a68914abeb43ff44453ae Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/7 -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 tests python -m pytest -v -ra --tb=short --show-capture=no -p no:cacheprovider tests/test_adjuntos_seguridad.py tests/test_analisis_flujos.py tests/test_archivo_usuarios.py tests/test_audio_limites.py tests/test_auditoria_conservacion.py tests/test_autorizacion_matriz.py tests/test_bandeja_fechas_roles.py tests/test_bandeja_sla_orden.py tests/test_cambio_masivo_validacion.py tests/test_catalogo_analisis.py tests/test_chatbot_ti.py tests/test_config_produccion.py tests/test_correcciones_pdf.py tests/test_destinos_reales_ticket.py tests/test_equipo_personal.py tests/test_equipo_ti_flujos.py tests/test_flujos_combinados_roles.py tests/test_gobernanza_y_reportes.py tests/test_ia_operacion_ampliada.py tests/test_importacion_omitidos.py tests/test_importacion_permiso_perfiles.py tests/test_integridad_tickets_inventario.py tests/test_intenciones_analisis.py tests/test_inventario_anual.py tests/test_jerarquia_cuentas.py tests/test_mejoras_historial.py tests/test_numero_equipo.py tests/test_oficina_responsables.py tests/test_org_listas_completas.py tests/test_politica_autorizacion.py tests/test_redisenio_general.py tests/test_reportes_flujos.py tests/test_revision_bajas.py tests/test_revision_gestion.py tests/test_revision_similitud.py tests/test_sla_personalizado.py 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-5ecd7d4172cd Creating 
+ Container helpdesk-revision-integral-tests-run-5ecd7d4172cd Created 
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.7.0
+rootdir: /app
+configfile: pytest.ini
+plugins: asyncio-1.4.0, anyio-4.15.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 325 items
+
+tests/test_adjuntos_seguridad.py ..........................              [  8%]
+tests/test_analisis_flujos.py ........                                   [ 10%]
+tests/test_archivo_usuarios.py ..                                        [ 11%]
+tests/test_audio_limites.py ....                                         [ 12%]
+tests/test_auditoria_conservacion.py ..........                          [ 15%]
+tests/test_autorizacion_matriz.py .....                                  [ 16%]
+tests/test_bandeja_fechas_roles.py .                                     [ 17%]
+tests/test_bandeja_sla_orden.py ..                                       [ 17%]
+tests/test_cambio_masivo_validacion.py ....                              [ 19%]
+tests/test_catalogo_analisis.py ...............................          [ 28%]
+tests/test_chatbot_ti.py ..............                                  [ 32%]
+tests/test_config_produccion.py .............                            [ 36%]
+tests/test_correcciones_pdf.py ......                                    [ 38%]
+tests/test_destinos_reales_ticket.py ...........                         [ 42%]
+tests/test_equipo_personal.py ...                                        [ 43%]
+tests/test_equipo_ti_flujos.py .....                                     [ 44%]
+tests/test_flujos_combinados_roles.py .......                            [ 46%]
+tests/test_gobernanza_y_reportes.py ......................               [ 53%]
+tests/test_ia_operacion_ampliada.py .................................... [ 64%]
+.......                                                                  [ 66%]
+tests/test_importacion_omitidos.py ..                                    [ 67%]
+tests/test_importacion_permiso_perfiles.py .....                         [ 68%]
+tests/test_integridad_tickets_inventario.py ............................ [ 77%]
+...                                                                      [ 78%]
+tests/test_intenciones_analisis.py ..............                        [ 82%]
+tests/test_inventario_anual.py .......                                   [ 84%]
+tests/test_jerarquia_cuentas.py ..............                           [ 89%]
+tests/test_mejoras_historial.py ...                                      [ 90%]
+tests/test_numero_equipo.py ..                                           [ 90%]
+tests/test_oficina_responsables.py ....                                  [ 92%]
+tests/test_org_listas_completas.py .                                     [ 92%]
+tests/test_politica_autorizacion.py .....                                [ 93%]
+tests/test_redisenio_general.py ....                                     [ 95%]
+tests/test_reportes_flujos.py .......                                    [ 97%]
+tests/test_revision_bajas.py ..                                          [ 97%]
+tests/test_revision_gestion.py ....                                      [ 99%]
+tests/test_revision_similitud.py ..                                      [ 99%]
+tests/test_sla_personalizado.py .                                        [100%]
+
+=============================== warnings summary ===============================
+tests/test_auditoria_conservacion.py::test_worker_real_ejecuta_tarea_vigente_y_conserva_ambas_edades
+  /usr/local/lib/python3.12/site-packages/arq/worker.py:877: DeprecationWarning: Call to deprecated close. (Use aclose() instead) -- Deprecated since version 5.0.1.
+    await self.pool.close(close_connection_pool=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 325 passed, 1 warning in 1727.77s (0:28:47) ==================
+Salida: 0

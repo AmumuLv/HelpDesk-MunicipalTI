@@ -1,0 +1,32 @@
+﻿Fecha: 2026-11-26T20:01:40.8356111-05:00
+Commit: b80c6db4b009a372ca9a68914abeb43ff44453ae
+Comandos: docker exec -i helpdesk-revision-integral-api-1 python -; docker restart helpdesk-revision-integral-api-1
+import asyncio
+import hashlib
+import json
+from app.core.db import close_connections, get_db
+from app.services.usuario_service import archivo_foto
+
+async def verificar():
+    db = get_db()
+    if db.name != "helpdesk_test_navegador":
+        raise SystemExit("Se requiere la base de navegador ficticia.")
+    verificado = await db.tickets.count_documents({"eliminado": {"$ne": True}})
+    fotos = []
+    async for persona in db.usuarios.find({"foto.nombre": {"$type": "string"}}, {"foto": 1}):
+        ruta = archivo_foto(persona)
+        if ruta:
+            fotos.append(hashlib.sha256(ruta.read_bytes()).hexdigest())
+    print(json.dumps({"base": db.name, "tickets_vigentes": verificado,
+                      "equipos": await db.activos.count_documents({}),
+                      "mensajes": await db.ticket_mensajes.count_documents({}),
+                      "fotos_legibles": len(fotos),
+                      "huella_de_conjunto_fotos": hashlib.sha256("".join(sorted(fotos)).encode()).hexdigest()}, sort_keys=True))
+    await close_connections()
+
+asyncio.run(verificar())
+Antes: {"base": "helpdesk_test_navegador", "equipos": 28, "fotos_legibles": 0, "huella_de_conjunto_fotos": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "mensajes": 36, "tickets_vigentes": 54}
+helpdesk-revision-integral-api-1
+Estado después del reinicio: healthy
+Después: {"base": "helpdesk_test_navegador", "equipos": 28, "fotos_legibles": 0, "huella_de_conjunto_fotos": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "mensajes": 36, "tickets_vigentes": 54}
+Salida: 0

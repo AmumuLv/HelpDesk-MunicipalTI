@@ -1,0 +1,15 @@
+﻿Fecha: 2026-11-26T20:06:24.2105853-05:00 Commit de partida: b80c6db4b009a372ca9a68914abeb43ff44453ae Comando: npm run verify:ai-texts && npm run verify:clases 
+
+> mesa-ayuda-web@1.0.0 verify:ai-texts
+> node ../tools/verificar-textos-ia.mjs
+
+OK: 4 textos de IA tienen como máximo 100 caracteres.
+
+> mesa-ayuda-web@1.0.0 verify:clases
+> node ../tools/verificar-clases.mjs
+
+  41/41 pruebas de cn()
+  135 archivos revisados, 0 pares de ejes que se pisan
+
+Todo en orden.
+Salida: 0

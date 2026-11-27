@@ -1,0 +1,6 @@
+Fecha: 2026-11-27T00:48:07.097193-05:00
+Commit: 1af98024f4ce586bd4953ecd14784e2bb9ba7856
+Comando: curl.exe --silent --show-error --fail --max-time 6 http://127.0.0.1:18180/api/health
+
+{"estado": "ok"}
+Salida: 0

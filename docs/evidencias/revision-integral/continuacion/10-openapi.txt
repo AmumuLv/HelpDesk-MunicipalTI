@@ -1,0 +1,9 @@
+﻿Fecha: 2026-11-26T19:47:05.5890674-05:00 Commit de partida: 92aeb983373be0110358dd64fbc14f1863a7fe0e Comando: python backend\app\scripts\volcar_openapi.py http://127.0.0.1:18100 frontend\openapi.json 
+OpenAPI 1.0.0 - Mesa de Ayuda TI
+rutas documentadas: 162
+esquemas: 83
+escrito en: frontend\openapi.json
+
+Endpoints por area:
+  api            203 operaciones  [DELETE,GET,PATCH,POST,PUT]
+Salida: 0

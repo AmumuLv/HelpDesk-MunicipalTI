@@ -1,0 +1,7 @@
+﻿Fecha: 2026-11-26T20:16:24.2528380-05:00
+Commit: b80c6db4b009a372ca9a68914abeb43ff44453ae
+Comando: comparar las rutas y el número de casos de pytest --collect-only con los comandos de los tres grupos.
+34-suite-grupo-a.txt - 36 archivos, 325 casos descubiertos
+35-suite-grupo-b.txt - 36 archivos, 266 casos descubiertos
+36-suite-grupo-c.txt - 35 archivos, 270 casos descubiertos
+Total: 107 archivos, 861 casos. La distribución cubre el descubrimiento completo.

@@ -1,0 +1,7 @@
+﻿Comandos: git status --short --branch; git rev-parse HEAD; docker compose ls
+Fecha: 2026-11-26T19:24:13.5944787-05:00
+## diseno/nuevo-concepto
+92aeb983373be0110358dd64fbc14f1863a7fe0e
+NAME                         STATUS              CONFIG FILES
+helpdesk-revision-integral   running(3)          C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\compose.pruebas.yml,C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml
+mesa-ayuda                   running(7)          C:\Users\Leyva Calderon\Desktop\helpdesk-municipal\docker-compose.yml

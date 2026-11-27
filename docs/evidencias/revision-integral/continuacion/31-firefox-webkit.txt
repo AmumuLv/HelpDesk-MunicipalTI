@@ -1,0 +1,20 @@
+﻿Fecha: 2026-11-26T20:07:16.7076090-05:00 Commit de partida: b80c6db4b009a372ca9a68914abeb43ff44453ae Comando: set "PRUEBA_API_URL=http://127.0.0.1:18100" && set "PRUEBA_FRONTEND_COMPILADO=windows" && set "PRUEBA_NAVEGADORES=firefox,webkit" && npx playwright test pruebas/revision-integral.spec.ts --grep="resumen enlaza|auditoría anual|detalle del pron" 
+[WebServer] (node:9828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:604) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 6 tests using 1 worker
+
+  ok 1 [firefox] › pruebas\revision-integral.spec.ts:6:1 › el resumen enlaza los indicadores con los filtros de la bandeja (43.2s)
+  ok 2 [firefox] › pruebas\revision-integral.spec.ts:22:1 › auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador (27.0s)
+  ok 3 [firefox] › pruebas\revision-integral.spec.ts:34:1 › el detalle del pronóstico compara el MAE y conserva el aviso sobre intervalos (23.7s)
+  ok 4 [webkit] › pruebas\revision-integral.spec.ts:6:1 › el resumen enlaza los indicadores con los filtros de la bandeja (25.4s)
+[WebServer] 8:10:12 p. m. [vite] ws proxy socket error:
+[WebServer] Error: read ECONNRESET
+[WebServer]     at TCP.onStreamRead (node:internal/stream_base_commons:218:20)
+  ok 5 [webkit] › pruebas\revision-integral.spec.ts:22:1 › auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador (26.6s)
+  ok 6 [webkit] › pruebas\revision-integral.spec.ts:34:1 › el detalle del pronóstico compara el MAE y conserva el aviso sobre intervalos (25.2s)
+
+  6 passed (3.7m)
+Salida: 0
