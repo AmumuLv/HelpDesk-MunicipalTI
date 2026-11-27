@@ -1,0 +1,109 @@
+﻿2026-11-27T15:14:50.2641585-05:00
+351af23
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; npx playwright test pruebas/revision-integral.spec.ts
+[WebServer] (node:15080) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:12200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 12 tests using 1 worker
+
+  x   1 [chromium] › pruebas\revision-integral.spec.ts:6:1 › el panel de oficina muestra exactamente el total del ranking (28.8s)
+  x   2 [chromium] › pruebas\revision-integral.spec.ts:31:1 › el resumen filtra, pagina y conserva la vista al cerrar el detalle (13.3s)
+  x   3 [chromium] › pruebas\revision-integral.spec.ts:63:1 › la evolución abre los cierres por fecha y conserva la oficina filtrada (25.4s)
+  ok  4 [chromium] › pruebas\revision-integral.spec.ts:83:1 › auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador (18.9s)
+  ok  5 [chromium] › pruebas\revision-integral.spec.ts:95:1 › el detalle del pronóstico compara el MAE y conserva el aviso sobre intervalos (15.9s)
+  ok  6 [chromium] › pruebas\revision-integral.spec.ts:121:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (17.6s)
+  ok  7 [chromium] › pruebas\revision-integral.spec.ts:136:1 › el trabajador vuelve a las categorías y conserva el borrador (9.5s)
+  ok  8 [chromium] › pruebas\revision-integral.spec.ts:148:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (12.5s)
+  ok  9 [chromium] › pruebas\revision-integral.spec.ts:166:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos (12.3s)
+  ok 10 [chromium] › pruebas\revision-integral.spec.ts:198:1 › origen del reporte se combina con los filtros y se conserva al recargar (10.8s)
+  ok 11 [chromium] › pruebas\revision-integral.spec.ts:213:1 › el perfil de TI indica cómo reasignar antes de desactivar (11.9s)
+  ok 12 [chromium] › pruebas\revision-integral.spec.ts:234:1 › el resumen abre las fallas sin duplicar equipos y mantiene la bandeja completa (8.3s)
+
+
+  1) [chromium] › pruebas\revision-integral.spec.ts:6:1 › el panel de oficina muestra exactamente el total del ranking 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('dialog').getByRole('status')
+    Expected pattern: /^19 registros?$/
+    Error: strict mode violation: getByRole('dialog').getByRole('status') resolved to 2 elements:
+        1) <p role="status" class="text-base font-semibold">Cargando registros…</p> aka getByText('Cargando registros…')
+        2) <div role="status" aria-live="polite" class="flex flex-col gap-3">…</div> aka getByRole('status').filter({ hasText: 'Cargando…' })
+
+    Call log:
+      - Expect "toHaveText" getByRole('dialog').getByRole('status') with timeout 15000ms
+      - waiting for getByRole('dialog').getByRole('status')
+
+
+      15 |   await indicador.click()
+      16 |   const panel = page.getByRole('dialog')
+    > 17 |   await expect(panel.getByRole('status')).toHaveText(new RegExp(`^${total} registros?$`))
+         |                                           ^
+      18 |   await expect.poll(() => panel.evaluate(nodo => Math.abs(nodo.getBoundingClientRect().right - document.documentElement.clientWidth))).toBeLessThan(2)
+      19 |   const enlace = panel.getByRole('link', { name: 'Abrir vista completa' })
+      20 |   await expect(enlace).toHaveAttribute('href', /oficina_id=/)
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:17:43
+
+    Error Context: test-results\revision-integral-el-panel-171dd-amente-el-total-del-ranking-chromium\error-context.md
+
+  2) [chromium] › pruebas\revision-integral.spec.ts:31:1 › el resumen filtra, pagina y conserva la vista al cerrar el detalle 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('dialog').getByRole('status')
+    Expected pattern: /\d+ registros/
+    Error: strict mode violation: getByRole('dialog').getByRole('status') resolved to 2 elements:
+        1) <p role="status" class="text-base font-semibold">Cargando registros…</p> aka getByText('Cargando registros…')
+        2) <div role="status" aria-live="polite" class="flex flex-col gap-3">…</div> aka getByRole('status').filter({ hasText: 'Cargando…' })
+
+    Call log:
+      - Expect "toHaveText" getByRole('dialog').getByRole('status') with timeout 15000ms
+      - waiting for getByRole('dialog').getByRole('status')
+
+
+      37 |   const panel = page.getByRole('dialog')
+      38 |   const total = panel.getByRole('status')
+    > 39 |   await expect(total).toHaveText(/\d+ registros/)
+         |                       ^
+      40 |   await panel.getByRole('button', { name: 'Siguiente' }).click()
+      41 |   await expect(panel.getByRole('navigation', { name: 'Paginación' }).getByText('11', { exact: true })).toBeVisible()
+      42 |   await panel.getByLabel('Ordenar resultados').selectOption('antiguos')
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:39:23
+
+    Error Context: test-results\revision-integral-el-resum-b0bf9--vista-al-cerrar-el-detalle-chromium\error-context.md
+
+  3) [chromium] › pruebas\revision-integral.spec.ts:63:1 › la evolución abre los cierres por fecha y conserva la oficina filtrada 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'Tickets cerrados en el periodo' }).getByRole('status')
+    Expected pattern: /^10 registros?$/
+    Received string:  "0 registros"
+    Timeout: 15000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('dialog', { name: 'Tickets cerrados en el periodo' }).getByRole('status') with timeout 15000ms
+      - waiting for getByRole('dialog', { name: 'Tickets cerrados en el periodo' }).getByRole('status')
+        31 × locator resolved to <p role="status" class="text-base font-semibold">0 registros</p>
+           - unexpected value "0 registros"
+
+
+      73 |   await cerrados.click()
+      74 |   const detalle = page.getByRole('dialog', { name: 'Tickets cerrados en el periodo' })
+    > 75 |   await expect(detalle.getByRole('status')).toHaveText(new RegExp(`^${total} registros?$`))
+         |                                             ^
+      76 |   const enlace = detalle.getByRole('link', { name: 'Abrir vista completa' })
+      77 |   await expect(enlace).toHaveAttribute('href', /fecha_por=cierre/)
+      78 |   await expect(enlace).toHaveAttribute('href', new RegExp(`oficina_id=${oficina}`))
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:75:45
+
+    Error Context: test-results\revision-integral-la-evolu-b526d-onserva-la-oficina-filtrada-chromium\error-context.md
+
+  3 failed
+    [chromium] › pruebas\revision-integral.spec.ts:6:1 › el panel de oficina muestra exactamente el total del ranking 
+    [chromium] › pruebas\revision-integral.spec.ts:31:1 › el resumen filtra, pagina y conserva la vista al cerrar el detalle 
+    [chromium] › pruebas\revision-integral.spec.ts:63:1 › la evolución abre los cierres por fecha y conserva la oficina filtrada 
+  9 passed (4.6m)
+Código de salida: 1

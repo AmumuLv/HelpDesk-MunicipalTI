@@ -1,0 +1,7 @@
+﻿2026-11-27T15:36:54.6136376-05:00
+ed6ae2a
+Comando: & { $panel = Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:18180/panel' -TimeoutSec 15; $salud = Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:18180/api/health' -TimeoutSec 15; if ($panel.StatusCode -ne 200 -or $salud.StatusCode -ne 200 -or $salud.Content -notmatch '"ok"') { exit 1 }; Write-Output ('GET /panel HTTP ' + $panel.StatusCode); Write-Output ('GET /api/health HTTP ' + $salud.StatusCode + ' ' + $salud.Content); git rev-parse --short HEAD }
+GET /panel HTTP 200
+GET /api/health HTTP 200 {"estado": "ok"}
+ed6ae2a
+Código de salida: 0

@@ -1,0 +1,27 @@
+﻿2026-11-27T15:15:26.1917735-05:00
+351af23
+Comando: Get-Content ../docs/evidencias/resumen-interactivo/capturar.cjs -Encoding UTF8 -Raw | node -
+C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\evidencias\resumen-interactivo\capturas
+AssertionError [ERR_ASSERTION]: resumen-1920x1080-claro-expandido
++ actual - expected
+System.Management.Automation.RemoteException
++ [
++   [
++     'aria-prohibited-attr',
++     [
++       [
++         '.h-56'
++       ]
++     ]
++   ]
++ ]
+- []
+    at capturar ([stdin]:32:14)
+    at async revisar ([stdin]:40:9) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [],
+  operator: 'deepStrictEqual'
+}
+Código de salida: 1

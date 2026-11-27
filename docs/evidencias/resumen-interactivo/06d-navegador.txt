@@ -1,0 +1,81 @@
+﻿2026-11-27T15:36:12.9965854-05:00
+ed6ae2a
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; npx playwright test pruebas/revision-integral.spec.ts
+[WebServer] (node:25292) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27740) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 12 tests using 1 worker
+
+  x   1 [chromium] › pruebas\revision-integral.spec.ts:6:1 › el panel de oficina muestra exactamente el total del ranking (20.1s)
+  ok  2 [chromium] › pruebas\revision-integral.spec.ts:34:1 › el resumen filtra, pagina y conserva la vista al cerrar el detalle (10.4s)
+  x   3 [chromium] › pruebas\revision-integral.spec.ts:66:1 › la evolución abre los cierres por fecha y conserva la oficina filtrada (19.2s)
+  ok  4 [chromium] › pruebas\revision-integral.spec.ts:86:1 › auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador (6.3s)
+  ok  5 [chromium] › pruebas\revision-integral.spec.ts:98:1 › el detalle del pronóstico compara el MAE y conserva el aviso sobre intervalos (5.4s)
+  ok  6 [chromium] › pruebas\revision-integral.spec.ts:124:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (7.6s)
+  ok  7 [chromium] › pruebas\revision-integral.spec.ts:139:1 › el trabajador vuelve a las categorías y conserva el borrador (3.9s)
+  ok  8 [chromium] › pruebas\revision-integral.spec.ts:151:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (6.9s)
+  ok  9 [chromium] › pruebas\revision-integral.spec.ts:169:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos (5.6s)
+  ok 10 [chromium] › pruebas\revision-integral.spec.ts:201:1 › origen del reporte se combina con los filtros y se conserva al recargar (4.6s)
+  ok 11 [chromium] › pruebas\revision-integral.spec.ts:216:1 › el perfil de TI indica cómo reasignar antes de desactivar (4.7s)
+  ok 12 [chromium] › pruebas\revision-integral.spec.ts:237:1 › el resumen abre las fallas sin duplicar equipos y mantiene la bandeja completa (5.2s)
+
+
+  1) [chromium] › pruebas\revision-integral.spec.ts:6:1 › el panel de oficina muestra exactamente el total del ranking 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/panel$/
+    Received string:  "http://127.0.0.1:4321/"
+    Timeout: 15000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 15000ms
+        29 × locator resolved to <html lang="es" data-tema="claro" data-rol="administrador">…</html>
+           - unexpected value "http://127.0.0.1:4321/"
+
+
+      27 |   await expect(indicador).toBeFocused()
+      28 |   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(posicion)
+    > 29 |   await expect(page).toHaveURL(/\/panel$/)
+         |                      ^
+      30 |   await page.getByRole('tab', { name: 'Zonas' }).click()
+      31 |   await expect(page.getByRole('list', { name: 'Zonas' })).toBeVisible()
+      32 | })
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:29:22
+
+    Error Context: test-results\revision-integral-el-panel-171dd-amente-el-total-del-ranking-chromium\error-context.md
+
+  2) [chromium] › pruebas\revision-integral.spec.ts:66:1 › la evolución abre los cierres por fecha y conserva la oficina filtrada 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByLabel('Oficina', { exact: true })
+    Expected: ""
+    Received: "6b08d4ed537622b01fceb0fc"
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toHaveValue" getByLabel('Oficina', { exact: true }) with timeout 15000ms
+      - waiting for getByLabel('Oficina', { exact: true })
+        33 × locator resolved to <select id="_r_p_" name="_r_p_" class="w-full rounded-[var(--radius-control)] border border-input bg-surface px-3 text-foreground font-sans placeholder:text-muted-foreground transition-colors duration-[var(--transition-ui)] focus-visible:outline-none focus-visible:border-accion focus-visible:ring-2 focus-visible:ring-accion/30 focus-visible:bg-surface hover:border-accion/50 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50 h-[var(--spacing-control)] appearance-none pr-9">…</select>
+           - unexpected value "6b08d4ed537622b01fceb0fc"
+
+
+      81 |   await expect(enlace).toHaveAttribute('href', new RegExp(`oficina_id=${oficina}`))
+      82 |   await page.keyboard.press('Escape')
+    > 83 |   await expect(selector).toHaveValue(oficina)
+         |                          ^
+      84 | })
+      85 |
+      86 | test('auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador', async ({ page }) => {
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:83:26
+
+    Error Context: test-results\revision-integral-la-evolu-b526d-onserva-la-oficina-filtrada-chromium\error-context.md
+
+  2 failed
+    [chromium] › pruebas\revision-integral.spec.ts:6:1 › el panel de oficina muestra exactamente el total del ranking 
+    [chromium] › pruebas\revision-integral.spec.ts:66:1 › la evolución abre los cierres por fecha y conserva la oficina filtrada 
+  10 passed (2.0m)
+Código de salida: 1

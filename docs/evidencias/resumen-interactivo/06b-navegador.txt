@@ -1,0 +1,49 @@
+﻿2026-11-27T15:22:56.9612499-05:00
+351af23
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; npx playwright test pruebas/revision-integral.spec.ts
+[WebServer] (node:28088) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:11684) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 12 tests using 1 worker
+
+  x   1 [chromium] › pruebas\revision-integral.spec.ts:6:1 › el panel de oficina muestra exactamente el total del ranking (26.9s)
+  ok  2 [chromium] › pruebas\revision-integral.spec.ts:31:1 › el resumen filtra, pagina y conserva la vista al cerrar el detalle (17.6s)
+  ok  3 [chromium] › pruebas\revision-integral.spec.ts:63:1 › la evolución abre los cierres por fecha y conserva la oficina filtrada (10.9s)
+  ok  4 [chromium] › pruebas\revision-integral.spec.ts:83:1 › auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador (14.1s)
+  ok  5 [chromium] › pruebas\revision-integral.spec.ts:95:1 › el detalle del pronóstico compara el MAE y conserva el aviso sobre intervalos (14.6s)
+  ok  6 [chromium] › pruebas\revision-integral.spec.ts:121:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (16.6s)
+  ok  7 [chromium] › pruebas\revision-integral.spec.ts:136:1 › el trabajador vuelve a las categorías y conserva el borrador (6.5s)
+  ok  8 [chromium] › pruebas\revision-integral.spec.ts:148:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (9.8s)
+  ok  9 [chromium] › pruebas\revision-integral.spec.ts:166:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos (8.1s)
+  ok 10 [chromium] › pruebas\revision-integral.spec.ts:198:1 › origen del reporte se combina con los filtros y se conserva al recargar (12.3s)
+  ok 11 [chromium] › pruebas\revision-integral.spec.ts:213:1 › el perfil de TI indica cómo reasignar antes de desactivar (10.0s)
+  ok 12 [chromium] › pruebas\revision-integral.spec.ts:234:1 › el resumen abre las fallas sin duplicar equipos y mantiene la bandeja completa (8.2s)
+
+
+  1) [chromium] › pruebas\revision-integral.spec.ts:6:1 › el panel de oficina muestra exactamente el total del ranking 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 2
+    Received:   15
+
+    Call Log:
+    - Timeout 15000ms exceeded while waiting on the predicate
+
+      16 |   const panel = page.getByRole('dialog')
+      17 |   await expect(panel.getByRole('status')).toHaveText(new RegExp(`^${total} registros?$`))
+    > 18 |   await expect.poll(() => panel.evaluate(nodo => Math.abs(nodo.getBoundingClientRect().right - document.documentElement.clientWidth))).toBeLessThan(2)
+         |                                                                                                                                        ^
+      19 |   const enlace = panel.getByRole('link', { name: 'Abrir vista completa' })
+      20 |   await expect(enlace).toHaveAttribute('href', /oficina_id=/)
+      21 |   await expect(enlace).toHaveAttribute('href', /fecha_desde=/)
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:18:136
+
+    Error Context: test-results\revision-integral-el-panel-171dd-amente-el-total-del-ranking-chromium\error-context.md
+
+  1 failed
+    [chromium] › pruebas\revision-integral.spec.ts:6:1 › el panel de oficina muestra exactamente el total del ranking 
+  11 passed (3.2m)
+Código de salida: 1

@@ -1,0 +1,25 @@
+﻿2026-11-27T15:38:26.9324033-05:00
+ed6ae2a
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; npx playwright test pruebas/revision-integral.spec.ts
+[WebServer] (node:26396) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:25364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 12 tests using 1 worker
+
+  ok  1 [chromium] › pruebas\revision-integral.spec.ts:6:1 › el panel de oficina muestra exactamente el total del ranking (5.8s)
+  ok  2 [chromium] › pruebas\revision-integral.spec.ts:35:1 › el resumen filtra, pagina y conserva la vista al cerrar el detalle (11.8s)
+  ok  3 [chromium] › pruebas\revision-integral.spec.ts:67:1 › la evolución abre los cierres por fecha y conserva la oficina filtrada (5.7s)
+  ok  4 [chromium] › pruebas\revision-integral.spec.ts:87:1 › auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador (6.0s)
+  ok  5 [chromium] › pruebas\revision-integral.spec.ts:99:1 › el detalle del pronóstico compara el MAE y conserva el aviso sobre intervalos (5.5s)
+  ok  6 [chromium] › pruebas\revision-integral.spec.ts:125:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (9.4s)
+  ok  7 [chromium] › pruebas\revision-integral.spec.ts:140:1 › el trabajador vuelve a las categorías y conserva el borrador (3.4s)
+  ok  8 [chromium] › pruebas\revision-integral.spec.ts:152:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (5.8s)
+  ok  9 [chromium] › pruebas\revision-integral.spec.ts:170:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos (4.2s)
+  ok 10 [chromium] › pruebas\revision-integral.spec.ts:202:1 › origen del reporte se combina con los filtros y se conserva al recargar (4.2s)
+  ok 11 [chromium] › pruebas\revision-integral.spec.ts:217:1 › el perfil de TI indica cómo reasignar antes de desactivar (6.1s)
+  ok 12 [chromium] › pruebas\revision-integral.spec.ts:238:1 › el resumen abre las fallas sin duplicar equipos y mantiene la bandeja completa (3.5s)
+
+  12 passed (1.5m)
+Código de salida: 0

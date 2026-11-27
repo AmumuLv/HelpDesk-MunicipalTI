@@ -1,0 +1,7 @@
+﻿2026-11-27T15:01:35.0195606-05:00
+351af23
+Comando: python tools/verificar_rutas.py
+169 llamada(s) revisada(s) contra 163 ruta(s) del OpenAPI
+
+OK: todas las llamadas apuntan a una ruta que existe.
+Código de salida: 0

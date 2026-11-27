@@ -1,0 +1,18 @@
+﻿2026-11-27T15:05:09.8660470-05:00
+351af23
+Comando: docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f C:\Users\LEYVAC~1\AppData\Local\Temp\helpdesk-revision-integral-red.yml --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/7 tests python -m pytest tests/test_revision_gestion.py -o addopts= -p no:cacheprovider -q
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-6c727da2e059 Creating 
+ Container helpdesk-revision-integral-tests-run-6c727da2e059 Created 
+......                                                                   [100%]
+6 passed in 209.38s (0:03:29)
+Código de salida: 0

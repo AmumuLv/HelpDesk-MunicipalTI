@@ -1,0 +1,12 @@
+﻿2026-11-27T15:01:34.6679893-05:00
+351af23
+Comando: npm run build -- --emptyOutDir=false
+
+> mesa-ayuda-web@1.0.0 build
+> tsc -b && vite build --emptyOutDir=false
+
+src/componentes/dominio/DetalleResumen.tsx(69,27): error TS2339: Property 'con_valoracion' does not exist on type 'FiltrosTicket'.
+src/componentes/dominio/DetalleResumen.tsx(88,111): error TS2322: Type '{ etiqueta: string; value: string; onChange: (evento: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void; icono: Element; }' is not assignable to type 'IntrinsicAttributes & Base & Omit<InputHTMLAttributes<HTMLInputElement>, "size" | keyof Base> & RefAttributes<...>'.
+  Property 'icono' does not exist on type 'IntrinsicAttributes & Base & Omit<InputHTMLAttributes<HTMLInputElement>, "size" | keyof Base> & RefAttributes<...>'.
+src/paginas/panel/Resumen.tsx(134,86): error TS2353: Object literal may only specify known properties, and 'con_valoracion' does not exist in type 'FiltrosTicket'.
+Código de salida: 2
