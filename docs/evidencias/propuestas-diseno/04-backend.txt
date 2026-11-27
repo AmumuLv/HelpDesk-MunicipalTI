@@ -1,0 +1,20 @@
+docker.exe :  Container helpdesk-revision-integral-redis-1 Running 
+En línea: 3 Carácter: 1
++ & docker compose -p helpdesk-revision-integral -f compose.pruebas.yml ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container help...edis-1 Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-dd8cfcd69f75 Creating 
+ Container helpdesk-revision-integral-tests-run-dd8cfcd69f75 Created 
+..........                                                               [100%]
+10 passed in 41.89s

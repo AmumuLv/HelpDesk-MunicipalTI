@@ -1,0 +1,9 @@
+﻿Fecha: 2026-11-27T08:57:23.1245307-05:00
+Comando: npm run build && npm run lint
+
+> mesa-ayuda-web@1.0.0 build
+> tsc -b && vite build
+
+src/paginas/panel/Bandeja.tsx(1000,21): error TS1005: '}' expected.
+src/paginas/panel/Bandeja.tsx(1001,109): error TS1382: Unexpected token. Did you mean `{'>'}` or `&gt;`?
+Salida: 2

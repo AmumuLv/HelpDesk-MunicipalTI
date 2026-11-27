@@ -1,0 +1,111 @@
+﻿Fecha: 2026-11-27T08:57:23.1245307-05:00
+Comando: npx playwright test pruebas/propuestas-diseno.spec.ts
+[WebServer] (node:16536) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:29652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+[WebServer] 8:57:30 a. m. [vite] Internal server error: C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\src\paginas\panel\Bandeja.tsx: Unexpected token, expected "}" (1000:20)
+[WebServer] 
+[WebServer]    998 |                   ? [{ valor: cerradoPor, etiqueta: 'Cuenta del filtro' }] : []),
+[WebServer]    999 |               ]} /> : null
+[WebServer] > 1000 |             <Select etiqueta="Origen del reporte" value={parametros.get('origen') ?? ''} placeholder="Todos"
+[WebServer]        |                     ^
+[WebServer]   1001 |               opciones={OPCIONES_ORIGEN} onChange={evento => cambiarFiltro('origen', evento.target.value)} />
+[WebServer]   1002 |             <Select etiqueta="Diagnóstico físico" value={parametros.get('falla_fisica_confirmada') ?? ''}
+[WebServer]   1003 |               placeholder="Todos" opciones={[{ valor: '1', etiqueta: 'Falla física confirmada' }]}
+[WebServer]   Plugin: vite:react-babel
+[WebServer]   File: C:/Users/Leyva Calderon/AppData/Local/HelpDesk-MunicipalTI/worktrees/helpdesk-nuevo-diseno/frontend/src/paginas/panel/Bandeja.tsx:1000:20
+[WebServer]   998|                    ? [{ valor: cerradoPor, etiqueta: 'Cuenta del filtro' }] : []),
+[WebServer]   999|                ]} /> : null
+[WebServer]   1000|              <Select etiqueta="Origen del reporte" value={parametros.get('origen') ?? ''} placeholder="Todos"
+[WebServer]      |                      ^
+[WebServer]   1001|                opciones={OPCIONES_ORIGEN} onChange={evento => cambiarFiltro('origen', evento.target.value)} />
+[WebServer]   1002|              <Select etiqueta="Diagnóstico físico" value={parametros.get('falla_fisica_confirmada') ?? ''}
+[WebServer]       at constructor (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:369:19)
+[WebServer]       at TypeScriptParserMixin.raise (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:6622:19)
+[WebServer]       at TypeScriptParserMixin.unexpected (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:6642:16)
+[WebServer]       at TypeScriptParserMixin.expect (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:6922:12)
+[WebServer]       at TypeScriptParserMixin.jsxParseExpressionContainer (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:4655:10)
+[WebServer]       at TypeScriptParserMixin.jsxParseElementAt (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:4729:36)
+[WebServer]       at TypeScriptParserMixin.jsxParseElementAt (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:4716:32)
+[WebServer]       at TypeScriptParserMixin.jsxParseElement (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:4767:17)
+[WebServer]       at TypeScriptParserMixin.parseExprAtom (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:4777:19)
+[WebServer]       at TypeScriptParserMixin.parseExprSubscripts (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:11107:23)
+[WebServer]       at TypeScriptParserMixin.parseUpdate (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:11092:21)
+[WebServer]       at TypeScriptParserMixin.parseMaybeUnary (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:11072:23)
+[WebServer]       at TypeScriptParserMixin.parseMaybeUnary (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:9860:18)
+[WebServer]       at TypeScriptParserMixin.parseMaybeUnaryOrPrivate (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10925:61)
+[WebServer]       at TypeScriptParserMixin.parseExprOps (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10930:23)
+[WebServer]       at TypeScriptParserMixin.parseMaybeConditional (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10907:23)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssign (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10857:21)
+[WebServer]       at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:9798:39
+[WebServer]       at TypeScriptParserMixin.tryParse (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:6930:20)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssign (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:9798:18)
+[WebServer]       at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10826:39
+[WebServer]       at TypeScriptParserMixin.allowInAnd (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:12460:12)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssignAllowIn (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10826:17)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssignAllowInOrVoidPattern (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:12527:17)
+[WebServer]       at TypeScriptParserMixin.parseParenAndDistinguishExpression (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:11706:28)
+[WebServer]       at TypeScriptParserMixin.parseExprAtom (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:11362:23)
+[WebServer]       at TypeScriptParserMixin.parseExprAtom (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:4782:20)
+[WebServer]       at TypeScriptParserMixin.parseExprSubscripts (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:11107:23)
+[WebServer]       at TypeScriptParserMixin.parseUpdate (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:11092:21)
+[WebServer]       at TypeScriptParserMixin.parseMaybeUnary (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:11072:23)
+[WebServer]       at TypeScriptParserMixin.parseMaybeUnary (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:9860:18)
+[WebServer]       at TypeScriptParserMixin.parseMaybeUnaryOrPrivate (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10925:61)
+[WebServer]       at TypeScriptParserMixin.parseExprOps (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10930:23)
+[WebServer]       at TypeScriptParserMixin.parseMaybeConditional (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10907:23)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssign (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10857:21)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssign (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:9809:20)
+[WebServer]       at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10826:39
+[WebServer]       at TypeScriptParserMixin.allowInAnd (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:12460:12)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssignAllowIn (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10826:17)
+[WebServer]       at TypeScriptParserMixin.parseConditional (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10917:30)
+[WebServer]       at TypeScriptParserMixin.parseConditional (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:9626:18)
+[WebServer]       at TypeScriptParserMixin.parseMaybeConditional (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10911:17)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssign (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10857:21)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssign (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:9809:20)
+[WebServer]       at TypeScriptParserMixin.parseExpressionBase (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10810:23)
+[WebServer]       at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10806:39
+[WebServer]       at TypeScriptParserMixin.allowInAnd (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:12460:12)
+[WebServer]       at TypeScriptParserMixin.parseExpression (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:10806:17)
+[WebServer]       at TypeScriptParserMixin.jsxParseExpressionContainer (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:4650:31)
+[WebServer]       at TypeScriptParserMixin.jsxParseElementAt (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\node_modules\@babel\parser\lib\index.js:4729:36)
+  x  1 [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad (21.5s)
+
+
+  1) [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad 
+
+    TimeoutError: page.waitForResponse: Timeout 20000ms exceeded while waiting for event "response"
+
+      56 |   await page.goto('/panel/tickets?vista=todos_estados&prioridad=media')
+      57 |   const origen = page.getByLabel('Origen del reporte')
+    > 58 |   const filtrada = page.waitForResponse(r => {
+         |                         ^
+      59 |     const url = new URL(r.url())
+      60 |     return url.pathname === '/api/tickets' && url.searchParams.get('origen') === 'administrador'
+      61 |       && url.searchParams.get('prioridad') === 'media'
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\propuestas-diseno.spec.ts:58:25
+
+    TimeoutError: locator.selectOption: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for getByLabel('Origen del reporte')
+
+
+      61 |       && url.searchParams.get('prioridad') === 'media'
+      62 |   })
+    > 63 |   await origen.selectOption('administrador')
+         |                ^
+      64 |   expect((await filtrada).status()).toBe(200)
+      65 |   await page.reload()
+      66 |   await expect(origen).toHaveValue('administrador')
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\propuestas-diseno.spec.ts:63:16
+
+    Error Context: test-results\propuestas-diseno-filtra-o-a5a35-de-la-bandeja-con-prioridad-chromium\error-context.md
+
+  1 failed
+    [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad 
+Salida: 1
