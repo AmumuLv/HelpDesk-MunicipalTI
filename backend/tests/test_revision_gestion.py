@@ -58,6 +58,54 @@ async def test_indicadores_de_gestion_y_filtros_usan_los_mismos_tickets(db, api)
     assert "gestion" not in (await api.get("/api/analitica/resumen", headers=mundo["usuario"])).json()
 
 
+async def test_resumen_ejecutivo_coincide_con_cada_consulta_paginada(db, api):
+    mundo = await _mundo(api, "ejecutivo")
+    ahora = utcnow()
+    oficina = mundo["oficina"]["id"]
+    zona = mundo["zona"]["id"]
+    equipo = ObjectId()
+    base = {
+        "asunto": "Incidencia ficticia", "origen": "usuario", "estado": "nuevo", "prioridad": "media",
+        "reportante_id": ObjectId(mundo["usuario_id"]), "oficina_id": ObjectId(oficina), "zona_id": ObjectId(zona),
+        "actualizado_en": ahora, "creado_en": ahora,
+    }
+    falla = {"falla_fisica_confirmada": True, "activo_diagnostico_id": equipo}
+    await db.tickets.insert_many([
+        {**base, **falla, "codigo": "EJE-1"},
+        {**base, **falla, "codigo": "EJE-2", "estado": "cerrado", "cerrado_en": ahora, "satisfaccion": 4},
+        {**base, "codigo": "EJE-3", "estado": "cerrado", "cerrado_en": ahora, "creado_en": ahora - timedelta(days=20)},
+        {**base, "codigo": "EJE-4", "oficina_id": ObjectId()},
+        {**base, "codigo": "EJE-5", "eliminado": True},
+    ])
+    params = {"modo": "ejecutivo", "dias": "7", "zona_id": zona, "oficina_id": oficina}
+    r = await api.get("/api/analitica/resumen", headers=mundo["admin"], params=params)
+    assert r.status_code == 200, r.text
+    datos = r.json()
+    assert (datos["total"], datos["abiertos"], datos["cerrados"], datos["sin_asignar"], datos["fallas"]) == (2, 1, 1, 1, 1)
+    gestion = datos["gestion"]
+    assert len(gestion["serie"]) == 7
+    assert sum(dia["valor"] for dia in gestion["serie"]) == 2
+    assert sum(dia["cerrados"] for dia in gestion["serie"]) == 2
+    assert datos["satisfaccion_promedio"] == 4 and gestion["valoraciones"] == 1
+    base_filtro = {"zona_id": zona, "oficina_id": oficina, "fecha_desde": gestion["desde"], "fecha_hasta": gestion["hasta"]}
+    for extra, total in [
+        ({}, 2), ({"solo_abiertos": True}, 1), ({"estado": "cerrado"}, 1),
+        ({"con_valoracion": True}, 1), ({"fecha_por": "cierre"}, 2), ({"agrupar_fallas": True}, 1),
+    ]:
+        respuesta = await api.get("/api/tickets", headers=mundo["admin"], params={**base_filtro, **extra, "por_pagina": 1})
+        assert respuesta.status_code == 200, respuesta.text
+        assert respuesta.json()["total"] == total
+        assert len(respuesta.json()["items"]) == 1
+        if extra.get("agrupar_fallas"):
+            assert respuesta.json()["items"][0]["equipo_diagnosticado"]["id"] == str(equipo)
+    sin_tickets = await api.get("/api/analitica/resumen", headers=mundo["admin"], params={**params, "oficina_id": str(ObjectId())})
+    assert sin_tickets.status_code == 200, sin_tickets.text
+    assert sin_tickets.json()["total"] == 0
+    assert sin_tickets.json()["satisfaccion_promedio"] is None
+    assert (await api.get("/api/analitica/resumen", headers=mundo["usuario"], params=params)).status_code == 403
+    assert (await api.get("/api/tickets", headers=mundo["usuario"], params={"agrupar_fallas": True})).status_code == 403
+
+
 async def test_totales_filtrados_y_responsables_del_cierre(db, api):
     mundo = await _mundo(api, "filtro-cierres")
     ahora = utcnow()

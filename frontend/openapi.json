@@ -7554,6 +7554,16 @@
               ],
               "title": "Ma Csrf"
             }
+          },
+          {
+            "name": "agrupar_fallas",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Agrupar Fallas"
+            }
           }
         ],
         "responses": {
@@ -14020,6 +14030,67 @@
                 }
               ],
               "title": "Ma Csrf"
+            }
+          },
+          {
+            "name": "modo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "general",
+                "ejecutivo"
+              ],
+              "type": "string",
+              "default": "general",
+              "title": "Modo"
+            }
+          },
+          {
+            "name": "dias",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "7",
+                "30",
+                "90"
+              ],
+              "type": "string",
+              "default": "30",
+              "title": "Dias"
+            }
+          },
+          {
+            "name": "zona_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Zona Id"
+            }
+          },
+          {
+            "name": "oficina_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Oficina Id"
             }
           }
         ],

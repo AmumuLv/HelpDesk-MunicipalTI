@@ -227,6 +227,8 @@ async def _tipos_problema() -> list[dict[str, Any]]:
 # ── Listado y detalle ────────────────────────────────────────
 @router.get("/tickets")
 async def listar_tickets(sesion: DependeUsuario, filtros: Annotated[FiltrosTicket, Query()]):
+    if filtros.agrupar_fallas:
+        sesion.exigir_tecnico()
     if sesion.rol == "usuario":
         filtros.vista = None
         filtros.orden = "actualizacion"

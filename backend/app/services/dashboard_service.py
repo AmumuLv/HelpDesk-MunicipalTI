@@ -7,7 +7,7 @@ from typing import Any
 
 from app.core.db import agregar, get_db
 from app.core.time import business_tz, local_date, utcnow
-from app.domain.constants import ESTADOS_CERRADOS
+from app.domain.constants import ESTADOS_ABIERTOS, ESTADOS_CERRADOS
 from app.services import analitica_service, calidad_service, catalogo_service, historial_inventario_service, horario_service, ticket_service
 
 
@@ -92,11 +92,68 @@ async def resumen(sesion) -> dict[str, Any]:
     }
 
 
+async def resumen_ejecutivo(sesion, dias: int, ubicacion: dict) -> dict[str, Any]:
+    hoy = local_date()
+    ahora = utcnow()
+    filtros = {**ubicacion, "fecha_desde": hoy - timedelta(days=dias - 1), "fecha_hasta": hoy}
+    criterio = ticket_service.consulta_listado(filtros, usuario=sesion.usuario, momento=ahora)
+    gestion, cierres = await _indicadores_gestion(
+        criterio, filtros, ubicacion=ubicacion, incluir_codigos=sesion.tiene("equipos.ver"),
+    )
+    criterios_operativos = {
+        "criticos": {"vista": "criticos"},
+        "vencidos": {"sla": "vencido"},
+        "sin_asignar": {"vista": "sin_asignar"},
+        "sla_riesgo": {"sla": "riesgo"},
+        "mios": {"tecnico_id": sesion.id},
+    }
+    facet = {
+        clave: [{"$match": ticket_service.consulta_listado(
+            {**extra, "solo_abiertos": True}, usuario=sesion.usuario, momento=ahora,
+        )}, {"$count": "total"}]
+        for clave, extra in criterios_operativos.items()
+    }
+    facet["fallas"] = [
+        {"$match": ticket_service.consulta_listado({**filtros, "falla_fisica_confirmada": True}, usuario=sesion.usuario)},
+        {"$group": {"_id": "$activo_diagnostico_id"}}, {"$count": "total"},
+    ]
+    alcance_actual = ticket_service.consulta_listado(ubicacion, usuario=sesion.usuario, momento=ahora)
+    (operacion,) = await agregar("tickets", [{"$match": alcance_actual}, {"$facet": facet}], maxTimeMS=8000)
+    por_cierre = ticket_service.consulta_listado({**filtros, "fecha_por": "cierre"}, usuario=sesion.usuario, momento=ahora)
+    cerrados = await agregar("tickets", [
+        {"$match": por_cierre},
+        {"$group": {
+            "_id": _fecha_local({"$ifNull": ["$cerrado_en", "$resuelto_en"]}),
+            "total": {"$sum": 1},
+        }},
+    ], maxTimeMS=8000)
+    cierres_por_dia = {fila["_id"]: fila["total"] for fila in cerrados}
+    for punto in gestion["serie"]:
+        punto["cerrados"] = cierres_por_dia.get(punto["fecha"], 0)
+    estados = gestion["estados"]
+    return {
+        "gestion": gestion,
+        "total": sum(estados.values()),
+        "abiertos": sum(estados.get(estado, 0) for estado in ESTADOS_ABIERTOS),
+        "cerrados": cierres.get("total", 0),
+        "satisfaccion_promedio": _redondear(cierres.get("satisfaccion"), 2),
+        "actualizado_en": ahora,
+        "tecnico_id": str(sesion.id),
+        **{clave: filas[0]["total"] if filas else 0 for clave, filas in operacion.items()},
+    }
+
+
+def _fecha_local(fecha):
+    return {"$dateToString": {"format": "%Y-%m-%d", "date": fecha, "timezone": business_tz().key}}
+
+
 def _redondear(valor, decimales):
     return round(valor, decimales) if valor is not None else None
 
 
-async def _indicadores_gestion(consulta: dict, periodo: dict) -> tuple[dict, dict]:
+async def _indicadores_gestion(
+    consulta: dict, periodo: dict, *, ubicacion: dict | None = None, incluir_codigos: bool = False,
+) -> tuple[dict, dict]:
     dimensiones = {
         "oficinas": ("oficina_id", "oficina_nombre"),
         "zonas": ("zona_id", "zona_nombre"),
@@ -113,14 +170,18 @@ async def _indicadores_gestion(consulta: dict, periodo: dict) -> tuple[dict, dic
         filtro: dict[str, Any] = {campo: {"$exists": True, "$nin": [None, ""]}}
         if grupo == "afectados":
             filtro["reporte_para"] = {"$ne": "oficina"}
+        datos_ubicacion = (
+            {"oficina": {"$first": "$oficina_nombre"}, "zona": {"$first": "$zona_nombre"}}
+            if grupo in {"equipos", "conjuntos"} else {}
+        )
         agrupaciones[grupo] = [
             {"$match": filtro},
-            {"$group": {"_id": f"${campo}", "nombre": {"$first": f"${nombre}"}, "total": {"$sum": 1},
+            {"$group": {"_id": f"${campo}", "nombre": {"$first": f"${nombre}"}, "total": {"$sum": 1}, **datos_ubicacion,
                         "cerrados": {"$sum": {"$cond": [{"$in": ["$estado", list(ESTADOS_CERRADOS)]}, 1, 0]}}}},
             {"$sort": {"total": -1, "_id": 1}}, {"$limit": 5},
         ]
     agrupaciones["dias"] = [{"$group": {
-        "_id": {"$dateToString": {"format": "%Y-%m-%d", "date": "$creado_en", "timezone": business_tz().key}},
+        "_id": _fecha_local("$creado_en"),
         "total": {"$sum": 1},
     }}]
     agrupaciones["estados"] = [{"$group": {"_id": "$estado", "total": {"$sum": 1}}}]
@@ -140,8 +201,10 @@ async def _indicadores_gestion(consulta: dict, periodo: dict) -> tuple[dict, dic
         pipeline.append({"$set": {"conjunto_id": expresion}})
     filas = await agregar("tickets", [*pipeline, {"$facet": agrupaciones}], maxTimeMS=8000)
     inventario = await agregar("activos", [
-        {"$match": {"activo": {"$ne": False}}},
-        {"$group": {"_id": "$estado", "total": {"$sum": 1}}}, {"$sort": {"total": -1, "_id": 1}},
+        {"$match": {"activo": {"$ne": False}, **(ubicacion or {})}},
+        {"$group": {"_id": "$estado", "total": {"$sum": 1},
+                    "faltantes": {"$sum": {"$cond": [{"$gt": [{"$ifNull": ["$faltantes_count", 0]}, 0]}, 1, 0]}}}},
+        {"$sort": {"total": -1, "_id": 1}},
     ], maxTimeMS=8000)
     tablero = filas[0] if filas else {}
     cierres = next(iter(tablero.get("cierres", [])), {})
@@ -153,6 +216,12 @@ async def _indicadores_gestion(consulta: dict, periodo: dict) -> tuple[dict, dic
         nombres = {c["_id"]: c.get("nombre") async for c in db.conjuntos.find({"_id": {"$in": sin_nombre}}, {"nombre": 1})}
         for fila in tablero["conjuntos"]:
             fila["nombre"] = fila.get("nombre") or nombres.get(fila["_id"])
+    codigos = {}
+    if incluir_codigos and tablero.get("equipos"):
+        ids = [fila["_id"] for fila in tablero["equipos"]]
+        codigos = {a["_id"]: a.get("codigo_patrimonial") async for a in db.activos.find(
+            {"_id": {"$in": ids}}, {"codigo_patrimonial": 1},
+        )}
     return {
         "desde": periodo["fecha_desde"], "hasta": periodo["fecha_hasta"],
         "valoraciones": cierres.get("valoraciones", 0),
@@ -160,11 +229,14 @@ async def _indicadores_gestion(consulta: dict, periodo: dict) -> tuple[dict, dic
         "estados_inventario_configurados": await catalogo_service.listar("estados_activo"),
         "dimensiones": {grupo: [
             {"valor": str(f["_id"]), "nombre": f.get("nombre") or "Sin nombre registrado", "total": f["total"],
-             "abiertos": f["total"] - f["cerrados"], "cerrados": f["cerrados"]}
+             "abiertos": f["total"] - f["cerrados"], "cerrados": f["cerrados"],
+             **({"oficina": f.get("oficina"), "zona": f.get("zona"),
+                 "codigo": codigos.get(f["_id"])} if grupo in {"equipos", "conjuntos"} else {})}
             for f in tablero.get(grupo, [])
         ] for grupo in dimensiones},
         "estados": {f["_id"] or "sin_estado": f["total"] for f in tablero.get("estados", [])},
         "inventario": [{"estado": f["_id"], "total": f["total"]} for f in inventario],
+        "inventario_faltantes": sum(f["faltantes"] for f in inventario),
     }, cierres
 
 

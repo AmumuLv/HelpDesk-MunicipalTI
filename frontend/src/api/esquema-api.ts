@@ -7710,6 +7710,7 @@ export interface operations {
                 direccion?: "asc" | "desc";
                 solo_abiertos?: boolean;
                 falla_fisica_confirmada?: boolean;
+                agrupar_fallas?: boolean;
             };
             header?: never;
             path?: never;
@@ -10757,7 +10758,12 @@ export interface operations {
     };
     resumen_panel_api_analitica_resumen_get: {
         parameters: {
-            query?: never;
+            query?: {
+                modo?: "general" | "ejecutivo";
+                dias?: "7" | "30" | "90";
+                zona_id?: string | null;
+                oficina_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: {

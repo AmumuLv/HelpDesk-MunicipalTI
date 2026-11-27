@@ -4,7 +4,7 @@ analitica, asistente, auditoria, reportes y exportaciones."""
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import Response
@@ -654,10 +654,23 @@ async def revisar_senal_analitica(datos: RevisionSenalIA, sesion: DependeUsuario
 
 
 @analitica_router.get("/analitica/resumen")
-async def resumen_panel(sesion: DependeUsuario):
+async def resumen_panel(
+    sesion: DependeUsuario,
+    modo: Literal["general", "ejecutivo"] = "general",
+    dias: Literal["7", "30", "90"] = "30",
+    zona_id: str | None = None,
+    oficina_id: str | None = None,
+):
     """Resumen del panel TI (cabecera)."""
     from app.services import dashboard_service
 
+    if modo == "ejecutivo":
+        sesion.exigir_tecnico()
+        ubicacion = {
+            campo: id_requerido(valor, campo)
+            for campo, valor in (("zona_id", zona_id), ("oficina_id", oficina_id)) if valor
+        }
+        return await dashboard_service.resumen_ejecutivo(sesion, int(dias), ubicacion)
     return await dashboard_service.resumen(sesion)
 
 

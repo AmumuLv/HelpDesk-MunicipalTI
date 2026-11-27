@@ -776,7 +776,7 @@ def consulta_listado(
     if filtros.get("con_valoracion"):
         consulta["satisfaccion"] = {"$type": "number"}
         consulta.setdefault("$and", []).append({"estado": {"$in": list(ESTADOS_CERRADOS)}})
-    if filtros.get("falla_fisica_confirmada"):
+    if filtros.get("falla_fisica_confirmada") or filtros.get("agrupar_fallas"):
         consulta.update(falla_fisica_confirmada=True, activo_diagnostico_id={"$type": "objectId"})
     if filtros.get("estado"):
         estados = filtros["estado"]
@@ -907,6 +907,38 @@ async def listar(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[st
     direccion = -1 if (filtros.get("direccion") or "desc") == "desc" else 1
 
     coleccion = db["tickets"]
+    if filtros.get("agrupar_fallas"):
+        filas = await agregar("tickets", [
+            {"$match": consulta},
+            {"$sort": {"creado_en": -1, "_id": -1}},
+            {"$group": {"_id": "$activo_diagnostico_id", "ticket": {"$first": "$$ROOT"}}},
+            {"$replaceWith": "$ticket"},
+            {"$facet": {
+                "total": [{"$count": "valor"}],
+                "items": [
+                    {"$sort": {("codigo" if orden == "codigo" else "creado_en"): direccion, "_id": direccion}},
+                    {"$skip": (pagina - 1) * por_pagina}, {"$limit": por_pagina},
+                ],
+            }},
+        ], maxTimeMS=8000)
+        lista = filas[0]
+        total = lista["total"][0]["valor"] if lista["total"] else 0
+        with sla_service.lote_calculo():
+            items = await resumenes(lista["items"], momento=ahora)
+        ids = [documento["activo_diagnostico_id"] for documento in lista["items"]]
+        equipos = {}
+        if ids and tiene_permiso(usuario, "equipos.ver"):
+            equipos = {a["_id"]: a async for a in db.activos.find(
+                {"_id": {"$in": ids}}, {"nombre_equipo": 1, "codigo_patrimonial": 1},
+            )}
+        for item, equipo_id in zip(items, ids, strict=True):
+            equipo = equipos.get(equipo_id, {})
+            item["equipo_diagnosticado"] = {
+                "id": str(equipo_id), "nombre": equipo.get("nombre_equipo"),
+                "codigo": equipo.get("codigo_patrimonial"),
+            }
+        return {"items": items, "total": total, "pagina": pagina, "por_pagina": por_pagina,
+                "total_paginas": math.ceil(total / por_pagina)}
     resumen = await _contar_consulta_por_estado(consulta) if filtros.get("incluir_resumen") else None
     total = resumen["tickets_total"] if resumen is not None else await coleccion.count_documents(consulta)
     desplazamiento = (pagina - 1) * por_pagina
