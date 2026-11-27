@@ -15,7 +15,10 @@ test('el panel de oficina muestra exactamente el total del ranking', async ({ pa
   await indicador.click()
   const panel = page.getByRole('dialog')
   await expect(panel.getByRole('status')).toHaveText(new RegExp(`^${total} registros?$`))
-  await expect.poll(() => panel.evaluate(nodo => Math.abs(nodo.getBoundingClientRect().right - window.innerWidth))).toBeLessThan(2)
+  // El tema reserva un margen para la barra de desplazamiento en la raíz.
+  await expect.poll(() => panel.evaluate(nodo =>
+    Math.abs(nodo.getBoundingClientRect().right - document.body.getBoundingClientRect().right),
+  )).toBeLessThan(2)
   const enlace = panel.getByRole('link', { name: 'Abrir vista completa' })
   await expect(enlace).toHaveAttribute('href', /oficina_id=/)
   await expect(enlace).toHaveAttribute('href', /fecha_desde=/)
