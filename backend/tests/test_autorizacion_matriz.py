@@ -270,9 +270,10 @@ async def test_adjunto_ajeno_no_se_puede_secuestrar_al_crear_ticket(db, api):
         },
         headers=mundo["cabeceras"]["usuario"],
     )
-    assert intento.status_code == 403, intento.text
-    assert intento.json()["codigo"] != "error_interno"
-    # Y el archivo sigue siendo de su dueno, sin ticket asociado.
+    assert intento.status_code == 422, intento.text
+    assert intento.json()["codigo"] == "validacion"
+    # La respuesta genérica es la misma para un adjunto ajeno o no disponible.
+    # El archivo sigue siendo de su dueño, sin ticket asociado.
     documento = await db["adjuntos"].find_one({"_id": ObjectId(ajeno)})
     assert documento["ticket_id"] is None
     assert documento["subido_por"] != ObjectId(mundo["ids"]["usuario_propio"])

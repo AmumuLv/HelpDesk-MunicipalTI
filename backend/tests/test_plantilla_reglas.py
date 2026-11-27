@@ -18,8 +18,8 @@ class ReglasPlantilla(IsolatedAsyncioTestCase):
             {'__fila__': n, 'AREA': 'SOPORTE', 'GRUPO': 'COMPUTADORA N°1', 'TIPO': tipo}
             for n, tipo in enumerate(['CPU', 'Monitor', 'Laptop', 'Impresora'], 2)
         ]}, 'mapeo': {'PALACIO': {'area': {'columna': 'AREA'}, 'tipo_equipo': {'columna': 'GRUPO'}, 'dispositivo': {'columna': 'TIPO'}}}}
-        with patch.object(import_service, 'get_db', return_value={}), patch.object(import_service, '_resolucion_hoja', new=AsyncMock(return_value=({'_id': ObjectId(), 'nombre': 'PALACIO'}, False))), patch.object(import_service.catalogo_service, 'mapa_sinonimos', new=AsyncMock(return_value={})), patch.object(import_service.catalogo_service, 'tipos_existentes', new=AsyncMock(return_value=['CPU', 'Monitor', 'Laptop', 'Impresora'])):
-            filas = (await import_service._preparar_filas(documento, usuario={}))['filas']
+        with patch.object(import_service, 'get_db', return_value={}), patch.object(import_service, '_zona_prevista', new=AsyncMock(return_value={'_id': ObjectId(), 'nombre': 'PALACIO'})), patch.object(import_service.catalogo_service, 'mapa_sinonimos', new=AsyncMock(return_value={})), patch.object(import_service.catalogo_service, 'tipos_existentes', new=AsyncMock(return_value=['CPU', 'Monitor', 'Laptop', 'Impresora'])):
+            filas = (await import_service._preparar_filas(documento))['filas']
         self.assertEqual([f['es_conjunto'] for f in filas], [True, True, False, False])
         self.assertIsNone(filas[2]['conjunto_numero'])
         self.assertIsNone(filas[3]['conjunto_numero'])
@@ -105,9 +105,10 @@ class ReglasPlantilla(IsolatedAsyncioTestCase):
             cursor.to_list = AsyncMock(return_value=[])
             activos.find.return_value = cursor
             cambios = AsyncMock()
+            cambios.update_one.return_value = SimpleNamespace(matched_count=1)
             db = MagicMock(activos=activos)
             db.oficinas.find_one = AsyncMock(return_value=None)
             db.__getitem__.side_effect = {'activos': activos, 'importaciones': cambios}.__getitem__
-            with patch.object(import_service, 'obtener_lote', new=AsyncMock(return_value={})), patch.object(import_service, '_preparar_filas', new=AsyncMock(return_value={'filas': filas, 'reglas_aplicadas': []})), patch.object(import_service, 'get_db', return_value=db):
+            with patch.object(import_service, 'obtener_lote', new=AsyncMock(return_value={'estado': 'analizado'})), patch.object(import_service, '_preparar_filas', new=AsyncMock(return_value={'filas': filas, 'reglas_aplicadas': []})), patch.object(import_service, 'get_db', return_value=db):
                 previa = await import_service.previsualizar('lote', usuario={})
             self.assertEqual(previa['con_error'], 2 if repetida else 0)
