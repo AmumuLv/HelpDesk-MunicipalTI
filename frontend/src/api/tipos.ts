@@ -78,6 +78,7 @@ export type FiltrosTicket = Omit<Respuestas.ConsultaTickets, 'orden'> & {
   direccion?: 'asc' | 'desc'
   fecha_por?: 'creacion' | 'cierre'
   sin_asignar?: boolean
+  falla_fisica_confirmada?: boolean
   estado?: string | string[]
   prioridad?: string | string[]
   categoria?: string | string[]
@@ -87,6 +88,7 @@ export type FiltrosMisTickets = Respuestas.ConsultaTickets
 export type AjustesTicket = Omit<Respuestas.RespuestaTicketsAjustesCrear, 'tipos_problema'> & { tipos_problema: (Respuestas.RespuestaTicketsAjustesCrear['tipos_problema'][number] & { categoria?: string | null })[]; categorias_especiales?: { formateo?: string | null; correo?: string | null } }
 export type ResumenTickets = Respuestas.RespuestaTicketsResumen & {
   total?: number
+  equipos_con_falla_confirmada?: number
   en_atencion: number
   resueltos: number
 }

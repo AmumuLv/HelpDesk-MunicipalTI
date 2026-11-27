@@ -12,6 +12,7 @@ from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
 
 from pymongo.asynchronous.client_session import AsyncClientSession
+from pymongo.write_concern import WriteConcern
 
 from app.core.audit import registrar
 from app.core.config import settings
@@ -306,7 +307,25 @@ async def actualizar(usuario_id: ObjectId, datos: dict[str, Any], *, usuario: di
     if not cambios:
         return antes
     cambios["actualizado_en"] = utcnow()
-    resultado = await db["usuarios"].update_one(_version_jerarquia(antes), {"$set": cambios})
+    filtro = _version_jerarquia(antes)
+    baja_ti = cambios.get("activo") is False and antes.get("activo", True) and antes.get("rol") in (ROL_ADMIN, ROL_TECNICO)
+    if baja_ti:
+        from app.services.ticket_service import consulta_listado
+
+        async def comprobar_y_desactivar(session: AsyncClientSession):
+            pendientes = await db.tickets.count_documents(
+                consulta_listado({"tecnico_id": usuario_id, "solo_abiertos": True}, usuario=None), session=session,
+            )
+            if pendientes:
+                raise Conflicto("Reasigna los tickets abiertos de esta cuenta antes de desactivarla.",
+                                detalles={"tickets_abiertos": pendientes})
+            return await db.usuarios.update_one(filtro, {"$set": cambios}, session=session)
+
+        async with db.client.start_session() as session:
+            resultado = await session.with_transaction(comprobar_y_desactivar,
+                write_concern=WriteConcern("majority"), max_commit_time_ms=10_000)
+    else:
+        resultado = await db["usuarios"].update_one(filtro, {"$set": cambios})
     if not resultado.matched_count:
         raise Conflicto("El rol de la cuenta cambió. Actualiza antes de continuar.")
     if cambios.get("activo") is False:

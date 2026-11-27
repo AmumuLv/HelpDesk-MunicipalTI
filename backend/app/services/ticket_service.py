@@ -92,6 +92,8 @@ async def _guardar_alta(documento, datos, usuario, tipo, registrar_alta):
     db = get_db()
 
     async def escribir(session: AsyncClientSession):
+        if documento.get("tecnico_id"):
+            await _reservar_asignacion(documento["tecnico_id"], session=session)
         await db.tickets.insert_one(documento, session=session)
         await registrar_alta(session)
 
@@ -768,6 +770,8 @@ def consulta_listado(
     # excluye aquí. Sin esta línea el ticket salía en la cola después de
     # eliminarlo y el mensaje «Ticket eliminado» no se correspondía con nada.
     consulta["eliminado"] = {"$ne": True}
+    if filtros.get("falla_fisica_confirmada"):
+        consulta.update(falla_fisica_confirmada=True, activo_diagnostico_id={"$type": "objectId"})
     if filtros.get("estado"):
         estados = filtros["estado"]
         estados = {estados} if isinstance(estados, str) else set(estados)
@@ -936,6 +940,15 @@ async def listar(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[st
         "por_pagina": por_pagina,
         "total_paginas": math.ceil(total / por_pagina) if por_pagina else 0,
     }
+
+
+async def contar_equipos_con_falla_confirmada(*, usuario: dict[str, Any]) -> int:
+    filas = await agregar("tickets", [
+        {"$match": consulta_listado({"falla_fisica_confirmada": True}, usuario=usuario)},
+        {"$group": {"_id": "$activo_diagnostico_id"}},
+        {"$count": "total"},
+    ])
+    return filas[0]["total"] if filas else 0
 
 
 async def contar_estados(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, int]:
@@ -1325,6 +1338,18 @@ async def _tecnico_disponible(tecnico_id: ObjectId) -> dict[str, Any]:
     return tecnico
 
 
+async def _reservar_asignacion(tecnico_id: ObjectId, *, session: AsyncClientSession) -> None:
+    # La asignación y la baja escriben en el mismo documento de cuenta. Así Mongo
+    # obliga a repetir una transacción si ambas operaciones compiten.
+    resultado = await get_db().usuarios.update_one(
+        {"_id": tecnico_id, "activo": True, "archivado": {"$ne": True},
+         "rol": {"$in": ["tecnico", "administrador"]}},
+        {"$inc": {"version_asignaciones": 1}}, session=session,
+    )
+    if not resultado.matched_count:
+        raise NoEncontrado("El técnico seleccionado ya no está disponible.")
+
+
 async def asignar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, Any]:
     from app.services import horario_service
 
@@ -1383,9 +1408,17 @@ async def asignar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dict[s
         cambios["estado"] = ESTADO_EN_PROGRESO
         if not ticket.get("primera_lectura_en"):
             cambios["primera_lectura_en"] = cambios["actualizado_en"]
-    resultado = await db["tickets"].update_one({'_id': ticket_id, 'tecnico_id': actual, 'estado': ticket.get('estado'), 'actualizado_en': ticket.get('actualizado_en')}, {"$set": cambios})
-    if not resultado.matched_count:
-        raise Conflicto('Otro integrante modificó o tomó este ticket. Actualiza la ficha antes de asignarlo.')
+    filtro = {'_id': ticket_id, 'tecnico_id': actual, 'estado': ticket.get('estado'), 'actualizado_en': ticket.get('actualizado_en')}
+
+    async def guardar_asignacion(session: AsyncClientSession):
+        if tecnico_id:
+            await _reservar_asignacion(tecnico_id, session=session)
+        resultado = await db.tickets.update_one(filtro, {"$set": cambios}, session=session)
+        if not resultado.matched_count:
+            raise Conflicto('Otro integrante modificó o tomó este ticket. Actualiza la ficha antes de asignarlo.')
+
+    async with db.client.start_session() as session:
+        await session.with_transaction(guardar_asignacion, write_concern=WriteConcern("majority"), max_commit_time_ms=10_000)
     await _registrar_evento(
         {**ticket, **cambios},
         "asignado",

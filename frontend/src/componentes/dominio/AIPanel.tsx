@@ -3,9 +3,7 @@
  *
  * Reglas de la casa, sin excepción:
  * - Si el backend no devuelve sugerencias, no se pinta nada.
- * - Cada sugerencia lleva etiqueta «IA», su confianza y la explicación de por
- *   qué la propone. Sin explicación no se muestra: una predicción sin motivo no
- *   es una ayuda.
+ * - Las sugerencias indican cómo se obtuvieron y requieren revisión de TI.
  * - Hay tres salidas: Aplicar, Editar y Descartar. Descartar es una decisión
  *   real y queda auditada en el backend.
  * - Una vez que se decide, la sugerencia deja de ofrecerse. Se queda una línea
@@ -19,7 +17,7 @@ import { Link } from 'react-router-dom'
 
 import { api } from '../../api/cliente'
 import type { DecisionIA, SugerenciasTicket } from '../../api/tipos'
-import { ConfianzaIABadge, EtiquetaIA } from './Badge'
+import { EtiquetaIA } from './Badge'
 import { useAvisos } from '../../estado/useAvisos'
 import { cn } from '../../lib/cn'
 import { limitarTextoIA, TEXTOS_IA } from '../../dominio/textos-ia'
@@ -30,7 +28,6 @@ type Sugerencia = {
   valor: string
   valorAplicar?: string
   editable?: boolean
-  confianza?: number
   explicacion?: string
   /** `false` cuando no hay nada que decidir (el riesgo de SLA es un dato). */
   accionable?: boolean
@@ -66,7 +63,7 @@ export function AIPanel({
   if (!datos || !datos.disponible) return null
   const decisiones = datos.decisiones ?? {}
   const sugerencias = aSugerencias(datos)
-  if (sugerencias.length === 0) return null
+  if (!sugerencias.length && !datos.articulos?.length && !datos.soluciones_similares?.length) return null
 
   const insuficiente = datos.confianza_suficiente === false
   const pendientes = sugerencias.filter((item) => !decisiones[item.clave])
@@ -104,15 +101,13 @@ export function AIPanel({
           Sugerencias
           <EtiquetaIA />
         </h2>
-        {datos.confianza !== undefined && datos.confianza !== null ? (
-          <ConfianzaIABadge confianza={datos.confianza} suficiente={datos.confianza_suficiente} />
-        ) : null}
+        <span className="text-xs text-muted-foreground">Orientación para TI</span>
       </header>
 
       {insuficiente ? (
         <p className="flex items-start gap-2 border-b border-ai/25 p-3 text-sm text-ai-strong">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <span>{TEXTOS_IA.pocosCasos}</span>
+          <span>Las reglas encontraron pocas señales. Revisa los datos del ticket antes de aplicar la sugerencia.</span>
         </p>
       ) : null}
 
@@ -138,7 +133,6 @@ export function AIPanel({
             <li key={sugerencia.clave} className="p-3">
               <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                 {sugerencia.etiqueta}
-                <ConfianzaIABadge confianza={sugerencia.confianza} />
               </p>
 
               {editando === sugerencia.clave ? (
@@ -213,7 +207,7 @@ export function AIPanel({
         </ul>
       ) : null}
 
-      {datos.articulos.length ? (
+      {datos.articulos?.length ? (
         <div className="border-t border-ai/25 p-3">
           <p className="text-sm font-semibold text-ai-strong">Artículos que podrían resolverlo</p>
           <ul className="mt-1 flex flex-col gap-0.5">
@@ -342,7 +336,6 @@ function aSugerencias(datos: SugerenciasTicket): Sugerencia[] {
       clave: 'categoria',
       etiqueta: 'Categoría',
       valor: datos.categoria,
-      confianza: datos.confianza,
       explicacion: `Palabras clave del texto. ${datos.explicacion ?? ''}`.trim(),
     })
   }
@@ -351,8 +344,7 @@ function aSugerencias(datos: SugerenciasTicket): Sugerencia[] {
       clave: 'prioridad',
       etiqueta: 'Prioridad',
       valor: datos.prioridad,
-      confianza: datos.confianza,
-      explicacion: 'Urgencia declarada y casos parecidos.',
+      explicacion: 'Urgencia indicada y señales del texto.',
     })
   }
   if (datos.tecnico_sugerido_nombre) {
@@ -363,7 +355,6 @@ function aSugerencias(datos: SugerenciasTicket): Sugerencia[] {
       valorAplicar: datos.tecnico_sugerido_id ?? undefined,
       editable: false,
       accionable: Boolean(datos.tecnico_sugerido_id) && datos.tecnico_sugerido_aplicable !== false,
-      confianza: datos.confianza,
       explicacion: datos.explicacion_asignacion ?? 'Según carga actual y especialidad.',
     })
   }
@@ -372,8 +363,7 @@ function aSugerencias(datos: SugerenciasTicket): Sugerencia[] {
       clave: 'riesgo_sla',
       etiqueta: 'Riesgo de SLA',
       valor: datos.riesgo_sla,
-      confianza: datos.confianza,
-      explicacion: 'Historial de tickets parecidos.',
+      explicacion: 'Plazo de atención registrado en este ticket.',
       accionable: false,
     })
   }

@@ -7591,6 +7591,7 @@ export interface operations {
                 orden?: "antiguedad" | "cierre" | "actualizacion" | "sla" | "urgencia" | "codigo" | "afectado" | "estado" | "equipo" | "tecnico";
                 direccion?: "asc" | "desc";
                 solo_abiertos?: boolean;
+                falla_fisica_confirmada?: boolean;
             };
             header?: never;
             path?: never;

@@ -25,7 +25,8 @@ import { usePanelEquipo, useResumenTickets, useTickets } from '../../api/hooks'
 import { DisponibilidadBadge } from '../../componentes/dominio/Badge'
 import { KpiCard } from '../../componentes/dominio/KpiCard'
 import { Panel, ErrorState, PageHeader, SkeletonKpis, SkeletonPanel } from '../../componentes/base/Estructura'
-import { Avatar, Nota } from '../../componentes/base/Estructura'
+import { Nota } from '../../componentes/base/Estructura'
+import { AvatarTecnico } from '../../componentes/dominio/AvatarTecnico'
 import { numero } from '../../dominio/formato'
 import { cn } from '../../lib/cn'
 
@@ -53,9 +54,16 @@ export function Resumen() {
         titulo="Resumen"
         descripcion="Estado de la mesa de ayuda ahora mismo."
         acciones={datosResumen?.total !== undefined ? (
+<div className="flex flex-wrap gap-x-4 gap-y-2">
           <Link to="/panel/tickets?vista=todos_estados" className="inline-flex items-center gap-2 text-sm font-semibold text-primary-strong hover:underline">
             {numero(datosResumen.total)} tickets en total <ArrowRight size={14} aria-hidden="true" />
           </Link>
+          {datosResumen.equipos_con_falla_confirmada !== undefined ? <Link
+            to="/panel/tickets?vista=todos_estados&falla_fisica_confirmada=1"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-primary-strong hover:underline">
+            {numero(datosResumen.equipos_con_falla_confirmada)} equipos con falla física confirmada <ArrowRight size={14} aria-hidden="true" />
+          </Link> : null}
+          </div>
         ) : null}
       />
 
@@ -109,7 +117,7 @@ export function Resumen() {
             valor={datosResumen?.cerrados}
             icono={<ShieldCheck size={16} aria-hidden="true" />}
             tono="exito"
-            enlace="/panel/cerrados?tab=cerrados"
+            enlace="/panel/tickets?vista=todos_estados&estado=cerrado"
           />
         </div>
       )}
@@ -171,7 +179,7 @@ export function Resumen() {
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <Avatar nombre={tecnico.tecnico_nombre} tamano="sm" />
+                    <AvatarTecnico id={tecnico.tecnico_id} nombre={tecnico.tecnico_nombre} tieneFoto={tecnico.tiene_foto} tamano="sm" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{tecnico.tecnico_nombre}</p>
                       <p className="truncate text-2xs text-muted-foreground">

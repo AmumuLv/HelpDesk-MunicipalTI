@@ -357,7 +357,8 @@ function ContenidoPerfilUsuario({ id }: { id?: string }) {
             </Panel> : null}
             {puedeCambiarEstadoCuenta(sesion, datos) ? (
               <Panel titulo="Estado de la cuenta">
-                <EstadoCuentaUsuario key={datos.id} usuarioId={datos.id} nombre={datos.nombre} activo={datos.activo} archivado={datos.archivado} propia={datos.id === sesion.usuario?.id} />
+                <EstadoCuentaUsuario key={datos.id} usuarioId={datos.id} nombre={datos.nombre} activo={datos.activo} archivado={datos.archivado} propia={datos.id === sesion.usuario?.id}
+                  equipos={datos.equipos_responsable?.length ?? 0} asignados={datos.carga_actual ?? 0} />
               </Panel>
             ) : null}
           </ContenidoTab>

@@ -47,3 +47,33 @@ test('alta manual para una oficina sin equipo identificado ni técnico asignado'
   await expect(page.getByText('Equipo por identificar', { exact: true })).toBeVisible()
   await expect(page.getByText('Reportado para la oficina', { exact: true })).toBeVisible()
 })
+
+test('el perfil de TI indica cómo reasignar antes de desactivar', async ({ page }) => {
+  await entrar(page, 'administrador')
+  const id = await page.evaluate(async () => {
+    const headers = { Authorization: `Bearer ${sessionStorage.getItem('ma.acceso')}` }
+    const respuesta = await fetch('/api/equipo-ti/panel', { headers })
+    const datos = await respuesta.json() as { items: { tecnico_id: string; rol: string; carga_asignados: number }[] }
+    return datos.items.find(t => t.rol === 'tecnico' && t.carga_asignados > 0)?.tecnico_id
+  })
+  expect(id).toBeTruthy()
+  await page.goto(`/panel/usuarios/${id}`)
+  await page.getByRole('tab', { name: 'Cuenta y edición' }).click()
+  await page.getByRole('button', { name: 'Desactivar cuenta', exact: true }).click()
+  const dialogo = page.getByRole('dialog')
+  const enlace = dialogo.getByRole('link', { name: 'Reasignar sus tickets antes de desactivar' })
+  await expect(enlace).toHaveAttribute('href', new RegExp(`tecnico_id=${id}$`))
+  const respuesta = page.waitForResponse(r => r.url().endsWith(`/api/usuarios/${id}`) && r.request().method() === 'PATCH')
+  await dialogo.getByRole('button', { name: 'Desactivar', exact: true }).click()
+  expect((await respuesta).status()).toBe(409)
+  await expect(page.getByText('Reasigna los tickets abiertos de esta cuenta antes de desactivarla.')).toBeVisible()
+})
+
+test('el resumen abre los tickets detrás del conteo de fallas físicas', async ({ page }) => {
+  await entrar(page, 'administrador')
+  await page.getByRole('link', { name: /equipos con falla física confirmada/ }).click()
+  await expect(page).toHaveURL(/falla_fisica_confirmada=1/)
+  const respuesta = await page.request.get('/api/health')
+  expect(respuesta.ok()).toBe(true)
+  await expect(page.getByText('Falla física confirmada', { exact: true }).first()).toBeVisible()
+})

@@ -45,6 +45,8 @@ export function olvidarFoto(usuarioId: string | undefined | null): void {
 }
 
 async function descargar(usuarioId: string): Promise<string | null> {
+  const guardada = direcciones.get(usuarioId)
+  if (guardada) return guardada
   const pendiente = enCurso.get(usuarioId)
   if (pendiente) return pendiente
   const version = versiones.get(usuarioId) ?? 0
@@ -78,25 +80,27 @@ async function descargar(usuarioId: string): Promise<string | null> {
  */
 export function useFotoUsuario(usuarioId: string | undefined | null, tiene: boolean | undefined): string | null {
   const version = useSyncExternalStore(suscribir, () => usuarioId ? versiones.get(usuarioId) ?? 0 : 0)
-  const [url, setUrl] = useState<string | null>(() => (usuarioId ? (direcciones.get(usuarioId) ?? null) : null))
+  const [foto, setFoto] = useState<{ id: string; version: number; url: string | null } | null>(() => (
+    usuarioId && tiene ? { id: usuarioId, version, url: direcciones.get(usuarioId) ?? null } : null
+  ))
 
   useEffect(() => {
     let vigente = true
     if (!usuarioId || !tiene) {
-      setUrl(usuarioId ? (direcciones.get(usuarioId) ?? null) : null)
+      setFoto(null)
       return () => {
         vigente = false
       }
     }
     void descargar(usuarioId).then((resultado) => {
-      if (vigente) setUrl(resultado)
+      if (vigente) setFoto({ id: usuarioId, version, url: resultado })
     })
     return () => {
       vigente = false
     }
   }, [usuarioId, tiene, version])
 
-  return url
+  return foto && tiene && foto.id === usuarioId && foto.version === version ? foto.url : null
 }
 
 /** Sube una foto. Mismo camino que los adjuntos, con su comprobación de contenido. */

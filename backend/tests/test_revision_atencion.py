@@ -24,6 +24,16 @@ async def test_diagnostico_identificado_respeta_el_reporte_original(db, api):
     assert (await api.get(ruta, headers=m['usuario'])).json()['diagnostico_causa'] == campos['diagnostico_causa']
     doc = await db.tickets.find_one({'_id': ObjectId(r.json()['ticket']['id'])})
     assert doc['activo_diagnostico_id'] == equipos['Impresora']
+    for codigo, falla, eliminado in [('LAB-FALLA-REPETIDA', True, False),
+                                    ('LAB-SINTOMA', False, False), ('LAB-FALLA-ELIMINADA', True, True)]:
+        otro = {**doc, 'codigo': codigo, 'falla_fisica_confirmada': falla, 'eliminado': eliminado}
+        otro.pop('_id')
+        await db.tickets.insert_one(otro)
+    lista = await api.get('/api/tickets', headers=m['admin'], params={'falla_fisica_confirmada': True})
+    assert lista.status_code == 200 and lista.json()['total'] == 2, lista.text
+    resumen = await api.get('/api/tickets/resumen', headers=m['admin'])
+    assert resumen.json()['equipos_con_falla_confirmada'] == 1
+    assert resumen.json()['total'] == 3
 
 
 async def test_calificacion_conserva_al_tecnico_del_cierre_despues_de_reasignar(db, api):

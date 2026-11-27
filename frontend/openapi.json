@@ -7442,6 +7442,16 @@
               ],
               "title": "Ma Csrf"
             }
+          },
+          {
+            "name": "falla_fisica_confirmada",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Falla Fisica Confirmada"
+            }
           }
         ],
         "responses": {

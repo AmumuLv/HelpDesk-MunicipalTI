@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { numero } from '../../dominio/formato'
 import { api } from '../../api/cliente'
 import { useAvisos } from '../../estado/useAvisos'
 import { Button } from '../base/Button'
@@ -7,8 +9,16 @@ import { ConfirmDialog } from '../base/Sobreposiciones'
 import { Nota } from '../base/Estructura'
 import { EtiquetaEstadoActivo } from './EtiquetaActivo'
 
-export function EstadoCuentaUsuario({ usuarioId, nombre, activo, archivado = false, propia }: {
-  usuarioId: string; nombre: string; activo: boolean; archivado?: boolean; propia: boolean
+export function ImpactoBajaCuenta({ usuarioId, equipos, asignados }: { usuarioId: string; equipos: number; asignados: number }) {
+  return <span className="block space-y-2">
+    <span className="block">{numero(equipos)} equipos registrados a su nombre · {numero(asignados)} tickets abiertos asignados.</span>
+    {asignados > 0 ? <Link className="block font-semibold text-warning-strong underline"
+      to={`/panel/tickets?vista=todos_estados&solo_abiertos=1&tecnico_id=${usuarioId}`}>Reasignar sus tickets antes de desactivar</Link> : null}
+  </span>
+}
+
+export function EstadoCuentaUsuario({ usuarioId, nombre, activo, archivado = false, propia, equipos, asignados }: {
+  usuarioId: string; nombre: string; activo: boolean; archivado?: boolean; propia: boolean; equipos: number; asignados: number
 }) {
   const invalidar = useQueryClient()
   const avisos = useAvisos()
@@ -44,7 +54,10 @@ export function EstadoCuentaUsuario({ usuarioId, nombre, activo, archivado = fal
       {!propia ? <Button className="self-start" variante={estaActiva ? 'destructivo' : 'exito'} disabled={guardando} onClick={() => setConfirmando(true)}>{estaActiva ? 'Desactivar cuenta' : 'Reactivar cuenta'}</Button> : null}
       <ConfirmDialog abierto={confirmando} alCerrar={() => { if (!guardando) setConfirmando(false) }}
         alConfirmar={() => void cambiar()} titulo={estaActiva ? 'Desactivar cuenta' : 'Reactivar cuenta'}
-        mensaje={estaActiva ? `${nombre} dejará de poder iniciar sesión. Sus tickets y equipos se conservan.` : `${nombre} volverá a poder iniciar sesión.`}
+        mensaje={estaActiva ? <span className="block space-y-2">
+          <span className="block">{nombre} dejará de poder iniciar sesión. Se conservan su historial e inventario.</span>
+          <ImpactoBajaCuenta usuarioId={usuarioId} equipos={equipos} asignados={asignados} />
+        </span> : `${nombre} volverá a poder iniciar sesión.`}
         textoConfirmar={estaActiva ? 'Desactivar' : 'Reactivar'} peligro={estaActiva} cargando={guardando} />
     </div>
   )

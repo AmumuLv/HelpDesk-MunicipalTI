@@ -287,6 +287,7 @@ class FiltrosTicket(Base):
     ] = "antiguedad"
     direccion: Literal["asc", "desc"] = "desc"
     solo_abiertos: bool = False
+    falla_fisica_confirmada: bool = False
 
 
 class TicketActualizar(Base):

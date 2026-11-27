@@ -45,6 +45,7 @@ import { Avatar, EmptyState, ErrorState, Nota, PageHeader } from '../../componen
 import { ControlFoto } from '../../componentes/dominio/ControlFoto'
 import { CuerpoPerfilUsuario } from '../../componentes/dominio/CuerpoPerfilUsuario'
 import { EtiquetaEstadoActivo } from '../../componentes/dominio/EtiquetaActivo'
+import { ImpactoBajaCuenta } from '../../componentes/dominio/EstadoCuentaUsuario'
 import { ROLES, etiquetaRol, numero } from '../../dominio/formato'
 import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
@@ -429,7 +430,7 @@ export function Usuarios() {
             tarjeta={(usuario) => (
               <>
                 <div className="flex items-center gap-2">
-                  <Avatar nombre={usuario.nombre} tamano="sm" />
+                  <AvatarConFoto usuario={usuario} />
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{usuario.nombre}</p>
                     <p className="truncate text-sm text-muted-foreground">{usuario.email}</p>
@@ -539,11 +540,9 @@ export function Usuarios() {
               ? `«${cambiandoActivo.usuario.nombre}» volverá a poder entrar al sistema.`
               : <span className="block space-y-2">
                   <span className="block">«{cambiandoActivo.usuario.nombre}» perderá el acceso. Se conservarán su historial y el inventario municipal.</span>
-                  {impactoBaja.data ? <>
-                    <span className="block">{numero(impactoBaja.data.equipos_responsable?.length)} equipos registrados a su nombre · {numero(impactoBaja.data.carga_actual)} tickets abiertos asignados.</span>
-                    {impactoBaja.data.carga_actual > 0 ? <Link className="block font-semibold text-warning-strong underline"
-                      to={`/panel/tickets?vista=todos_estados&solo_abiertos=1&tecnico_id=${idBaja}`}>Revisar y reasignar sus tickets abiertos</Link> : null}
-                  </> : <span className="block">{impactoBaja.isError ? 'No se pudieron consultar sus responsabilidades.' : 'Consultando sus responsabilidades…'}</span>}
+                  {impactoBaja.data ? <ImpactoBajaCuenta usuarioId={cambiandoActivo.usuario.id}
+                    equipos={impactoBaja.data.equipos_responsable?.length ?? 0} asignados={impactoBaja.data.carga_actual} />
+                    : <span className="block">{impactoBaja.isError ? 'No se pudieron consultar sus responsabilidades.' : 'Consultando sus responsabilidades…'}</span>}
                 </span>
             : ''
         }

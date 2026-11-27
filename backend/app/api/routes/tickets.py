@@ -258,7 +258,7 @@ async def resumen_bandeja(sesion: DependeUsuario):
             "resueltos": resueltos["total"],
         }
     base = {"pagina": 1, "por_pagina": 1, "solo_abiertos": True}
-    total = await ticket_service.listar(base, usuario=sesion.usuario)
+    totales = await ticket_service.contar_estados({}, usuario=sesion.usuario)
     sin_asignar = await ticket_service.listar({**base, "vista": "sin_asignar"}, usuario=sesion.usuario)
     en_atencion = await ticket_service.listar(
         {**base, "estado": [ESTADO_EN_PROGRESO, ESTADO_EN_ESPERA]},
@@ -270,21 +270,19 @@ async def resumen_bandeja(sesion: DependeUsuario):
     reportados = await ticket_service.listar(
         {"pagina": 1, "por_pagina": 1, "vista": "reportados_por_mi"}, usuario=sesion.usuario,
     )
-    cerrados = await ticket_service.listar(
-        {"pagina": 1, "por_pagina": 1, "estado": list(ESTADOS_CERRADOS), "periodo": None}, usuario=sesion.usuario
-    )
     return {
         "es_usuario": False,
-        "total": total["total"] + cerrados["total"],
-        "abiertos": total["total"],
+        "total": totales["tickets_total"],
+        "abiertos": totales["tickets_abiertos"],
+        "equipos_con_falla_confirmada": await ticket_service.contar_equipos_con_falla_confirmada(usuario=sesion.usuario),
         "en_atencion": en_atencion["total"],
         "sin_asignar": sin_asignar["total"],
         "sla_riesgo": riesgo["total"],
         "criticos": criticos["total"],
         "mios": mios["total"],
         "reportados_por_mi": reportados["total"],
-        "cerrados": cerrados["total"],
-        "resueltos": cerrados["total"],
+        "cerrados": totales["tickets_cerrados"],
+        "resueltos": totales["tickets_cerrados"],
         "puede_ver_reportes": sesion.tiene("reportes.ver"),
     }
 

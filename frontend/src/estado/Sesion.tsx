@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, type ReactNode } from 'react'
 
 import { api, ErrorPeticion, alExpirarSesion, fijarCsrf, guardarAcceso, limpiarAcceso } from '../api/cliente'
 import { claves } from '../api/consultas'
+import { olvidarFotos } from '../api/fotos'
 import type { Rol, UsuarioSesion } from '../api/tipos'
 import { Contexto, type ValorContexto } from './useSesion'
 import { seleccionarTemaDeCuenta } from './tema'
@@ -50,6 +51,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
         // No conservar el usuario anterior en caché como si siguiera autorizado.
         if (fallo instanceof ErrorPeticion && fallo.esPermiso) {
           limpiarAcceso()
+          olvidarFotos()
           return null
         }
         throw fallo
@@ -69,6 +71,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     // Cuando el token expira y no se puede renovar, se limpia todo el estado
     alExpirarSesion(() => {
       limpiarAcceso()
+      olvidarFotos()
       void invalidar.cancelQueries()
       invalidar.removeQueries({ predicate: (consulta) => consulta.queryKey[0] !== claves.sesion[0] })
       invalidar.setQueryData(claves.sesion, null)
@@ -80,6 +83,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     async (correo: string, password: string, acceso?: 'usuario' | 'ti') => {
       const respuesta = await api.crear<RespuestaLogin>('/auth/login', { correo, password, ...(acceso ? { acceso } : {}) })
       await invalidar.cancelQueries()
+      olvidarFotos()
       guardarAcceso(respuesta.access_token)
       fijarCsrf(respuesta.csrf_token)
       sessionStorage.setItem(CLAVE_INSTITUCION, respuesta.institucion)
@@ -99,6 +103,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     }
     await invalidar.cancelQueries()
     limpiarAcceso()
+    olvidarFotos()
     invalidar.setQueryData(claves.sesion, null)
     invalidar.removeQueries({ predicate: (consulta) => consulta.queryKey[0] !== claves.sesion[0] })
   }, [invalidar])

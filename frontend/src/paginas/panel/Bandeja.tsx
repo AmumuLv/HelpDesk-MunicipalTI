@@ -106,6 +106,7 @@ const FILTROS_URL: Record<string, FiltroUrl> = {
   sin_asignar: { forma: (valor) => valor ? '1' : '', lectura: (p) => p.get('sin_asignar') === '1' ? true : null },
   categoria: { lectura: (p) => p.get('categoria') },
   sla: { lectura: (p) => p.get('sla') },
+  falla_fisica_confirmada: { forma: (valor) => valor ? '1' : '', lectura: (p) => p.get('falla_fisica_confirmada') === '1' ? true : null },
   fecha_desde: { lectura: (p) => p.get('fecha_desde') },
   fecha_hasta: { lectura: (p) => p.get('fecha_hasta') },
   // `solo_abiertos` se escribía como `1` y las vistas guardadas lo dejaban como
@@ -206,6 +207,7 @@ const ETIQUETAS_FILTRO: [string, string][] = [
   ['fecha_por', 'Fecha del ticket'],
   ['conjunto_id', 'Conjunto'],
   ['sin_asignar', 'Sin asignar'],
+  ['falla_fisica_confirmada', 'Falla física confirmada'],
   ['activo_id', 'Equipo'],
 ]
 
@@ -739,7 +741,7 @@ export function Bandeja({
   const hayFiltros = Boolean(
     texto ||
       vistaActiva !== 'abiertos' ||
-      ['estado', 'prioridad', 'zona_id', 'oficina_id', 'tecnico_id', 'sin_asignar', 'sla', 'activo_id', 'conjunto_id', 'categoria', 'fecha_desde', 'fecha_hasta', 'fecha_por', 'orden', 'direccion']
+      ['estado', 'prioridad', 'zona_id', 'oficina_id', 'tecnico_id', 'sin_asignar', 'sla', 'falla_fisica_confirmada', 'activo_id', 'conjunto_id', 'categoria', 'fecha_desde', 'fecha_hasta', 'fecha_por', 'orden', 'direccion']
         .some((clave) => parametros.get(clave)),
   )
 
@@ -953,6 +955,9 @@ export function Bandeja({
               placeholder="Todas"
               opciones={[...new Set([...(categorias.data?.items ?? []), '__sin_categoria__', parametros.get('categoria') ?? ''].filter(Boolean))].map((valor) => ({ valor, etiqueta: valor === '__sin_categoria__' ? 'Sin clasificar' : valor }))}
             />
+            <Select etiqueta="Diagnóstico físico" value={parametros.get('falla_fisica_confirmada') ?? ''}
+              placeholder="Todos" opciones={[{ valor: '1', etiqueta: 'Falla física confirmada' }]}
+              onChange={evento => cambiarFiltro('falla_fisica_confirmada', evento.target.value)} />
             <Select etiqueta="Conjunto" value={parametros.get('conjunto_id') ?? ''} placeholder="Todos"
               onChange={evento => cambiarFiltro('conjunto_id', evento.target.value)}
               opciones={(conjuntos.data?.items ?? []).map(c => ({ valor: c.id, etiqueta: [c.nombre, c.responsable_nombre, c.oficina_nombre, c.activo === false ? 'Archivado' : null].filter(Boolean).join(' · ') }))} />
