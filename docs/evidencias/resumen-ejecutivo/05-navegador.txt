@@ -1,0 +1,24 @@
+﻿2026-11-27T10:17:42.4918357-05:00
+1fe4e70
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; npx playwright test pruebas/revision-integral.spec.ts
+[WebServer] (node:10796) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:15212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 11 tests using 1 worker
+
+  ok  1 [chromium] › pruebas\revision-integral.spec.ts:6:1 › el resumen enlaza los indicadores con los filtros de la bandeja (3.2s)
+  ok  2 [chromium] › pruebas\revision-integral.spec.ts:25:1 › el resumen ejecutivo permite pasar de los indicadores al registro de respaldo (2.7s)
+  ok  3 [chromium] › pruebas\revision-integral.spec.ts:61:1 › auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador (3.1s)
+  ok  4 [chromium] › pruebas\revision-integral.spec.ts:73:1 › el detalle del pronóstico compara el MAE y conserva el aviso sobre intervalos (2.1s)
+  ok  5 [chromium] › pruebas\revision-integral.spec.ts:99:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (2.1s)
+  ok  6 [chromium] › pruebas\revision-integral.spec.ts:114:1 › el trabajador vuelve a las categorías y conserva el borrador (1.7s)
+  ok  7 [chromium] › pruebas\revision-integral.spec.ts:126:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (2.1s)
+  ok  8 [chromium] › pruebas\revision-integral.spec.ts:144:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos (1.8s)
+  ok  9 [chromium] › pruebas\revision-integral.spec.ts:176:1 › origen del reporte se combina con los filtros y se conserva al recargar (2.7s)
+  ok 10 [chromium] › pruebas\revision-integral.spec.ts:191:1 › el perfil de TI indica cómo reasignar antes de desactivar (2.4s)
+  ok 11 [chromium] › pruebas\revision-integral.spec.ts:212:1 › el resumen abre los tickets detrás del conteo de fallas físicas (1.3s)
+
+  11 passed (29.3s)
+Código de salida: 0

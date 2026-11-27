@@ -1,0 +1,35 @@
+﻿2026-11-27T10:19:51.4422223-05:00
+1fe4e70
+Comando:
+@'
+import hashlib
+import json
+import re
+from pathlib import Path
+from urllib.request import urlopen
+
+base = "http://127.0.0.1:18180"
+dist = Path("frontend/dist")
+def comprobar(recurso):
+    with urlopen(base + recurso, timeout=10) as response:
+        assert response.status == 200
+        return response.read()
+
+indice = comprobar("/panel")
+assert indice == (dist / "index.html").read_bytes()
+principal = re.search(rb'src="(/assets/index-[^"]+\.js)"', indice)[1].decode()
+referencia = re.search(rb'Resumen-[\w-]+\.js', comprobar(principal))[0].decode()
+resumen = comprobar("/assets/" + referencia)
+assert resumen == (dist / "assets" / referencia).read_bytes()
+for etiqueta in ("Situaci\u00f3n de tickets", "Tickets creados por d\u00eda", "Equipos que requieren atenci\u00f3n"):
+    assert etiqueta.encode() in resumen, etiqueta
+print("GET /panel: 200, HTML identico a la compilacion local")
+print("GET " + principal + ": 200")
+print("GET /assets/" + referencia + ": 200; SHA-256 " + hashlib.sha256(resumen).hexdigest())
+print("GET /api/health: 200", json.loads(comprobar("/api/health")))
+'@ | python -
+GET /panel: 200, HTML identico a la compilacion local
+GET /assets/index-DoWnQXxl.js: 200
+GET /assets/Resumen-CtdYDApp.js: 200; SHA-256 8722af2e27a5649bff38b33c278517870dd954663b6ad99afa5d6f3a442fc560
+GET /api/health: 200 {'estado': 'ok'}
+Código de salida: 0

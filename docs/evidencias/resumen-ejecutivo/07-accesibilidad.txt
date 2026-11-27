@@ -1,0 +1,34 @@
+﻿2026-11-27T10:23:43.8248204-05:00
+1fe4e70
+Comando (cuenta ficticia cargada en el entorno):
+@'
+const { chromium } = require('playwright')
+const { default: AxeBuilder } = require('@axe-core/playwright')
+const path = require('node:path')
+;(async () => {
+  const browser = await chromium.launch()
+  try {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'es-PE' })
+    const page = await context.newPage()
+    await page.goto('http://127.0.0.1:18180/acceder')
+    await page.getByLabel('Correo institucional').fill(process.env.RESUMEN_DEMO_CORREO)
+    await page.getByLabel('Contrase' + String.fromCharCode(241) + 'a', { exact: true }).fill(process.env.RESUMEN_DEMO_CLAVE)
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await page.getByRole('heading', { name: 'Tickets creados por d' + String.fromCharCode(237) + 'a' }).waitFor()
+    for (const variante of ['claro', 'oscuro', 'movil']) {
+      if (variante === 'oscuro') await page.getByRole('button', { name: 'Cambiar a tema oscuro' }).click()
+      if (variante === 'movil') await page.setViewportSize({width: 390, height: 844})
+      const archivo = path.join(process.env.TEMP, 'helpdesk-resumen-ejecutivo-' + variante + '.png')
+      await page.screenshot({path: archivo, animations: 'disabled', fullPage: variante !== 'movil'})
+      const result = await new AxeBuilder({ page }).include('main').analyze()
+      const findings = result.violations.filter(v => ['serious', 'critical'].includes(v.impact))
+      console.log(variante, JSON.stringify(findings.map(v => [v.id, v.nodes.map(n => n.target)])))
+      if (findings.length) process.exitCode = 1
+    }
+  } finally { await browser.close() }
+})().catch(error => { console.error(error.message); process.exitCode = 1 })
+'@ | node -
+claro []
+oscuro []
+movil []
+Código de salida: 0

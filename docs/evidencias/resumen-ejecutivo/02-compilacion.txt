@@ -1,0 +1,23 @@
+﻿2026-11-27T09:42:07.3153801-05:00
+1fe4e70
+Comando: npm run build
+
+> mesa-ayuda-web@1.0.0 build
+> tsc -b && vite build
+
+vite v6.4.5 building for production...
+transforming...
+✓ 3259 modules transformed.
+✗ Build failed in 23.88s
+error during build:
+ENOTEMPTY: directory not empty, rmdir 'C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\dist\assets'
+    at Object.rmdirSync (node:fs:1214:11)
+    at _rmdirSync (node:internal/fs/rimraf:262:21)
+    at rimrafSync (node:internal/fs/rimraf:195:7)
+    at Object.rmSync (node:fs:1263:10)
+    at emptyDir (file:///C:/Users/Leyva%20Calderon/AppData/Local/HelpDesk-MunicipalTI/worktrees/helpdesk-nuevo-diseno/frontend/node_modules/vite/dist/node/chunks/dep-CkSfqg8D.js:6855:19)
+    at prepareOutDir (file:///C:/Users/Leyva%20Calderon/AppData/Local/HelpDesk-MunicipalTI/worktrees/helpdesk-nuevo-diseno/frontend/node_modules/vite/dist/node/chunks/dep-CkSfqg8D.js:46591:7)
+    at buildEnvironment (file:///C:/Users/Leyva%20Calderon/AppData/Local/HelpDesk-MunicipalTI/worktrees/helpdesk-nuevo-diseno/frontend/node_modules/vite/dist/node/chunks/dep-CkSfqg8D.js:46555:7)
+    at async Object.defaultBuildApp [as buildApp] (file:///C:/Users/Leyva%20Calderon/AppData/Local/HelpDesk-MunicipalTI/worktrees/helpdesk-nuevo-diseno/frontend/node_modules/vite/dist/node/chunks/dep-CkSfqg8D.js:47031:5)
+    at async CAC.<anonymous> (file:///C:/Users/Leyva%20Calderon/AppData/Local/HelpDesk-MunicipalTI/worktrees/helpdesk-nuevo-diseno/frontend/node_modules/vite/dist/node/cli.js:863:7)
+Código de salida: 1
