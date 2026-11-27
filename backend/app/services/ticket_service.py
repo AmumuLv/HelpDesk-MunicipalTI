@@ -800,6 +800,9 @@ def consulta_listado(
         consulta["oficina_id"] = filtros["oficina_id"]
     if filtros.get("tecnico_id"):
         consulta["tecnico_id"] = filtros["tecnico_id"]
+    if filtros.get("cerrado_por_id"):
+        consulta["cerrado_por_id"] = filtros["cerrado_por_id"]
+        consulta.setdefault("$and", []).append({"estado": {"$in": list(ESTADOS_CERRADOS)}})
     if filtros.get("sin_asignar") or filtros.get("vista") == "sin_asignar":
         consulta.setdefault("$and", []).append({"tecnico_id": None})
     if usuario is not None and filtros.get("vista") == "reportados_por_mi":
@@ -901,7 +904,8 @@ async def listar(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[st
     direccion = -1 if (filtros.get("direccion") or "desc") == "desc" else 1
 
     coleccion = db["tickets"]
-    total = await coleccion.count_documents(consulta)
+    resumen = await _contar_consulta_por_estado(consulta) if filtros.get("incluir_resumen") else None
+    total = resumen["tickets_total"] if resumen is not None else await coleccion.count_documents(consulta)
     desplazamiento = (pagina - 1) * por_pagina
     campos = {
         "antiguedad": "creado_en",
@@ -950,6 +954,7 @@ async def listar(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[st
         "pagina": pagina,
         "por_pagina": por_pagina,
         "total_paginas": math.ceil(total / por_pagina) if por_pagina else 0,
+        **({"resumen": resumen} if resumen is not None else {}),
     }
 
 
@@ -962,9 +967,25 @@ async def contar_equipos_con_falla_confirmada(*, usuario: dict[str, Any]) -> int
     return filas[0]["total"] if filas else 0
 
 
-async def contar_estados(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, int]:
+async def responsables_de_cierre(*, usuario: dict[str, Any]) -> list[dict[str, str]]:
+    consulta = consulta_listado({"estado": list(ESTADOS_CERRADOS)}, usuario=usuario)
+    consulta["cerrado_por_id"] = {"$type": "objectId"}
     filas = await agregar("tickets", [
-        {"$match": consulta_listado(filtros, usuario=usuario)},
+        {"$match": consulta},
+        {"$sort": {"cerrado_en": -1, "_id": -1}},
+        {"$group": {"_id": "$cerrado_por_id", "nombre": {"$first": "$cerrado_por"}}},
+        {"$sort": {"nombre": 1, "_id": 1}},
+    ])
+    return [{"id": str(f["_id"]), "nombre": f.get("nombre") or "Cuenta sin nombre registrado"} for f in filas]
+
+
+async def contar_estados(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, int]:
+    return await _contar_consulta_por_estado(await consulta_lectura(filtros, usuario=usuario))
+
+
+async def _contar_consulta_por_estado(consulta: dict[str, Any]) -> dict[str, int]:
+    filas = await agregar("tickets", [
+        {"$match": consulta},
         {"$group": {"_id": None, "total": {"$sum": 1}, "cerrados": {"$sum": {"$cond": [
             {"$in": ["$estado", list(ESTADOS_CERRADOS)]}, 1, 0,
         ]}}}},

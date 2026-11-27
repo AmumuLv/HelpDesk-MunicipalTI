@@ -2897,6 +2897,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tickets/responsables-cierre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Responsables De Cierre */
+        get: operations["responsables_de_cierre_api_tickets_responsables_cierre_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7663,6 +7680,8 @@ export interface operations {
     listar_tickets_api_tickets_get: {
         parameters: {
             query?: {
+                incluir_resumen?: boolean;
+                cerrado_por_id?: string | null;
                 conjunto_id?: string | null;
                 reportante_id?: string | null;
                 afectado_id?: string | null;
@@ -11571,6 +11590,37 @@ export interface operations {
                 "application/json": components["schemas"]["RevisionSimilitud"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    responsables_de_cierre_api_tickets_responsables_cierre_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

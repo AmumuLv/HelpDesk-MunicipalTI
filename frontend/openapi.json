@@ -7086,6 +7086,32 @@
         ],
         "parameters": [
           {
+            "name": "incluir_resumen",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Incluir Resumen"
+            }
+          },
+          {
+            "name": "cerrado_por_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cerrado Por Id"
+            }
+          },
+          {
             "name": "conjunto_id",
             "in": "query",
             "required": false,
@@ -15728,6 +15754,58 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets/responsables-cierre": {
+      "get": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Responsables De Cierre",
+        "operationId": "responsables_de_cierre_api_tickets_responsables_cierre_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",

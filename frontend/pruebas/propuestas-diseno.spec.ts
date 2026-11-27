@@ -27,6 +27,7 @@ test('filtra oficinas, usa la cuenta propia y combina el origen de la bandeja co
     if (path.endsWith('/destinos-ticket')) json ??= { equipos: [], conjuntos: [] }
     if (path === '/tickets/ajustes-crear') json = { categorias: ['Impresora'] }
     if (path === '/tickets/manual') return ruta.fulfill({ status: 409, json: { mensaje: 'Respuesta simulada' } })
+    if (path === '/tickets/responsables-cierre') json = { items: [{ id: 'historico', nombre: 'Técnico histórico' }] }
     if (path === '/tickets') json = { items: [], total: 0, pagina: 1, por_pagina: 20, total_paginas: 0 }
     await ruta.fulfill({ json: json ?? { items: [] } })
   })
@@ -63,4 +64,11 @@ test('filtra oficinas, usa la cuenta propia y combina el origen de la bandeja co
   expect((await filtrada).status()).toBe(200)
   await page.reload()
   await expect(origen).toHaveValue('administrador')
+
+  await page.goto('/panel/tickets?prioridad=media')
+  const cierre = page.getByLabel('Cerrado por')
+  await cierre.selectOption('historico')
+  await expect(page.getByRole('heading', { name: 'Todos los tickets' })).toBeVisible()
+  await expect(page).toHaveURL(/cerrado_por_id=historico/)
+  await expect(page).toHaveURL(/prioridad=media/)
 })

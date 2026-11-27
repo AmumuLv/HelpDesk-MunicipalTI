@@ -115,7 +115,8 @@ async def _indicadores_gestion(consulta: dict, periodo: dict) -> tuple[dict, dic
             filtro["reporte_para"] = {"$ne": "oficina"}
         agrupaciones[grupo] = [
             {"$match": filtro},
-            {"$group": {"_id": f"${campo}", "nombre": {"$first": f"${nombre}"}, "total": {"$sum": 1}}},
+            {"$group": {"_id": f"${campo}", "nombre": {"$first": f"${nombre}"}, "total": {"$sum": 1},
+                        "cerrados": {"$sum": {"$cond": [{"$in": ["$estado", list(ESTADOS_CERRADOS)]}, 1, 0]}}}},
             {"$sort": {"total": -1, "_id": 1}}, {"$limit": 5},
         ]
     agrupaciones["estados"] = [{"$group": {"_id": "$estado", "total": {"$sum": 1}}}]
@@ -149,7 +150,8 @@ async def _indicadores_gestion(consulta: dict, periodo: dict) -> tuple[dict, dic
         "desde": periodo["fecha_desde"], "hasta": periodo["fecha_hasta"],
         "valoraciones": cierres.get("valoraciones", 0),
         "dimensiones": {grupo: [
-            {"valor": str(f["_id"]), "nombre": f.get("nombre") or "Sin nombre registrado", "total": f["total"]}
+            {"valor": str(f["_id"]), "nombre": f.get("nombre") or "Sin nombre registrado", "total": f["total"],
+             "abiertos": f["total"] - f["cerrados"], "cerrados": f["cerrados"]}
             for f in tablero.get(grupo, [])
         ] for grupo in dimensiones},
         "estados": {f["_id"] or "sin_estado": f["total"] for f in tablero.get("estados", [])},

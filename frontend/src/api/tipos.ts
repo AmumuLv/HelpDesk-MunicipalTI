@@ -74,6 +74,8 @@ type OrdenBandeja = NonNullable<paths['/api/tickets']['get']['parameters']['quer
 
 export type FiltrosTicket = Omit<Respuestas.ConsultaTickets, 'orden'> & {
   orden?: OrdenBandeja
+  incluir_resumen?: boolean
+  cerrado_por_id?: string
   conjunto_id?: string
   direccion?: 'asc' | 'desc'
   fecha_por?: 'creacion' | 'cierre'
@@ -96,7 +98,10 @@ export type ResumenTickets = Respuestas.RespuestaTicketsResumen & {
   en_atencion: number
   resueltos: number
 }
-export type ListaTickets = Omit<Respuestas.RespuestaTickets, 'items'> & { items: TicketResumen[] }
+export type ListaTickets = Omit<Respuestas.RespuestaTickets, 'items'> & {
+  items: TicketResumen[]
+  resumen?: { tickets_total: number; tickets_abiertos: number; tickets_cerrados: number }
+}
 export type TicketResumen = Respuestas.RespuestaTickets['items'][number] & { reporte_para?: 'propio' | 'companero' | 'oficina' | null; cerrado_en?: string | null; afectado_tiene_foto?: boolean; tecnico_tiene_foto?: boolean }
 export type TicketCreado = {
   ticket: Pick<TicketResumen, 'id' | 'codigo' | 'estado' | 'prioridad' | 'tiene_chat'>
@@ -321,7 +326,7 @@ export type ResumenAnalitica = Respuestas.RespuestaAnaliticaResumen & {
     desde: string
     hasta: string
     estados: Record<string, number>
-    dimensiones: Record<string, { valor: string; nombre: string; total: number }[]>
+    dimensiones: Record<string, { valor: string; nombre: string; total: number; abiertos?: number; cerrados?: number }[]>
     inventario: { estado: string | null; total: number }[]
     valoraciones: number
   }

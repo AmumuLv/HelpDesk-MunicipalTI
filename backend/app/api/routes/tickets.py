@@ -240,6 +240,13 @@ async def categorias_filtro(sesion: DependeUsuario):
     return {"items": await categorias_para_filtro(usuario=sesion.usuario)}
 
 
+@router.get("/tickets/responsables-cierre")
+async def responsables_de_cierre(sesion: DependeUsuario):
+    sesion.exigir_tecnico()
+    sesion.exigir("tickets.operar")
+    return {"items": await ticket_service.responsables_de_cierre(usuario=sesion.usuario)}
+
+
 @router.get("/tickets/resumen")
 async def resumen_bandeja(sesion: DependeUsuario):
     if sesion.rol == "usuario":

@@ -39,10 +39,40 @@ async def test_indicadores_de_gestion_y_filtros_usan_los_mismos_tickets(db, api)
         })
         assert listado.status_code == 200, listado.text
         assert listado.json()["total"] == fila["total"] == (2 if grupo == "afectados" else 3)
+        if grupo in {"oficinas", "zonas"}:
+            assert (fila["abiertos"], fila["cerrados"]) == (2, 1)
     prohibido = await api.get("/api/tickets", headers=mundo["usuario"], params={"afectado_id": str(afectado)})
     assert prohibido.status_code == 200
     assert all(row["reportante_id"] == str(reportante) for row in prohibido.json()["items"])
     assert "gestion" not in (await api.get("/api/analitica/resumen", headers=mundo["usuario"])).json()
+
+
+async def test_totales_filtrados_y_responsables_del_cierre(db, api):
+    mundo = await _mundo(api, "filtro-cierres")
+    ahora = utcnow()
+    cerrado_por = ObjectId()
+    base = {"asunto": "Incidencia de prueba", "origen": "tecnico", "prioridad": "media",
+            "creado_en": ahora, "actualizado_en": ahora, "reportante_id": ObjectId(mundo["usuario_id"]),
+            "tecnico_id": ObjectId(mundo["tecnico_id"]), "cerrado_por_id": cerrado_por, "cerrado_por": "Cuenta histórica"}
+    await db.tickets.insert_many([
+        {**base, "codigo": "CIERRE-1", "estado": "cerrado"},
+        {**base, "codigo": "CIERRE-2", "estado": "resuelto"},
+        {**base, "codigo": "CIERRE-3", "estado": "en_progreso"},
+        {**base, "codigo": "CIERRE-4", "estado": "cerrado", "eliminado": True},
+        {**base, "codigo": "CIERRE-5", "estado": "nuevo", "origen": "usuario"},
+    ], bypass_document_validation=True)  # El estado resuelto representa un documento legado.
+    params = {"incluir_resumen": "true", "por_pagina": 1, "pagina": 2, "origen": "tecnico"}
+    r = await api.get("/api/tickets", headers=mundo["admin"], params=params)
+    assert r.status_code == 200, r.text
+    assert r.json()["resumen"] == {"tickets_total": 3, "tickets_abiertos": 1, "tickets_cerrados": 2}
+    assert len(r.json()["items"]) == 1
+    r = await api.get("/api/tickets", headers=mundo["admin"], params={**params, "cerrado_por_id": str(cerrado_por)})
+    assert r.status_code == 200, r.text
+    assert r.json()["resumen"] == {"tickets_total": 2, "tickets_abiertos": 0, "tickets_cerrados": 2}
+    r = await api.get("/api/tickets/responsables-cierre", headers=mundo["admin"])
+    assert r.status_code == 200, r.text
+    assert r.json()["items"] == [{"id": str(cerrado_por), "nombre": "Cuenta histórica"}]
+    assert (await api.get("/api/tickets/responsables-cierre", headers=mundo["usuario"])).status_code == 403
 
 
 async def test_resumen_y_bandeja_reconstruyen_el_mismo_conjunto_historico(db, api):

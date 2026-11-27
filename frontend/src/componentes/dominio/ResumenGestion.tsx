@@ -5,8 +5,6 @@ import { fechaNumerica, numero } from '../../dominio/formato'
 import { ErrorState, Panel } from '../base/Estructura'
 
 const dimensiones = [
-  ['oficinas', 'Oficinas', 'oficina_id'],
-  ['zonas', 'Zonas', 'zona_id'],
   ['equipos', 'Equipos individuales', 'activo_id'],
   ['conjuntos', 'Conjuntos de escritorio', 'conjunto_id'],
   ['tipos', 'Tipos de equipo o componente', 'tipo_activo'],
@@ -53,6 +51,44 @@ export function ResumenGestion() {
           <Link className="text-primary-strong hover:underline" to="/panel/equipo-ti">
             {data.satisfaccion_promedio == null ? 'Sin valoraciones del periodo' : `Atención: ${numero(data.satisfaccion_promedio)}/5 · ${numero(gestion.valoraciones)} valoraciones`}
           </Link>
+        </div>
+        <div className="grid gap-5 border-b border-border py-4 lg:grid-cols-2">
+          {([
+            ['oficinas', 'Oficinas con más incidencias', 'oficina_id'],
+            ['zonas', 'Zonas con más incidencias', 'zona_id'],
+          ] as const).map(([grupo, titulo, campo]) => {
+            const filas = gestion.dimensiones[grupo] ?? []
+            return <section key={grupo} className="min-w-0">
+              <h3 className="text-sm font-semibold">{titulo}</h3>
+              {filas.length ? <table aria-label={titulo} className="mt-1 w-full table-fixed text-sm">
+                <thead className="text-xs text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="w-[49%] text-left">Ubicación</th>
+                    <th scope="col" className="text-right">Abiertos</th>
+                    <th scope="col" className="text-right">Cerrados</th>
+                    <th scope="col" className="text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filas.map(fila => <tr key={fila.valor}>
+                    <th scope="row" className="break-words py-2 pr-1 text-left font-medium">{fila.nombre}</th>
+                    <td className="text-right tabular-nums">
+                      {fila.abiertos === undefined ? '—' : <Link aria-label={`${fila.nombre}, ${fila.abiertos} abiertos`}
+                        className="text-primary-strong hover:underline" to={enlaceTicket({ [campo]: fila.valor, solo_abiertos: '1' })}>{numero(fila.abiertos)}</Link>}
+                    </td>
+                    <td className="text-right tabular-nums">
+                      {fila.cerrados === undefined ? '—' : <Link aria-label={`${fila.nombre}, ${fila.cerrados} cerrados`}
+                        className="text-primary-strong hover:underline" to={enlaceTicket({ [campo]: fila.valor, estado: 'cerrado' })}>{numero(fila.cerrados)}</Link>}
+                    </td>
+                    <td className="text-right font-semibold tabular-nums">
+                      <Link aria-label={`${fila.nombre}, ${fila.total} en total`} className="text-primary-strong hover:underline"
+                        to={enlaceTicket({ [campo]: fila.valor })}>{numero(fila.total)}</Link>
+                    </td>
+                  </tr>)}
+                </tbody>
+              </table> : <p className="mt-1 text-sm text-muted-foreground">Sin registros en el periodo.</p>}
+            </section>
+          })}
         </div>
         <div className="grid gap-x-8 gap-y-5 py-4 sm:grid-cols-2 xl:grid-cols-3">
           {dimensiones.map(([grupo, titulo, campo]) => (

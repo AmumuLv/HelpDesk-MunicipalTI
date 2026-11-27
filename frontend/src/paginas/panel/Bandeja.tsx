@@ -10,7 +10,7 @@
  * compartir la vista.
  */
 
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bookmark, Check, Filter, Inbox, Plus, RotateCw, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -109,6 +109,7 @@ const FILTROS_URL: Record<string, FiltroUrl> = {
   zona_id: { lectura: (p) => p.get('zona_id') },
   oficina_id: { lectura: (p) => p.get('oficina_id') },
   tecnico_id: { lectura: (p) => p.get('tecnico_id') },
+  cerrado_por_id: { lectura: (p) => p.get('cerrado_por_id') },
   activo_id: { lectura: (p) => p.get('activo_id') },
   afectado_id: { lectura: (p) => p.get('afectado_id') },
   reportante_id: { lectura: (p) => p.get('reportante_id') },
@@ -215,6 +216,7 @@ const ETIQUETAS_FILTRO: [string, string][] = [
   ['oficina_id', 'Oficina'],
   ['tecnico_id', 'Técnico'],
   ['origen', 'Origen del reporte'],
+  ['cerrado_por_id', 'Cerrado por'],
   ['sla', 'SLA'],
   ['categoria', 'Categoría'],
   ['fecha_desde', 'Desde'],
@@ -312,7 +314,7 @@ function CeldaEquipoSinEquipo({ tipo }: { tipo?: string | null }) {
 
 function etiquetaDeFiltro(
   clave: string,
-  valor: string,  listas: { zonas: { id: string; nombre: string }[]; oficinas: { id: string; nombre: string }[]; tecnicos: { id: string; nombre: string }[] },
+  valor: string,  listas: { zonas: { id: string; nombre: string }[]; oficinas: { id: string; nombre: string }[]; tecnicos: { id: string; nombre: string }[]; cierres: { id: string; nombre: string }[] },
 ): string {
   if (clave === 'fecha_por') return valor === 'cierre' ? 'Cierre' : 'Creación'
   if (clave === 'sin_asignar') return 'Sí'
@@ -324,6 +326,7 @@ function etiquetaDeFiltro(
   if (clave === 'fecha_desde' || clave === 'fecha_hasta') return fechaCorta(valor)
   if (clave === 'zona_id') return listas.zonas.find((zona) => zona.id === valor)?.nombre ?? valor
   if (clave === 'oficina_id') return listas.oficinas.find((oficina) => oficina.id === valor)?.nombre ?? valor
+  if (clave === 'cerrado_por_id') return listas.cierres.find((persona) => persona.id === valor)?.nombre ?? 'Cuenta del filtro'
   if (clave === 'tecnico_id') return listas.tecnicos.find((tecnico) => tecnico.id === valor)?.nombre ?? valor
   return valor
 }
@@ -433,7 +436,7 @@ export function Bandeja({
     setParametros(nuevos)
   }
 
-  const [filtros, setFiltros] = useState<FiltrosTicket>({ pagina: 1, por_pagina: 20 })
+  const [filtros, setFiltros] = useState<FiltrosTicket>({ pagina: 1, por_pagina: 20, incluir_resumen: true })
 
   // La URL es la fuente: si alguien recarga o comparte, vuelve al mismo filtro
   useEffect(() => {
@@ -445,6 +448,7 @@ export function Bandeja({
       ),
       pagina: Number.isInteger(paginaPedida) && paginaPedida >= 1 && paginaPedida <= 2_147_483_647 ? paginaPedida : 1,
       por_pagina: 20,
+      incluir_resumen: true,
       orden: ordenActual,
       direccion: direccionActual,
     }
@@ -455,6 +459,13 @@ export function Bandeja({
   const zonas = useZonas()
   const oficinas = useOficinas(filtros.zona_id ? { zona_id: filtros.zona_id } : {})
   const tecnicos = useTecnicos()
+  const responsablesCierre = useQuery({
+    queryKey: ['tickets', 'responsables-cierre'],
+    queryFn: () => api.obtener<{ items: { id: string; nombre: string }[] }>('/tickets/responsables-cierre'),
+    enabled: mostrarFiltros,
+  })
+  const opcionesCierre = responsablesCierre.data?.items ?? []
+  const cerradoPor = parametros.get('cerrado_por_id') ?? ''
   const conjuntos = useConjuntos({ resumen: true, incluir_inactivos: true, zona_id: filtros.zona_id, oficina_id: filtros.oficina_id })
   const categorias = useCategoriasTicket()
   const guardadas = useVistasGuardadas()
@@ -467,6 +478,9 @@ export function Bandeja({
     const nuevos = new URLSearchParams(parametros)
     if (!valor) nuevos.delete(clave)
     else nuevos.set(clave, String(valor))
+    if (clave === 'cerrado_por_id' && valor && vistaActiva === 'abiertos' && !vistaFija) {
+      nuevos.set('vista', 'todos_estados')
+    }
     if (clave === 'zona_id') nuevos.delete('oficina_id')
     if (clave === 'zona_id' || clave === 'oficina_id') nuevos.delete('conjunto_id')
     nuevos.set('pagina', '1')
@@ -646,6 +660,7 @@ export function Bandeja({
       zonas: zonas.data?.items ?? [],
       oficinas: oficinas.data?.items ?? [],
       tecnicos: tecnicos.data?.items ?? [],
+      cierres: responsablesCierre.data?.items ?? [],
     }
     for (const [clave, etiqueta] of ETIQUETAS_FILTRO) {
       // `estado` admite varios: se muestran todos, no solo el primero.
@@ -656,7 +671,7 @@ export function Bandeja({
       }
     }
     return partes
-  }, [vistaActiva, texto, parametros, zonas.data, oficinas.data, tecnicos.data])
+  }, [vistaActiva, texto, parametros, zonas.data, oficinas.data, tecnicos.data, responsablesCierre.data])
 
   /**
    * Abre una vista guardada.
@@ -761,7 +776,7 @@ export function Bandeja({
   const hayFiltros = Boolean(
     texto ||
       vistaActiva !== 'abiertos' ||
-      ['estado', 'prioridad', 'origen', 'zona_id', 'oficina_id', 'tecnico_id', 'sin_asignar', 'sla', 'falla_fisica_confirmada', 'activo_id', 'conjunto_id', 'afectado_id', 'reportante_id', 'tipo_activo', 'sistema_afectado', 'categoria', 'fecha_desde', 'fecha_hasta', 'fecha_por', 'orden', 'direccion']
+      ['estado', 'prioridad', 'origen', 'zona_id', 'oficina_id', 'tecnico_id', 'cerrado_por_id', 'sin_asignar', 'sla', 'falla_fisica_confirmada', 'activo_id', 'conjunto_id', 'afectado_id', 'reportante_id', 'tipo_activo', 'sistema_afectado', 'categoria', 'fecha_desde', 'fecha_hasta', 'fecha_por', 'orden', 'direccion']
         .some((clave) => parametros.get(clave)),
   )
 
@@ -975,6 +990,13 @@ export function Bandeja({
               placeholder="Todas"
               opciones={[...new Set([...(categorias.data?.items ?? []), '__sin_categoria__', parametros.get('categoria') ?? ''].filter(Boolean))].map((valor) => ({ valor, etiqueta: valor === '__sin_categoria__' ? 'Sin clasificar' : valor }))}
             />
+            {!soloTecnico ? <Select etiqueta="Cerrado por" value={cerradoPor} placeholder="Cualquiera"
+              onChange={evento => cambiarFiltro('cerrado_por_id', evento.target.value)}
+              opciones={[
+                ...opcionesCierre.map(persona => ({ valor: persona.id, etiqueta: persona.nombre })),
+                ...(cerradoPor && !opcionesCierre.some(persona => persona.id === cerradoPor)
+                  ? [{ valor: cerradoPor, etiqueta: 'Cuenta del filtro' }] : []),
+              ]} /> : null}
             <Select etiqueta="Origen del reporte" value={parametros.get('origen') ?? ''} placeholder="Todos"
               opciones={OPCIONES_ORIGEN} onChange={evento => cambiarFiltro('origen', evento.target.value)} />
             <Select etiqueta="Diagnóstico físico" value={parametros.get('falla_fisica_confirmada') ?? ''}
@@ -1061,6 +1083,21 @@ export function Bandeja({
             )
           })}
         </div>
+      ) : null}
+
+      {tickets.data?.resumen ? (
+        <dl aria-label="Tickets con los filtros aplicados" className="mt-3 grid grid-cols-3 divide-x divide-border rounded-lg border border-border bg-surface px-3 py-2 text-center sm:max-w-lg">
+          {([
+            ['Total', tickets.data.resumen.tickets_total],
+            ['Abiertos', tickets.data.resumen.tickets_abiertos],
+            ['Cerrados', tickets.data.resumen.tickets_cerrados],
+          ] as const).map(([titulo, cantidad]) => (
+            <div key={titulo} className="px-1">
+              <dt className="text-xs text-muted-foreground">{titulo}</dt>
+              <dd className="text-lg font-semibold tabular-nums">{cantidad.toLocaleString('es-PE')}</dd>
+            </div>
+          ))}
+        </dl>
       ) : null}
 
       {/* La franja lateral no se descifra sola: la leyenda dice qué significa
