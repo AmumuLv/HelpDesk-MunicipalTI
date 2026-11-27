@@ -1,0 +1,14 @@
+﻿Fecha: 2026-11-27T08:40:31.1963165-05:00
+Base: 44741cb
+Comando: npx playwright test pruebas/propuestas-diseno.spec.ts
+[WebServer] (node:12200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27164) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad (3.8s)
+
+  1 passed (7.6s)
+Salida: 0
