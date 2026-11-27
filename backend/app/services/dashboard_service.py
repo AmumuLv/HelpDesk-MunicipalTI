@@ -8,7 +8,7 @@ from typing import Any
 from app.core.db import agregar, get_db
 from app.core.time import local_date, utcnow
 from app.domain.constants import ESTADOS_CERRADOS
-from app.services import analitica_service, calidad_service, horario_service, ticket_service
+from app.services import analitica_service, calidad_service, historial_inventario_service, horario_service, ticket_service
 
 
 async def resumen(sesion) -> dict[str, Any]:
@@ -37,16 +37,9 @@ async def resumen(sesion) -> dict[str, Any]:
     sin_asignar = await contar(vista="sin_asignar")
     criticos = await contar(vista="criticos")
     mios = await contar(tecnico_id=sesion.id, solo_abiertos=True)
-    resueltos = await db["tickets"].find(
-        {"$and": [recientes, {"estado": {"$in": list(ESTADOS_CERRADOS)}}]},
-        {"tiempo_resolucion_min": 1, "sla_incumplido": 1, "satisfaccion": 1},
-    ).to_list(None)
-    tiempos = [t["tiempo_resolucion_min"] for t in resueltos if t.get("tiempo_resolucion_min") is not None]
-    incumplidos = sum(1 for t in resueltos if t.get("sla_incumplido"))
-    valoraciones = [t["satisfaccion"] for t in resueltos if t.get("satisfaccion") is not None]
-    cumplimiento = (
-        round(100 * (1 - incumplidos / len(resueltos)), 1) if resueltos else None
-    )
+    gestion, cierres = await _indicadores_gestion(recientes, periodo)
+    resueltos = cierres.get("total", 0)
+    cumplimiento = round(100 * (1 - cierres["incumplidos"] / resueltos), 1) if resueltos else None
     riesgo = await contar(sla="riesgo", solo_abiertos=True)
     total_activos = await db["activos"].count_documents({"activo": {"$ne": False}})
     calidad = await calidad_service.resumen(limite_pendientes=6)
@@ -69,15 +62,16 @@ async def resumen(sesion) -> dict[str, Any]:
 
     return {
         "es_usuario": False,
+        "gestion": gestion,
         "tickets_abiertos": abiertos,
         "tickets_sin_asignar": sin_asignar,
         "tickets_sla_riesgo": riesgo,
         "tickets_criticos": criticos,
         "tickets_mios": mios,
-        "tickets_resueltos_periodo": len(resueltos),
-        "tiempo_medio_resolucion_min": round(sum(tiempos) / len(tiempos), 1) if tiempos else None,
+        "tickets_resueltos_periodo": resueltos,
+        "tiempo_medio_resolucion_min": _redondear(cierres.get("tiempo"), 1),
         "cumplimiento_sla": cumplimiento,
-        "satisfaccion_promedio": round(sum(valoraciones) / len(valoraciones), 2) if valoraciones else None,
+        "satisfaccion_promedio": _redondear(cierres.get("satisfaccion"), 2),
         "total_activos": total_activos,
         "activos_con_datos_faltantes": calidad["total_activos"] - calidad["con_datos_completos"],
         "completitud_inventario": calidad["porcentaje_global"],
@@ -96,6 +90,71 @@ async def resumen(sesion) -> dict[str, Any]:
         "puede_ver_reportes": sesion.tiene("reportes.ver"),
         "puede_gestionar_inventario": sesion.tiene("equipos.editar") or sesion.es_admin,
     }
+
+
+def _redondear(valor, decimales):
+    return round(valor, decimales) if valor is not None else None
+
+
+async def _indicadores_gestion(consulta: dict, periodo: dict) -> tuple[dict, dict]:
+    dimensiones = {
+        "oficinas": ("oficina_id", "oficina_nombre"),
+        "zonas": ("zona_id", "zona_nombre"),
+        "equipos": ("activo_id", "activo_nombre"),
+        "conjuntos": ("conjunto_id", "conjunto_nombre"),
+        "tipos": ("activo_tipo", "activo_tipo"),
+        "programas": ("sistema_afectado", "sistema_afectado"),
+        "reportantes": ("reportante_id", "reportante_nombre"),
+        "afectados": ("afectado_id", "afectado_nombre"),
+        "categorias": ("categoria", "categoria"),
+    }
+    agrupaciones = {}
+    for grupo, (campo, nombre) in dimensiones.items():
+        filtro: dict[str, Any] = {campo: {"$exists": True, "$nin": [None, ""]}}
+        if grupo == "afectados":
+            filtro["reporte_para"] = {"$ne": "oficina"}
+        agrupaciones[grupo] = [
+            {"$match": filtro},
+            {"$group": {"_id": f"${campo}", "nombre": {"$first": f"${nombre}"}, "total": {"$sum": 1}}},
+            {"$sort": {"total": -1, "_id": 1}}, {"$limit": 5},
+        ]
+    agrupaciones["estados"] = [{"$group": {"_id": "$estado", "total": {"$sum": 1}}}]
+    agrupaciones["cierres"] = [
+        {"$match": {"estado": {"$in": list(ESTADOS_CERRADOS)}}},
+        {"$group": {"_id": None, "total": {"$sum": 1}, "tiempo": {"$avg": "$tiempo_resolucion_min"},
+                    "satisfaccion": {"$avg": "$satisfaccion"},
+                    "valoraciones": {"$sum": {"$cond": [{"$isNumber": "$satisfaccion"}, 1, 0]}},
+                    "incumplidos": {"$sum": {"$cond": ["$sla_incumplido", 1, 0]}}}},
+    ]
+    db = get_db()
+    pipeline = [{"$match": consulta}, {"$sort": {"creado_en": -1, "_id": -1}}]
+    legado = await db.tickets.find_one({**consulta, "conjunto_id": {"$exists": False},
+                                        "activo_id": {"$type": "objectId"}}, {"_id": 1})
+    if legado:
+        expresion = await historial_inventario_service.expresion_conjunto_historico()
+        pipeline.append({"$set": {"conjunto_id": expresion}})
+    filas = await agregar("tickets", [*pipeline, {"$facet": agrupaciones}], maxTimeMS=8000)
+    inventario = await agregar("activos", [
+        {"$match": {"activo": {"$ne": False}}},
+        {"$group": {"_id": "$estado", "total": {"$sum": 1}}}, {"$sort": {"total": -1, "_id": 1}},
+    ], maxTimeMS=8000)
+    tablero = filas[0] if filas else {}
+    cierres = next(iter(tablero.get("cierres", [])), {})
+    sin_nombre = [f["_id"] for f in tablero.get("conjuntos", []) if not f.get("nombre")]
+    if sin_nombre:
+        nombres = {c["_id"]: c.get("nombre") async for c in db.conjuntos.find({"_id": {"$in": sin_nombre}}, {"nombre": 1})}
+        for fila in tablero["conjuntos"]:
+            fila["nombre"] = fila.get("nombre") or nombres.get(fila["_id"])
+    return {
+        "desde": periodo["fecha_desde"], "hasta": periodo["fecha_hasta"],
+        "valoraciones": cierres.get("valoraciones", 0),
+        "dimensiones": {grupo: [
+            {"valor": str(f["_id"]), "nombre": f.get("nombre") or "Sin nombre registrado", "total": f["total"]}
+            for f in tablero.get(grupo, [])
+        ] for grupo in dimensiones},
+        "estados": {f["_id"] or "sin_estado": f["total"] for f in tablero.get("estados", [])},
+        "inventario": [{"estado": f["_id"], "total": f["total"]} for f in inventario],
+    }, cierres
 
 
 async def _ultima_actualizacion(db, consulta: dict[str, Any]):

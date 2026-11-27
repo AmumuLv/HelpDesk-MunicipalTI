@@ -13,6 +13,13 @@ from app.schemas.common import Base, Id, IdOpcional
 
 
 # ── Configuracion ────────────────────────────────────────────
+class RevisionSenalIA(Base):
+    id: str = Field(pattern=r"^[0-9a-f]{64}$")
+    tipo: Literal["posible_colectiva", "aumento_atipico"]
+    firma: str = Field(pattern=r"^[0-9a-f]{64}$")
+    util: bool
+
+
 class ReglaSLA(Base):
     prioridad: str
     horas_responder: float = Field(gt=0, le=2000, allow_inf_nan=False)

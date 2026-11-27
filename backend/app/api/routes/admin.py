@@ -42,6 +42,7 @@ from app.schemas.admin import (
     ImportarCampana,
     MatrizPermisos,
     PreguntaIA,
+    RevisionSenalIA,
     PreguntasSugeridas,
     RespuestaRapida,
     TecnicoPerfilActualizar,
@@ -636,6 +637,22 @@ async def panel_analitica(
     return panel
 
 
+@analitica_router.get("/analitica/prevencion")
+async def prevencion_analitica(sesion: DependeUsuario, _: DependeAnalitica, periodo: str = "30d"):
+    from app.services import prevencion_local
+
+    sesion.exigir_tecnico()
+    return await prevencion_local.panel({"periodo": periodo}, usuario=sesion.usuario)
+
+
+@analitica_router.post("/analitica/prevencion/revision")
+async def revisar_senal_analitica(datos: RevisionSenalIA, sesion: DependeUsuarioCsrf, _: DependeAnalitica):
+    from app.services import prevencion_local
+
+    sesion.exigir_tecnico()
+    return await prevencion_local.revisar(datos.id, datos.tipo, datos.firma, datos.util, usuario=sesion.usuario)
+
+
 @analitica_router.get("/analitica/resumen")
 async def resumen_panel(sesion: DependeUsuario):
     """Resumen del panel TI (cabecera)."""
@@ -736,6 +753,27 @@ async def borrar_conversacion(conversacion_id: str, sesion: DependeUsuarioCsrf, 
 
 
 # ══ Auditoria ════════════════════════════════════════════════
+@auditoria_router.get("/auditoria/revision-anual")
+async def revision_anual_auditoria(sesion: DependeUsuario, _: DependeReportes, anio: int = Query(ge=2000, le=9998)):
+    from app.core import audit
+    from app.core.config import settings
+    from app.domain.permissions import es_admin_principal
+
+    sesion.exigir_admin()
+    if not es_admin_principal(sesion.usuario):
+        from app.core.errors import Prohibido
+
+        raise Prohibido("La revisión anual corresponde al administrador principal.")
+    desde, hasta = date(anio, 1, 1), date(anio, 12, 31)
+    consulta = audit.consulta_movimientos(desde=desde, hasta=hasta)
+    # La revisión anual abarca la colección completa en ese rango, incluso la actividad cotidiana.
+    coleccion = get_db()["auditoria"]
+    total = await coleccion.count_documents({"fecha": consulta["fecha"]})
+    visibles = await coleccion.count_documents(consulta)
+    return {"anio": anio, "desde": desde, "hasta": hasta, "total": total,
+            "movimientos_visibles": visibles, "plazo_revision_dias": settings.auditoria_plazo_revision_dias}
+
+
 @auditoria_router.get("/auditoria")
 async def auditoria(
     sesion: DependeUsuario,
@@ -749,6 +787,7 @@ async def auditoria(
     pagina: int = Query(1, ge=1),
     por_pagina: int = Query(50, ge=1, le=200),
     cursor: str | None = Query(None, max_length=180),
+    incluir_cotidianos: bool = False,
 ):
     sesion.exigir_admin()
     from app.core import audit
@@ -760,6 +799,13 @@ async def auditoria(
         desde=desde, hasta=hasta, accion=accion, entidad=entidad,
         usuario_id=id_opcional(usuario_id, "usuario"), resultado=resultado,
     )
+    if incluir_cotidianos:
+        from app.core.errors import Prohibido
+        from app.domain.permissions import es_admin_principal
+
+        if not es_admin_principal(sesion.usuario):
+            raise Prohibido("La consulta completa corresponde al administrador principal.")
+        consulta.pop("$or", None)
     db = get_db()["auditoria"]
     documentos = await (
         db.find(audit.despues_de_cursor(consulta, cursor), {campo: 1 for campo in audit.CAMPOS_VISIBLES})

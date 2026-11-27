@@ -264,6 +264,10 @@ class TicketDetalle(TicketResumen):
 
 class FiltrosTicket(Base):
     conjunto_id: Id | None = None
+    reportante_id: Id | None = None
+    afectado_id: Id | None = None
+    tipo_activo: str | None = Field(default=None, max_length=120)
+    sistema_afectado: str | None = Field(default=None, max_length=120)
     estado: list[str] | None = None
     prioridad: list[str] | None = None
     categoria: list[str] | None = None
@@ -291,6 +295,7 @@ class FiltrosTicket(Base):
 
 
 class TicketActualizar(Base):
+    confirmar_categoria: bool = False
     diagnostico_causa: str | None = Field(default=None, max_length=2000)
     falla_fisica_confirmada: bool | None = None
     corregir_origen: bool = False
@@ -351,6 +356,11 @@ class AdjuntoCrear(Base):
 class Valoracion(Base):
     puntuacion: int = Field(ge=1, le=5)
     comentario: str | None = Field(default=None, max_length=1000)
+
+
+class RevisionSimilitud(Base):
+    sugerido_id: Id
+    util: bool
 
 
 class SugerenciaAplicar(Base):

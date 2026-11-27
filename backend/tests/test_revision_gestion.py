@@ -1,0 +1,117 @@
+from datetime import timedelta
+
+from bson import ObjectId
+
+from app.core.time import local_date, utcnow
+from tests.test_tickets_horarios import _mundo
+
+
+async def test_indicadores_de_gestion_y_filtros_usan_los_mismos_tickets(db, api):
+    mundo = await _mundo(api, "gestion")
+    ahora = utcnow()
+    reportante = ObjectId(mundo["usuario_id"])
+    afectado = ObjectId(mundo["companero_id"])
+    base = {"asunto": "Incidencia ficticia", "origen": "usuario", "prioridad": "media",
+            "estado": "nuevo", "creado_en": ahora, "actualizado_en": ahora,
+            "zona_id": ObjectId(mundo["zona"]["id"]), "zona_nombre": "Sede ficticia",
+            "oficina_id": ObjectId(mundo["oficina"]["id"]), "oficina_nombre": "Contabilidad",
+            "reportante_id": reportante, "reportante_nombre": "Reportante",
+            "afectado_id": afectado, "afectado_nombre": "Afectado",
+            "activo_tipo": "Impresora", "categoria": "Impresora", "sistema_afectado": "Aplicación ficticia"}
+    await db.tickets.insert_many([
+        {**base, "codigo": "LAB-TI-1"},
+        {**base, "codigo": "LAB-TI-2", "estado": "cerrado", "satisfaccion": 4},
+        {**base, "codigo": "LAB-TI-3", "reporte_para": "oficina"},
+        {**base, "codigo": "LAB-TI-4", "eliminado": True},
+        {**base, "codigo": "LAB-TI-5", "creado_en": ahora - timedelta(days=40)},
+    ])
+    resumen = await api.get("/api/analitica/resumen", headers=mundo["admin"])
+    assert resumen.status_code == 200, resumen.text
+    gestion = resumen.json()["gestion"]
+    assert gestion["estados"] == {"nuevo": 2, "cerrado": 1}
+    assert gestion["valoraciones"] == 1
+    criterios = {"reportantes": "reportante_id", "afectados": "afectado_id", "programas": "sistema_afectado",
+                 "zonas": "zona_id", "oficinas": "oficina_id", "categorias": "categoria", "tipos": "tipo_activo"}
+    for grupo, filtro in criterios.items():
+        fila = gestion["dimensiones"][grupo][0]
+        listado = await api.get("/api/tickets", headers=mundo["admin"], params={
+            filtro: fila["valor"], "fecha_desde": gestion["desde"], "fecha_hasta": gestion["hasta"],
+        })
+        assert listado.status_code == 200, listado.text
+        assert listado.json()["total"] == fila["total"] == (2 if grupo == "afectados" else 3)
+    prohibido = await api.get("/api/tickets", headers=mundo["usuario"], params={"afectado_id": str(afectado)})
+    assert prohibido.status_code == 200
+    assert all(row["reportante_id"] == str(reportante) for row in prohibido.json()["items"])
+    assert "gestion" not in (await api.get("/api/analitica/resumen", headers=mundo["usuario"])).json()
+
+
+async def test_resumen_y_bandeja_reconstruyen_el_mismo_conjunto_historico(db, api):
+    mundo = await _mundo(api, "gestion-legado")
+    ahora = utcnow()
+    conjunto, otro, activo = (ObjectId() for _ in range(3))
+    movimiento = {"entidad": "activo", "accion": "activo.editar", "resultado": "ok", "entidad_id": activo}
+    await db.auditoria.insert_many([
+        {**movimiento, "fecha": ahora - timedelta(days=4), "antes": {"conjunto_id": None}, "despues": {"conjunto_id": conjunto}},
+        {**movimiento, "fecha": ahora - timedelta(days=1), "antes": {"conjunto_id": conjunto}, "despues": {"conjunto_id": otro}},
+    ])
+    registro = {"asunto": "Conjunto para una prueba", "origen": "usuario", "estado": "nuevo",
+                "activo_id": activo, "creado_en": ahora - timedelta(days=2), "actualizado_en": ahora}
+    await db.tickets.insert_many([
+        {**registro, "codigo": "LAB-CONJ-1"},
+        {**registro, "codigo": "LAB-CONJ-2", "conjunto_id": conjunto, "conjunto_nombre": "Computadora ficticia"},
+        {**registro, "codigo": "LAB-CONJ-3", "conjunto_id": None},
+    ])
+    resumen = await api.get("/api/analitica/resumen", headers=mundo["admin"])
+    assert resumen.status_code == 200, resumen.text
+    gestion = resumen.json()["gestion"]
+    fila = gestion["dimensiones"]["conjuntos"][0]
+    r = await api.get("/api/tickets", headers=mundo["admin"], params={
+        "conjunto_id": str(conjunto), "fecha_desde": gestion["desde"], "fecha_hasta": gestion["hasta"],
+    })
+    assert r.status_code == 200, r.text
+    assert r.json()["total"] == fila["total"] == 2
+    assert fila["valor"] == str(conjunto)
+
+
+async def test_auditoria_anual_es_de_lectura_y_solo_para_el_principal(db, api):
+    mundo = await _mundo(api, "anual")
+    actual = utcnow()
+    anio = local_date().year
+    await db.auditoria.insert_one({"fecha": actual, "accion": "ticket.asignar", "entidad": "ticket", "resumen": "Asignación ficticia"})
+    ruta = "/api/auditoria/revision-anual"
+    for rol in ["usuario", "tecnico"]:
+        assert (await api.get(ruta, params={"anio": anio}, headers=mundo[rol])).status_code == 403
+    total_antes = await db.auditoria.count_documents({})
+    r = await api.get(ruta, params={"anio": anio}, headers=mundo["admin"])
+    assert r.status_code == 200, r.text
+    datos = r.json()
+    assert datos["total"] == total_antes
+    assert datos["movimientos_visibles"] <= datos["total"]
+    r = await api.get("/api/auditoria", params={
+        "desde": datos["desde"], "hasta": datos["hasta"], "incluir_cotidianos": True,
+    }, headers=mundo["admin"])
+    assert r.status_code == 200, r.text
+    assert r.json()["total"] == total_antes
+    assert await db.auditoria.count_documents({}) == total_antes
+
+
+async def test_reabrir_ticket_historico_quita_asignacion_inactiva_sin_perder_responsable_del_cierre(db, api):
+    mundo = await _mundo(api, "reapertura-historica")
+    personal = ObjectId(mundo["tecnico_id"])
+    ruta = f"/api/usuarios/{personal}/desactivar"
+    for indice, sesion in enumerate([mundo["admin"], mundo["usuario"]]):
+        momento = utcnow()
+        fila = await db.tickets.insert_one({
+            "codigo": f"LAB-CIERRE-{indice}", "asunto": "Incidencia histórica", "estado": "cerrado",
+            "origen": "usuario", "prioridad": "media", "creado_en": momento - timedelta(days=2),
+            "cerrado_en": momento - timedelta(days=1), "actualizado_en": momento, "tecnico_id": personal,
+            "tecnico_al_cierre_id": personal, "tecnico_nombre": "Técnico anterior",
+            "reportante_id": ObjectId(mundo["usuario_id"]), "afectado_id": ObjectId(mundo["usuario_id"]),
+        })
+        if indice == 0:
+            baja = await api.post(ruta, headers=mundo["admin"])
+            assert baja.status_code == 200, baja.text
+        actual = await api.post(f"/api/tickets/{fila.inserted_id}/estado", headers=sesion, json={"estado": "en_progreso"})
+        assert actual.status_code == 200, actual.text
+        ticket = await db.tickets.find_one({"_id": fila.inserted_id})
+        assert (ticket["estado"], ticket["tecnico_id"], ticket["tecnico_al_cierre_id"]) == ("en_progreso", None, personal)

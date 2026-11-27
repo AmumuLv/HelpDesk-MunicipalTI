@@ -29,6 +29,43 @@ def _subida(nombre: str, contenido: bytes, tipo: str = "image/png"):
     return {"archivo": (nombre, io.BytesIO(contenido), tipo)}
 
 
+async def test_avatares_en_conversacion_y_notas_respetan_el_alcance(db, api):
+    from bson import ObjectId
+
+    mundo = await _mundo(api, "foto-conversacion")
+    for cuenta in (mundo["tecnico_id"], mundo["usuario_id"]):
+        foto = await api.post(
+            f"/api/usuarios/{cuenta}/foto", files=_subida("avatar.png", PNG_REAL), headers=mundo["admin"],
+        )
+        assert foto.status_code == 200, foto.text
+    r = await api.post("/api/tickets", headers=mundo["usuario"], json={
+        "tipo_problema": "Otro", "descripcion": "Solicitud ficticia con conversación para probar avatares.",
+    })
+    assert r.status_code == 201, r.text
+    ticket = r.json()["ticket"]["id"]
+    ruta = f"/api/tickets/{ticket}"
+    for rol in ("usuario", "admin"):
+        mensaje = await api.post(ruta + "/mensajes", headers=mundo[rol], json={"cuerpo": f"Mensaje de {rol}"})
+        assert mensaje.status_code == 201, mensaje.text
+    notas = await api.post(ruta + "/notas", headers=mundo["tecnico"], json={"cuerpo": "Diagnóstico ficticio."})
+    assert notas.status_code == 201, notas.text
+    assert (await api.get(ruta + "/notas", headers=mundo["usuario"])).status_code == 403
+    interna = await api.get(ruta + "/notas", headers=mundo["admin"])
+    assert interna.json()["items"][0]["autor_tiene_foto"] is True
+
+    # Publicar fotos histórica y de cuenta TI conserva el ámbito de la descarga existente.
+    cabecera = await api.get(ruta, headers=mundo["admin"])
+    assert any(item.get("actor", {}).get("tiene_foto") for item in cabecera.json()["eventos"])
+    admin = await db.usuarios.find_one({"rol": "administrador"})
+    await db.usuarios.update_one({"_id": admin["_id"]}, {"$set": {"foto.nombre": "metadato-ficticio.png"}})
+    for lector, ver_administrador in (("usuario", False), ("admin", True)):
+        mensajes = await api.get(ruta + "/mensajes", headers=mundo[lector])
+        flags = {fila["autor_id"]: fila["autor_tiene_foto"] for fila in mensajes.json()["items"]}
+        assert flags[mundo["usuario_id"]] is True
+        assert flags[str(admin["_id"])] is ver_administrador
+    assert (await db.tickets.find_one({"_id": ObjectId(ticket)}))["reportante_id"] == ObjectId(mundo["usuario_id"])
+
+
 async def test_la_foto_se_guarda_y_se_sirve(db, api):
     """Subir una imagen real la deja puesta y se vuelve a servir tal cual."""
     mundo = await _mundo(api, "foto-guardar")

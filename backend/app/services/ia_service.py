@@ -225,9 +225,17 @@ async def sugerencias_ticket(ticket_id: ObjectId, *, usuario: dict[str, Any]) ->
         activo = await db["activos"].find_one({"_id": ticket["activo_id"]}, {"tipo": 1})
         tipo_activo = (activo or {}).get("tipo")
     categoria, confianza_cat, explicacion_cat = _clasificar_por_palabras(texto, tipo_activo)
+    version_clasificador = None
     if usuario.get('rol') in {'tecnico', 'administrador'}:
+        from app.services import clasificacion_local
         from app.services.categorias_ticket_service import categorias_activas, categoria_del_catalogo
-        categoria = categoria_del_catalogo(categoria, await categorias_activas())
+
+        catalogo = await categorias_activas()
+        categoria = categoria_del_catalogo(categoria, catalogo)
+        clasificada = await clasificacion_local.sugerir(ticket, catalogo)
+        if clasificada:
+            categoria, version_clasificador = clasificada
+            explicacion_cat = "Modelo local evaluado con categorías confirmadas por TI."
         if not categoria:
             confianza_cat = 0.0
             explicacion_cat = 'No hay una categoria vigente suficientemente identificada. Revisa el catalogo.'
@@ -279,7 +287,9 @@ async def sugerencias_ticket(ticket_id: ObjectId, *, usuario: dict[str, Any]) ->
         "categoria": categoria,
         "prioridad": prioridad,
         "confianza": confianza,
-        "confianza_suficiente": confianza >= minimo,
+        "confianza_suficiente": bool(version_clasificador) or confianza >= minimo,
+        "metodo_categoria": "linear_svc" if version_clasificador else "reglas",
+        "version_clasificador": version_clasificador,
         "explicacion": _limitar_explicacion(explicacion_cat),
         "resumen": _limitar_explicacion(resumen),
         "causa_raiz": _limitar_explicacion(causa_raiz),

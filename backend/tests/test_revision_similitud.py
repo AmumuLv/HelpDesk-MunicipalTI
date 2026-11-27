@@ -32,6 +32,15 @@ async def test_sugerencias_recuperan_solo_casos_cerrados_autorizados(db, api):
     r = await api.get(ruta, headers=m['tecnico'])
     assert r.status_code == 200, r.text
     assert [t['codigo'] for t in r.json()['soluciones_similares']] == ['LAB-CERRADO']
+    coincidencia = r.json()['soluciones_similares'][0]
+    assert coincidencia['mi_revision'] is None
+    voto = {'sugerido_id': coincidencia['id'], 'util': True}
+    assert (await api.post(ruta + '/similitud/revision', json=voto, headers=m['usuario'])).status_code == 403
+    for util in [False, True]:
+        guardado = await api.post(ruta + '/similitud/revision', json={**voto, 'util': util}, headers=m['tecnico'])
+        assert guardado.status_code == 200, guardado.text
+    assert await db.ia_revision_similitud.count_documents({}) == 1
+    assert (await api.get(ruta, headers=m['tecnico'])).json()['soluciones_similares'][0]['mi_revision'] is True
     trabajador = await api.get(ruta, headers=m['usuario'])
     assert trabajador.status_code in (200, 403)
     assert not trabajador.json().get('soluciones_similares')

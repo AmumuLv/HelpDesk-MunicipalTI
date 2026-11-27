@@ -675,6 +675,9 @@ async def crear_manual(datos: dict[str, Any], *, usuario: dict[str, Any], ip: st
     from app.services.vinculo_ticket_service import resolver
     contexto = {**documento, 'activo_id': None, 'conjunto_id': None}
     documento.update(await resolver(contexto, {**datos, 'categoria': documento.get('categoria')}, usuario, creacion=True))
+    categoria_validada = await categorias_activas() if documento.get("categoria") else []
+    if documento.get("categoria") in categoria_validada:
+        documento.update(categoria_confirmada_ti=documento["categoria"], categoria_confirmada_en=ahora)
     codigo = documento["codigo"] = await _siguiente_codigo()
     documento.update(await sla_service.calcular_deadlines(documento["prioridad"], ahora))
     async def registrar_alta(session: AsyncClientSession) -> None:
@@ -801,8 +804,16 @@ def consulta_listado(
         consulta.setdefault("$and", []).append({"tecnico_id": None})
     if usuario is not None and filtros.get("vista") == "reportados_por_mi":
         consulta["reportante_id"] = usuario.get("_id")
+    if filtros.get("reportante_id"):
+        consulta.setdefault("$and", []).append({"reportante_id": filtros["reportante_id"]})
+    if filtros.get("afectado_id"):
+        consulta.setdefault("$and", []).append({
+            "afectado_id": filtros["afectado_id"], "reporte_para": {"$ne": "oficina"},
+        })
     if filtros.get("tipo_activo"):
         consulta["activo_tipo"] = filtros["tipo_activo"]
+    if filtros.get("sistema_afectado"):
+        consulta["sistema_afectado"] = filtros["sistema_afectado"]
     if filtros.get("activo_id") or filtros.get("equipo_id"):
         consulta["activo_id"] = filtros.get("activo_id") or filtros["equipo_id"]
     if filtros.get('conjunto_id'):
@@ -1010,6 +1021,10 @@ def _consulta_por_rol(filtros: dict[str, Any], usuario: dict[str, Any]) -> dict[
 async def _fotos_tickets(tickets):
     ids = {ticket[campo] for ticket in tickets for campo in ("reportante_id", "afectado_id", "tecnico_id")
            if ticket.get(campo)}
+    return await _ids_con_foto(ids)
+
+
+async def _ids_con_foto(ids):
     if not ids:
         return set()
     return set(await get_db()["usuarios"].distinct("_id", {"_id": {"$in": list(ids)}, "foto.nombre": {"$gt": ""}}))
@@ -1161,6 +1176,7 @@ async def obtener(ticket_id: ObjectId, *, usuario: dict[str, Any]) -> dict[str, 
     salida["resuelto_en"] = ticket.get("resuelto_en")
     salida["nota_resolucion"] = ticket.get("nota_resolucion")
     salida["diagnostico_causa"] = ticket.get("diagnostico_causa")
+    salida["categoria_confirmada_ti"] = ticket.get("categoria_confirmada_ti")
     salida["falla_fisica_confirmada"] = ticket.get("falla_fisica_confirmada") is True
     salida["veces_reabierto"] = ticket.get("veces_reabierto", 0)
     salida["detectado_por_tecnico"] = bool(ticket.get("detectado_por_tecnico"))
@@ -1171,15 +1187,17 @@ async def obtener(ticket_id: ObjectId, *, usuario: dict[str, Any]) -> dict[str, 
 
     es_tecnico = usuario.get("rol") in ("tecnico", "administrador")
     if es_tecnico:
-        notas = await (db["notas_internas"].find({"ticket_id": ticket_id}).sort("creado_en", -1).to_list(None))
-        for nota in notas:
-            nota["id"] = nota.pop("_id")
-        salida["notas_internas"] = notas
+        salida["notas_internas"] = await notas_del_ticket(ticket_id, usuario=usuario)
         eventos = await (db["ticket_eventos"].find({"ticket_id": ticket_id}).sort("fecha", 1).to_list(None))
+        actores = {e["actor"]["id"] for e in eventos if (e.get("actor") or {}).get("id")}
+        fotos = await _ids_con_foto(actores)
         for evento in eventos:
             evento["id"] = evento.pop("_id")
-            if evento.get("actor", {}).get("id") and not evento["actor"].get("nombre"):
-                evento["actor"]["nombre"] = "Sistema"
+            actor = evento.get("actor") or {}
+            if actor.get("id"):
+                if not actor.get("nombre"):
+                    actor["nombre"] = "Sistema"
+                actor["tiene_foto"] = actor["id"] in fotos
             evento["resumen"] = _resumen_legible(evento.get("resumen") or "")
         salida["eventos"] = eventos
         salida["puede_operar"] = _puede_operar(ticket, usuario)
@@ -1269,6 +1287,16 @@ async def actualizar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dic
             if not es_tecnico and campo == "categoria":
                 raise Prohibido("La categoria la define el equipo de soporte.")
             cambios[campo] = normalizar_texto(datos[campo]) or None
+    if datos.get("confirmar_categoria"):
+        if not es_tecnico:
+            raise Prohibido("Solo el equipo TI confirma una categoría.")
+        categoria = cambios.get("categoria", ticket.get("categoria"))
+        if categoria not in await categorias_activas():
+            raise Validacion("Selecciona una categoría vigente para confirmarla.")
+        cambios.update(categoria_confirmada_ti=categoria, categoria_confirmada_en=utcnow())
+    elif any(campo in cambios and cambios[campo] != ticket.get(campo)
+             for campo in ("categoria", "descripcion", "asunto")) and ticket.get("categoria_confirmada_ti"):
+        cambios.update(categoria_confirmada_ti=None, categoria_confirmada_en=None)
     if datos.get("prioridad"):
         nueva = datos["prioridad"]
         if not es_tecnico and nueva != ticket.get("prioridad"):
@@ -1525,9 +1553,15 @@ async def cambiar_estado(ticket_id: ObjectId, datos: dict[str, Any], *, usuario:
         cambios["reabierto_en"] = ahora
         descripcion_evento = "Reabierto"
 
-    resultado = await db["tickets"].update_one({'_id': ticket_id, 'estado': actual, 'tecnico_id': ticket.get('tecnico_id'), 'actualizado_en': ticket.get('actualizado_en')}, {"$set": cambios})
-    if not resultado.matched_count:
-        raise Conflicto('El estado o la asignación cambió en otra cuenta. Actualiza la ficha antes de continuar.')
+    if nuevo == ESTADO_EN_PROGRESO and actual in ESTADOS_CERRADOS:
+        cambios = await _guardar_reapertura(ticket, cambios)
+    else:
+        resultado = await db["tickets"].update_one(
+            {"_id": ticket_id, "estado": actual, "tecnico_id": ticket.get("tecnico_id"), "actualizado_en": ticket.get("actualizado_en")},
+            {"$set": cambios},
+        )
+        if not resultado.matched_count:
+            raise Conflicto("El estado o la asignación cambió en otra cuenta. Actualiza la ficha antes de continuar.")
     await _registrar_evento(
         {**ticket, **cambios},
         "estado",
@@ -1545,7 +1579,7 @@ async def cambiar_estado(ticket_id: ObjectId, datos: dict[str, Any], *, usuario:
         entidad_id=ticket_id,
         resumen=f"{ticket.get('codigo')}: {actual} -> {nuevo}",
         antes={"estado": actual},
-        despues={"estado": nuevo},
+        despues={"estado": nuevo, "tecnico_id": cambios.get("tecnico_id", ticket.get("tecnico_id"))},
     )
     if nuevo == ESTADO_CERRADO and actual in ESTADOS_ABIERTOS:
         await notificaciones_service.avisar_participantes(
@@ -1558,8 +1592,29 @@ async def cambiar_estado(ticket_id: ObjectId, datos: dict[str, Any], *, usuario:
     return await obtener(ticket_id, usuario=usuario)
 
 
-async def _reabrir(ticket: dict[str, Any], usuario: dict[str, Any], *, motivo: str) -> dict[str, Any]:
+async def _guardar_reapertura(ticket: dict[str, Any], cambios: dict[str, Any]) -> dict[str, Any]:
     db = get_db()
+    tecnico_id = ticket.get("tecnico_id")
+    criterio = {"_id": ticket["_id"], "estado": ticket.get("estado"), "eliminado": {"$ne": True},
+                "tecnico_id": tecnico_id, "actualizado_en": ticket.get("actualizado_en")}
+
+    async def guardar(session: AsyncClientSession) -> dict[str, Any]:
+        actualizacion = {**cambios}
+        if tecnico_id:
+            try:
+                await _reservar_asignacion(tecnico_id, session=session)
+            except NoEncontrado:
+                actualizacion.update(tecnico_id=None, tecnico_nombre=None)
+        resultado = await db["tickets"].update_one(criterio, {"$set": actualizacion}, session=session)
+        if not resultado.matched_count:
+            raise Conflicto("El ticket cambió en otra cuenta. Actualiza la ficha antes de reabrirlo.")
+        return actualizacion
+
+    async with db.client.start_session() as session:
+        return await session.with_transaction(guardar, write_concern=WriteConcern("majority"), max_commit_time_ms=10_000)
+
+
+async def _reabrir(ticket: dict[str, Any], usuario: dict[str, Any], *, motivo: str) -> dict[str, Any]:
     ahora = utcnow()
     cambios = {
         "estado": ESTADO_EN_PROGRESO,
@@ -1568,9 +1623,7 @@ async def _reabrir(ticket: dict[str, Any], usuario: dict[str, Any], *, motivo: s
         "actualizado_en": ahora,
         "ultima_reapertura": {"usuario": usuario.get("nombre"), "motivo": motivo, "fecha": ahora},
     }
-    resultado = await db["tickets"].update_one({'_id': ticket['_id'], 'estado': ticket.get('estado'), 'actualizado_en': ticket.get('actualizado_en')}, {"$set": cambios})
-    if not resultado.matched_count:
-        raise Conflicto('El ticket cambió en otra cuenta. Actualiza la ficha antes de reabrirlo.')
+    cambios = await _guardar_reapertura(ticket, cambios)
     await _registrar_evento(
         {**ticket, **cambios},
         "reabierto",
@@ -1587,7 +1640,8 @@ async def _reabrir(ticket: dict[str, Any], usuario: dict[str, Any], *, motivo: s
         entidad_id=ticket["_id"],
         resumen=f"{ticket.get('codigo')} reabierto",
         antes={"estado": ticket.get("estado")},
-        despues={"estado": ESTADO_EN_PROGRESO, "motivo": motivo},
+        despues={"estado": ESTADO_EN_PROGRESO, "motivo": motivo,
+                 "tecnico_id": cambios.get("tecnico_id", ticket.get("tecnico_id"))},
     )
     await notificaciones_service.avisar_participantes(
         ticket,
@@ -1739,8 +1793,24 @@ async def mensajes(ticket_id: ObjectId, *, usuario: dict[str, Any], desde: Any =
     if desde:
         consulta["creado_en"] = {"$gt": desde}
     documentos = await (db["ticket_mensajes"].find(consulta).sort("creado_en", 1).to_list(None))
+    ids_autores = {doc["autor_id"] for doc in documentos if doc.get("autor_id") and not doc.get("es_ia")}
+    if usuario.get("rol") == "usuario":
+        ids_autores &= {usuario["_id"], ticket.get("tecnico_id")}
+    return await _resumenes_autores(documentos, ids_autores)
+
+
+async def notas_del_ticket(ticket_id: ObjectId, *, usuario: dict[str, Any]) -> list[dict[str, Any]]:
+    if usuario.get("rol") not in ("tecnico", "administrador"):
+        raise Prohibido("Las notas internas son del equipo de soporte.")
+    notas = await get_db().notas_internas.find({"ticket_id": ticket_id}).sort("creado_en", -1).to_list(None)
+    return await _resumenes_autores(notas, {n["autor_id"] for n in notas if n.get("autor_id")})
+
+
+async def _resumenes_autores(documentos, ids_autores):
+    fotos = await _ids_con_foto(ids_autores)
     for documento in documentos:
         documento["id"] = documento.pop("_id")
+        documento["autor_tiene_foto"] = not documento.get("es_ia") and documento.get("autor_id") in fotos
     return documentos
 
 

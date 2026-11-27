@@ -28,6 +28,7 @@ from app.schemas.tickets import (
     MensajeCrear,
     NotaCrear,
     SugerenciaAplicar,
+    RevisionSimilitud,
     TicketActualizar,
     TicketManualCrear,
     TicketUsuarioCrear,
@@ -371,12 +372,7 @@ async def enviar_mensaje(ticket_id: str, datos: MensajeCrear, sesion: DependeUsu
 @router.get("/tickets/{ticket_id}/notas")
 async def listar_notas(ticket_id: str, sesion: DependeUsuario):
     sesion.exigir_tecnico()
-    from app.core.db import get_db
-
-    notas = await (get_db()["notas_internas"].find({"ticket_id": id_requerido(ticket_id, "ticket")}).sort("creado_en", -1).to_list(None))
-    for nota in notas:
-        nota["id"] = nota.pop("_id")
-    return {"items": notas}
+    return {"items": await ticket_service.notas_del_ticket(id_requerido(ticket_id, "ticket"), usuario=sesion.usuario)}
 
 
 @router.post("/tickets/{ticket_id}/notas", status_code=201)
@@ -456,6 +452,16 @@ async def aplicar_sugerencia(ticket_id: str, datos: SugerenciaAplicar, sesion: D
         prioridad=datos.prioridad,
         respuesta_sugerida=datos.respuesta_sugerida,
         usuario=sesion.usuario,
+    )
+
+
+@router.post("/tickets/{ticket_id}/ia/similitud/revision")
+async def revisar_similitud(ticket_id: str, datos: RevisionSimilitud, sesion: DependeUsuarioCsrf):
+    from app.services import similitud_incidencias
+
+    sesion.exigir_tecnico()
+    return await similitud_incidencias.registrar_revision(
+        id_requerido(ticket_id, "ticket"), datos.sugerido_id, datos.util, usuario=sesion.usuario,
     )
 
 
