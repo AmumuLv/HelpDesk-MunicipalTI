@@ -1,0 +1,19 @@
+﻿2026-11-28T15:19:16.7224680-05:00
+9e34289
+Comando: $limite=(Get-Date).AddMinutes(12)
+while ((Get-Content -Raw -LiteralPath 'dist/index.html') -match 'index-Cp2FYD9h.js') {
+  if ((Get-Date) -ge $limite) { throw 'La compilación actualizada no está disponible' }
+  Start-Sleep -Seconds 2
+}
+$env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; $env:CICLO_CAPTURAS=Join-Path $env:LOCALAPPDATA 'HelpDesk-MunicipalTI\evidencias\filtros-equipos'; npx playwright test pruebas/filtros-equipos.spec.ts --grep 'filtros compactos'
+[WebServer] (node:13172) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:10108) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › pruebas\filtros-equipos.spec.ts:5:1 › filtros compactos conservan el contexto y distinguen conjuntos con el mismo nombre (18.3s)
+
+  1 passed (29.1s)
+Código de salida: 0

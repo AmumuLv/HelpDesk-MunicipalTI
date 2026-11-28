@@ -16,6 +16,12 @@ Al cambiar de zona, oficina o responsable se conservan los criterios aplicados. 
 
 La comparación antes y después conservó encabezados, campos del alta y valores y controles de edición. Las escrituras del inventario, los catálogos, el agrupamiento visual, los servicios de Excel y los componentes de presentación de resultados conservaron su implementación. En la ficha solo cambió el destino de Volver. La exportación de Excel conserva los criterios que ya reconocía antes del cambio.
 
+## Barra compacta elegida
+
+Los seis accesos rápidos y el menú «Añadir filtro» abren las opciones debajo de la barra, en el flujo de la página. El control seleccionado tiene una marca y el contexto del conjunto puede ocupar varias líneas. Escape cierra las opciones y devuelve el foco al botón que las abrió. La selección exacta, las etiquetas y la consulta en la URL conservan su funcionamiento.
+
+[Verificación de la barra compacta](26-barra-compacta-final.txt). El recorrido incluye selección de conjuntos homónimos, Escape, recuperación del foco, combinaciones, regreso desde una ficha y la lectura del contexto en tema oscuro a 390 px.
+
 ## Verificación
 
 | Comprobación | Resultado |

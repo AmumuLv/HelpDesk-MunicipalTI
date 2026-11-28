@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react'
-import { Building2, Layers3, ListFilter, MapPin, Monitor, UserRound, Activity, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Building2, Check, Layers3, ListFilter, MapPin, Monitor, UserRound, Activity, X } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useActivos, useConjuntos, useOficinas, useCatalogoEquipos, useZonas } from '../../api/hooks'
 import { api, consulta } from '../../api/cliente'
@@ -7,7 +7,6 @@ import type { FiltrosActivos } from '../../api/tipos'
 import { etiquetasConjunto } from '../../dominio/identidadConjunto'
 import { Button } from '../base/Button'
 import { Input, SearchInput } from '../base/Campo'
-import { PopoverSimple } from '../base/Sobreposiciones'
 
 const criterios = [
   { clave: 'zona_id', nombre: 'Zona', Icono: MapPin },
@@ -49,6 +48,14 @@ export function FiltrosEquipos({ filtros, texto, alTexto, aplicar, limpiar, agru
   const [editor, setEditor] = useState<Clave | 'menu' | null>(null)
   const [buscar, setBuscar] = useState('')
   const [sugerir, setSugerir] = useState(false)
+  const idPanel = useId()
+  const entrada = useRef<HTMLInputElement>(null)
+  const ayuda = useRef<HTMLButtonElement>(null)
+  const origen = useRef<HTMLButtonElement | null>(null)
+
+  useEffect(() => {
+    if (editor) entrada.current?.focus()
+  }, [editor])
   const ubicacion = { zona_id: filtros.zona_id || undefined, oficina_id: filtros.oficina_id || undefined }
   const zonas = useZonas()
   const oficinas = useOficinas()
@@ -96,7 +103,7 @@ export function FiltrosEquipos({ filtros, texto, alTexto, aplicar, limpiar, agru
       : clave === 'oficina_id' ? oficinaActiva?.nombre
         : clave === 'activo_id' ? activo?.nombre_equipo || activo?.codigo_patrimonial
         : opciones[clave].find(o => o.valor === (typeof valor === 'boolean' || valor === 'true' ? '1' : valor))?.etiqueta
-    return [{ ...criterio, etiqueta: etiqueta ?? String(valor) }]
+    return [{ ...criterio, valor, etiqueta: etiqueta ?? String(valor) }]
   })
   const oficinaIncompatible = filtros.oficina_id && filtros.zona_id && oficinas.isSuccess && !opciones.oficina_id.some(o => o.valor === filtros.oficina_id)
   const conjuntoIncompatible = filtros.conjunto_id && fuenteConjuntos.isSuccess && !idsCompatibles.has(filtros.conjunto_id)
@@ -109,7 +116,13 @@ export function FiltrosEquipos({ filtros, texto, alTexto, aplicar, limpiar, agru
     asignacionIncompatible ? 'El uso compartido es incompatible con un responsable asignado o pendiente de vincular.' : '',
   ].filter(Boolean)
 
-  function abrir(clave: Clave | 'menu') {
+  function cerrar() {
+    setEditor(null)
+    const boton = origen.current?.isConnected ? origen.current : ayuda.current
+    boton?.focus()
+  }
+  function abrir(clave: Clave | 'menu', boton?: HTMLButtonElement) {
+    if (boton) origen.current = boton
     setBuscar('')
     setSugerir(false)
     setEditor(clave)
@@ -119,12 +132,21 @@ export function FiltrosEquipos({ filtros, texto, alTexto, aplicar, limpiar, agru
       ? { conjunto_id: alcance.some(o => o.valor === valor) ? '' : valor, alcance_conjunto: alcance.some(o => o.valor === valor) ? valor : '' }
       : { [clave]: valor }
     aplicar(cambios)
-    setEditor(null)
+    if (editor) cerrar()
   }
   const editar = editor && editor !== 'menu' ? criterios.find(c => c.clave === editor) : null
   const coincide = (etiqueta: string) => normalizar(etiqueta).includes(normalizar(buscar))
   function botonOpcion(clave: Clave, opcion: Opcion) {
-    return <Button key={opcion.valor} variante="fantasma" className="h-auto min-h-9 w-full justify-start whitespace-normal text-left" onClick={() => seleccionar(clave, opcion.valor)}>{opcion.etiqueta}</Button>
+    const valorActual = activos.find(criterio => criterio.clave === clave)?.valor
+    const seleccionado = opcion.valor === (valorActual === true || valorActual === 'true' ? '1' : valorActual || '')
+    const [nombre, ...contexto] = clave === 'conjunto_id' ? opcion.etiqueta.split(' · ') : [opcion.etiqueta]
+    return <Button key={opcion.valor} asChild variante="fantasma"
+      className={`h-auto min-h-9 w-full justify-between py-1.5 whitespace-normal text-left ${seleccionado ? 'bg-info-soft text-info-strong' : ''}`}>
+      <button type="button" aria-pressed={seleccionado} aria-label={opcion.etiqueta} onClick={() => seleccionar(clave, opcion.valor)}>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{nombre}{contexto.length ? <span className="block text-xs font-normal text-muted-foreground">{contexto.join(' · ')}</span> : null}</span>
+        {seleccionado ? <Check size={16} className="shrink-0" aria-hidden /> : null}
+      </button>
+    </Button>
   }
   const gruposTexto = listaConjuntos.filter(o => normalizar(o.etiqueta).includes(normalizar(textoConsulta))).slice(0, 6)
   return <section aria-label="Búsqueda y filtros de equipos" className="space-y-2">
@@ -144,12 +166,26 @@ export function FiltrosEquipos({ filtros, texto, alTexto, aplicar, limpiar, agru
           {sugerencias.isSuccess && !sugerencias.data.items.length && !gruposTexto.length ? <p className="px-2 py-1 text-sm text-muted-foreground">Sin sugerencias.</p> : null}
         </div> : null}
       </div>
-      <PopoverSimple alineado="start" ancho="w-96" abierto={editor !== null} alCambiar={abierto => {
-        if (!abierto) setEditor(null)
-        else if (!editor) abrir('menu')
-      }} disparador={<Button icono={<ListFilter size={16} aria-hidden />}>Añadir filtro</Button>} contenido={<>
-        {editar ? <div className="mb-2 flex items-center justify-between gap-2"><strong>{editar.nombre}</strong><Button tamano="sm" variante="fantasma" onClick={() => abrir('menu')}>Otros filtros</Button></div> : null}
-        <Input key={editor} etiqueta={editar ? `Buscar ${editar.nombre.toLowerCase()}` : 'Buscar criterio'} value={buscar} onChange={e => setBuscar(e.target.value)} />
+      <Button ref={ayuda} aria-expanded={editor === 'menu'} aria-controls={editor ? idPanel : undefined} icono={<ListFilter size={16} aria-hidden />}
+        className={editor === 'menu' ? 'border-accion bg-info-soft text-info-strong' : undefined}
+        onClick={evento => editor === 'menu' ? cerrar() : abrir('menu', evento.currentTarget)}>Añadir filtro</Button>
+      {agrupamiento}
+    </div>
+    <div className="flex flex-wrap items-center gap-1.5">
+      {criterios.slice(0, 6).map(c => <Button key={c.clave} tamano="sm" variante="secundario" aria-expanded={editor === c.clave}
+        aria-controls={editor === c.clave ? idPanel : undefined} className={editor === c.clave ? 'border-accion bg-info-soft text-info-strong' : undefined}
+        icono={<c.Icono size={14} aria-hidden />} onClick={evento => editor === c.clave ? cerrar() : abrir(c.clave, evento.currentTarget)}>{c.nombre}</Button>)}
+    </div>
+    {editor ? <section id={idPanel} aria-label="Opciones de filtro" className="max-w-3xl rounded-lg border border-border bg-surface-2/50 px-3 py-2.5"
+      onKeyDown={evento => { if (evento.key === 'Escape') { evento.preventDefault(); cerrar() } }}>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
+          <h3 className="text-sm font-bold">{editar?.nombre ?? 'Añadir filtro'}</h3>
+          <div className="flex gap-1">
+            {editar ? <Button tamano="sm" variante="fantasma" onClick={() => abrir('menu')}>Otros filtros</Button> : null}
+            <Button tamano="sm" variante="fantasma" soloIcono aria-label="Cerrar opciones" onClick={cerrar}><X size={16} aria-hidden /></Button>
+          </div>
+        </div>
+        <Input key={editor} ref={entrada} etiqueta={editar ? `Buscar ${editar.nombre.toLowerCase()}` : 'Buscar criterio'} value={buscar} onChange={e => setBuscar(e.target.value)} />
         <div className="mt-2 max-h-[min(18rem,45vh)] overflow-y-auto">
           {editor === 'menu' ? criterios.filter(c => c.clave !== 'activo_id' && coincide(c.nombre)).map(c =>
             <Button key={c.clave} variante="fantasma" className="w-full justify-start" icono={<c.Icono size={16} aria-hidden />} onClick={() => abrir(c.clave)}>{c.nombre}</Button>) : null}
@@ -162,19 +198,14 @@ export function FiltrosEquipos({ filtros, texto, alTexto, aplicar, limpiar, agru
               <p className="px-2 py-1 text-sm text-muted-foreground">{editar.clave === 'conjunto_id' && fuenteConjuntos.isError || facetas.isError ? 'No se pudieron cargar las opciones.' : editar.clave === 'conjunto_id' && fuenteConjuntos.isFetching || facetas.isFetching ? 'Cargando opciones…' : 'Sin coincidencias para este criterio.'}</p> : null}
           </> : null}
         </div>
-      </>} />
-      {agrupamiento}
-    </div>
-    <div className="flex flex-wrap items-center gap-1.5">
-      {criterios.slice(0, 6).map(c => <Button key={c.clave} tamano="sm" variante="secundario" aria-expanded={editor === c.clave} icono={<c.Icono size={14} aria-hidden />} onClick={() => editor === c.clave ? setEditor(null) : abrir(c.clave)}>{c.nombre}</Button>)}
-    </div>
+    </section> : null}
     {activos.length || texto.trim() ? <div aria-label="Filtros activos" className="flex flex-wrap items-center gap-2">
       {texto.trim() ? <span className="inline-flex max-w-full items-center rounded-md bg-info-soft pl-2 text-sm text-info-strong"><span className="break-all">Texto · {texto.trim()}</span><Button tamano="sm" variante="fantasma" soloIcono aria-label="Quitar texto" onClick={() => alTexto('')}><X size={14} aria-hidden /></Button></span> : null}
       {activos.map(c => <span key={c.clave} className="inline-flex min-w-0 max-w-full items-center rounded-md bg-info-soft text-info-strong">
-        <Button tamano="sm" variante="fantasma" className="h-auto min-h-8 whitespace-normal text-left" aria-label={`Editar filtro ${c.nombre}: ${c.etiqueta}`} onClick={() => abrir(c.clave)}>{c.nombre} · {c.etiqueta}</Button>
+        <Button tamano="sm" variante="fantasma" className="h-auto min-h-8 whitespace-normal text-left" aria-label={`Editar filtro ${c.nombre}: ${c.etiqueta}`} onClick={evento => abrir(c.clave, evento.currentTarget)}>{c.nombre} · {c.etiqueta}</Button>
         <Button tamano="sm" variante="fantasma" soloIcono aria-label={`Quitar filtro ${c.nombre}`} onClick={() => seleccionar(c.clave, '')}><X size={14} aria-hidden /></Button>
       </span>)}
-      <Button tamano="sm" variante="fantasma" onClick={() => { setEditor(null); setSugerir(false); limpiar() }}>Limpiar filtros</Button>
+      <Button tamano="sm" variante="fantasma" onClick={() => { setEditor(null); setSugerir(false); limpiar(); ayuda.current?.focus() }}>Limpiar filtros</Button>
     </div> : null}
     {problemas.length ? <p role="status" className="text-sm text-warning-strong">{problemas.join(' ')} Edita o quita el filtro para ajustar la consulta.</p> : null}
   </section>
