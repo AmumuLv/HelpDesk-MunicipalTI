@@ -345,41 +345,6 @@ test('calidad muestra porcentaje de faltantes y porcentaje por campo', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
 })
 
-test('calidad limita las oficinas por página y permite cambiar de zona', async ({ page }) => {
-  await portal(page, false, 'administrador')
-  const oficinas = Array.from({ length: 12 }, (_, indice) => ({
-    id: `oficina-${indice}`, nombre: `Oficina ${indice + 1}`, activa: true,
-    zona_id: indice < 10 ? 'palacio' : 'complejo', zona_nombre: indice < 10 ? 'Palacio' : 'Complejo',
-    total: 1, esperados: 20, faltantes: 20 - indice, porcentaje_datos: indice * 5, campos_faltantes: [],
-  }))
-  await page.route('**/api/oficinas?**', ruta => ruta.fulfill({ json: { items: oficinas } }))
-  await page.route('**/api/calidad-inventario*', ruta => ruta.fulfill({ json: {
-    total_activos: 12, esperados_totales: 240, faltantes_totales: 120, porcentaje_global: 50,
-    con_datos_completos: 0, por_campo: [], por_zona: [], por_tipo: [], por_oficina: oficinas,
-  } }))
-  await page.goto('/panel/equipos/calidad')
-  const palacio = page.getByRole('tab', { name: 'Palacio', exact: true })
-  const complejo = page.getByRole('tab', { name: 'Complejo', exact: true })
-  await palacio.click()
-  let panel = page.getByRole('tabpanel', { name: 'Palacio', exact: true })
-  await expect(panel.getByRole('button', { name: /Oficina 1\b/ })).toBeVisible()
-  await expect(panel.getByRole('button', { name: /Oficina 9\b/ })).toHaveCount(0)
-  await panel.getByRole('button', { name: 'Siguiente', exact: true }).click()
-  await expect(panel.getByRole('button', { name: /Oficina 9\b/ })).toBeVisible()
-  await expect(panel.getByRole('button', { name: /Oficina 1\b/ })).toHaveCount(0)
-  await complejo.click()
-  panel = page.getByRole('tabpanel', { name: 'Complejo', exact: true })
-  await expect(panel.getByRole('button', { name: /Oficina 11\b/ })).toBeVisible()
-  await expect(panel.getByRole('button', { name: 'Siguiente', exact: true })).toHaveCount(0)
-  await palacio.click()
-  panel = page.getByRole('tabpanel', { name: 'Palacio', exact: true })
-  await expect(panel.getByRole('button', { name: /Oficina 1\b/ })).toBeVisible()
-  await page.setViewportSize({ width: 390, height: 844 })
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
-  await panel.getByRole('button', { name: /Oficina 1\b/ }).click()
-  await expect(page).toHaveURL(/\/panel\/equipos\?oficina_id=oficina-0&solo_faltantes=1$/)
-})
-
 test('reporte propio no pide identificar equipos ni asigna automáticamente la PC', async ({ page }) => {
   const api = await portal(page)
   await page.goto('/reportar?tipo=Sistema%2Fprograma')

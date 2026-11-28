@@ -22,10 +22,6 @@ Los seis accesos rápidos y el menú «Añadir filtro» abren las opciones debaj
 
 [Verificación de la barra compacta](26-barra-compacta-final.txt). El recorrido incluye selección de conjuntos homónimos, Escape, recuperación del foco, combinaciones, regreso desde una ficha y la lectura del contexto en tema oscuro a 390 px.
 
-## Calidad por zona
-
-El panel «Por oficina» agrupa los resultados en pestañas de zona y muestra hasta ocho oficinas por página, ordenadas por cantidad de datos pendientes. Al cambiar de zona vuelve a la primera página. Cada oficina abre el inventario de pendientes de esa ubicación. [Compilación, ESLint y dos recorridos en Chromium](27-calidad-zonas.txt).
-
 ## Verificación
 
 | Comprobación | Resultado |
