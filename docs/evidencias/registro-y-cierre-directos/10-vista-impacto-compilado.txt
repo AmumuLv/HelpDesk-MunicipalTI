@@ -1,0 +1,14 @@
+﻿2026-11-28T12:38:06.5167479-05:00
+0d2dc03
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; $env:CICLO_CAPTURAS=Join-Path $env:LOCALAPPDATA 'HelpDesk-MunicipalTI\evidencias\registro-y-cierre-directos\vista-impacto'; npx playwright test pruebas/ciclo-tickets-ti.spec.ts --grep 'TI registra una oficina'
+[WebServer] (node:25216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:25556) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:18:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza (42.4s)
+
+  1 passed (1.1m)
+Código de salida: 0

@@ -322,7 +322,7 @@ export function TicketDetalle() {
             entre los de al lado.
           */}
           <Panel aria-label="Incidencia reportada" className="overflow-hidden border-t-[3px] border-t-warning shadow-sm" cuerpoClassName="p-0">
-            <div className="flex items-start gap-3 border-b border-border bg-warning-soft/40 p-4 sm:p-5">
+            <div className="flex items-start gap-3 border-b border-border bg-surface-2/60 p-4 sm:p-5">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-warning/30 bg-warning-soft text-warning-strong"><CircleAlert size={22} aria-hidden="true" /></span>
               <div className="min-w-0 flex-1">
                 <h2 className="text-lg font-bold">Incidencia reportada</h2>
@@ -364,10 +364,10 @@ export function TicketDetalle() {
                 disabled={edicion.asunto.trim().length < 4 || (!destinoCorregido && Boolean(datos.activo_id || datos.conjunto_id) && !edicion.activo_id && !edicion.conjunto_id) || Boolean(destinoCorregido && !destinoCorregido.afectado_id && !destinoCorregido.oficina_id) || (edicion.falla_fisica_confirmada && !edicion.diagnostico_causa.trim())}
                 onClick={() => void guardarFicha()}>Guardar cambios</Button></div>
             </div></Sheet> : null}
-            <section aria-label="Descripción del problema" className="min-w-0 rounded-xl bg-surface-2/50 p-4 sm:p-5">
+            <section aria-label="Descripción del problema" className="min-w-0">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h3 className="flex items-center gap-2.5 text-sm font-semibold"><span className="rounded-lg bg-primary-soft p-2 text-info-strong"><MessageSquare size={17} aria-hidden="true" /></span>Descripción del problema</h3>
-                {!edicion ? <>{datos.reporte_para === 'oficina' ? <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning-strong"><Building2 size={14} className="shrink-0" aria-hidden="true" />Reporte de oficina</span> : datos.reporte_para === 'companero' || (datos.reportante_id && datos.afectado_id && datos.reportante_id !== datos.afectado_id) ? <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-info-strong"><Users size={14} className="shrink-0" aria-hidden="true" />Reporte para un compañero</span> : datos.reporte_para === 'propio' ? <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground"><UserCheck size={14} className="shrink-0" aria-hidden="true" />Reporte personal</span> : null}</> : null}
+                <h3 className="flex items-center gap-2.5 text-sm font-semibold"><span className="rounded-lg bg-info-soft p-2 text-info-strong"><MessageSquare size={17} aria-hidden="true" /></span>Descripción del problema</h3>
+                {!edicion ? <>{datos.reporte_para === 'oficina' ? <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning-strong"><Building2 size={14} className="shrink-0" aria-hidden="true" />Reporte de oficina</span> : datos.reporte_para === 'companero' || (datos.reportante_id && datos.afectado_id && datos.reportante_id !== datos.afectado_id) ? <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-info-soft px-3 py-1 text-xs font-medium text-info-strong"><Users size={14} className="shrink-0" aria-hidden="true" />Reporte para un compañero</span> : datos.reporte_para === 'propio' ? <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-xs font-medium text-success-strong"><UserCheck size={14} className="shrink-0" aria-hidden="true" />Reporte personal</span> : null}</> : null}
               </div>
               <div className="border-l-2 border-accion/40 pl-4">
                 {datos.descripcion ? <p className="max-w-[72ch] whitespace-pre-wrap text-sm leading-7 [overflow-wrap:anywhere] sm:text-base">{datos.descripcion}</p> : <p className="text-sm text-muted-foreground">No se añadió una descripción.</p>}

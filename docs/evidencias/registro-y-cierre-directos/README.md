@@ -9,6 +9,12 @@ Trabajo en el laboratorio local con datos ficticios. Rama `diseno/registro-y-cie
 
 El catálogo de estados incorpora `Inoperativo` mediante la migración `m031_estado_inoperativo`. El laboratorio responde en el puerto 18180 y la API de pruebas en el 18100.
 
+## Vista de impacto elegida
+
+El cierre presenta el resultado a la izquierda y las consecuencias sobre el ticket y el inventario a la derecha. En móvil el resumen se muestra debajo. Los iconos usan verde para solución, azul para reemplazo, ámbar para pendientes y rojo para cierre sin solución. La ficha muestra la descripción directamente y conserva el origen del reporte con un icono de color.
+
+TypeScript, compilación y ESLint pasaron. La [prueba con el frontend compilado](10-vista-impacto-compilado.txt) verificó la distribución en escritorio, el diálogo en 390 px y el ciclo de mantener abierto y cerrar. La [primera ejecución con Vite en desarrollo](09-vista-impacto.txt) agotó la espera en la pantalla Resumen antes de llegar al registro.
+
 ## Evidencias
 
 | Comprobación | Evidencia |

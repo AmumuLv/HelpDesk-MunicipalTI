@@ -1,0 +1,44 @@
+﻿2026-11-28T12:29:47.0745972-05:00
+0d2dc03
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:CICLO_CAPTURAS=Join-Path $env:LOCALAPPDATA 'HelpDesk-MunicipalTI\evidencias\registro-y-cierre-directos\vista-impacto'; npx playwright test pruebas/ciclo-tickets-ti.spec.ts --grep 'TI registra una oficina'
+[WebServer] (node:30632) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:9544) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+  x  1 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:18:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza (2.3m)
+
+
+  1) [chromium] › pruebas\ciclo-tickets-ti.spec.ts:18:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Resumen', exact: true })
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'Resumen', exact: true }) with timeout 15000ms
+      - waiting for getByRole('heading', { name: 'Resumen', exact: true })
+
+
+       at utilidades.ts:124
+
+      122 |   await pagina.waitForURL((url) => !url.pathname.includes('/acceder'), { timeout: 30_000 })
+      123 |   // Esperar también el destino evita competir con la navegación del login.
+    > 124 |   await expect(pagina.getByRole('heading', { name: rol === 'usuario' ? '¿Algo no funciona?' : 'Resumen', exact: true })).toBeVisible()
+          |                                                                                                                          ^
+      125 |   // El portal mantiene consultas en vivo; esperar a que toda la red esté ociosa
+      126 |   // no representa que el formulario o la sesión estén listos.
+      127 |   await expect(pagina.locator('main')).toBeVisible()
+        at entrar (C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\utilidades.ts:124:122)
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\ciclo-tickets-ti.spec.ts:20:3
+
+    Error Context: test-results\ciclo-tickets-ti-TI-regist-52827-a-borrador-edita-y-finaliza-chromium\error-context.md
+
+  1 failed
+    [chromium] › pruebas\ciclo-tickets-ti.spec.ts:18:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza 
+Código de salida: 1
