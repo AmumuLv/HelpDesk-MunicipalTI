@@ -388,7 +388,7 @@ export function FichaEquipo() {
     <div className="flex flex-col gap-2">
       {conteo.abiertos ? (
         <Link
-          to={`/panel/tickets?activo_id=${id}`}
+          to={`/panel/tickets?vista=abiertos&activo_id=${id}`}
           className="flex items-center gap-2.5 rounded-[var(--radius-control)] border border-warning-borde bg-warning-soft px-3 py-2 transition-colors hover:bg-warning-soft/70"
         >
           <CircleAlert size={15} className="shrink-0 text-warning-strong" aria-hidden="true" />
@@ -403,9 +403,9 @@ export function FichaEquipo() {
           Sin tickets abiertos
         </p>
       )}
-      {conteo.cerrados && !datos?.responsable_id ? <HistorialConjunto estado="cerrado" equipoId={datos?.id} nombre={datos?.nombre_equipo || datos?.tipo} etiqueta={`${conteo.cerrados} ${conteo.cerrados === 1 ? 'caso cerrado' : 'casos cerrados'} en el historial`} /> : conteo.cerrados ? (
+      {conteo.cerrados ? (
         <Link
-          to={`/panel/usuarios/${datos?.responsable_id}?tab=tickets&activo_id=${id}&estado=cerrado`}
+          to={`/panel/tickets?vista=cerrados&activo_id=${id}`}
           className="text-sm text-muted-foreground hover:text-foreground hover:underline"
         >
           {conteo.cerrados === 1 ? '1 caso cerrado' : `${conteo.cerrados} casos cerrados`}{' '}
@@ -749,7 +749,7 @@ export function FichaEquipo() {
                 )}
               </div>
             ) : null}
-            <div className="mt-3 flex flex-wrap gap-1 border-t border-border pt-3"><HistorialConjunto equipoId={datos.id} nombre={datos.nombre_equipo || datos.tipo} /><HistorialConjunto id={datos.conjunto_id} nombre={datos.conjunto_nombre} /></div>
+            <div className="mt-3 flex flex-wrap gap-1 border-t border-border pt-3"><HistorialConjunto equipoId={datos.id} /><HistorialConjunto id={datos.conjunto_id} /></div>
           </Panel>
 
           {datos.opciones_avanzadas ? (

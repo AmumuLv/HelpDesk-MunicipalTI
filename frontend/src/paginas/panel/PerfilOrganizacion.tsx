@@ -30,9 +30,6 @@ import { ArrowLeft, Building2, MapPin, Monitor, User } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 
 import { api } from '../../api/cliente'
-import { useTickets } from '../../api/hooks'
-import { Select } from '../../componentes/base/Campo'
-import { TicketsAtencion } from '../../componentes/dominio/TicketsAtencion'
 import { Button } from '../../componentes/base/Button'
 import {
   ContenidoTab,
@@ -108,8 +105,8 @@ function metricasTickets(perfil: Comun, campo: 'zona_id' | 'oficina_id') {
   const ruta = `/panel/tickets?vista=todos_estados&${campo}=${perfil.id}`
   return [
     { etiqueta: 'Tickets (historial)', valor: <Link className="hover:underline" to={ruta}>{numero(perfil.tickets_total)}</Link> },
-    { etiqueta: 'Abiertos', valor: <Link className="hover:underline" to={`${ruta}&solo_abiertos=1`}>{numero(perfil.tickets_abiertos)}</Link> },
-    { etiqueta: 'Cerrados', valor: <Link className="hover:underline" to={`${ruta}&estado=cerrado`}>{numero(perfil.tickets_cerrados)}</Link> },
+    { etiqueta: 'Abiertos', valor: <Link className="hover:underline" to={`/panel/tickets?vista=abiertos&${campo}=${perfil.id}`}>{numero(perfil.tickets_abiertos)}</Link> },
+    { etiqueta: 'Cerrados', valor: <Link className="hover:underline" to={`/panel/tickets?vista=cerrados&${campo}=${perfil.id}`}>{numero(perfil.tickets_cerrados)}</Link> },
   ]
 }
 
@@ -236,9 +233,6 @@ export function PerfilOficina() {
      la URL: son dos listas de la misma pantalla, no dos pantallas distintas. */
   const [pestana, setPestana] = useState('personas')
   const [paginaComun, setPaginaComun] = useState(1)
-  const [paginaTickets, setPaginaTickets] = useState(1)
-  const [estadoTickets, setEstadoTickets] = useState('todos')
-  const ticketsOficina = useTickets({ oficina_id: id, solo_abiertos: estadoTickets === 'abiertos', ...(estadoTickets === 'cerrados' ? { vista: 'cerrados' } : {}), orden: 'antiguedad', direccion: 'desc', pagina: paginaTickets, por_pagina: 25 }, Boolean(id))
   if (datos.isLoading) return <SkeletonPanel />
   if (!datos.data) return <ErrorState mensaje="No pudimos cargar la oficina." alReintentar={() => void datos.refetch()} />
   const oficina = datos.data
@@ -461,8 +455,7 @@ export function PerfilOficina() {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
       <Panel titulo="Historial de tickets" descripcion="Reportes registrados en la oficina, del más reciente al más antiguo."
         acciones={<Button asChild variante="secundario"><Link to={`/panel/tickets?vista=todos_estados&oficina_id=${oficina.id}`}>Abrir en la bandeja</Link></Button>}>
-        <div className="mb-4"><Select etiqueta="Mostrar tickets" value={estadoTickets} onChange={evento => { setEstadoTickets(evento.target.value); setPaginaTickets(1) }} opciones={[{ valor: 'todos', etiqueta: 'Abiertos y cerrados' }, { valor: 'abiertos', etiqueta: 'Solo abiertos' }, { valor: 'cerrados', etiqueta: 'Solo cerrados' }]} /></div>
-        {ticketsOficina.isPending ? <SkeletonPanel filas={4} /> : ticketsOficina.isError ? <ErrorState compacto mensaje="No pudimos cargar los tickets de la oficina." alReintentar={() => void ticketsOficina.refetch()} /> : <><TicketsAtencion tickets={ticketsOficina.data?.items ?? []} /><Paginacion pagina={paginaTickets} totalPaginas={ticketsOficina.data?.total_paginas ?? 1} total={ticketsOficina.data?.total ?? 0} porPagina={25} alCambiar={setPaginaTickets} /></>}
+        <p className="text-sm">{numero(oficina.tickets_total)} tickets registrados en esta oficina.</p>
       </Panel>
       <aside className="flex min-w-0 flex-col gap-4">
         <Panel titulo="Tendencia de los últimos 30 días">

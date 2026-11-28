@@ -227,6 +227,10 @@ async def _tipos_problema() -> list[dict[str, Any]]:
 # ── Listado y detalle ────────────────────────────────────────
 @router.get("/tickets")
 async def listar_tickets(sesion: DependeUsuario, filtros: Annotated[FiltrosTicket, Query()]):
+    if filtros.historial_usuario_id:
+        sesion.exigir("tickets.operar")
+        if filtros.historial_usuario_id != sesion.id:
+            sesion.exigir("usuarios.ver")
     if filtros.agrupar_fallas or filtros.explorar or filtros.participante_id or filtros.solucion_por_id:
         sesion.exigir_tecnico()
     if filtros.codigo_patrimonial:

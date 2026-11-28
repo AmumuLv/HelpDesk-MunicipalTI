@@ -371,7 +371,7 @@ export function TicketDetalle() {
               <p className="mt-1 break-words text-sm">{datos.diagnostico_causa}</p>
               {datos.falla_fisica_confirmada ? <p className="mt-1 text-xs font-semibold text-warning-strong">Falla física confirmada</p> : null}
             </section> : null}
-            <div className="mt-2"><HistorialConjunto id={datos.conjunto_id} nombre={datos.conjunto_nombre} /></div>
+            <div className="mt-2"><HistorialConjunto id={datos.conjunto_id} /></div>
             <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-border pt-4 text-sm">
               <Campo
                 etiqueta="Reportó"

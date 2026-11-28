@@ -128,13 +128,15 @@ export function BuscadorTickets({ texto, parametros, buscar, seleccionar, verTic
   </form>
 }
 
-export function MenuFiltrosTickets({ abierto, clave, parametros, categorias, puedeVerEquipos, soloTecnico, cambiarCriterio, aplicar, cerrar, restaurarFoco }: {
-  abierto: boolean; clave: string | null; parametros: URLSearchParams; categorias: string[]; puedeVerEquipos: boolean; soloTecnico: boolean
+export function MenuFiltrosTickets({ abierto, clave, parametros, categorias, puedeVerEquipos, puedeVerUsuarios, soloTecnico, cambiarCriterio, aplicar, cerrar, restaurarFoco }: {
+  abierto: boolean; clave: string | null; parametros: URLSearchParams; categorias: string[]; puedeVerEquipos: boolean; puedeVerUsuarios: boolean; soloTecnico: boolean
   cambiarCriterio: (clave: string | null) => void; aplicar: (cambios: Record<string, string[]>) => void; cerrar: () => void; restaurarFoco: () => void
 }) {
   const criterio = clave ? CRITERIO_POR_CLAVE[clave] : undefined
   const [busqueda, setBusqueda] = useState('')
-  const accesibles = CRITERIOS_TICKETS.filter(item => (!soloTecnico || !['tecnico_id', 'sin_asignar'].includes(item.clave)) &&
+  const accesibles = CRITERIOS_TICKETS.filter(item =>
+    (item.clave !== 'relacion_historial' || parametros.has('historial_usuario_id')) &&
+    (puedeVerUsuarios || item.clave !== 'historial_usuario_id') && (!soloTecnico || !['tecnico_id', 'sin_asignar'].includes(item.clave)) &&
     (puedeVerEquipos || !['activo_id', 'conjunto_id', 'codigo_patrimonial'].includes(item.clave)))
   useEffect(() => { if (!abierto) setBusqueda('') }, [abierto])
   return <DialogModal abierto={abierto} alCerrar={cerrar} restaurarFoco={restaurarFoco}

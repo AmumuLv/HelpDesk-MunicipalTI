@@ -1,0 +1,29 @@
+﻿2026-11-28T00:13:55.5790875-05:00
+8b07c14
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; npx playwright test pruebas/tickets-centralizados.spec.ts pruebas/explorador-tickets.spec.ts pruebas/revision-integral.spec.ts
+[WebServer] (node:16636) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:19728) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 16 tests using 1 worker
+
+  ok  1 [chromium] › pruebas\explorador-tickets.spec.ts:4:1 › consulta, facetas y vista rápida conservan el ámbito y la navegación (18.4s)
+  ok  2 [chromium] › pruebas\explorador-tickets.spec.ts:63:1 › Añadir filtro aplica varios estados, guarda y recupera la búsqueda y permite limpiar (11.3s)
+  ok  3 [chromium] › pruebas\revision-integral.spec.ts:6:1 › el panel de oficina muestra exactamente el total del ranking (8.5s)
+  ok  4 [chromium] › pruebas\revision-integral.spec.ts:35:1 › el resumen filtra, pagina y conserva la vista al cerrar el detalle (11.2s)
+  ok  5 [chromium] › pruebas\revision-integral.spec.ts:67:1 › la evolución abre los cierres por fecha y conserva la oficina filtrada (4.3s)
+  ok  6 [chromium] › pruebas\revision-integral.spec.ts:87:1 › auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador (11.7s)
+  ok  7 [chromium] › pruebas\revision-integral.spec.ts:99:1 › el detalle del pronóstico compara el MAE y conserva el aviso sobre intervalos (8.8s)
+  ok  8 [chromium] › pruebas\revision-integral.spec.ts:125:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (6.5s)
+  ok  9 [chromium] › pruebas\revision-integral.spec.ts:140:1 › el trabajador vuelve a las categorías y conserva el borrador (4.5s)
+  ok 10 [chromium] › pruebas\revision-integral.spec.ts:152:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (4.0s)
+  ok 11 [chromium] › pruebas\revision-integral.spec.ts:170:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos (8.9s)
+  ok 12 [chromium] › pruebas\revision-integral.spec.ts:202:1 › origen del reporte se combina con los filtros y se conserva al recargar (9.8s)
+  ok 13 [chromium] › pruebas\revision-integral.spec.ts:220:1 › el perfil de TI indica cómo reasignar antes de desactivar (8.5s)
+  ok 14 [chromium] › pruebas\revision-integral.spec.ts:241:1 › el resumen abre las fallas sin duplicar equipos y mantiene la bandeja completa (4.1s)
+  ok 15 [chromium] › pruebas\tickets-centralizados.spec.ts:4:1 › Tickets es un acceso directo y sus tarjetas conservan conjunto y periodo (7.2s)
+  ok 16 [chromium] › pruebas\tickets-centralizados.spec.ts:52:1 › perfiles de oficina, zona, usuario y técnico abren el explorador contextual (7.4s)
+
+  16 passed (2.7m)
+Código de salida: 0

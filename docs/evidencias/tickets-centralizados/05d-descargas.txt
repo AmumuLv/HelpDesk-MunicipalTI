@@ -1,0 +1,15 @@
+﻿2026-11-28T00:22:05.6611490-05:00
+8b07c14
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; npx playwright test pruebas/tickets-centralizados.spec.ts
+[WebServer] (node:1864) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:2780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+  ok 1 [chromium] › pruebas\tickets-centralizados.spec.ts:4:1 › Tickets es un acceso directo y sus tarjetas conservan conjunto y periodo (10.1s)
+  ok 2 [chromium] › pruebas\tickets-centralizados.spec.ts:70:1 › perfiles de oficina, zona, usuario y técnico abren el explorador contextual (7.0s)
+
+  2 passed (28.8s)
+Código de salida: 0

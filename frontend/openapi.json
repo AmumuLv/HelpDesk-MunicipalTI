@@ -7126,6 +7126,45 @@
             }
           },
           {
+            "name": "historial_usuario_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Historial Usuario Id"
+            }
+          },
+          {
+            "name": "relacion_historial",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "todos",
+                    "creados",
+                    "afectado",
+                    "terceros",
+                    "asignados"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Relacion Historial"
+            }
+          },
+          {
             "name": "solo_conteo",
             "in": "query",
             "required": false,

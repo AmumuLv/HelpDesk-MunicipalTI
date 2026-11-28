@@ -1,0 +1,50 @@
+﻿2026-11-28T00:17:01.4330268-05:00
+8b07c14
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; npx playwright test pruebas/correcciones-pdf.spec.ts pruebas/permisos-usuarios.spec.ts pruebas/portal-sencillo.spec.ts pruebas/ticket-conjunto.spec.ts --grep 'historial y críticos|un técnico consulta cerrados|equipos de oficina pagina|historial del perfil|ficha de oficina enlaza|TI conserva el equipo elegido|permanece vinculada'
+[WebServer] (node:9816) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18872) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+  ok 1 [chromium] › pruebas\correcciones-pdf.spec.ts:155:1 › historial y críticos no comparten filtros ni pestañas duplicadas (8.6s)
+  ok 2 [chromium] › pruebas\permisos-usuarios.spec.ts:20:1 › un técnico consulta cerrados sin pedir exportaciones y necesita permiso para descargar (4.4s)
+  ok 3 [chromium] › pruebas\portal-sencillo.spec.ts:6:1 › equipos de oficina pagina responsables sin separar sus componentes ni alterar el total (3.2s)
+  ok 4 [chromium] › pruebas\portal-sencillo.spec.ts:1230:1 › TI conserva el equipo elegido y programas se vinculan a la PC sin preguntas redundantes (2.9s)
+  x  5 [chromium] › pruebas\portal-sencillo.spec.ts:1291:1 › el historial del perfil conserva filtros de equipo y pagina en el explorador (1.6s)
+  ok 6 [chromium] › pruebas\portal-sencillo.spec.ts:1317:1 › la ficha de oficina enlaza al historial central y conserva los indicadores (1.9s)
+  ok 7 [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › administrador: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar (19.8s)
+  ok 8 [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › tecnico: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar (32.7s)
+
+
+  1) [chromium] › pruebas\portal-sencillo.spec.ts:1291:1 › el historial del perfil conserva filtros de equipo y pagina en el explorador 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Office no abre')
+    Expected: visible
+    Error: strict mode violation: getByText('Office no abre') resolved to 2 elements:
+        1) <span class="font-semibold">Office no abre</span> aka getByText('Office no abre').first()
+        2) <span title="Office no abre" class="line-clamp-2 font-medium">Office no abre</span> aka getByTitle('Office no abre')
+
+    Call log:
+      - Expect "toBeVisible" getByText('Office no abre') with timeout 15000ms
+      - waiting for getByText('Office no abre')
+
+
+      1307 |   await expect(page).toHaveURL(/historial_usuario_id=persona/)
+      1308 |   await expect(page.getByRole('button', { name: 'Cerrados', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    > 1309 |   await expect(page.getByText('Office no abre')).toBeVisible()
+           |                                                  ^
+      1310 |   await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
+      1311 |   await expect.poll(() => peticiones.at(-1)?.get('pagina')).toBe('2')
+      1312 |   expect(peticiones.at(-1)?.get('activo_id')).toBe('cpu')
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\portal-sencillo.spec.ts:1309:50
+
+    Error Context: test-results\portal-sencillo-el-histori-4ca9f-o-y-pagina-en-el-explorador-chromium\error-context.md
+
+  1 failed
+    [chromium] › pruebas\portal-sencillo.spec.ts:1291:1 › el historial del perfil conserva filtros de equipo y pagina en el explorador 
+  7 passed (1.5m)
+Código de salida: 1

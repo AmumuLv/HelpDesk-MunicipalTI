@@ -941,6 +941,12 @@ async def consulta_lectura(
     filtros: dict[str, Any], *, usuario: dict[str, Any] | None, momento: datetime | None = None,
 ) -> dict[str, Any]:
     consulta = consulta_listado(filtros, usuario=usuario, momento=momento)
+    if filtros.get("historial_usuario_id"):
+        from app.services.usuario_service import consulta_historial_usuario
+        relacion = await consulta_historial_usuario(
+            filtros["historial_usuario_id"], relacion=filtros.get("relacion_historial") or "todos",
+        )
+        consulta.setdefault("$and", []).append(relacion)
     conjunto = consulta.pop('conjunto_id', None)
     if conjunto:
         from app.services.historial_inventario_service import consulta_conjunto

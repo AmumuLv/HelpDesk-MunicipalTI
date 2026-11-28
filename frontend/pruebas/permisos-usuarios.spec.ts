@@ -24,7 +24,7 @@ test('un técnico consulta cerrados sin pedir exportaciones y necesita permiso p
     if (new URL(peticion.url()).pathname === '/api/exportaciones') consultas.push(peticion.method())
   })
   await page.goto('/panel/cerrados')
-  await expect(page.getByRole('heading', { name: 'Historial cerrado', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Cerrados', exact: true })).toBeVisible()
   await expect(page.getByRole('table').first()).toBeVisible()
   await expect(page.getByRole('button', { name: /^Descargas/ })).toHaveCount(0)
   // Simular solo la delegación de ver reportes: exportar sigue sin concederse.

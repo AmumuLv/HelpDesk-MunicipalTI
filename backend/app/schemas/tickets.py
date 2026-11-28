@@ -267,6 +267,8 @@ class FiltrosTicket(Base):
     con_valoracion: bool = False
     agrupar_fallas: bool = False
     explorar: bool = False
+    historial_usuario_id: Id | None = None
+    relacion_historial: Literal["todos", "creados", "afectado", "terceros", "asignados"] | None = None
     solo_conteo: bool = False
     cerrado_por_id: list[Id] | None = Field(default=None, max_length=20)
     conjunto_id: list[Id] | None = Field(default=None, max_length=20)

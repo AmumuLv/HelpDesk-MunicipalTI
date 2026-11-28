@@ -7701,6 +7701,8 @@ export interface operations {
                 con_valoracion?: boolean;
                 agrupar_fallas?: boolean;
                 explorar?: boolean;
+                historial_usuario_id?: string | null;
+                relacion_historial?: ("todos" | "creados" | "afectado" | "terceros" | "asignados") | null;
                 solo_conteo?: boolean;
                 cerrado_por_id?: string[] | null;
                 conjunto_id?: string[] | null;

@@ -593,13 +593,11 @@ async def detalle(usuario_id: ObjectId) -> dict[str, Any]:
     return salida
 
 
-async def tickets_de_usuario(
-    usuario_id: ObjectId, *, relacion: str = "todos", estado: str | None = None, pagina: int = 1, por_pagina: int = 10,
-    activo_id: ObjectId | None = None, conjunto_id: ObjectId | None = None
+async def consulta_historial_usuario(
+    usuario_id: ObjectId, *, relacion: str = "todos",
+    activo_id: ObjectId | None = None, conjunto_id: ObjectId | None = None,
 ) -> dict[str, Any]:
-    """Historial completo y paginado, incluyendo el trabajo asignado al personal TI."""
     await obtener(usuario_id)
-    db = get_db()
     relaciones = relaciones_tickets(usuario_id)
     from app.services.historial_inventario_service import inventario_persona, consulta_conjunto
     equipos, conjuntos = await inventario_persona(usuario_id)
@@ -616,6 +614,16 @@ async def tickets_de_usuario(
             raise Validacion('El conjunto no pertenece a esta persona.')
         conjunto_consulta = await consulta_conjunto(conjunto_id)
         consulta = {'$and': [consulta, conjunto_consulta]} if activo_id else conjunto_consulta
+    return consulta
+
+
+async def tickets_de_usuario(
+    usuario_id: ObjectId, *, relacion: str = "todos", estado: str | None = None, pagina: int = 1, por_pagina: int = 10,
+    activo_id: ObjectId | None = None, conjunto_id: ObjectId | None = None
+) -> dict[str, Any]:
+    """Historial completo y paginado, incluyendo el trabajo asignado al personal TI."""
+    db = get_db()
+    consulta = await consulta_historial_usuario(usuario_id, relacion=relacion, activo_id=activo_id, conjunto_id=conjunto_id)
     consulta['eliminado'] = {'$ne': True}
     if estado:
         if estado not in {'nuevo', 'en_progreso', 'en_espera', 'resuelto', 'cerrado'}:

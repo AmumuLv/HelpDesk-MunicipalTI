@@ -16,6 +16,11 @@ export const CRITERIOS_TICKETS: Criterio[] = [
   { clave: 'zona_id', etiqueta: 'Zona', grupos: ['zonas'], multiple: true },
   { clave: 'activo_id', etiqueta: 'Equipo o componente', grupos: ['equipos', 'componentes'], multiple: true },
   { clave: 'conjunto_id', etiqueta: 'Conjunto', grupos: ['conjuntos'], multiple: true },
+  { clave: 'historial_usuario_id', etiqueta: 'Historial de persona', grupos: ['personas'] },
+  { clave: 'relacion_historial', etiqueta: 'Relación con la persona', opciones: lista({
+    todos: 'Todos los relacionados', creados: 'Creados por esta persona', afectado: 'Incidencias personales',
+    terceros: 'Reportes para otros o la oficina', asignados: 'Asignados para atender',
+  }) },
   { clave: 'afectado_id', etiqueta: 'Persona afectada', grupos: ['personas'], multiple: true },
   { clave: 'reportante_id', etiqueta: 'Persona que reportó', grupos: ['personas'], multiple: true },
   { clave: 'tecnico_id', etiqueta: 'Técnico asignado', grupos: ['personas'], multiple: true },

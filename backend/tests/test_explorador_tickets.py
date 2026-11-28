@@ -81,6 +81,13 @@ async def test_explorador_filtros_repetidos_fechas_y_facetas(db, api):
     await consultar({"valoracion": "sin"}, 1)
     await consultar({"diagnostico": "con_causa"}, 1)
     await consultar({"vinculacion": "compartido"}, 1)
+    for relacion, esperado in [("todos", 2), ("afectado", 2), ("creados", 0)]:
+        anterior = await api.get(f"/api/usuarios/{companero}/tickets", headers=mundo["admin"], params={"relacion": relacion})
+        assert anterior.status_code == 200, anterior.text
+        nuevo = await consultar({"historial_usuario_id": str(companero), "relacion_historial": relacion}, esperado)
+        assert anterior.json()["total"] == nuevo["total"]
+        assert {item["codigo"] for item in anterior.json()["items"]} == {item["codigo"] for item in nuevo["items"]}
+    assert (await api.get("/api/tickets", headers=mundo["usuario"], params={"historial_usuario_id": str(companero)})).status_code == 403
     assert (await api.get("/api/tickets", headers=mundo["usuario"], params={"explorar": "1"})).status_code == 403
     assert (await api.get("/api/tickets", headers=mundo["usuario"], params={"participante_id": str(tecnico)})).status_code == 403
     assert (await api.get("/api/tickets", headers=mundo["admin"], params={"oficina_id": "inválida"})).status_code == 422

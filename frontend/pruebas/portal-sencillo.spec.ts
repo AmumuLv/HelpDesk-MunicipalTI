@@ -10,21 +10,23 @@ test('equipos de oficina pagina responsables sin separar sus componentes ni alte
   await page.route('**/api/oficinas/oficina', ruta => ruta.fulfill({ json: { id: 'oficina', nombre: 'Soporte', zona_id: 'zona', zona_nombre: 'Palacio', zona_color_indice: 1, total_equipos: 19, total_usuarios: 6, tickets_abiertos: 0, completitud_inventario: 100, usuarios: [], equipos_por_usuario: grupos, equipos_uso_comun: [], tendencia: [], incidencias_recurrentes: [] } }))
   await page.goto('/panel/oficinas/oficina')
   await expect(page.getByRole('heading', { name: 'Historial de tickets', exact: true })).toBeVisible()
-  await expect(page.getByLabel('Mostrar tickets')).toHaveValue('todos')
-  await expect(page.getByLabel('Mostrar tickets').getByRole('option', { name: 'Solo cerrados', exact: true })).toHaveCount(1)
+  await page.getByRole('link', { name: 'Abrir en la bandeja', exact: true }).click()
+  await expect(page).toHaveURL(/\/panel\/tickets\?vista=todos_estados&oficina_id=oficina/)
   await expect(page.getByRole('table').getByText('Reporte de oficina', { exact: true })).toBeVisible()
+  const tarjetas = page.getByRole('group', { name: 'Tickets con los filtros aplicados' })
   const cerrados = page.waitForRequest(peticion => {
     const url = new URL(peticion.url())
     return url.pathname === '/api/tickets' && url.searchParams.get('oficina_id') === 'oficina' && url.searchParams.get('vista') === 'cerrados' && url.searchParams.get('direccion') === 'desc'
   })
-  await page.getByLabel('Mostrar tickets').selectOption('cerrados')
+  await tarjetas.getByRole('button', { name: 'Cerrados', exact: true }).click()
   await cerrados
   const abiertos = page.waitForRequest(peticion => {
     const url = new URL(peticion.url())
-    return url.pathname === '/api/tickets' && url.searchParams.get('solo_abiertos') === 'true' && !url.searchParams.has('vista')
+    return url.pathname === '/api/tickets' && url.searchParams.get('oficina_id') === 'oficina' && url.searchParams.get('solo_abiertos') === 'true'
   })
-  await page.getByLabel('Mostrar tickets').selectOption('abiertos')
+  await tarjetas.getByRole('button', { name: 'Abiertos', exact: true }).click()
   await abiertos
+  await page.goto('/panel/oficinas/oficina')
   await page.getByRole('tab', { name: /Equipos asignados/ }).click()
   const panel = page.getByRole('tabpanel').filter({ has: page.getByRole('heading', { name: 'Equipos asignados', exact: true }) })
   await expect(panel.getByText('Verónica Sánchez', { exact: true })).toHaveCount(0)
@@ -1245,10 +1247,9 @@ test('TI conserva el equipo elegido y programas se vinculan a la PC sin pregunta
   await ficha.getByRole('button', { name: 'Guardar cambios', exact: true }).click()
   await expect(ficha.getByText('Office', { exact: true })).toBeVisible()
   await expect(ficha.getByRole('link', { name: 'PC Soporte', exact: true })).toHaveCount(0)
-  await ficha.getByRole('button', { name: 'Historial del conjunto', exact: true }).click()
-  await page.getByRole('dialog').getByRole('link', { name: /TKT-2026-000001/ }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page).toHaveURL(/\/panel\/tickets\/caso$/)
+  await ficha.getByRole('link', { name: 'Historial del conjunto', exact: true }).click()
+  await expect(page).toHaveURL(/\/panel\/tickets\?vista=todos_estados&conjunto_id=conjunto/)
+  await expect(page.getByRole('heading', { name: 'Gestión de tickets' })).toBeVisible()
 })
 
 test('registro manual comparte categorías y ofrece la PC real para programas', async ({ page }) => {
@@ -1287,63 +1288,47 @@ test('la bandeja principal conserva la presentación original del SLA y permite 
   await expect(page).toHaveURL(/panel\/tickets\/caso$/)
 })
 
-test('el perfil filtra antecedentes por computadora y componente con paginación', async ({ page }) => {
+test('el historial del perfil conserva filtros de equipo y pagina en el explorador', async ({ page }) => {
   await portal(page, false, 'administrador')
   const peticiones: URLSearchParams[] = []
-  await page.route('**/api/zonas**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [] }) }))
-  await page.route('**/api/usuarios/persona**', async r => {
-    const url = new URL(r.request().url())
-    let datos: unknown
-    if (url.pathname.endsWith('/inventario-historial')) datos = { conjuntos: [{ id: 'pc1', nombre: 'Computadora 1', tickets: 17 }], equipos: [{ id: 'cpu', nombre: 'CPU principal', conjunto_id: 'pc1' }] }
-    else if (url.pathname.endsWith('/tickets')) {
-      peticiones.push(url.searchParams)
-      const pagina = Number(url.searchParams.get('pagina') || 1)
-      datos = { items: Array.from({ length: pagina === 1 ? 15 : 2 }, (_, i) => ({ id: `${pagina}-${i}`, codigo: `TKT-${pagina}-${i}`, asunto: 'Office no abre', afectado_nombre: 'Ana Prueba', estado: 'cerrado', prioridad: 'media' })), total: 17, pagina, total_paginas: 2 }
-    } else if (url.pathname.endsWith('/dispositivos')) datos = { items: [], total: 0, limite: 3 }
-    else datos = { id: 'persona', nombre: 'Ana Prueba', rol: 'usuario', activo: true, equipos_responsable: [], tiene_foto: false, creado_en: '2026-10-18T14:00:00Z' }
-    await r.fulfill({ contentType: 'application/json', body: JSON.stringify(datos) })
+  await page.route('**/api/usuarios/persona', r => r.fulfill({ json: {
+    id: 'persona', nombre: 'Ana Prueba', rol: 'usuario', activo: true, equipos_responsable: [], tiene_foto: false, creado_en: '2026-10-18T14:00:00Z',
+  } }))
+  await page.route('**/api/tickets?**', r => {
+    const filtros = new URL(r.request().url()).searchParams
+    if (!filtros.has('solo_conteo')) peticiones.push(filtros)
+    const pagina = Number(filtros.get('pagina') || 1)
+    return r.fulfill({ json: {
+      items: [{ id: 'caso', codigo: `TKT-00${pagina}`, asunto: 'Office no abre', afectado_nombre: 'Ana Prueba', estado: 'cerrado', prioridad: 'media' }],
+      total: 21, pagina, por_pagina: 20, total_paginas: 2,
+    } })
   })
-  await page.goto('/panel/usuarios/persona?tab=tickets&activo_id=cpu&estado=cerrado')
-  await expect(page.getByRole('tab', { name: 'Tickets', exact: true })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByLabel('Equipo espec\u00edfico')).toHaveValue('cpu')
-  await expect(page.getByLabel('Estado', { exact: true })).toHaveValue('cerrado')
-  await page.getByRole('tab', { name: 'Tickets', exact: true }).click()
-  await expect(page.getByRole('columnheader', { name: 'Estado y prioridad' })).toBeVisible()
-  await expect(page.getByRole('columnheader', { name: 'Equipo', exact: true })).toBeVisible()
-  await expect(page.getByRole('columnheader', { name: 'SLA', exact: true })).toHaveCount(0)
-  await expect(page.getByLabel('Estado', { exact: true }).locator('option')).not.toContainText(['Resuelto'])
-  await expect(page.getByLabel('Computadora / conjunto').locator('option')).toContainText(['Computadora 1 · 17'])
+  await page.goto('/panel/usuarios/persona?tab=tickets&activo_id=cpu&conjunto_id=pc1&estado=cerrado')
+  await expect(page).toHaveURL(/historial_usuario_id=persona/)
+  await expect(page.getByRole('button', { name: 'Cerrados', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTitle('Office no abre', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
   await expect.poll(() => peticiones.at(-1)?.get('pagina')).toBe('2')
-  await page.getByLabel('Computadora / conjunto').selectOption('pc1')
-  await expect.poll(() => peticiones.at(-1)?.get('conjunto_id')).toBe('pc1')
-  expect(peticiones.at(-1)?.get('pagina')).toBe('1')
-  await page.getByLabel('Equipo específico').selectOption('cpu')
-  await expect.poll(() => peticiones.at(-1)?.get('activo_id')).toBe('cpu')
-  expect(peticiones.at(-1)?.get('por_pagina')).toBe('15')
+  expect(peticiones.at(-1)?.get('activo_id')).toBe('cpu')
+  expect(peticiones.at(-1)?.get('conjunto_id')).toBe('pc1')
+  expect(peticiones.at(-1)?.get('historial_usuario_id')).toBe('persona')
 })
 
-test('la oficina pagina 25 tickets y coloca los indicadores al lado sin desbordar', async ({ page }) => {
+test('la ficha de oficina enlaza al historial central y conserva los indicadores', async ({ page }) => {
   await portal(page, false, 'administrador')
-  let limite = ''
-  await page.route('**/api/oficinas/oficina', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ id: 'oficina', nombre: 'Soporte', zona_id: 'zona', zona_nombre: 'Palacio', zona_color_indice: 1, total_equipos: 0, total_usuarios: 0, tickets_abiertos: 26, completitud_inventario: 100, usuarios: [], equipos_por_usuario: [], equipos_uso_comun: [], tendencia: [{ mes: '2026-10-18', total: 26 }], incidencias_recurrentes: [{ categoria: 'Software', total: 26 }] }) }))
-  await page.route('**/api/tickets?**', async r => {
-    limite = new URL(r.request().url()).searchParams.get('por_pagina') || ''
-    await r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [{ id: 'caso', codigo: 'TKT-001', asunto: 'Problema de Office', afectado_nombre: 'Ana Prueba', estado: 'nuevo', prioridad: 'media' }], total: 26, pagina: 1, total_paginas: 2 }) })
-  })
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/panel/oficinas/oficina')
-  await expect(page.getByRole('columnheader', { name: 'Estado y prioridad' })).toBeVisible()
-  await expect(page.getByRole('columnheader', { name: 'Equipo', exact: true })).toBeVisible()
-  await expect(page.getByRole('columnheader', { name: 'SLA', exact: true })).toHaveCount(0)
-  expect(limite).toBe('25')
-  const tabla = await page.getByRole('table').boundingBox()
-  const lateral = await page.getByRole('heading', { name: 'Incidencias recurrentes' }).boundingBox()
-  expect(lateral!.x).toBeGreaterThan(tabla!.x)
-  await page.screenshot({ path: '../.codex-pdf-tools/oficina-escritorio.png', fullPage: true })
+  await page.route('**/api/oficinas/oficina', r => r.fulfill({ json: {
+    id: 'oficina', nombre: 'Soporte', zona_id: 'zona', zona_nombre: 'Palacio', zona_color_indice: 1,
+    total_equipos: 0, total_usuarios: 0, tickets_abiertos: 26, tickets_total: 26, completitud_inventario: 100,
+    usuarios: [], equipos_por_usuario: [], equipos_uso_comun: [], tendencia: [{ mes: '2026-10-18', total: 26 }],
+    incidencias_recurrentes: [{ categoria: 'Software', total: 26 }],
+  } }))
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/panel/oficinas/oficina')
+  await expect(page.getByText('26 tickets registrados en esta oficina.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Incidencias recurrentes' })).toBeVisible()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await page.screenshot({ path: '../.codex-pdf-tools/oficina-movil.png', fullPage: true })
+  await page.getByRole('link', { name: 'Abrir en la bandeja', exact: true }).click()
+  await expect(page).toHaveURL(/oficina_id=oficina/)
 })
 
 test('el resultado resalta y los estados terminados tienen un único filtro', async ({ page }) => {

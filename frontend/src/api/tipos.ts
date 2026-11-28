@@ -78,6 +78,8 @@ export type FiltrosTicket = Omit<Respuestas.ConsultaTickets, 'orden' | Referenci
   oficina_id?: string | string[]
   tecnico_id?: string | string[]
   activo_id?: string | string[]
+  historial_usuario_id?: string
+  relacion_historial?: string
   participante_id?: string | string[]
   solucion_por_id?: string | string[]
   reporte_para?: string | string[]

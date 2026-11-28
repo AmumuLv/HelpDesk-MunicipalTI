@@ -17,7 +17,6 @@ import {
   ClipboardList,
   FileSpreadsheet,
   Gauge,
-  LifeBuoy,
   LogOut,
   Menu,
   Monitor,
@@ -67,11 +66,6 @@ const COLOR_ICONOS: Record<string, string> = { resumen: '#7dd3fc', tickets: '#fa
 /** El menú, en el orden en que se recorre trabajando. */
 function menuDelPanel(permisos: string[], esAdmin: boolean, contadores: Record<string, number> = {}): Entrada[] {
   const puede = (permiso?: string) => !permiso || esAdmin || permisos.includes(permiso)
-  const tickets = [
-    { clave: 'todos', texto: 'Abiertos', ruta: '/panel/tickets', icono: ClipboardList, permiso: 'tickets.operar' },
-    { clave: 'mios', texto: 'Mis asignaciones', ruta: '/panel/mis-asignaciones', icono: LifeBuoy, permiso: 'tickets.operar' },
-    { clave: 'cerrados', texto: 'Cerrados', ruta: '/panel/cerrados?tab=cerrados', icono: BookOpen, permiso: 'tickets.operar' },
-  ].filter((entrada) => puede(entrada.permiso))
   const equipos = [
     { clave: 'inventario', texto: 'Inventario', ruta: '/panel/equipos', icono: Monitor, permiso: 'equipos.ver' },
     { clave: 'calidad', texto: 'Calidad', ruta: '/panel/equipos/calidad', icono: FileSpreadsheet, permiso: 'equipos.ver' },
@@ -85,7 +79,7 @@ function menuDelPanel(permisos: string[], esAdmin: boolean, contadores: Record<s
   ].filter((entrada) => puede(entrada.permiso))
   const entradas: Entrada[] = [
     { clave: 'resumen', texto: 'Resumen', ruta: '/panel', icono: Gauge },
-    ...(tickets.length ? [{ clave: 'tickets', texto: 'Tickets', ruta: '/panel/tickets', icono: ClipboardList, hijos: tickets }] : []),
+    { clave: 'tickets', texto: 'Tickets', ruta: '/panel/tickets', icono: ClipboardList, permiso: 'tickets.operar' },
     ...(equipos.length ? [{ clave: 'equipos', texto: 'Equipos', ruta: '/panel/equipos', icono: Monitor, hijos: equipos }] : []),
     { clave: 'organizacion', texto: 'Zonas y oficinas', ruta: '/panel/organizacion', icono: Network, permiso: 'org.ver' },
     { clave: 'usuarios', texto: 'Usuarios', ruta: '/panel/usuarios', icono: Users, permiso: 'usuarios.ver' },
@@ -327,11 +321,10 @@ contenido={
                     sesión», así que abrirlo no llevaba a ninguna parte. */}
                 <ul className="mt-1 flex flex-col gap-0.5">
                   <OpcionMenu icono={<User size={16} aria-hidden="true" />} texto="Mi perfil" onClick={() => irA('/panel/perfil')} />
-                  <OpcionMenu
-                    icono={<ClipboardList size={16} aria-hidden="true" />}
-                    texto="Mis tickets"
-                    onClick={() => irA('/panel/mis-asignaciones')}
-                  />
+                  {sesion.puede('tickets.operar') ? (
+                    <OpcionMenu icono={<ClipboardList size={16} aria-hidden="true" />} texto="Mis asignaciones"
+                      onClick={() => irA('/panel/tickets?vista=mios')} />
+                  ) : null}
                   {sesion.puede('configuracion.ver') ? (
                     <OpcionMenu
                       icono={<Settings size={16} aria-hidden="true" />}

@@ -71,6 +71,7 @@ for (const rol of ['administrador', 'tecnico'] as const) {
       await page.reload()
       await expect(fila).toContainText('Computadora N°2')
       await fila.click()
+      await page.getByRole('button', { name: 'Abrir ticket completo', exact: true }).click()
       await page.getByRole('button', { name: 'Cerrar ticket', exact: true }).click()
       const cierre = page.getByRole('dialog', { name: 'Cerrar ticket', exact: true })
       await cierre.getByLabel('Resultado de la atención', { exact: true }).fill('Programa revisado y funcionando en la computadora seleccionada.')

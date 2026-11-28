@@ -71,7 +71,7 @@ test('fichas de organización paginan todas sus listas sin ocultar registros', a
   await expect(asignados.getByRole('button', { name: 'Siguiente', exact: true })).toHaveCount(0)
   await page.getByRole('tab', { name: 'Uso común' }).click()
   await avanzar('Equipos de uso común', 'Dispositivo 12')
-  // La tabla actual consulta y pagina 25 tickets en su propia API.
+  // La oficina conserva el acceso contextual al explorador.
   await expect(page.getByRole('heading', { name: 'Historial de tickets', exact: true })).toBeVisible()
   await avanzar('Tendencia de los últimos 30 días', '12 oct 2026')
   await avanzar('Incidencias recurrentes', 'Categoria 12')

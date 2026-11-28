@@ -20,8 +20,19 @@ import { Inicio } from './paginas/portal/Inicio'
 
 const Resumen = lazy(() => import('./paginas/panel/Resumen').then((m) => ({ default: m.Resumen })))
 const Bandeja = lazy(() => import('./paginas/panel/Bandeja').then((m) => ({ default: m.Bandeja })))
-const MisAsignaciones = lazy(() => import('./paginas/panel/MisAsignaciones').then((m) => ({ default: m.MisAsignaciones })))
-const Cerrados = lazy(() => import('./paginas/panel/Cerrados').then((m) => ({ default: m.Cerrados })))
+function EnlaceHistoricoTickets({ asignaciones = false }: { asignaciones?: boolean }) {
+  const { search, hash, state } = useLocation()
+  const parametros = new URLSearchParams(search)
+  const vista = asignaciones ? 'mios' : parametros.get('tab') === 'criticos' ? 'criticos' : 'cerrados'
+  parametros.delete('tab')
+  parametros.set('vista', vista)
+  if (asignaciones) {
+    parametros.delete('tecnico_id')
+    parametros.delete('sin_asignar')
+  }
+  return <Navigate replace to={{ pathname: '/panel/tickets', search: `?${parametros}`, hash }} state={state} />
+}
+
 const RegistrarTicketManual = lazy(() =>
   import('./paginas/panel/RegistrarTicketManual').then((m) => ({ default: m.RegistrarTicketManual })),
 )
@@ -315,7 +326,7 @@ export function Rutas() {
             <ExigePanel>
               <ExigePermiso permiso="tickets.operar">
                 <RutaDeError>
-                  <MisAsignaciones />
+                  <EnlaceHistoricoTickets asignaciones />
                 </RutaDeError>
               </ExigePermiso>
             </ExigePanel>
@@ -329,7 +340,7 @@ export function Rutas() {
             <ExigePanel>
               <ExigePermiso permiso="tickets.operar">
                 <RutaDeError>
-                  <Cerrados />
+                  <EnlaceHistoricoTickets />
                 </RutaDeError>
               </ExigePermiso>
             </ExigePanel>

@@ -9,3 +9,14 @@
 .explorador-tickets__herramientas {
   border-top: 2px solid var(--explorador-azul);
 }
+
+.explorador-tickets__indicador:hover,
+.explorador-tickets__indicador:focus-visible {
+  border-color: var(--explorador-azul);
+}
+
+.explorador-tickets__indicador[aria-pressed="true"] {
+  background: linear-gradient(115deg, #122644, #234674);
+  border-color: #6798d5;
+  color: #f7faff;
+}

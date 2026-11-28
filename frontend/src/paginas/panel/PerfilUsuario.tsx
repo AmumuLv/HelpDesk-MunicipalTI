@@ -281,7 +281,7 @@ function ContenidoPerfilUsuario({ id }: { id?: string }) {
 
         </ContenidoTab>
         {sesion.puede('tickets.operar') ? (
-          <ContenidoTab valor="tickets"><TicketsUsuario key={datos.id} usuarioId={datos.id} esPersonalTI={datos.rol !== 'usuario'} /></ContenidoTab>
+          <ContenidoTab valor="tickets"><TicketsUsuario key={datos.id} usuarioId={datos.id} /></ContenidoTab>
         ) : null}
         {puedeAdministrar ? (
           <ContenidoTab valor="cuenta" className="flex flex-col gap-4">

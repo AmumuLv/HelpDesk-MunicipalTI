@@ -1,0 +1,10 @@
+﻿2026-11-28T00:22:05.6570984-05:00
+8b07c14
+Comando: Get-Content ../docs/evidencias/tickets-centralizados/capturar.cjs -Encoding UTF8 -Raw | node -
+C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\evidencias\tickets-centralizados\capturas
+Conteos en la vista general: 76 = 40 abiertos + 36 cerrados
+todos-claro-1366: sin desbordamiento de página ni infracciones serias o críticas de axe
+cerrados-oscuro-1920: sin desbordamiento de página ni infracciones serias o críticas de axe
+descargas-de-cerrados: sin desbordamiento de página ni infracciones serias o críticas de axe
+abiertos-oscuro-390: sin desbordamiento de página ni infracciones serias o críticas de axe
+Código de salida: 0
