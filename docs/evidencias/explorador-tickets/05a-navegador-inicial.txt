@@ -1,0 +1,68 @@
+﻿2026-11-27T22:24:23.8747852-05:00
+0d43b41
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; npx playwright test pruebas/explorador-tickets.spec.ts pruebas/revision-integral.spec.ts pruebas/propuestas-diseno.spec.ts
+[WebServer] (node:21968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:11700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 15 tests using 1 worker
+
+  x   1 [chromium] › pruebas\explorador-tickets.spec.ts:4:1 › consulta, facetas y vista rápida conservan el ámbito y la navegación (26.1s)
+  ok  2 [chromium] › pruebas\explorador-tickets.spec.ts:62:1 › Añadir filtro aplica varios estados, guarda y recupera la búsqueda y permite limpiar (10.6s)
+  ok  3 [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad (8.7s)
+  ok  4 [chromium] › pruebas\revision-integral.spec.ts:6:1 › el panel de oficina muestra exactamente el total del ranking (5.8s)
+  ok  5 [chromium] › pruebas\revision-integral.spec.ts:35:1 › el resumen filtra, pagina y conserva la vista al cerrar el detalle (8.8s)
+  ok  6 [chromium] › pruebas\revision-integral.spec.ts:67:1 › la evolución abre los cierres por fecha y conserva la oficina filtrada (3.3s)
+  ok  7 [chromium] › pruebas\revision-integral.spec.ts:87:1 › auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador (5.1s)
+  ok  8 [chromium] › pruebas\revision-integral.spec.ts:99:1 › el detalle del pronóstico compara el MAE y conserva el aviso sobre intervalos (5.2s)
+  ok  9 [chromium] › pruebas\revision-integral.spec.ts:125:1 › tema claro en una cuenta nueva y preferencia aislada en la misma computadora (5.9s)
+[WebServer] 10:27:55 p. m. [vite] ws proxy socket error:
+[WebServer] Error: write ECONNABORTED
+[WebServer]     at afterWriteDispatched (node:internal/stream_base_commons:161:15)
+[WebServer]     at writeGeneric (node:internal/stream_base_commons:152:3)
+[WebServer]     at Socket._writeGeneric (node:net:958:11)
+[WebServer]     at Socket._write (node:net:970:8)
+[WebServer]     at writeOrBuffer (node:internal/streams/writable:572:12)
+[WebServer]     at _write (node:internal/streams/writable:501:10)
+[WebServer]     at Writable.write (node:internal/streams/writable:510:10)
+[WebServer]     at Socket.ondata (node:internal/streams/readable:1009:22)
+[WebServer]     at Socket.emit (node:events:524:28)
+[WebServer]     at addChunk (node:internal/streams/readable:561:12)
+  ok 10 [chromium] › pruebas\revision-integral.spec.ts:140:1 › el trabajador vuelve a las categorías y conserva el borrador (3.6s)
+  ok 11 [chromium] › pruebas\revision-integral.spec.ts:152:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (4.4s)
+  ok 12 [chromium] › pruebas\revision-integral.spec.ts:170:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos (3.3s)
+  ok 13 [chromium] › pruebas\revision-integral.spec.ts:202:1 › origen del reporte se combina con los filtros y se conserva al recargar (6.6s)
+  ok 14 [chromium] › pruebas\revision-integral.spec.ts:220:1 › el perfil de TI indica cómo reasignar antes de desactivar (4.0s)
+  ok 15 [chromium] › pruebas\revision-integral.spec.ts:241:1 › el resumen abre las fallas sin duplicar equipos y mantiene la bandeja completa (3.8s)
+
+
+  1) [chromium] › pruebas\explorador-tickets.spec.ts:4:1 › consulta, facetas y vista rápida conservan el ámbito y la navegación 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('definition').first()
+    Expected: "22"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" getByRole('definition').first() with timeout 15000ms
+      - waiting for getByRole('definition').first()
+
+
+      42 |   await expect(oficina).toBeVisible()
+      43 |   const conteo = (await oficina.innerText()).trim().split(/\s+/).at(-1)
+    > 44 |   await expect(total).toHaveText(conteo ?? '')
+         |                       ^
+      45 |   await page.keyboard.press('Escape')
+      46 |   await expect(page.getByRole('button', { name: 'Explorar resultados' })).toBeFocused()
+      47 |
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\explorador-tickets.spec.ts:44:23
+
+    Error Context: test-results\explorador-tickets-consult-92b0c-n-el-ámbito-y-la-navegación-chromium\error-context.md
+
+  1 failed
+    [chromium] › pruebas\explorador-tickets.spec.ts:4:1 › consulta, facetas y vista rápida conservan el ámbito y la navegación 
+  14 passed (2.2m)
+Código de salida: 1

@@ -1,0 +1,20 @@
+﻿2026-11-27T22:30:06.7466809-05:00
+fca65b2
+Comando: Get-Content ../docs/evidencias/explorador-tickets/capturar.cjs -Encoding UTF8 -Raw | node -
+C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\evidencias\explorador-tickets\capturas
+tickets-1920x1080-claro-expandido: sin desbordamiento de página ni infracciones serias o críticas de axe
+tickets-1920x1080-claro-contraido: sin desbordamiento de página ni infracciones serias o críticas de axe
+tickets-1366x768-claro-expandido: sin desbordamiento de página ni infracciones serias o críticas de axe
+tickets-1366x768-claro-contraido: sin desbordamiento de página ni infracciones serias o críticas de axe
+tickets-1920x1080-oscuro-expandido: sin desbordamiento de página ni infracciones serias o críticas de axe
+tickets-1920x1080-oscuro-contraido: sin desbordamiento de página ni infracciones serias o críticas de axe
+tickets-1366x768-oscuro-expandido: sin desbordamiento de página ni infracciones serias o críticas de axe
+tickets-1366x768-oscuro-contraido: sin desbordamiento de página ni infracciones serias o críticas de axe
+tickets-390x844-oscuro: sin desbordamiento de página ni infracciones serias o críticas de axe
+tickets-390x844-claro: sin desbordamiento de página ni infracciones serias o críticas de axe
+sugerencias: sin desbordamiento de página ni infracciones serias o críticas de axe
+filtros-progresivos: sin desbordamiento de página ni infracciones serias o críticas de axe
+facetas: sin desbordamiento de página ni infracciones serias o críticas de axe
+vista-rapida: sin desbordamiento de página ni infracciones serias o críticas de axe
+Chromium: sin errores de JavaScript durante la matriz visual.
+Código de salida: 0
