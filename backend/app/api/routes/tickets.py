@@ -24,6 +24,8 @@ from app.domain.constants import (
 from app.schemas.tickets import (
     AsignarTicket,
     CambiarEstado,
+    ConsultaCategoriaTicket,
+    IntervencionTicket,
     FiltrosTicket,
     MensajeCrear,
     NotaCrear,
@@ -146,7 +148,7 @@ async def crear_ticket_manual(
     datos: TicketManualCrear, request: Request, sesion: DependeUsuarioCsrf
 ):
     sesion.exigir_tecnico()
-    cuerpo = datos.model_dump(exclude={"oficina_id", "equipo_pendiente", "asignacion"} - datos.model_fields_set)
+    cuerpo = datos.model_dump(exclude={"oficina_id", "equipo_pendiente", "asignacion", "iniciar_atencion", "decision_categoria_ia"} - datos.model_fields_set)
     ticket = await ticket_service.crear_manual(_datos_envio(cuerpo, request), usuario=sesion.usuario, ip=_ip(request))
     detalle = await ticket_service.obtener(ticket["_id"], usuario=sesion.usuario)
     return {
@@ -361,6 +363,14 @@ async def cambiar_estado(ticket_id: str, datos: CambiarEstado, sesion: DependeUs
     )
 
 
+@router.post("/tickets/{ticket_id}/intervencion")
+async def registrar_intervencion(ticket_id: str, datos: IntervencionTicket, sesion: DependeUsuarioCsrf):
+    sesion.exigir("tickets.operar")
+    return await ticket_service.registrar_intervencion(
+        id_requerido(ticket_id, "ticket"), datos.model_dump(), usuario=sesion.usuario,
+    )
+
+
 @router.post("/tickets/{ticket_id}/eliminar")
 async def eliminar(ticket_id: str, sesion: DependeUsuarioCsrf, _: DependeEliminar, motivo: str | None = None):
     await ticket_service.eliminar(id_requerido(ticket_id, "ticket"), usuario=sesion.usuario, motivo=motivo)
@@ -491,6 +501,12 @@ async def aplicar_sugerencia(ticket_id: str, datos: SugerenciaAplicar, sesion: D
     )
 
 
+@router.get("/tickets/{ticket_id}/ia/soluciones-similares")
+async def soluciones_similares(ticket_id: str, sesion: DependeUsuario):
+    sesion.exigir("tickets.operar")
+    return await ia_service.soluciones_para_ticket(id_requerido(ticket_id, "ticket"), usuario=sesion.usuario)
+
+
 @router.post("/tickets/{ticket_id}/ia/similitud/revision")
 async def revisar_similitud(ticket_id: str, datos: RevisionSimilitud, sesion: DependeUsuarioCsrf):
     from app.services import similitud_incidencias
@@ -499,6 +515,12 @@ async def revisar_similitud(ticket_id: str, datos: RevisionSimilitud, sesion: De
     return await similitud_incidencias.registrar_revision(
         id_requerido(ticket_id, "ticket"), datos.sugerido_id, datos.util, usuario=sesion.usuario,
     )
+
+
+@router.post("/ia/categoria-ticket")
+async def categoria_borrador(datos: ConsultaCategoriaTicket, sesion: DependeUsuarioCsrf):
+    sesion.exigir("tickets.operar")
+    return await ia_service.categoria_borrador(datos.model_dump(), usuario=sesion.usuario)
 
 
 @router.get("/ia/sugerencias-reporte")

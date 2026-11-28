@@ -112,7 +112,7 @@ async def opciones_ticket(ticket, *, corregir_origen=False):
             grupo_bloqueado = 'propios' if origen.get('responsable_id') == persona or any(e.get('conjunto_id') == origen['_id'] and e.get('responsable_id') == persona for e in equipos) else 'oficina'
     salida = {'equipos': [{'id': str(e['_id']), 'nombre': e.get('nombre_equipo') or e.get('tipo', 'Equipo'),
                          'tipo': e.get('tipo'), 'conjunto_id': str(e['conjunto_id']) if e.get('conjunto_id') and componente_escritorio(e.get('tipo')) else None,
-                         'codigo': e.get('codigo_patrimonial'), 'grupo': 'propios' if persona and e.get('responsable_id') == persona else 'oficina'} for e in equipos],
+                         'codigo': e.get('codigo_patrimonial'), 'ubicacion': e.get('oficina_nombre'), 'grupo': 'propios' if persona and e.get('responsable_id') == persona else 'oficina'} for e in equipos],
             'conjuntos': [{'id': str(c['_id']), 'nombre': c.get('nombre', 'Computadora'),
                            'grupo': 'propios' if persona and (c.get('responsable_id') == persona or any(e.get('conjunto_id') == c['_id'] and e.get('responsable_id') == persona for e in equipos)) else 'oficina'} for c in permitidos], 'grupo_bloqueado': grupo_bloqueado}
     if grupo_bloqueado:

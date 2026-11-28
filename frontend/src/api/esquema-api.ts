@@ -2931,6 +2931,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ia/categoria-ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Categoria Borrador */
+        post: operations["categoria_borrador_api_ia_categoria_ticket_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{ticket_id}/intervencion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar Intervencion */
+        post: operations["registrar_intervencion_api_tickets__ticket_id__intervencion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{ticket_id}/ia/soluciones-similares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Soluciones Similares */
+        get: operations["soluciones_similares_api_tickets__ticket_id__ia_soluciones_similares_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3220,6 +3271,11 @@ export interface components {
         };
         /** AsignarTicket */
         AsignarTicket: {
+            /**
+             * Iniciar Atencion
+             * @default true
+             */
+            iniciar_atencion: boolean;
             /** Tecnico Id */
             tecnico_id?: string | null;
             /** Comentario */
@@ -3306,6 +3362,7 @@ export interface components {
         };
         /** CambiarEstado */
         CambiarEstado: {
+            intervencion?: components["schemas"]["IntervencionTicket"] | null;
             /** Estado */
             estado: string;
             /** Nota Resolucion */
@@ -4133,6 +4190,11 @@ export interface components {
         };
         /** TicketActualizar */
         TicketActualizar: {
+            /** Afectado Id */
+            afectado_id?: string | null;
+            /** Oficina Id */
+            oficina_id?: string | null;
+            decision_categoria_ia?: components["schemas"]["DecisionCategoriaTicket"] | null;
             /**
              * Confirmar Categoria
              * @default false
@@ -4168,6 +4230,12 @@ export interface components {
         };
         /** TicketManualCrear */
         TicketManualCrear: {
+            /**
+             * Iniciar Atencion
+             * @default true
+             */
+            iniciar_atencion: boolean;
+            decision_categoria_ia?: components["schemas"]["DecisionCategoriaTicket"] | null;
             /** Sistema Afectado */
             sistema_afectado?: string | null;
             persona?: components["schemas"]["PersonaBuscada"];
@@ -4486,6 +4554,60 @@ export interface components {
             sugerido_id: string;
             /** Util */
             util: boolean;
+        };
+        /** ConsultaCategoriaTicket */
+        ConsultaCategoriaTicket: {
+            /** Asunto */
+            asunto: string;
+            /**
+             * Descripcion
+             * @default
+             */
+            descripcion: string;
+        };
+        /** DecisionCategoriaTicket */
+        DecisionCategoriaTicket: {
+            /** Categoria */
+            categoria: string;
+            /** Version */
+            version?: string | null;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "aceptada" | "descartada" | "ignorada";
+        };
+        /** IntervencionTicket */
+        IntervencionTicket: {
+            /**
+             * Version Esperada
+             * Format: date-time
+             */
+            version_esperada: string;
+            /** Trabajo */
+            trabajo: string;
+            /** Activo Causante Id */
+            activo_causante_id?: string | null;
+            /**
+             * Diagnostico Tipo
+             * @default sin_determinar
+             * @enum {string}
+             */
+            diagnostico_tipo: "fisica" | "software" | "configuracion" | "conectividad" | "accesos" | "sin_determinar";
+            /** Diagnostico Causa */
+            diagnostico_causa?: string | null;
+            /** Estado Equipo */
+            estado_equipo?: ("En reparación" | "Operativo") | null;
+            /**
+             * Restablecido Sustitucion
+             * @default false
+             */
+            restablecido_sustitucion: boolean;
+            /**
+             * Recomendar Obsolescencia
+             * @default false
+             */
+            recomendar_obsolescencia: boolean;
         };
     };
     responses: never;
@@ -11693,6 +11815,115 @@ export interface operations {
             };
             header?: never;
             path?: never;
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    categoria_borrador_api_ia_categoria_ticket_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsultaCategoriaTicket"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    registrar_intervencion_api_tickets__ticket_id__intervencion_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-Token"?: string | null;
+            };
+            path: {
+                ticket_id: string;
+            };
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntervencionTicket"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    soluciones_similares_api_tickets__ticket_id__ia_soluciones_similares_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
             cookie?: {
                 ma_csrf?: string | null;
             };

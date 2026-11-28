@@ -572,6 +572,57 @@ async def aplicar_sugerencia(
     return {"ok": True, "accion": accion, "clave": clave, "cambios": cambios, "anterior": anterior}
 
 
+async def soluciones_para_ticket(ticket_id: ObjectId, *, usuario: dict[str, Any]) -> dict[str, Any]:
+    from app.services import similitud_incidencias, ticket_service
+
+    ticket = await ticket_service.obtener_autorizado(ticket_id, usuario=usuario)
+    if not await config_service.ia_activada() or not await _recomendaciones_activas(usuario):
+        return {"items": []}
+    return {"items": await similitud_incidencias.soluciones(ticket_id, _texto(ticket), usuario=usuario)}
+
+
+async def categoria_borrador(datos: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, str | None]:
+    if not await config_service.ia_activada() or not await _recomendaciones_activas(usuario):
+        return {"categoria": None}
+    from app.services import clasificacion_local
+    from app.services.categorias_ticket_service import categorias_activas, categoria_del_catalogo
+
+    catalogo = await categorias_activas()
+    clasificada = await clasificacion_local.sugerir(datos, catalogo)
+    if clasificada:
+        categoria, version = clasificada
+        return {"categoria": categoria, "version": version, "explicacion": "El modelo local encontró una categoría compatible con el texto."}
+    categoria, confianza, explicacion = _clasificar_por_palabras(_texto(datos), None)
+    if confianza < await config_service.confianza_minima():
+        return {"categoria": None}
+    return {"categoria": categoria_del_catalogo(categoria, catalogo), "version": None, "explicacion": _limitar_explicacion(explicacion)}
+
+
+async def registrar_decision_categoria(datos, *, ticket, usuario, session=None) -> None:
+    from app.services.categorias_ticket_service import categorias_activas
+
+    if not datos or not await config_service.aprendizaje_activado():
+        return
+    categoria = datos["categoria"]
+    if categoria not in await categorias_activas():
+        return
+    definitiva = ticket.get("categoria")
+    decision = datos["decision"]
+    if decision == "aceptada" and definitiva != categoria:
+        decision = "corregida"
+    await get_db().ia_eventos.insert_one({
+        "tipo": "decision_categoria_borrador",
+        "ticket_id": ticket["_id"],
+        "ticket_codigo": ticket["codigo"],
+        "usuario_id": usuario["_id"],
+        "categoria_sugerida": categoria,
+        "categoria_elegida": definitiva,
+        "decision": decision,
+        "detalle": {"version_clasificador": datos.get("version")},
+        "creado_en": utcnow(),
+    }, session=session)
+
+
 async def sugerencias_para_crear(
     *,
     tipo_problema: str | None,

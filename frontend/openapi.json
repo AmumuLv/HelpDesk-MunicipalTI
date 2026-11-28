@@ -16365,6 +16365,232 @@
           }
         }
       }
+    },
+    "/api/ia/categoria-ticket": {
+      "post": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Categoria Borrador",
+        "operationId": "categoria_borrador_api_ia_categoria_ticket_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsultaCategoriaTicket"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets/{ticket_id}/intervencion": {
+      "post": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Registrar Intervencion",
+        "operationId": "registrar_intervencion_api_tickets__ticket_id__intervencion_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ticket_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ticket Id"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Csrf-Token"
+            }
+          },
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntervencionTicket"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets/{ticket_id}/ia/soluciones-similares": {
+      "get": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Soluciones Similares",
+        "operationId": "soluciones_similares_api_tickets__ticket_id__ia_soluciones_similares_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ticket_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ticket Id"
+            }
+          },
+          {
+            "name": "ma_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ma Csrf"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -17375,6 +17601,11 @@
       },
       "AsignarTicket": {
         "properties": {
+          "iniciar_atencion": {
+            "type": "boolean",
+            "title": "Iniciar Atencion",
+            "default": true
+          },
           "tecnico_id": {
             "anyOf": [
               {
@@ -17604,6 +17835,16 @@
       },
       "CambiarEstado": {
         "properties": {
+          "intervencion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntervencionTicket"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "estado": {
             "type": "string",
             "title": "Estado"
@@ -20210,6 +20451,38 @@
       },
       "TicketActualizar": {
         "properties": {
+          "afectado_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Afectado Id"
+          },
+          "oficina_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oficina Id"
+          },
+          "decision_categoria_ia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionCategoriaTicket"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "confirmar_categoria": {
             "type": "boolean",
             "title": "Confirmar Categoria",
@@ -20361,6 +20634,21 @@
       },
       "TicketManualCrear": {
         "properties": {
+          "iniciar_atencion": {
+            "type": "boolean",
+            "title": "Iniciar Atencion",
+            "default": true
+          },
+          "decision_categoria_ia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionCategoriaTicket"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sistema_afectado": {
             "anyOf": [
               {
@@ -21440,6 +21728,146 @@
           "util"
         ],
         "title": "RevisionSimilitud"
+      },
+      "ConsultaCategoriaTicket": {
+        "properties": {
+          "asunto": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 4,
+            "title": "Asunto"
+          },
+          "descripcion": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Descripcion",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "asunto"
+        ],
+        "title": "ConsultaCategoriaTicket"
+      },
+      "DecisionCategoriaTicket": {
+        "properties": {
+          "categoria": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Categoria"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "aceptada",
+              "descartada",
+              "ignorada"
+            ],
+            "title": "Decision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "categoria",
+          "decision"
+        ],
+        "title": "DecisionCategoriaTicket"
+      },
+      "IntervencionTicket": {
+        "properties": {
+          "version_esperada": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Version Esperada"
+          },
+          "trabajo": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Trabajo"
+          },
+          "activo_causante_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activo Causante Id"
+          },
+          "diagnostico_tipo": {
+            "type": "string",
+            "enum": [
+              "fisica",
+              "software",
+              "configuracion",
+              "conectividad",
+              "accesos",
+              "sin_determinar"
+            ],
+            "title": "Diagnostico Tipo",
+            "default": "sin_determinar"
+          },
+          "diagnostico_causa": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnostico Causa"
+          },
+          "estado_equipo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "En reparación",
+                  "Operativo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado Equipo"
+          },
+          "restablecido_sustitucion": {
+            "type": "boolean",
+            "title": "Restablecido Sustitucion",
+            "default": false
+          },
+          "recomendar_obsolescencia": {
+            "type": "boolean",
+            "title": "Recomendar Obsolescencia",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "version_esperada",
+          "trabajo"
+        ],
+        "title": "IntervencionTicket"
       }
     },
     "securitySchemes": {

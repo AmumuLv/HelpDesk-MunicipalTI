@@ -43,11 +43,12 @@ async def soluciones(ticket_id: ObjectId, texto: str, *, usuario: dict[str, Any]
     filtro = ticket_service.consulta_listado({"estado": list(ESTADOS_CERRADOS)}, usuario=usuario)
     filtro.update({"_id": {"$ne": ticket_id}, "nota_resolucion": {"$type": "string", "$ne": ""}})
     candidatos = await (get_db().tickets.find(filtro, {
-        "asunto": 1, "descripcion": 1, "codigo": 1, "cerrado_en": 1, "nota_resolucion": 1,
+        "asunto": 1, "descripcion": 1, "codigo": 1, "cerrado_en": 1, "categoria": 1, "nota_resolucion": 1,
     }).sort([("cerrado_en", -1), ("_id", -1)]).limit(_MAX_CANDIDATOS).to_list(_MAX_CANDIDATOS))
     textos = [f"{i.get('asunto') or ''} {i.get('descripcion') or ''}" for i in candidatos]
     cercanos = await run_in_threadpool(cercania, texto, textos, 4)
     resultados = [{"id": str(candidatos[i]["_id"]), "codigo": candidatos[i]["codigo"], "asunto": candidatos[i]["asunto"],
+                   "categoria": candidatos[i].get("categoria"), "solucion": candidatos[i]["nota_resolucion"][:600],
                    "similitud": puntuacion} for i, puntuacion in cercanos]
     if resultados:
         decisiones = await get_db().ia_revision_similitud.find(

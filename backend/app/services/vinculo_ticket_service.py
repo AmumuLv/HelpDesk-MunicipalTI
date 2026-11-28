@@ -28,7 +28,7 @@ async def resolver(ticket, datos, usuario, *, creacion=False):
                 'conjunto_nombre': None, 'activo_no_identificado': None, 'alcance_incidencia': 'pendiente',
                 'sistema_afectado': normalizar_texto(datos.get('sistema_afectado')) or None,
                 'vinculo_origen': 'oficina' if ticket.get('reporte_para') == 'oficina' else None}
-    if creacion and datos.get('reporte_para') == 'oficina':
+    if creacion and usuario.get('rol') == 'usuario' and datos.get('reporte_para') == 'oficina':
         tipo = normalizar_texto(datos.get('activo_no_identificado')) or None
         return {'activo_id': None, 'conjunto_id': None, 'activo_nombre': tipo,
                 'activo_tipo': tipo, 'conjunto_nombre': None, 'activo_no_identificado': tipo,

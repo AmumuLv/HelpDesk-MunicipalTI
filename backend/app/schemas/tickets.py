@@ -88,7 +88,20 @@ class PersonaBuscada(Base):
         return bool(v)
 
 
+class ConsultaCategoriaTicket(Base):
+    asunto: str = Field(min_length=4, max_length=200)
+    descripcion: str = Field(default="", max_length=4000)
+
+
+class DecisionCategoriaTicket(Base):
+    categoria: str = Field(min_length=1, max_length=120)
+    version: str | None = Field(default=None, max_length=100)
+    decision: Literal["aceptada", "descartada", "ignorada"]
+
+
 class TicketManualCrear(Base):
+    iniciar_atencion: bool = True
+    decision_categoria_ia: DecisionCategoriaTicket | None = None
     sistema_afectado: str | None = Field(default=None, max_length=120)
     persona: PersonaBuscada = Field(default_factory=PersonaBuscada)
     oficina_id: Id | None = None
@@ -315,6 +328,9 @@ class FiltrosTicket(Base):
 
 
 class TicketActualizar(Base):
+    afectado_id: Id | None = None
+    oficina_id: Id | None = None
+    decision_categoria_ia: DecisionCategoriaTicket | None = None
     confirmar_categoria: bool = False
     diagnostico_causa: str | None = Field(default=None, max_length=2000)
     falla_fisica_confirmada: bool | None = None
@@ -337,7 +353,19 @@ class TicketActualizar(Base):
         return v
 
 
+class IntervencionTicket(Base):
+    version_esperada: datetime
+    trabajo: str = Field(min_length=1, max_length=4000)
+    activo_causante_id: Id | None = None
+    diagnostico_tipo: Literal["fisica", "software", "configuracion", "conectividad", "accesos", "sin_determinar"] = "sin_determinar"
+    diagnostico_causa: str | None = Field(default=None, max_length=2000)
+    estado_equipo: Literal["En reparación", "Operativo"] | None = None
+    restablecido_sustitucion: bool = False
+    recomendar_obsolescencia: bool = False
+
+
 class CambiarEstado(Base):
+    intervencion: IntervencionTicket | None = None
     estado: str
     nota_resolucion: str | None = Field(default=None, max_length=4000)
     pausa_motivo: str | None = Field(default=None, max_length=500)
@@ -351,6 +379,7 @@ class CambiarEstado(Base):
 
 
 class AsignarTicket(Base):
+    iniciar_atencion: bool = True
     tecnico_id: Id | None = None
     comentario: str | None = Field(default=None, max_length=500)
     confirmar_fuera_de_horario: bool = False
