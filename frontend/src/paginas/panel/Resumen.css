@@ -1,29 +1,212 @@
 .resumen-ejecutivo {
-  --color-resumen-abierto: #315c94;
-  --color-resumen-cerrado: #21866a;
+  --color-resumen-abierto: #3B7AD9;
+  --color-resumen-cerrado: #22A67A;
 }
 
 [data-tema="oscuro"] .resumen-ejecutivo {
-  --color-resumen-abierto: #85b6f4;
-  --color-resumen-cerrado: #67c9a6;
+  --color-resumen-abierto: #7DB4F7;
+  --color-resumen-cerrado: #5FD4A4;
 }
 
 .bg-resumen-abierto { background-color: var(--color-resumen-abierto); }
 .bg-resumen-cerrado { background-color: var(--color-resumen-cerrado); }
 
+/* ── Tarjeta destacada (Total de tickets) ── */
 .resumen-tarjeta-total {
-  color: #f7faff;
-  background: linear-gradient(115deg, #122644, #234674);
-  border-color: #315c94;
+  color: #f0f6ff;
+  background: linear-gradient(135deg, #0E1F3D 0%, #1A3A6E 50%, #244D8A 100%);
+  border-color: #3568A8;
+  box-shadow: 0 4px 20px rgba(26, 58, 110, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.resumen-tarjeta-total:hover {
+  border-color: var(--borde-seleccion);
+  box-shadow: 0 6px 28px rgba(26, 58, 110, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.resumen-tarjeta-total .indicador-icono-caja {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #fff !important;
+  box-shadow: 0 0 12px rgba(100, 170, 255, 0.2);
 }
 
-.resumen-tarjeta-total:hover { border-color: #d7a33d; }
+/* ── KPI Indicator Cards ── */
+.indicador-resumen {
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--transition-ui), box-shadow var(--transition-ui), border-color var(--transition-ui);
+}
+.indicador-resumen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 0%, var(--indicador-brillo, rgba(47, 107, 255, 0.06)), transparent 70%);
+  transition: opacity var(--transition-ui);
+  pointer-events: none;
+}
+.indicador-resumen:hover::before { opacity: 1; }
+.indicador-resumen:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(16, 26, 51, 0.12), 0 2px 8px rgba(16, 26, 51, 0.08);
+}
+[data-tema="oscuro"] .indicador-resumen:hover {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.3);
+}
 
+/* Icon box styling per tone */
+.indicador-icono-caja {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+  flex-shrink: 0;
+  transition: box-shadow var(--transition-ui);
+}
+
+.indicador-tono-neutro .indicador-icono-caja {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 15%, transparent);
+}
+.indicador-tono-exito .indicador-icono-caja {
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+}
+
+.indicador-tono-aviso .indicador-icono-caja {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-strong);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-warning) 18%, transparent);
+}
+.indicador-tono-peligro .indicador-icono-caja {
+  background: var(--color-destructive-soft);
+  color: var(--color-destructive-strong);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-destructive) 18%, transparent);
+}
+
+/* ── Value + separator dot + label ── */
+.indicador-valor-grupo {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.indicador-valor-grupo .indicador-valor {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+.indicador-separador {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-border);
+  flex-shrink: 0;
+  align-self: center;
+}
+.indicador-etiqueta {
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-muted-foreground);
+}
+.resumen-tarjeta-total .indicador-etiqueta { color: rgba(240, 246, 255, 0.75); }
+.resumen-tarjeta-total .indicador-separador { background: rgba(240, 246, 255, 0.35); }
+
+/* ── Proportion bar upgrade ── */
+.resumen-barra-proporcion {
+  height: 0.625rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-muted);
+  position: relative;
+}
+.resumen-barra-proporcion > span {
+  display: block;
+  height: 100%;
+  transition: width 0.4s ease;
+}
+
+/* ── Attention buttons ── */
+.atencion-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--color-border);
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--color-surface);
+  transition: all var(--transition-ui);
+  cursor: pointer;
+}
+.atencion-boton:hover {
+  border-color: var(--color-primary-borde);
+  background: var(--color-primary-soft);
+}
+.atencion-boton[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+.atencion-numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  background: var(--color-muted);
+  color: var(--color-foreground);
+}
+.atencion-boton[aria-pressed="true"] .atencion-numero {
+  background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  color: var(--color-primary-strong);
+}
+
+/* ── Detail panel slide-in ── */
 @media (prefers-reduced-motion: no-preference) {
-  .resumen-panel-detalle[data-state="open"] { animation: resumen-deslizar 170ms ease-out both; }
+  .resumen-panel-detalle[data-state="open"] { animation: resumen-deslizar 200ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 }
 
 @keyframes resumen-deslizar {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+  from { transform: translateX(100%); opacity: 0.5; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* ── Chart enhancements ── */
+.resumen-ejecutivo .recharts-cartesian-grid-horizontal line,
+.resumen-ejecutivo .recharts-cartesian-grid-vertical line {
+  stroke-opacity: 0.5;
+}
+.resumen-ejecutivo .recharts-tooltip-wrapper {
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.12));
+}
+[data-tema="oscuro"] .resumen-ejecutivo .recharts-tooltip-wrapper {
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
+}
+
+/* ── Satisfaction card glow ── */
+.resumen-satisfaccion {
+  position: relative;
+  overflow: hidden;
+}
+.resumen-satisfaccion::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -20%;
+  width: 60%;
+  height: 150%;
+  background: radial-gradient(ellipse, rgba(255, 193, 50, 0.06), transparent 60%);
+  pointer-events: none;
+}
+[data-tema="oscuro"] .resumen-satisfaccion::after {
+  background: radial-gradient(ellipse, rgba(255, 193, 50, 0.04), transparent 60%);
 }

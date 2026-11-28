@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { join } from 'node:path'
 import { entrar } from './utilidades'
 
 test.use({ colorScheme: 'dark' })
@@ -42,9 +43,10 @@ test('el resumen filtra, pagina y conserva la vista al cerrar el detalle', async
   const total = panel.getByRole('status')
   await expect(total).toHaveText(/\d+ registros/)
   await panel.getByRole('button', { name: 'Siguiente' }).click()
-  await expect(panel.getByRole('navigation', { name: 'Paginación' }).getByText('11', { exact: true })).toBeVisible()
+  const paginacion = panel.getByRole('navigation', { name: 'Paginación' })
+  await expect(paginacion).toContainText(/Mostrando\s+11\s+a\s+/)
   await panel.getByLabel('Ordenar resultados').selectOption('antiguos')
-  await expect(panel.getByRole('navigation', { name: 'Paginación' }).getByText('1', { exact: true }).first()).toBeVisible()
+  await expect(paginacion).toContainText(/Mostrando\s+1\s+a\s+/)
   await panel.getByLabel('Buscar en el detalle').fill('Ticket inexistente xqz')
   await expect(total).toHaveText('0 registros')
   await page.keyboard.press('Escape')
@@ -55,7 +57,7 @@ test('el resumen filtra, pagina y conserva la vista al cerrar el detalle', async
   await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro')
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(indicador).toBeVisible()
-  await page.getByRole('button', { name: /SLA vencido ·/ }).click()
+  await page.getByRole('button', { name: /^SLA vencido\s+\d/ }).click()
   await page.getByRole('button', { name: /Consultar \d+ registros/ }).click()
   await expect(panel.getByRole('link', { name: 'Abrir vista completa' })).toHaveAttribute('href', /sla=vencido/)
   await page.keyboard.press('Escape')
@@ -82,6 +84,41 @@ test('la evolución abre los cierres por fecha y conserva la oficina filtrada', 
   await expect(enlace).toHaveAttribute('href', new RegExp(`oficina_id=${oficina}`))
   await page.keyboard.press('Escape')
   await expect(selector).toHaveValue(oficina)
+})
+
+test('Resumen muestra todo el historial por mes y abre los equipos inoperativos', async ({ page }) => {
+  await entrar(page, 'administrador')
+  const respuesta = page.waitForResponse(r => new URL(r.url()).pathname === '/api/analitica/resumen' && new URL(r.url()).searchParams.get('dias') === '0')
+  await page.getByLabel('Periodo', { exact: true }).selectOption('0')
+  const historial = await respuesta
+  expect(historial.ok()).toBe(true)
+  const { gestion } = await historial.json()
+  expect(gestion.serie[0].hasta).toBeTruthy()
+  const grafico = page.getByRole('heading', { name: 'Evolución de incidencias' }).locator('xpath=ancestor::section[1]')
+  await grafico.getByText('Consultar cantidades por mes', { exact: true }).click()
+  const ultimo = gestion.serie.at(-1)
+  await grafico.getByRole('button', { name: /^\d+ creados en / }).first().click()
+  const mes = page.getByRole('dialog', { name: 'Tickets creados en el mes' })
+  await expect(mes.getByRole('link', { name: 'Abrir vista completa' })).toHaveAttribute('href', new RegExp('fecha_hasta=' + ultimo.hasta))
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /Inoperativos/ }).click()
+  const equipos = page.getByRole('dialog', { name: 'Inoperativos', exact: true })
+  await expect(equipos.getByRole('link', { name: 'Abrir vista completa' })).toHaveAttribute('href', /estado=Inoperativo/)
+  const inoperativos = gestion.inventario.find((fila: { estado: string }) => fila.estado === 'Inoperativo')?.total ?? 0
+  await expect(equipos.getByRole('status')).toHaveText(new RegExp(`^${inoperativos} registros?$`))
+  if (process.env.CICLO_CAPTURAS) {
+    await expect.poll(() => equipos.evaluate(nodo => getComputedStyle(nodo).opacity)).toBe('1')
+    await page.screenshot({ path: join(process.env.CICLO_CAPTURAS, 'resumen-inoperativos.png'), animations: 'disabled' })
+  }
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+  if (process.env.CICLO_CAPTURAS) {
+    await page.getByRole('button', { name: 'Cambiar a tema oscuro' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro')
+    await grafico.scrollIntoViewIfNeeded()
+    await page.screenshot({ path: join(process.env.CICLO_CAPTURAS, 'resumen-movil.png'), animations: 'disabled' })
+  }
 })
 
 test('auditoría anual conserva su rango y el panel local muestra señales y estado del clasificador', async ({ page }) => {

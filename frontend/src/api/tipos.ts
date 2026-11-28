@@ -373,7 +373,7 @@ export type ResumenAnalitica = Respuestas.RespuestaAnaliticaResumen & {
     dimensiones: Record<string, { valor: string; nombre: string; total: number; abiertos?: number; cerrados?: number; oficina?: string; zona?: string; codigo?: string }[]>
     inventario: { estado: string | null; total: number }[]
     valoraciones: number
-    serie?: { fecha: string; valor: number; cerrados?: number }[]
+    serie?: { fecha: string; hasta?: string; valor: number; cerrados?: number }[]
     inventario_faltantes?: number
     estados_inventario_configurados?: string[]
   }

@@ -106,6 +106,33 @@ async def test_resumen_ejecutivo_coincide_con_cada_consulta_paginada(db, api):
     assert (await api.get("/api/tickets", headers=mundo["usuario"], params={"agrupar_fallas": True})).status_code == 403
 
 
+async def test_resumen_todo_el_tiempo_usa_historial_real_y_agrupa_por_mes(db, api):
+    from datetime import datetime, timezone
+
+    mundo = await _mundo(api, "historial-ejecutivo")
+    oficina = ObjectId(mundo["oficina"]["id"])
+    registro = datetime(2018, 5, 10, 15, tzinfo=timezone.utc)
+    cierre = datetime(2018, 6, 8, 15, tzinfo=timezone.utc)
+    base = {"asunto": "Incidencia histórica ficticia", "origen": "usuario", "prioridad": "media",
+            "estado": "cerrado", "oficina_id": oficina, "creado_en": registro, "cerrado_en": cierre}
+    await db.tickets.insert_many([
+        {**base, "codigo": "HIST-1"},
+        {**base, "codigo": "HIST-2", "oficina_id": ObjectId(), "creado_en": registro - timedelta(days=365)},
+        {**base, "codigo": "HIST-3", "eliminado": True, "creado_en": registro - timedelta(days=30)},
+    ])
+    params = {"modo": "ejecutivo", "dias": "0", "oficina_id": str(oficina)}
+    respuesta = await api.get("/api/analitica/resumen", headers=mundo["admin"], params=params)
+    assert respuesta.status_code == 200, respuesta.text
+    datos = respuesta.json()
+    assert datos["total"] == datos["cerrados"] == 1
+    assert datos["gestion"]["desde"] == "2018-05-10"
+    serie = datos["gestion"]["serie"]
+    assert serie[0] == {"fecha": "2018-05-01", "hasta": "2018-05-31", "valor": 1, "cerrados": 0}
+    assert serie[1] == {"fecha": "2018-06-01", "hasta": "2018-06-30", "valor": 0, "cerrados": 1}
+    assert sum(punto["cerrados"] for punto in serie) == 1
+    assert (await api.get("/api/analitica/resumen", headers=mundo["usuario"], params=params)).status_code == 403
+
+
 async def test_totales_filtrados_y_responsables_del_cierre(db, api):
     mundo = await _mundo(api, "filtro-cierres")
     ahora = utcnow()

@@ -1,0 +1,122 @@
+﻿2026-11-28T17:28:00.8643199-05:00
+b0e8125
+Comando: npm run build -- --emptyOutDir=false
+
+> mesa-ayuda-web@1.0.0 build
+> tsc -b && vite build --emptyOutDir=false
+
+vite v6.4.5 building for production...
+transforming...
+✓ 3268 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                          0.76 kB │ gzip:   0.42 kB
+dist/assets/atkinson-hyperlegible-latin-ext-400-normal-Bbz-b3yf.woff     7.36 kB
+dist/assets/atkinson-hyperlegible-latin-ext-700-normal-CKkU2Dpt.woff     7.36 kB
+dist/assets/atkinson-hyperlegible-latin-ext-700-normal-BoVPHkS0.woff2    9.37 kB
+dist/assets/atkinson-hyperlegible-latin-ext-400-normal-DRk46D-x.woff2    9.38 kB
+dist/assets/atkinson-hyperlegible-latin-400-normal-BbWidj28.woff        14.02 kB
+dist/assets/atkinson-hyperlegible-latin-700-normal-BK6Glc0m.woff        14.29 kB
+dist/assets/atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2       17.21 kB
+dist/assets/atkinson-hyperlegible-latin-700-normal-GZI4o3u0.woff2       17.52 kB
+dist/assets/Bandeja-DXW6t948.css                                         0.45 kB │ gzip:   0.24 kB
+dist/assets/PerfilTecnicoTicket-M14RfOde.css                             3.06 kB │ gzip:   1.10 kB
+dist/assets/Resumen-dTkK67_M.css                                         5.04 kB │ gzip:   1.51 kB
+dist/assets/InventarioAnual-FK087tC2.css                                 8.07 kB │ gzip:   1.83 kB
+dist/assets/Analisis-BGDjuhG1.css                                       23.34 kB │ gzip:   5.02 kB
+dist/assets/index-DlMdsz2N.css                                         111.22 kB │ gzip:  21.11 kB
+dist/assets/AvatarTecnico-B4UUvzg8.js                                    0.18 kB │ gzip:   0.17 kB
+dist/assets/textos-ia-Da3LQiuu.js                                        0.30 kB │ gzip:   0.24 kB
+dist/assets/square-RM9daHpj.js                                           0.32 kB │ gzip:   0.25 kB
+dist/assets/plus-CVYZkeGv.js                                             0.32 kB │ gzip:   0.25 kB
+dist/assets/arrow-up-CSkCzTEU.js                                         0.33 kB │ gzip:   0.26 kB
+dist/assets/arrow-left-JaqmowpR.js                                       0.33 kB │ gzip:   0.26 kB
+dist/assets/solicitudes-BCC5329D.js                                      0.34 kB │ gzip:   0.26 kB
+dist/assets/user-round-DvFAwfy9.js                                       0.35 kB │ gzip:   0.28 kB
+dist/assets/mail-Dios1XdL.js                                             0.38 kB │ gzip:   0.30 kB
+dist/assets/identidadConjunto-BoJev1zO.js                                0.39 kB │ gzip:   0.27 kB
+dist/assets/ellipsis-BChIpDY2.js                                         0.39 kB │ gzip:   0.26 kB
+dist/assets/descarga-BdUDRxUS.js                                         0.40 kB │ gzip:   0.31 kB
+dist/assets/activity-BBsbMNu1.js                                         0.40 kB │ gzip:   0.30 kB
+dist/assets/timer-CL7zUF14.js                                            0.41 kB │ gzip:   0.29 kB
+dist/assets/map-pin-0v7_Pifv.js                                          0.42 kB │ gzip:   0.32 kB
+dist/assets/archive-D4kvMxG_.js                                          0.42 kB │ gzip:   0.31 kB
+dist/assets/upload-BW4-PBP1.js                                           0.43 kB │ gzip:   0.32 kB
+dist/assets/download-Cr6smDSW.js                                         0.43 kB │ gzip:   0.32 kB
+dist/assets/pencil-DnTVk9iF.js                                           0.45 kB │ gzip:   0.32 kB
+dist/assets/inbox-CVz8kMzH.js                                            0.46 kB │ gzip:   0.33 kB
+dist/assets/Ubicacion-Ivi7SNhN.js                                        0.46 kB │ gzip:   0.30 kB
+dist/assets/paperclip-Bx2No4df.js                                        0.47 kB │ gzip:   0.32 kB
+dist/assets/thumbs-up-C8dGr2LQ.js                                        0.47 kB │ gzip:   0.34 kB
+dist/assets/briefcase-business-Vz9LPX5z.js                               0.49 kB │ gzip:   0.34 kB
+dist/assets/save-BGG1yJTC.js                                             0.50 kB │ gzip:   0.33 kB
+dist/assets/file-text-DGMJM62u.js                                        0.50 kB │ gzip:   0.32 kB
+dist/assets/key-round-BhjdYaca.js                                        0.52 kB │ gzip:   0.36 kB
+dist/assets/phone-Bqk60JIj.js                                            0.56 kB │ gzip:   0.36 kB
+dist/assets/layers-C-UV7-nZ.js                                           0.59 kB │ gzip:   0.34 kB
+dist/assets/building-2-2pEhJAEw.js                                       0.61 kB │ gzip:   0.35 kB
+dist/assets/star-BEP6q4Uj.js                                             0.64 kB │ gzip:   0.40 kB
+dist/assets/calendar-days-Bm0EqlUD.js                                    0.66 kB │ gzip:   0.37 kB
+dist/assets/LimpiarRegistros-DqS_TRPf.js                                 0.69 kB │ gzip:   0.47 kB
+dist/assets/tablet-D5hUzN5B.js                                           0.70 kB │ gzip:   0.35 kB
+dist/assets/EnlaceOficina-9o5C2Qw1.js                                    0.73 kB │ gzip:   0.49 kB
+dist/assets/HistorialConjunto-DYA3Xot_.js                                0.76 kB │ gzip:   0.51 kB
+dist/assets/database-B5dzOxqO.js                                         0.77 kB │ gzip:   0.40 kB
+dist/assets/EquipoTicket-Vmts8OIM.js                                     0.78 kB │ gzip:   0.43 kB
+dist/assets/ticket-check-K8FVFy5b.js                                     0.83 kB │ gzip:   0.38 kB
+dist/assets/FechasTicket-CAow8igu.js                                     0.89 kB │ gzip:   0.56 kB
+dist/assets/BarraProgreso-aLtTSIxh.js                                    0.95 kB │ gzip:   0.52 kB
+dist/assets/ZonaBadge-cvwAY1rU.js                                        1.13 kB │ gzip:   0.63 kB
+dist/assets/DatoPerfil-BHqHlV67.js                                       1.19 kB │ gzip:   0.70 kB
+dist/assets/ListaEquiposPerfil-B4Y5D6cY.js                               1.21 kB │ gzip:   0.61 kB
+dist/assets/package-DGy8JytY.js                                          1.28 kB │ gzip:   0.59 kB
+dist/assets/TarjetaPerfil-BRtG07vd.js                                    1.39 kB │ gzip:   0.64 kB
+dist/assets/DisponibilidadConjuntos-CBu5gAWg.js                          2.48 kB │ gzip:   1.16 kB
+dist/assets/ControlFoto-Co3_bK-7.js                                      2.55 kB │ gzip:   1.36 kB
+dist/assets/ReaccionesArticulo-BYdMxhJb.js                               2.57 kB │ gzip:   1.32 kB
+dist/assets/DispositivosCuenta-eHRfoggY.js                               2.66 kB │ gzip:   1.34 kB
+dist/assets/Articulo-29VssuRK.js                                         2.83 kB │ gzip:   1.28 kB
+dist/assets/Stepper-CNqJjrX0.js                                          2.85 kB │ gzip:   1.06 kB
+dist/assets/MisEquipos-pwoSnVXy.js                                       3.28 kB │ gzip:   1.52 kB
+dist/assets/PerfilTecnicoTicket-tyMC07ou.js                              3.39 kB │ gzip:   1.41 kB
+dist/assets/Ayuda-_jgoGVXQ.js                                            4.07 kB │ gzip:   1.80 kB
+dist/assets/MisTickets-Dre79Bru.js                                       4.08 kB │ gzip:   1.85 kB
+dist/assets/KpiCard-B3yFJevn.js                                          4.55 kB │ gzip:   1.57 kB
+dist/assets/Combobox-Bjm_AuAz.js                                         4.76 kB │ gzip:   1.87 kB
+dist/assets/Badge-BFXxXLuB.js                                            5.26 kB │ gzip:   1.81 kB
+dist/assets/EstadoCuentaUsuario-BY9dDtJ1.js                              6.01 kB │ gzip:   2.54 kB
+dist/assets/SelectorTecnicoTicket-BJJeaWrk.js                            6.72 kB │ gzip:   2.95 kB
+dist/assets/CalendarioEquipoTi-B0aDM6Pm.js                               7.02 kB │ gzip:   2.86 kB
+dist/assets/IconoTipoEquipo-BuDoARz6.js                                  7.06 kB │ gzip:   2.17 kB
+dist/assets/Perfil-C49w2FTs.js                                           7.37 kB │ gzip:   2.77 kB
+dist/assets/PerfilTecnico-CeqeZHRP.js                                    7.59 kB │ gzip:   2.90 kB
+dist/assets/CalidadInventario-BAFx_XBi.js                                9.35 kB │ gzip:   3.36 kB
+dist/assets/estados-BWsBbFV8.js                                          9.39 kB │ gzip:   3.04 kB
+dist/assets/TicketUsuario-pwPctbU-.js                                   10.30 kB │ gzip:   4.06 kB
+dist/assets/Auditoria-X6vydMcL.js                                       11.02 kB │ gzip:   4.14 kB
+dist/assets/EquipoTi-C55zQwv0.js                                        11.57 kB │ gzip:   4.18 kB
+dist/assets/Galeria-B3SSnVB7.js                                         11.99 kB │ gzip:   4.11 kB
+dist/assets/PerfilOrganizacion-CN46kmUN.js                              12.18 kB │ gzip:   3.69 kB
+dist/assets/MultimediaChat-CNhy2mry.js                                  12.19 kB │ gzip:   4.85 kB
+dist/assets/Reportes-Ba-L8i2T.js                                        13.50 kB │ gzip:   4.99 kB
+dist/assets/PerfilUsuario-BM8LK08u.js                                   15.18 kB │ gzip:   5.44 kB
+dist/assets/Configuracion-D3tYKxGz.js                                   15.55 kB │ gzip:   5.67 kB
+dist/assets/Reportar-iRM0Aljp.js                                        15.87 kB │ gzip:   5.74 kB
+dist/assets/Organizacion-B9-Cc-A8.js                                    15.94 kB │ gzip:   5.04 kB
+dist/assets/Conocimiento-CveoXgKI.js                                    16.05 kB │ gzip:   5.41 kB
+dist/assets/InventarioAnual-CZdXxoIo.js                                 18.37 kB │ gzip:   6.45 kB
+dist/assets/RegistrarTicketManual-RvMOBM2s.js                           19.71 kB │ gzip:   7.09 kB
+dist/assets/Usuarios-Bq7tf8WF.js                                        22.27 kB │ gzip:   7.13 kB
+dist/assets/ImportarInventario-LJnY5ctJ.js                              31.65 kB │ gzip:   9.64 kB
+dist/assets/FichaEquipo-AGYFQfd-.js                                     33.72 kB │ gzip:  10.75 kB
+dist/assets/Graficos-Rh9zLVxe.js                                        37.24 kB │ gzip:  11.70 kB
+dist/assets/Equipos-_IjJzKvp.js                                         40.52 kB │ gzip:  12.97 kB
+dist/assets/Bandeja-BuigJXwn.js                                         50.48 kB │ gzip:  15.79 kB
+dist/assets/Resumen-C6GyH35M.js                                         55.01 kB │ gzip:  17.26 kB
+dist/assets/TicketDetalle-BJgybJdz.js                                   61.11 kB │ gzip:  17.78 kB
+dist/assets/DataTable-DxkHvs8r.js                                       64.35 kB │ gzip:  18.22 kB
+dist/assets/Analisis-Bs-We36-.js                                        65.52 kB │ gzip:  20.93 kB
+dist/assets/CartesianChart-DttHBc08.js                                 349.11 kB │ gzip: 103.59 kB
+dist/assets/index-B3TtJhm8.js                                          599.14 kB │ gzip: 184.18 kB
+✓ built in 3m 29s
+Código de salida: 0

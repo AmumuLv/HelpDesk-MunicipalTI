@@ -1,0 +1,26 @@
+﻿2026-11-28T17:31:27.5656252-05:00
+b0e8125
+Comando: @'
+from pathlib import Path
+import json, urllib.request
+archivo=Path("openapi.json")
+contrato=json.loads(archivo.read_text(encoding="utf-8"))
+ruta="/api/analitica/resumen"
+with urllib.request.urlopen("http://127.0.0.1:18100/api/openapi.json",timeout=20) as r:
+    actual=json.load(r)
+parametro=next(x for x in actual["paths"][ruta]["get"]["parameters"] if x["name"]=="dias")
+parametros=contrato["paths"][ruta]["get"].setdefault("parameters", [])
+if not any(p["name"]=="dias" for p in parametros):
+    parametros[:0]=actual["paths"][ruta]["get"]["parameters"][:4]
+else:
+    parametros[:]=[parametro if p["name"]=="dias" else p for p in parametros]
+archivo.write_text(json.dumps(contrato,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+'@ | python -
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+npx openapi-typescript openapi.json -o src/api/esquema-api.ts
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+python ../tools/verificar_rutas.py
+175 llamada(s) revisada(s) contra 168 ruta(s) del OpenAPI
+
+OK: todas las llamadas apuntan a una ruta que existe.
+Código de salida: 0

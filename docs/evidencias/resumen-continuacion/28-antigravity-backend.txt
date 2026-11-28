@@ -1,0 +1,18 @@
+﻿2026-11-28T17:28:00.8854577-05:00
+b0e8125
+Comando:  $r=Get-ChildItem $env:TEMP -Filter 'helpdesk-revision-integral-red.yml' | Select-Object -ExpandProperty FullName; docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f $r --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/7 tests python -m pytest tests/test_revision_gestion.py -o addopts= -p no:cacheprovider -q
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-2cbdb2a7070a Creating 
+ Container helpdesk-revision-integral-tests-run-2cbdb2a7070a Created 
+.......                                                                  [100%]
+7 passed in 337.30s (0:05:37)
+Código de salida: 0

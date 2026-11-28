@@ -10942,7 +10942,7 @@ export interface operations {
         parameters: {
             query?: {
                 modo?: "general" | "ejecutivo";
-                dias?: "7" | "30" | "90";
+                dias?: "7" | "30" | "90" | "0";
                 zona_id?: string | null;
                 oficina_id?: string | null;
             };

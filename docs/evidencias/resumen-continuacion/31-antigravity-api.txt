@@ -1,0 +1,6 @@
+﻿2026-11-28T17:28:00.8779712-05:00
+b0e8125
+Comando:  $r=Get-ChildItem $env:TEMP -Filter 'helpdesk-revision-integral-red.yml' | Select-Object -ExpandProperty FullName; docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f $r --profile app restart api
+ Container helpdesk-revision-integral-api-1 Restarting 
+ Container helpdesk-revision-integral-api-1 Started 
+Código de salida: 0

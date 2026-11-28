@@ -18,7 +18,7 @@ import { useSesion } from '../../estado/useSesion'
 import { cn } from '../../lib/cn'
 import './Resumen.css'
 
-const PERIODOS = [{ valor: '7', etiqueta: 'Últimos 7 días' }, { valor: '30', etiqueta: 'Últimos 30 días' }, { valor: '90', etiqueta: 'Últimos 90 días' }]
+const PERIODOS = [{ valor: '7', etiqueta: 'Últimos 7 días' }, { valor: '30', etiqueta: 'Últimos 30 días' }, { valor: '90', etiqueta: 'Últimos 90 días' }, { valor: '0', etiqueta: 'Todo el tiempo' }]
 const ATENCION: { clave: 'criticos' | 'vencidos' | 'sin_asignar' | 'sla_riesgo'; etiqueta: string; filtro: FiltrosTicket }[] = [
   { clave: 'criticos', etiqueta: 'Críticos o vencidos', filtro: { vista: 'criticos', solo_abiertos: true } },
   { clave: 'vencidos', etiqueta: 'SLA vencido', filtro: { sla: 'vencido', solo_abiertos: true } },
@@ -92,9 +92,9 @@ export function Resumen() {
       <section aria-label="Situación de tickets" className="grid gap-3 sm:grid-cols-3 md:col-span-12 lg:gap-4">
         <IndicadorResumen destacado etiqueta="Total de tickets" valor={datos.total} icono={ListChecks} alAbrir={() => verTickets('Total de tickets')} />
         <IndicadorResumen etiqueta="Abiertos" valor={datos.abiertos} icono={Inbox} alAbrir={() => verTickets('Tickets abiertos', { solo_abiertos: true })} />
-        <IndicadorResumen etiqueta="Cerrados" valor={datos.cerrados} icono={TicketCheck} alAbrir={() => verTickets('Tickets cerrados', { estado: 'cerrado' })} />
+        <IndicadorResumen etiqueta="Cerrados" valor={datos.cerrados} icono={TicketCheck} tono="exito" alAbrir={() => verTickets('Tickets cerrados', { estado: 'cerrado' })} />
       </section>
-      <section aria-label="Proporción de tickets" className="rounded-xl border border-border bg-surface px-4 py-3 md:col-span-12">
+      <section aria-label="Proporción de tickets" className="rounded-xl border border-border bg-surface px-4 py-3 shadow-tarjeta md:col-span-12">
         <Proporcion datos={datos} verTickets={verTickets} />
       </section>
       <div className="flex flex-wrap justify-between gap-2 text-sm md:col-span-12">
@@ -148,16 +148,16 @@ function Proporcion({ datos, verTickets }: { datos: ResumenEjecutivo; verTickets
   const porcentaje = new Intl.NumberFormat('es-PE', { style: 'percent', maximumFractionDigits: 1 })
   return <div className="space-y-2">
     <div className="flex flex-wrap justify-between gap-2 text-sm">
-      <button className="font-semibold hover:underline" onClick={() => verTickets('Tickets abiertos', { solo_abiertos: true })}>
-        <span className="mr-2 inline-block size-2.5 rounded-sm bg-resumen-abierto" aria-hidden />
+      <button className="inline-flex items-center gap-2 font-semibold hover:underline" onClick={() => verTickets('Tickets abiertos', { solo_abiertos: true })}>
+        <span className="inline-block size-3 rounded-full bg-resumen-abierto shadow-[0_0_6px_rgba(59,122,217,0.3)]" aria-hidden />
         {numero(datos.abiertos)} abiertos · {porcentaje.format(abiertos / 100)}
       </button>
-      <button className="font-semibold hover:underline" onClick={() => verTickets('Tickets cerrados', { estado: 'cerrado' })}>
-        <span className="mr-2 inline-block size-2.5 rounded-sm bg-resumen-cerrado" aria-hidden />
+      <button className="inline-flex items-center gap-2 font-semibold hover:underline" onClick={() => verTickets('Tickets cerrados', { estado: 'cerrado' })}>
+        <span className="inline-block size-3 rounded-full bg-resumen-cerrado shadow-[0_0_6px_rgba(34,166,122,0.3)]" aria-hidden />
         {numero(datos.cerrados)} cerrados · {porcentaje.format(cerrados / 100)}
       </button>
     </div>
-    <div className="flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+    <div className="resumen-barra-proporcion" aria-hidden>
       <span className="bg-resumen-abierto" style={{ width: `${abiertos}%` }} /><span className="bg-resumen-cerrado" style={{ width: `${cerrados}%` }} />
     </div>
   </div>
@@ -172,9 +172,10 @@ function Inventario({ datos, ubicacion, puedeVer, abrirInventario, verFallas }: 
 }) {
   const gestion = datos.gestion
   const estados = [
-    { etiqueta: 'Operativos', estado: estadoRegistrado(gestion, 'operativo') },
-    { etiqueta: 'En reparación', estado: estadoRegistrado(gestion, 'en reparación') },
-  ]
+    { etiqueta: 'Operativos', estado: estadoRegistrado(gestion, 'operativo'), tono: 'exito' },
+    { etiqueta: 'En reparación', estado: estadoRegistrado(gestion, 'en reparación'), tono: 'aviso' },
+    { etiqueta: 'Inoperativos', estado: estadoRegistrado(gestion, 'inoperativo'), tono: 'peligro' },
+  ] as const
   const destacados = new Set(estados.map(item => item.estado?.estado))
   const restantes = gestion.inventario.filter(item => !destacados.has(item.estado ?? undefined) || !item.estado)
   const total = gestion.inventario.reduce((suma, item) => suma + item.total, 0)
@@ -182,13 +183,12 @@ function Inventario({ datos, ubicacion, puedeVer, abrirInventario, verFallas }: 
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
       <IndicadorResumen compacto etiqueta="Registrados" valor={total} icono={HardDrive}
         alAbrir={puedeVer ? () => abrirInventario('Equipos registrados', ubicacion) : undefined} />
-      {estados.map(({ etiqueta, estado }) => <IndicadorResumen key={etiqueta} compacto etiqueta={etiqueta}
-        valor={estado?.total} icono={HardDrive} detalle={estado ? undefined : 'Estado sin registrar'}
+      {estados.map(({ etiqueta, estado, tono }) => <IndicadorResumen key={etiqueta} compacto etiqueta={etiqueta}
+        valor={estado?.total} icono={HardDrive} tono={tono} detalle={estado ? undefined : 'Estado sin registrar'}
         alAbrir={puedeVer && estado ? () => abrirInventario(etiqueta, { estado: estado.estado }) : undefined} />)}
-      <IndicadorResumen compacto etiqueta="Obsolescencia" valor={undefined} icono={HardDrive} detalle="Sin registro de evaluaciones confirmadas" />
       <IndicadorResumen compacto etiqueta="Equipos con falla física confirmada" valor={datos.fallas} icono={Wrench}
         tono={datos.fallas ? 'peligro' : undefined} alAbrir={verFallas} />
-      <IndicadorResumen compacto etiqueta="Datos pendientes" valor={gestion.inventario_faltantes} icono={ListChecks}
+      <IndicadorResumen compacto etiqueta="Datos pendientes" valor={gestion.inventario_faltantes} icono={ListChecks} tono="aviso"
         alAbrir={puedeVer ? () => abrirInventario('Equipos con datos pendientes', { solo_faltantes: true }) : undefined} />
     </div>
     {restantes.length ? <details className="mt-3 text-sm">
@@ -210,8 +210,8 @@ function Atencion({ datos, filtros, verTickets }: { datos: ResumenEjecutivo; fil
   return <Panel titulo="Atención prioritaria" descripcion="Casos abiertos que requieren intervención · ubicación seleccionada.">
     <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo de atención">
       {ATENCION.map((item, i) => <button key={item.clave} type="button" aria-pressed={i === vista}
-        className={cn('min-h-9 rounded-lg border px-2.5 text-sm font-semibold', i === vista ? 'border-primary/40 bg-primary-soft text-primary-strong' : 'border-border hover:bg-muted')}
-        onClick={() => setVista(i)}>{item.etiqueta} · {numero(datos[item.clave])}</button>)}
+        className="atencion-boton"
+        onClick={() => setVista(i)}>{item.etiqueta} <span className="atencion-numero">{numero(datos[item.clave])}</span></button>)}
     </div>
     {urgentes.isPending ? <SkeletonPanel filas={3} /> : urgentes.isError ? <ErrorState compacto mensaje="No pudimos cargar las prioridades."
       alReintentar={() => void urgentes.refetch()} /> : urgentes.data?.items.length ? <ul className="mt-2 divide-y divide-border">
@@ -283,7 +283,7 @@ function FilaTecnico({ tecnico }: { tecnico: ItemPanelEquipo }) {
 
 function Satisfaccion({ promedio, cantidad, periodo, abrir }: { promedio: number | null; cantidad: number; periodo: string; abrir: () => void }) {
   return <Panel titulo="Satisfacción de atención" descripcion={periodo}>
-    <button onClick={abrir} className="group flex w-full min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-2 p-3 text-left hover:border-primary">
+    <button onClick={abrir} className="resumen-satisfaccion group flex w-full min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-2 p-3 text-left hover:border-primary">
       <span className="min-w-0">
         <span className="block text-3xl font-bold tabular-nums">{promedio == null ? '—' : `${numero(promedio)}/5`}</span>
         <span className="text-sm text-muted-foreground">{cantidad ? `${numero(cantidad)} valoraciones` : 'Sin valoraciones en el periodo'}</span>

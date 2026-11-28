@@ -657,7 +657,7 @@ async def revisar_senal_analitica(datos: RevisionSenalIA, sesion: DependeUsuario
 async def resumen_panel(
     sesion: DependeUsuario,
     modo: Literal["general", "ejecutivo"] = "general",
-    dias: Literal["7", "30", "90"] = "30",
+    dias: Literal["7", "30", "90", "0"] = "30",
     zona_id: str | None = None,
     oficina_id: str | None = None,
 ):

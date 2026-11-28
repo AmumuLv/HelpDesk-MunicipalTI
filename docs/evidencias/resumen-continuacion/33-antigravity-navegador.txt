@@ -1,0 +1,50 @@
+﻿2026-11-28T17:35:20.4222622-05:00
+b0e8125
+Comando: npm run build -- --emptyOutDir=false
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+npm run lint
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+$env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; $env:CICLO_CAPTURAS=Join-Path $env:LOCALAPPDATA 'HelpDesk-MunicipalTI\evidencias\resumen-continuacion'; npx playwright test pruebas/revision-integral.spec.ts --grep 'panel de oficina|resumen filtra|evolución abre|Resumen muestra todo'
+[WebServer] (node:28668) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:17376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+  ok 1 [chromium] › pruebas\revision-integral.spec.ts:7:1 › el panel de oficina muestra exactamente el total del ranking (11.3s)
+  x  2 [chromium] › pruebas\revision-integral.spec.ts:36:1 › el resumen filtra, pagina y conserva la vista al cerrar el detalle (2.3s)
+  ok 3 [chromium] › pruebas\revision-integral.spec.ts:68:1 › la evolución abre los cierres por fecha y conserva la oficina filtrada (2.9s)
+  ok 4 [chromium] › pruebas\revision-integral.spec.ts:88:1 › Resumen muestra todo el historial por mes y abre los equipos inoperativos (2.8s)
+
+
+  1) [chromium] › pruebas\revision-integral.spec.ts:36:1 › el resumen filtra, pagina y conserva la vista al cerrar el detalle 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog').getByRole('navigation', { name: 'Paginación' }).getByText('11', { exact: true })
+    Expected: visible
+    Error: strict mode violation: getByRole('dialog').getByRole('navigation', { name: 'Paginación' }).getByText('11', { exact: true }) resolved to 2 elements:
+        1) <span class="font-semibold">11</span> aka getByText('11', { exact: true }).nth(1)
+        2) <span class="min-w-0 truncate">11</span> aka getByRole('button', { name: '11' })
+
+    Call log:
+      - Expect "toBeVisible" getByRole('dialog').getByRole('navigation', { name: 'Paginación' }).getByText('11', { exact: true }) with timeout 15000ms
+      - waiting for getByRole('dialog').getByRole('navigation', { name: 'Paginación' }).getByText('11', { exact: true })
+
+
+      44 |   await expect(total).toHaveText(/\d+ registros/)
+      45 |   await panel.getByRole('button', { name: 'Siguiente' }).click()
+    > 46 |   await expect(panel.getByRole('navigation', { name: 'Paginación' }).getByText('11', { exact: true })).toBeVisible()
+         |                                                                                                        ^
+      47 |   await panel.getByLabel('Ordenar resultados').selectOption('antiguos')
+      48 |   await expect(panel.getByRole('navigation', { name: 'Paginación' }).getByText('1', { exact: true }).first()).toBeVisible()
+      49 |   await panel.getByLabel('Buscar en el detalle').fill('Ticket inexistente xqz')
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:46:104
+
+    Error Context: test-results\revision-integral-el-resum-b0bf9--vista-al-cerrar-el-detalle-chromium\error-context.md
+
+  1 failed
+    [chromium] › pruebas\revision-integral.spec.ts:36:1 › el resumen filtra, pagina y conserva la vista al cerrar el detalle 
+  3 passed (27.2s)
+Código de salida: 1

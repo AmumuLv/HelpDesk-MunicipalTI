@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from calendar import monthrange
 from datetime import timedelta
 from typing import Any
 
@@ -95,10 +96,18 @@ async def resumen(sesion) -> dict[str, Any]:
 async def resumen_ejecutivo(sesion, dias: int, ubicacion: dict) -> dict[str, Any]:
     hoy = local_date()
     ahora = utcnow()
-    filtros = {**ubicacion, "fecha_desde": hoy - timedelta(days=dias - 1), "fecha_hasta": hoy}
+    mensual = dias == 0
+    alcance_actual = ticket_service.consulta_listado(ubicacion, usuario=sesion.usuario, momento=ahora)
+    if mensual:
+        fechas_historicas = ticket_service.consulta_listado({**ubicacion, "fecha_hasta": hoy}, usuario=sesion.usuario, momento=ahora)
+        primero = await get_db().tickets.find_one(fechas_historicas, {"creado_en": 1}, sort=[("creado_en", 1)])
+        fecha_desde = local_date(primero["creado_en"]) if primero else hoy
+    else:
+        fecha_desde = hoy - timedelta(days=dias - 1)
+    filtros = {**ubicacion, "fecha_desde": fecha_desde, "fecha_hasta": hoy}
     criterio = ticket_service.consulta_listado(filtros, usuario=sesion.usuario, momento=ahora)
     gestion, cierres = await _indicadores_gestion(
-        criterio, filtros, ubicacion=ubicacion, incluir_codigos=sesion.tiene("equipos.ver"),
+        criterio, filtros, ubicacion=ubicacion, incluir_codigos=sesion.tiene("equipos.ver"), mensual=mensual,
     )
     criterios_operativos = {
         "criticos": {"vista": "criticos"},
@@ -117,13 +126,12 @@ async def resumen_ejecutivo(sesion, dias: int, ubicacion: dict) -> dict[str, Any
         {"$match": ticket_service.consulta_listado({**filtros, "falla_fisica_confirmada": True}, usuario=sesion.usuario)},
         {"$group": {"_id": "$activo_diagnostico_id"}}, {"$count": "total"},
     ]
-    alcance_actual = ticket_service.consulta_listado(ubicacion, usuario=sesion.usuario, momento=ahora)
     (operacion,) = await agregar("tickets", [{"$match": alcance_actual}, {"$facet": facet}], maxTimeMS=8000)
     por_cierre = ticket_service.consulta_listado({**filtros, "fecha_por": "cierre"}, usuario=sesion.usuario, momento=ahora)
     cerrados = await agregar("tickets", [
         {"$match": por_cierre},
         {"$group": {
-            "_id": _fecha_local({"$ifNull": ["$cerrado_en", "$resuelto_en"]}),
+            "_id": _fecha_local({"$ifNull": ["$cerrado_en", "$resuelto_en"]}, mensual=mensual),
             "total": {"$sum": 1},
         }},
     ], maxTimeMS=8000)
@@ -143,8 +151,8 @@ async def resumen_ejecutivo(sesion, dias: int, ubicacion: dict) -> dict[str, Any
     }
 
 
-def _fecha_local(fecha):
-    return {"$dateToString": {"format": "%Y-%m-%d", "date": fecha, "timezone": business_tz().key}}
+def _fecha_local(fecha, *, mensual=False):
+    return {"$dateToString": {"format": "%Y-%m-01" if mensual else "%Y-%m-%d", "date": fecha, "timezone": business_tz().key}}
 
 
 def _redondear(valor, decimales):
@@ -152,7 +160,7 @@ def _redondear(valor, decimales):
 
 
 async def _indicadores_gestion(
-    consulta: dict, periodo: dict, *, ubicacion: dict | None = None, incluir_codigos: bool = False,
+    consulta: dict, periodo: dict, *, ubicacion: dict | None = None, incluir_codigos: bool = False, mensual: bool = False,
 ) -> tuple[dict, dict]:
     dimensiones = {
         "oficinas": ("oficina_id", "oficina_nombre"),
@@ -181,7 +189,7 @@ async def _indicadores_gestion(
             {"$sort": {"total": -1, "_id": 1}}, {"$limit": 5},
         ]
     agrupaciones["dias"] = [{"$group": {
-        "_id": _fecha_local("$creado_en"),
+        "_id": _fecha_local("$creado_en", mensual=mensual),
         "total": {"$sum": 1},
     }}]
     agrupaciones["estados"] = [{"$group": {"_id": "$estado", "total": {"$sum": 1}}}]
@@ -210,7 +218,16 @@ async def _indicadores_gestion(
     cierres = next(iter(tablero.get("cierres", [])), {})
     desde, hasta = periodo["fecha_desde"], periodo["fecha_hasta"]
     por_dia = {fila["_id"]: fila["total"] for fila in tablero.get("dias", [])}
-    dias = [(desde + timedelta(days=i)).isoformat() for i in range((hasta - desde).days + 1)]
+    if mensual:
+        serie = []
+        mes = desde.replace(day=1)
+        while mes <= hasta:
+            fin = mes.replace(day=monthrange(mes.year, mes.month)[1])
+            serie.append({"fecha": mes.isoformat(), "hasta": min(fin, hasta).isoformat(), "valor": por_dia.get(mes.isoformat(), 0)})
+            mes = fin + timedelta(days=1)
+    else:
+        dias = [(desde + timedelta(days=i)).isoformat() for i in range((hasta - desde).days + 1)]
+        serie = [{"fecha": dia, "valor": por_dia.get(dia, 0)} for dia in dias]
     sin_nombre = [f["_id"] for f in tablero.get("conjuntos", []) if not f.get("nombre")]
     if sin_nombre:
         nombres = {c["_id"]: c.get("nombre") async for c in db.conjuntos.find({"_id": {"$in": sin_nombre}}, {"nombre": 1})}
@@ -225,7 +242,7 @@ async def _indicadores_gestion(
     return {
         "desde": periodo["fecha_desde"], "hasta": periodo["fecha_hasta"],
         "valoraciones": cierres.get("valoraciones", 0),
-        "serie": [{"fecha": dia, "valor": por_dia.get(dia, 0)} for dia in dias],
+        "serie": serie,
         "estados_inventario_configurados": await catalogo_service.listar("estados_activo"),
         "dimensiones": {grupo: [
             {"valor": str(f["_id"]), "nombre": f.get("nombre") or "Sin nombre registrado", "total": f["total"],

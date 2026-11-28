@@ -28,16 +28,22 @@ export function ResumenGraficos({ datos, base, alcance, abrir }: Props) {
   const [lugar, setLugar] = useState('oficinas')
   const serie = datos.gestion.serie ?? []
   const filas = datos.gestion.dimensiones
-  const verDia = (fecha: string, cierre: boolean) => {
+  const porMes = serie.some(punto => punto.hasta)
+  const formatoMes = new Intl.DateTimeFormat('es-PE', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+  const etiquetaFecha = (fecha: string) => porMes ? formatoMes.format(new Date(`${fecha}T12:00:00Z`)) : fechaNumerica(fecha)
+  const verPeriodo = (fecha: string, cierre: boolean) => {
+    const hasta = serie.find(punto => punto.fecha === fecha)?.hasta ?? fecha
+    const desde = base.fecha_desde && base.fecha_desde > fecha ? base.fecha_desde : fecha
+    const titulo = `Tickets ${cierre ? 'cerrados' : 'creados'} ${porMes ? 'en el mes' : 'el día'}`
     abrir({
-      tipo: 'tickets', titulo: cierre ? 'Tickets cerrados el día' : 'Tickets creados el día',
-      filtros: { ...base, fecha_desde: fecha, fecha_hasta: fecha, fecha_por: cierre ? 'cierre' : 'creacion' },
-      contexto: [fechaNumerica(fecha), alcance].join(' · '),
+      tipo: 'tickets', titulo,
+      filtros: { ...base, fecha_desde: desde, fecha_hasta: hasta, fecha_por: cierre ? 'cierre' : 'creacion' },
+      contexto: [etiquetaFecha(fecha), alcance].join(' · '),
     })
   }
   return <>
     <div className="min-w-0 xl:col-span-7">
-      <Panel titulo="Evolución de incidencias" descripcion="Movimientos de creación y cierre por fecha de cada evento.">
+      <Panel titulo="Evolución de incidencias" descripcion={porMes ? 'Tickets creados y cerrados por mes desde el primer registro.' : 'Movimientos de creación y cierre por fecha de cada evento.'}>
         <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
           <button className="hover:underline" onClick={() => abrir({ tipo: 'tickets', titulo: 'Tickets creados en el periodo', filtros: base, contexto: alcance })}>
             <Leyenda tono="bg-resumen-abierto" titulo={`${numero(datos.total)} creados`} />
@@ -52,31 +58,31 @@ export function ResumenGraficos({ datos, base, alcance, abrir }: Props) {
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <BarChart data={serie} margin={{ top: 5, left: -22, right: 8 }}>
               <CartesianGrid stroke="var(--color-border)" vertical={false} strokeDasharray="3 3" />
-              <XAxis dataKey="fecha" tickFormatter={(valor: string) => fechaNumerica(valor).slice(0, 5)}
+              <XAxis dataKey="fecha" tickFormatter={(valor: string) => porMes ? etiquetaFecha(valor) : fechaNumerica(valor).slice(0, 5)}
                 tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }} minTickGap={20} />
               <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }} />
-              <Tooltip isAnimationActive={false} labelFormatter={valor => fechaNumerica(String(valor))}
+              <Tooltip isAnimationActive={false} labelFormatter={valor => etiquetaFecha(String(valor))}
                 contentStyle={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)', borderRadius: 8 }}
                 labelStyle={{ color: 'var(--color-foreground)' }} itemStyle={{ color: 'var(--color-foreground)' }} />
-              <Bar dataKey="valor" name="Creados" fill="var(--color-resumen-abierto)" radius={[3, 3, 0, 0]} isAnimationActive={false}
-                className="cursor-pointer" onClick={punto => { if (punto.payload?.fecha) verDia(punto.payload.fecha, false) }} />
-              <Bar dataKey="cerrados" name="Cerrados" fill="var(--color-resumen-cerrado)" radius={[3, 3, 0, 0]} isAnimationActive={false}
-                className="cursor-pointer" onClick={punto => { if (punto.payload?.fecha) verDia(punto.payload.fecha, true) }} />
+              <Bar dataKey="valor" name="Creados" fill="var(--color-resumen-abierto)" radius={[4, 4, 0, 0]} isAnimationActive={false}
+                className="cursor-pointer" onClick={punto => { if (punto.payload?.fecha) verPeriodo(punto.payload.fecha, false) }} />
+              <Bar dataKey="cerrados" name="Cerrados" fill="var(--color-resumen-cerrado)" radius={[4, 4, 0, 0]} isAnimationActive={false}
+                className="cursor-pointer" onClick={punto => { if (punto.payload?.fecha) verPeriodo(punto.payload.fecha, true) }} />
             </BarChart>
           </ResponsiveContainer>
         </div>
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer font-semibold text-primary-strong">Consultar cantidades por día</summary>
+          <summary className="cursor-pointer font-semibold text-primary-strong">Consultar cantidades por {porMes ? 'mes' : 'día'}</summary>
           <div className="mt-2 max-h-56 overflow-auto">
             <table className="w-full text-left">
-              <caption className="sr-only">Tickets creados y cerrados por día</caption>
+              <caption className="sr-only">Tickets creados y cerrados por {porMes ? 'mes' : 'día'}</caption>
               <thead className="sticky top-0 bg-surface-2"><tr><th scope="col">Fecha</th><th scope="col">Creados</th><th scope="col">Cerrados</th></tr></thead>
               <tbody className="divide-y divide-border">{[...serie].reverse().map(punto => <tr key={punto.fecha}>
-                <th scope="row" className="py-2 font-medium">{fechaNumerica(punto.fecha)}</th>
-                <td><button className="min-h-8 min-w-8 text-primary-strong hover:underline" aria-label={`${punto.valor} creados el ${fechaNumerica(punto.fecha)}`}
-                  onClick={() => verDia(punto.fecha, false)}>{numero(punto.valor)}</button></td>
-                <td><button className="min-h-8 min-w-8 text-primary-strong hover:underline" aria-label={`${punto.cerrados ?? 0} cerrados el ${fechaNumerica(punto.fecha)}`}
-                  onClick={() => verDia(punto.fecha, true)}>{numero(punto.cerrados ?? 0)}</button></td>
+                <th scope="row" className="py-2 font-medium">{etiquetaFecha(punto.fecha)}</th>
+                <td><button className="min-h-8 min-w-8 text-primary-strong hover:underline" aria-label={`${punto.valor} creados ${porMes ? 'en' : 'el'} ${etiquetaFecha(punto.fecha)}`}
+                  onClick={() => verPeriodo(punto.fecha, false)}>{numero(punto.valor)}</button></td>
+                <td><button className="min-h-8 min-w-8 text-primary-strong hover:underline" aria-label={`${punto.cerrados ?? 0} cerrados ${porMes ? 'en' : 'el'} ${etiquetaFecha(punto.fecha)}`}
+                  onClick={() => verPeriodo(punto.fecha, true)}>{numero(punto.cerrados ?? 0)}</button></td>
               </tr>)}</tbody>
             </table>
           </div>
@@ -147,9 +153,9 @@ function Distribucion({ filas, campo, base, alcance, abrir }: {
             className="flex w-full items-start justify-between gap-2 text-left text-sm font-semibold hover:text-primary-strong hover:underline">
             <span className="min-w-0 break-words">{fila.nombre}</span><span className="shrink-0 tabular-nums">{numero(fila.total)}</span>
           </button>
-          <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
-            <span className="bg-resumen-abierto" style={{ width: `${100 * (fila.abiertos ?? 0) / max}%` }} />
-            <span className="bg-resumen-cerrado" style={{ width: `${100 * (fila.cerrados ?? 0) / max}%` }} />
+          <div className="flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+            <span className="bg-resumen-abierto transition-all duration-300" style={{ width: `${100 * (fila.abiertos ?? 0) / max}%` }} />
+            <span className="bg-resumen-cerrado transition-all duration-300" style={{ width: `${100 * (fila.cerrados ?? 0) / max}%` }} />
           </div>
           <div className="mt-1 flex flex-wrap gap-x-4 text-sm text-muted-foreground">
             <button className="hover:underline" onClick={() => ver('Abiertos', { solo_abiertos: true })}>{numero(fila.abiertos ?? 0)} abiertos</button>
@@ -185,8 +191,8 @@ function Ranking({ filas, campo, base, alcance, abrir }: {
           </span>
         </span>
         {detalle ? <span className="mt-0.5 block break-words text-sm text-muted-foreground">{detalle}</span> : null}
-        <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-          <span className="block h-full rounded-full bg-resumen-abierto opacity-75" style={{ width: `${100 * fila.total / max}%` }} />
+        <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+          <span className="block h-full rounded-full bg-resumen-abierto transition-all duration-300" style={{ width: `${100 * fila.total / max}%` }} />
         </span>
       </button>
     </li>
