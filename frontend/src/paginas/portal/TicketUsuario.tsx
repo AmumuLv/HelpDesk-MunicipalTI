@@ -179,9 +179,9 @@ export function TicketUsuario() {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"><span className="size-2 rounded-full bg-success" aria-hidden="true" /><span>Te atiende</span>{datos.tecnico_id ? <PerfilTecnicoTicket ticketId={id!} tecnicoId={datos.tecnico_id} nombre={datos.tecnico_nombre} tieneFoto={datos.tecnico_tiene_foto} /> : <strong>{datos.tecnico_nombre}</strong>}<span className="text-muted-foreground">· Soporte TI</span></div>
       ) : null}
 
-      {datos.diagnostico_causa ? <Panel titulo="Causa identificada por TI">
-        <p className="break-words text-sm">{datos.diagnostico_causa}</p>
-      </Panel> : null}
+      {datos.estado === 'en_espera' ? <p className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning-strong">
+        La atención está en espera. Te avisaremos cuando el equipo TI retome la incidencia.
+      </p> : null}
       {datos.nota_resolucion ? (
         <Panel titulo={<span className="flex items-center gap-2 text-success-strong"><CheckCircle2 size={23} />Resultado de la atención</span>} className="portal-resultado border-success-borde shadow-md">
           <p className="break-words text-base leading-relaxed whitespace-pre-line">{datos.nota_resolucion}</p>

@@ -9,15 +9,17 @@
  * confianza y no se insinúa que falte algo.
  */
 
-import { ArrowLeft, Building2, CircleAlert, FolderOpen, Lock, MessageSquare, Pencil, Save, Sparkles, UserCheck, Users } from 'lucide-react'
+import { ArrowLeft, Building2, CircleAlert, FolderOpen, Lock, MessageSquare, Pause, Pencil, Play, Save, Sparkles, UserCheck, Users } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router-dom'
 
 import { api } from '../../api/cliente'
+import { descargarDeLaApi, nombreDeArchivo } from '../../api/descarga'
 import { useTiempoReal } from '../../api/tiempoReal'
 import {
   useNotasTicket,
+  usePreferenciaIa,
   useAjustesTicket,
   useSugerenciasTicket,
   useTecnicos,
@@ -25,18 +27,23 @@ import {
 } from '../../api/hooks'
 import type { CuerpoAsignarTicket, CuerpoCambiarEstado, CuerpoMensaje } from '../../api/tipos'
 import { EstadoBadge, PrioridadBadge, SlaBadge } from '../../componentes/dominio/Badge'
+import { CorregirDestinoTicket, type DestinoCorregido } from '../../componentes/dominio/CorregirDestinoTicket'
+import { CategoriaTicket, type DecisionCategoriaIA } from '../../componentes/dominio/CategoriaTicket'
+import { IntervencionTicket, type DatosIntervencion } from '../../componentes/dominio/IntervencionTicket'
+import { consultaAfectada } from '../../api/sincronizacion'
+import { SelectorTecnicoTicket } from '../../componentes/dominio/SelectorTecnicoTicket'
 import { AIPanel } from '../../componentes/dominio/AIPanel'
 import { ChatThread } from '../../componentes/dominio/ChatThread'
 import { Timeline } from '../../componentes/dominio/Timeline'
 import { Button } from '../../componentes/base/Button'
 import { Input, Select, Textarea } from '../../componentes/base/Campo'
-import { ConfirmDialog, DialogModal } from '../../componentes/base/Sobreposiciones'
+import { ConfirmDialog, DialogModal, Sheet } from '../../componentes/base/Sobreposiciones'
 import { ErrorState, PageHeader, Panel, SkeletonPanel } from '../../componentes/base/Estructura'
 import { AvatarTecnico } from '../../componentes/dominio/AvatarTecnico'
 import { FechasTicket } from '../../componentes/dominio/FechasTicket'
 import { fechaHora } from '../../dominio/formato'
 import { cn } from '../../lib/cn'
-import { ESTADOS, origenDe, TRANSICIONES_TICKET } from '../../dominio/estados'
+import { origenDe, TRANSICIONES_TICKET } from '../../dominio/estados'
 import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
 import { ZonaBadge } from '../../componentes/dominio/ZonaBadge'
@@ -56,22 +63,26 @@ export function TicketDetalle() {
 
   const ticket = useTicket(id)
   const ajustes = useAjustesTicket()
-  const [edicion, setEdicion] = useState<({ asunto: string; categoria: string; version_esperada?: string; confirmar_categoria?: boolean; diagnostico_causa: string; falla_fisica_confirmada: boolean } & VinculoTicket) | null>(null)
+  const [edicion, setEdicion] = useState<({ asunto: string; descripcion: string; prioridad: string; categoria: string; version_esperada?: string; confirmar_categoria?: boolean; diagnostico_causa: string; falla_fisica_confirmada: boolean } & VinculoTicket) | null>(null)
+  const [destinoCorregido, setDestinoCorregido] = useState<DestinoCorregido | null>(null)
+  const [decisionIA, setDecisionIA] = useState<DecisionCategoriaIA | null>(null)
   const [guardandoFicha, setGuardandoFicha] = useState(false)
+  const [errorEdicion, setErrorEdicion] = useState('')
   useEffect(() => { setEdicion(null) }, [id])
   const guardarFicha = async () => {
     if (!edicion || guardandoFicha || edicion.asunto.trim().length < 4) return
     setGuardandoFicha(true)
+    setErrorEdicion('')
     try {
       const { destino, activo_id, conjunto_id, ...campos } = edicion
       const vinculo = activo_id || conjunto_id || ticket.data?.activo_id || ticket.data?.conjunto_id
         ? { activo_id: destino === 'equipo' ? activo_id || null : null, conjunto_id: destino === 'conjunto' ? conjunto_id || null : null }
         : {}
-      await api.editar(`/tickets/${id}`, { ...campos, ...vinculo })
-      setEdicion(null)
+      await api.editar(`/tickets/${id}`, { ...campos, ...vinculo, ...(destinoCorregido ?? {}), ...(decisionIA ? { decision_categoria_ia: decisionIA } : {}) })
       await Promise.all([ticket.refetch(), consultas.invalidateQueries({ queryKey: ['tickets'] }), consultas.invalidateQueries({ queryKey: ['mis-tickets'] }), consultas.invalidateQueries({ queryKey: ['activos-tickets'] }), consultas.invalidateQueries({ queryKey: ['destinos-ticket'] })])
+      setEdicion(null)
       avisos.exito('Incidencia actualizada')
-    } catch (error) { avisos.desdeError(error, 'No pudimos guardar los cambios') }
+    } catch (error) { setErrorEdicion(error instanceof Error ? error.message : 'No pudimos guardar los cambios.') }
     finally { setGuardandoFicha(false) }
   }
   const datos = ticket.data
@@ -80,22 +91,30 @@ export function TicketDetalle() {
   const aceptacion = datos?.aceptacion as Aceptacion | undefined
   const notas = useNotasTicket(id)
   const tecnicos = useTecnicos()
-  // El AIPanel existe solo si hay sugerencias y la persona las quiere
-  const sugerencias = useSugerenciasTicket(id, sesion.usuario?.recomendaciones_ia === true)
+  const preferenciaIA = usePreferenciaIa()
+  const [panelIA, setPanelIA] = useState<'similares' | 'otras' | null>(null)
+  const permiteIA = preferenciaIA.data?.recomendaciones_visibles === true
+  const sugerencias = useSugerenciasTicket(id, permiteIA && panelIA === 'otras')
+  const similares = useQuery({
+    queryKey: ['ticket', id, 'soluciones-similares'],
+    enabled: Boolean(id) && permiteIA && panelIA === 'similares',
+    queryFn: () => api.obtener<{ items: SolucionSimilar[] }>(`/tickets/${id}/ia/soluciones-similares`),
+    retry: false,
+  })
 
   const [mensaje, setMensaje] = useState('')
   const [nota, setNota] = useState('')
   const [tecnicoId, setTecnicoId] = useState('')
-  const [nuevoEstado, setNuevoEstado] = useState('')
-  const [notaResolucion, setNotaResolucion] = useState('')
+  const [pausaMotivo, setPausaMotivo] = useState('')
+  const [mostrarAsignacion, setMostrarAsignacion] = useState(false)
   const [enviandoMensaje, setEnviandoMensaje] = useState(false)
   const [guardandoNota, setGuardandoNota] = useState(false)
   const [asignando, setAsignando] = useState(false)
   const [cambiandoEstado, setCambiandoEstado] = useState(false)
   const [confirmarEstado, setConfirmarEstado] = useState(false)
-  const [confirmarCierre, setConfirmarCierre] = useState(false)
+  const [intervencion, setIntervencion] = useState<'finalizar' | 'avance' | 'equipo' | 'obsolescencia' | null>(null)
   const [confirmarReapertura, setConfirmarReapertura] = useState(false)
-  const [solucionCierre, setSolucionCierre] = useState('')
+
 
   useEffect(() => {
     if (datos) document.title = `${datos.codigo} · Mesa de Ayuda TI`
@@ -166,9 +185,10 @@ export function TicketDetalle() {
     if (!id || !tecnicoId) return
     setAsignando(true)
     try {
-      const cuerpo: CuerpoAsignarTicket = { tecnico_id: tecnicoId, confirmar_fuera_de_horario: true }
+      const cuerpo: CuerpoAsignarTicket = { tecnico_id: tecnicoId, confirmar_fuera_de_horario: true, iniciar_atencion: false }
       await api.crear(`/tickets/${id}/asignar`, cuerpo)
       await refrescarTrasCambio()
+      setMostrarAsignacion(false)
       const tecnico = tecnicos.data?.items.find((item) => item.id === tecnicoId)
       avisos.exito(tecnico ? `Ticket asignado a ${tecnico.nombre}` : 'Ticket asignado')
     } catch (fallo) {
@@ -178,18 +198,17 @@ export function TicketDetalle() {
     }
   }
 
-  const cambiarEstado = async () => {
-    if (!id || !nuevoEstado) return
+  const cambiarEstado = async (estado: string) => {
+    if (!id || cambiandoEstado || estado === 'en_espera' && !pausaMotivo.trim()) return
     setCambiandoEstado(true)
     try {
       const cuerpo: CuerpoCambiarEstado = {
-        estado: nuevoEstado,
-        ...(nuevoEstado === 'cerrado' && notaResolucion.trim() ? { nota_resolucion: notaResolucion.trim() } : {}),
+        estado,
+        ...(estado === 'en_espera' ? { pausa_motivo: pausaMotivo.trim() } : {}),
       }
       await api.crear(`/tickets/${id}/estado`, cuerpo)
       setConfirmarEstado(false)
-      setNuevoEstado('')
-      setNotaResolucion('')
+      setPausaMotivo('')
       await refrescarTrasCambio()
       avisos.exito('Estado actualizado')
     } catch (fallo) {
@@ -199,23 +218,16 @@ export function TicketDetalle() {
     }
   }
 
-  const cerrarTicket = async () => {
-    if (!id || (['nuevo', 'en_progreso', 'en_espera'].includes(datos?.estado ?? '') && !solucionCierre.trim())) return
-    setCambiandoEstado(true)
+  const guardarIntervencion = async (datos: DatosIntervencion, cerrar: boolean) => {
+    if (!id) return
     try {
-      await api.crear(`/tickets/${id}/estado`, {
-        estado: 'cerrado',
-        ...(solucionCierre.trim() ? { nota_resolucion: solucionCierre.trim() } : {}),
-      })
-      setConfirmarCierre(false)
-      setSolucionCierre('')
+      if (cerrar) await api.crear(`/tickets/${id}/estado`, { estado: 'cerrado', nota_resolucion: datos.trabajo, intervencion: datos })
+      else await api.crear(`/tickets/${id}/intervencion`, datos)
+      setIntervencion(null)
+      void consultas.invalidateQueries({ predicate: query => consultaAfectada(query, new Set(['equipos', 'tickets'])) })
       await refrescarTrasCambio()
-      avisos.exito('Ticket cerrado')
-    } catch (fallo) {
-      avisos.desdeError(fallo)
-    } finally {
-      setCambiandoEstado(false)
-    }
+      avisos.exito(cerrar ? 'Ticket cerrado' : 'Intervención guardada')
+    } catch (fallo) { avisos.desdeError(fallo) }
   }
 
   const reabrirTicket = async () => {
@@ -249,13 +261,13 @@ export function TicketDetalle() {
     <>
       <PageHeader
         titulo={datos.codigo}
-        descripcion="Detalle de la incidencia"
+        descripcion={<span className="text-base font-semibold text-foreground">{datos.asunto}</span>}
         migas={[
           { texto: 'Panel', enlace: '/panel' },
           { texto: 'Tickets', enlace: '/panel/tickets' },
           { texto: datos.codigo },
         ]}
-        acciones={
+        acciones={<>
           <Button asChild variante="secundario">
             <Link to={origenExplorador?.url ?? '/panel/tickets'}
               state={origenExplorador ? { posicionTickets: origenExplorador.posicion } : undefined} className="flex items-center gap-2">
@@ -263,7 +275,12 @@ export function TicketDetalle() {
               Volver a la bandeja
             </Link>
           </Button>
-        }
+          {datos.estado !== 'cerrado' ? <>
+            {(TRANSICIONES_TICKET[datos.estado] ?? []).includes('en_progreso') ? <Button icono={<Play size={16} aria-hidden />} cargando={cambiandoEstado} onClick={() => void cambiarEstado('en_progreso')}>{datos.estado === 'en_espera' ? 'Reanudar' : 'Iniciar atención'}</Button> : null}
+                  {(TRANSICIONES_TICKET[datos.estado] ?? []).includes('en_espera') ? <Button icono={<Pause size={16} aria-hidden />} disabled={cambiandoEstado} onClick={() => setConfirmarEstado(true)}>Poner en espera</Button> : null}
+            {datos.puede_cerrar ? <Button variante="primario" disabled={cambiandoEstado || asignando} onClick={() => setIntervencion('finalizar')}>Finalizar</Button> : null}
+          </> : datos.puede_reabrir !== false ? <Button onClick={() => setConfirmarReapertura(true)}>Reabrir ticket</Button> : null}
+        </>}
       />
 
       {/*
@@ -310,33 +327,45 @@ export function TicketDetalle() {
             <div className="flex items-start gap-3 border-b border-border bg-warning-soft/40 p-4 sm:p-5">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-warning/30 bg-warning-soft text-warning-strong"><CircleAlert size={22} aria-hidden="true" /></span>
               <div className="min-w-0 flex-1">
-                <p className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">Incidencia reportada</p>
-                <h2 className="mt-1 break-words text-xl font-bold leading-snug [overflow-wrap:anywhere] sm:text-2xl">{datos.asunto}</h2>
+                <h2 className="text-lg font-bold">Incidencia reportada</h2>
               </div>
-              {!edicion ? <Button tamano="sm" variante="fantasma" icono={<Pencil size={15} />} onClick={() => setEdicion({ version_esperada: datos.actualizado_en, asunto: datos.asunto, categoria: datos.categoria ?? '', alcance_incidencia: datos.alcance_incidencia ?? (datos.activo_id ? 'equipo' : datos.conjunto_id ? 'conjunto' : 'pendiente'), sistema_afectado: datos.sistema_afectado ?? '', diagnostico_causa: datos.diagnostico_causa ?? '', falla_fisica_confirmada: datos.falla_fisica_confirmada ?? false, activo_id: datos.activo_id ?? '', conjunto_id: datos.conjunto_id ?? '', destino: datos.activo_id ? 'equipo' : datos.conjunto_id ? 'conjunto' : 'ninguna' })}>Editar</Button> : null}
+              {!edicion && datos.puede_editar !== false ? <Button tamano="sm" variante="fantasma" disabled={cambiandoEstado || asignando} icono={<Pencil size={15} />} onClick={() => { setErrorEdicion(''); setDestinoCorregido(null); setDecisionIA(null); setEdicion({ version_esperada: datos.actualizado_en, asunto: datos.asunto, descripcion: datos.descripcion ?? '', prioridad: datos.prioridad, categoria: datos.categoria ?? '', alcance_incidencia: datos.alcance_incidencia ?? (datos.activo_id ? 'equipo' : datos.conjunto_id ? 'conjunto' : 'pendiente'), sistema_afectado: datos.sistema_afectado ?? '', diagnostico_causa: datos.diagnostico_causa ?? '', falla_fisica_confirmada: datos.falla_fisica_confirmada ?? false, activo_id: datos.activo_id ?? '', conjunto_id: datos.conjunto_id ?? '', destino: datos.activo_id ? 'equipo' : datos.conjunto_id ? 'conjunto' : 'ninguna' }) }}>Editar</Button> : null}
             </div>
             <div className="p-4 sm:p-5">
-            {edicion ? <div className="mb-5 flex flex-col gap-3 border-b border-border pb-4">
-              <Input etiqueta="Título de la incidencia" value={edicion.asunto} minLength={4} maxLength={200} onChange={evento => setEdicion({ ...edicion, asunto: evento.target.value })} />
-              <Select etiqueta="Categoría" value={edicion.categoria} placeholder="Sin categoría" opciones={[...new Set([...(ajustes.data?.categorias ?? []), ...(datos.categoria ? [datos.categoria] : [])])].map(categoria => ({ valor: categoria, etiqueta: categoria }))} onChange={evento => setEdicion({ ...edicion, categoria: evento.target.value, confirmar_categoria: false })} />
+            {edicion ? <Sheet abierto alCerrar={() => { if (!guardandoFicha) setEdicion(null) }} titulo="Editar ticket" ancho="lg" className="right-0" cerrarFuera={false}><div className="flex flex-col gap-4">
+              <Input etiqueta="Título de la incidencia" value={edicion.asunto} minLength={4} maxLength={200} onChange={evento => { setDecisionIA(null); setEdicion({ ...edicion, asunto: evento.target.value }) }} />
+              <Textarea etiqueta="Descripción" maxLength={4000} filas={4} value={edicion.descripcion} onChange={evento => { setDecisionIA(null); setEdicion({ ...edicion, descripcion: evento.target.value }) }} />
+              <CategoriaTicket categorias={ajustes.data?.categorias ?? []} valor={edicion.categoria}
+                asunto={edicion.asunto} descripcion={edicion.descripcion} edicion activo={edicion.asunto.trim() !== datos.asunto.trim() || edicion.descripcion.trim() !== (datos.descripcion ?? '').trim()}
+                alEvaluar={setDecisionIA} alCambiar={categoria => setEdicion({ ...edicion, categoria, confirmar_categoria: false })} />
+              <Select etiqueta="Prioridad" value={edicion.prioridad} opciones={[{ valor: 'baja', etiqueta: 'Baja' }, { valor: 'media', etiqueta: 'Media' }, { valor: 'alta', etiqueta: 'Alta' }, { valor: 'critica', etiqueta: 'Crítica' }]}
+                onChange={evento => setEdicion({ ...edicion, prioridad: evento.target.value })} />
               {edicion.categoria ? <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={edicion.confirmar_categoria ?? false}
                   onChange={evento => setEdicion({ ...edicion, confirmar_categoria: evento.target.checked })} />
                 Confirmar esta categoría para el aprendizaje local
               </label> : null}
-              <EditorVinculoTicket categoria={edicion.categoria} ticket={datos} valor={edicion} alCambiar={valor => setEdicion({
+              {sesion.usuario?.rol === 'administrador' || sesion.usuario?.id === datos.tecnico_id || !datos.tecnico_id && sesion.puede('tickets.asignar_si_mismo') ? <CorregirDestinoTicket alCambiar={destino => {
+                setDestinoCorregido(destino)
+                setEdicion(anterior => anterior ? { ...anterior, activo_id: destino ? '' : datos.activo_id ?? '', conjunto_id: destino ? '' : datos.conjunto_id ?? '',
+                  destino: destino ? 'ninguna' : datos.activo_id ? 'equipo' : datos.conjunto_id ? 'conjunto' : 'ninguna', falla_fisica_confirmada: destino ? false : Boolean(datos.falla_fisica_confirmada) } : anterior)
+              }} /> : null}
+              {!destinoCorregido || destinoCorregido.afectado_id || destinoCorregido.oficina_id ? <EditorVinculoTicket categoria={edicion.categoria} ticket={destinoCorregido ? { ...datos, activo_id: '', conjunto_id: '', reporte_para: destinoCorregido.oficina_id ? 'oficina' : 'propio' } : datos}
+                ruta={destinoCorregido?.oficina_id ? `/oficinas/${destinoCorregido.oficina_id}/destinos-ticket` : destinoCorregido?.afectado_id ? `/usuarios/${destinoCorregido.afectado_id}/destinos-ticket` : undefined}
+                valor={edicion} alCambiar={valor => setEdicion({
                 ...edicion, ...valor, falla_fisica_confirmada: edicion.falla_fisica_confirmada && valor.activo_id === edicion.activo_id,
-              })} />
+              })} /> : null}
               <Textarea etiqueta="Causa identificada por TI" filas={3} maxLength={2000} value={edicion.diagnostico_causa}
                 onChange={evento => setEdicion({ ...edicion, diagnostico_causa: evento.target.value })} />
               {edicion.activo_id ? <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={edicion.falla_fisica_confirmada} onChange={evento => setEdicion({ ...edicion, falla_fisica_confirmada: evento.target.checked })} />
                 Falla física confirmada en este equipo
               </label> : null}
+              {errorEdicion ? <p role="alert" className="rounded-lg bg-destructive-soft px-3 py-2 text-sm text-destructive-strong">{errorEdicion}</p> : null}
               <div className="flex justify-end gap-2"><Button tamano="sm" disabled={guardandoFicha} onClick={() => setEdicion(null)}>Cancelar</Button><Button tamano="sm" variante="primario" cargando={guardandoFicha}
-                disabled={edicion.asunto.trim().length < 4 || (Boolean(datos.activo_id || datos.conjunto_id) && !edicion.activo_id && !edicion.conjunto_id) || (edicion.falla_fisica_confirmada && !edicion.diagnostico_causa.trim())}
+                disabled={edicion.asunto.trim().length < 4 || (!destinoCorregido && Boolean(datos.activo_id || datos.conjunto_id) && !edicion.activo_id && !edicion.conjunto_id) || Boolean(destinoCorregido && !destinoCorregido.afectado_id && !destinoCorregido.oficina_id) || (edicion.falla_fisica_confirmada && !edicion.diagnostico_causa.trim())}
                 onClick={() => void guardarFicha()}>Guardar cambios</Button></div>
-            </div> : null}
+            </div></Sheet> : null}
             <section aria-label="Descripción del problema" className="min-w-0 rounded-xl bg-surface-2/50 p-4 sm:p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <h3 className="flex items-center gap-2.5 text-sm font-semibold"><span className="rounded-lg bg-primary-soft p-2 text-info-strong"><MessageSquare size={17} aria-hidden="true" /></span>Descripción del problema</h3>
@@ -347,51 +376,25 @@ export function TicketDetalle() {
               </div>
             </section>
 
-            {/*
-              Los datos van todos con la misma pinta. Antes tres rótulos salían en
-              mayúsculas y otros dos no, y dos de ellos se montaban a mano aparte
-              de los demás: se notaba que eran campos distintos hechos en
-              momentos distintos.
-            */}
-            <div className="mt-5 grid min-w-0 gap-3 sm:grid-cols-2">
-              <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface-2/50 p-3">
-                <FolderOpen size={22} className="shrink-0 text-primary" aria-hidden="true" />
-                <div className="min-w-0"><p className="text-2xs text-muted-foreground">Categoría</p><p className="truncate text-sm font-semibold" title={datos.categoria ?? undefined}>{datos.categoria || 'Sin categoría registrada'}</p></div>
-              </div>
-              <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface-2/50 p-3">
-                <span className="shrink-0"><IconoTipoEquipo tipo={datos.activo_tipo} tamano={24} /></span>
-                <div className="min-w-0"><p className="text-2xs text-muted-foreground">{datos.conjunto_id && !datos.activo_id ? 'Computadora afectada' : 'Equipo afectado'}</p>
-                  {datos.activo_id ? <Link to={`/panel/equipos/${datos.activo_id}`} className="block truncate text-sm font-semibold text-primary-strong hover:underline" title={datos.activo_nombre ?? undefined}>{datos.activo_nombre || datos.activo_tipo || 'Ver ficha del equipo'}</Link> : <p className="truncate text-sm font-semibold" title={datos.conjunto_nombre ?? undefined}>{datos.conjunto_id ? datos.conjunto_nombre || 'Conjunto completo' : datos.activo_nombre ? `${datos.activo_nombre} · por identificar` : ['programa', 'servicio'].includes(datos.alcance_incidencia ?? '') ? 'Sin equipo: programa o servicio general' : 'Equipo por identificar'}</p>}
-                  {datos.sistema_afectado ? <p className="truncate text-xs text-muted-foreground" title={datos.sistema_afectado}>{datos.sistema_afectado}</p> : null}
-                </div>
-              </div>
-            </div>
+            {datos.reporte_original ? <details className="mt-3 rounded-lg border border-border px-3 py-2 text-sm">
+              <summary className="cursor-pointer font-semibold">Reporte original</summary>
+              <p className="mt-2 break-words font-medium">{datos.reporte_original.asunto}</p>
+              {datos.reporte_original.descripcion ? <p className="whitespace-pre-wrap break-words">{datos.reporte_original.descripcion}</p> : null}
+              {datos.reporte_original.categoria ? <p className="mt-1 text-muted-foreground">{datos.reporte_original.categoria}</p> : null}
+            </details> : null}
+
+            {datos.adjuntos?.length ? <ul aria-label="Evidencias" className="mt-3 space-y-1">
+              {datos.adjuntos.filter(adjunto => !adjunto.nota_id && !adjunto.mensaje_id).map(adjunto => <li key={adjunto.id}>
+                <Button tamano="sm" variante="fantasma" onClick={() => void descargarDeLaApi('/adjuntos/' + adjunto.id, nombreDeArchivo(adjunto.nombre_original, 'evidencia')).catch(fallo => avisos.desdeError(fallo))}>
+                  {adjunto.nombre_original}
+                </Button>
+              </li>)}
+            </ul> : null}
             {datos.diagnostico_causa ? <section className="mt-4 border-t border-border pt-3" aria-label="Diagnóstico de TI">
               <h3 className="text-sm font-semibold">Causa identificada por TI</h3>
               <p className="mt-1 break-words text-sm">{datos.diagnostico_causa}</p>
               {datos.falla_fisica_confirmada ? <p className="mt-1 text-xs font-semibold text-warning-strong">Falla física confirmada</p> : null}
             </section> : null}
-            <div className="mt-2"><HistorialConjunto id={datos.conjunto_id} /></div>
-            <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-border pt-4 text-sm">
-              <Campo
-                etiqueta="Reportó"
-                valor={datos.reportante_nombre}
-                avatar={datos.reportante_id ? <AvatarTecnico id={datos.reportante_id} nombre={datos.reportante_nombre} tieneFoto={datos.reportante_tiene_foto} tamano="sm" /> : null}
-                enlace={sesion.puede('usuarios.ver') && datos.reportante_id ? `/panel/usuarios/${datos.reportante_id}` : undefined}
-              />
-              {datos.reporte_para === 'oficina' ? <Campo etiqueta="Afecta a" valor={datos.oficina_nombre ?? 'La oficina'} /> : datos.reportante_id && datos.reportante_id === datos.afectado_id ? <Campo etiqueta="Solicitud" valor="Para sí mismo" /> : <Campo
-                etiqueta="Afecta a"
-                valor={datos.afectado_nombre}
-                avatar={datos.afectado_id ? <AvatarTecnico id={datos.afectado_id} nombre={datos.afectado_nombre} tieneFoto={datos.afectado_tiene_foto} tamano="sm" /> : null}
-                enlace={sesion.puede('usuarios.ver') && datos.afectado_id ? `/panel/usuarios/${datos.afectado_id}` : undefined}
-              />}
-              <Campo etiqueta="Zona">
-                <ZonaBadge id={datos.zona_id} nombre={datos.zona_nombre} />
-              </Campo>
-              <Campo etiqueta="Oficina">
-                <EnlaceOficina id={datos.oficina_id} nombre={datos.oficina_nombre} zonaId={datos.zona_id} />
-              </Campo>
-            </dl>
             </div>
           </Panel>
 
@@ -514,12 +517,51 @@ export function TicketDetalle() {
             </Panel>
           ) : null}
 
+          {intervencion === 'avance' ? <IntervencionTicket ticket={datos} modo={intervencion} puedeEditarEquipo={sesion.puede('equipos.editar')}
+            alCerrar={() => setIntervencion(null)} alGuardar={guardarIntervencion} /> : null}
           <Timeline ticketId={id as string} />
         </div>
 
         {/* ══ Columna lateral: acciones e IA ══ */}
         <div className="flex min-w-0 flex-col gap-5">
-          <Panel titulo="Gestionar ticket" descripcion="Responsable, avance y cierre del caso." className="shadow-sm">
+          <Panel titulo="Datos del ticket" className="shadow-sm">
+            <div className="grid min-w-0 gap-2">
+              <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface-2/50 p-3">
+                <FolderOpen size={22} className="shrink-0 text-primary" aria-hidden="true" />
+                <div className="min-w-0"><p className="text-2xs text-muted-foreground">Categoría</p><p className="truncate text-sm font-semibold" title={datos.categoria ?? undefined}>{datos.categoria || 'Sin categoría registrada'}</p></div>
+              </div>
+              <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface-2/50 p-3">
+                <span className="shrink-0"><IconoTipoEquipo tipo={datos.activo_tipo} tamano={24} /></span>
+                <div className="min-w-0"><p className="text-2xs text-muted-foreground">{datos.conjunto_id && !datos.activo_id ? 'Computadora afectada' : 'Equipo afectado'}</p>
+                  {datos.activo_id ? <Link to={`/panel/equipos/${datos.activo_id}`} className="block truncate text-sm font-semibold text-primary-strong hover:underline" title={datos.activo_nombre ?? undefined}>{datos.activo_nombre || datos.activo_tipo || 'Ver ficha del equipo'}</Link> : <p className="truncate text-sm font-semibold" title={datos.conjunto_nombre ?? undefined}>{datos.conjunto_id ? datos.conjunto_nombre || 'Conjunto completo' : datos.activo_nombre ? `${datos.activo_nombre} · por identificar` : ['programa', 'servicio'].includes(datos.alcance_incidencia ?? '') ? 'Sin equipo: programa o servicio general' : 'Equipo por identificar'}</p>}
+                  {datos.sistema_afectado ? <p className="truncate text-xs text-muted-foreground" title={datos.sistema_afectado}>{datos.sistema_afectado}</p> : null}
+                </div>
+              </div>
+            </div>
+            <div className="mt-2"><HistorialConjunto id={datos.conjunto_id} /></div>
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-border pt-4 text-sm">
+              <Campo
+                etiqueta="Reportó"
+                valor={datos.reportante_nombre}
+                avatar={datos.reportante_id ? <AvatarTecnico id={datos.reportante_id} nombre={datos.reportante_nombre} tieneFoto={datos.reportante_tiene_foto} tamano="sm" /> : null}
+                enlace={sesion.puede('usuarios.ver') && datos.reportante_id ? `/panel/usuarios/${datos.reportante_id}` : undefined}
+              />
+              {datos.reporte_para === 'oficina' ? <Campo etiqueta="Afecta a" valor={datos.oficina_nombre ?? 'La oficina'} /> : datos.reportante_id && datos.reportante_id === datos.afectado_id ? <Campo etiqueta="Solicitud" valor="Para sí mismo" /> : <Campo
+                etiqueta="Afecta a"
+                valor={datos.afectado_nombre}
+                avatar={datos.afectado_id ? <AvatarTecnico id={datos.afectado_id} nombre={datos.afectado_nombre} tieneFoto={datos.afectado_tiene_foto} tamano="sm" /> : null}
+                enlace={sesion.puede('usuarios.ver') && datos.afectado_id ? `/panel/usuarios/${datos.afectado_id}` : undefined}
+              />}
+              <Campo etiqueta="Zona">
+                <ZonaBadge id={datos.zona_id} nombre={datos.zona_nombre} />
+              </Campo>
+              <Campo etiqueta="Oficina">
+                <EnlaceOficina id={datos.oficina_id} nombre={datos.oficina_nombre} zonaId={datos.zona_id} />
+              </Campo>
+            </dl>
+
+          </Panel>
+          <Panel titulo="Atención" className="shadow-sm">
             <div className="flex flex-col gap-4">
               {datos.tecnico_nombre ? (
                 <dl className="text-sm">
@@ -541,170 +583,61 @@ export function TicketDetalle() {
                   </div>
                 </dl>
               ) : null}
-              <Select
-                etiqueta="Asignar a"
-                value={tecnicoId}
-                onChange={(evento) => setTecnicoId(evento.target.value)}
-                placeholder={datos.tecnico_nombre ?? 'Elegir técnico'}
-                opciones={(tecnicos.data?.items ?? []).map((tecnico) => ({
-                  valor: tecnico.id,
-                  etiqueta: tecnico.nombre,
-                }))}
-              />
-              <Button
-                variante="primario"
-                anchoCompleto
-                cargando={asignando}
-                disabled={!tecnicoId}
-                onClick={() => void asignar()}
-                icono={<UserCheck size={16} aria-hidden="true" />}
-              >
-                Asignar
-              </Button>
-
-              {/*
-                Aquí solo el **movimiento del caso**: quién lo atiende y en qué
-                punto del trabajo está.
-
-                «Cerrado» **no** aparece en esta lista, aunque el backend lo permita,
-                porque cerrar no es un paso más del flujo: es el final, y exige
-                escribir qué se hizo. Por eso tiene su propio botón y su propio
-                diálogo, más abajo. Tener las dos cosas en el mismo sitio hacía que
-                «Cerrado» pareciera un estado más entre «Asignado» y «En progreso»,
-                que es justo la confusión que rompe el significado de cada palabra.
-              */}
-              <Select
-                etiqueta="Cambiar estado"
-                value={nuevoEstado}
-                onChange={(evento) => setNuevoEstado(evento.target.value)}
-                placeholder="Elegir paso siguiente"
-                ayuda={
-                  datos.estado === 'cerrado'
-                    ? 'Un ticket cerrado solo se puede reabrir, con el botón de abajo.'
-                    : 'Un ticket acaba cuando lo cierras, no antes.'
-                }
-                opciones={(TRANSICIONES_TICKET[datos.estado] ?? [])
-                  .filter((clave) => clave !== 'cerrado')
-                  .filter((clave) => !(datos.estado === 'cerrado' && clave === 'en_progreso'))
-                  .map((clave) => ESTADOS[clave])
-                  .map((item) => ({ valor: item.clave, etiqueta: item.texto }))}
-              />
-              <Button
-                variante="secundario"
-                anchoCompleto
-                disabled={!nuevoEstado}
-                onClick={() => setConfirmarEstado(true)}
-              >
-                Aplicar
-              </Button>
-
-              {/*
-                El cierre es un acto aparte, con su consecuencia: la nota de
-                solución. Va separado del flujo a propósito, y con un rótulo que
-                dice qué pasa al cerrarlo.
-              */}
-              {datos.estado !== 'cerrado' ? (
-                datos.puede_cerrar ? (
-                  <div className="mt-2 flex flex-col gap-1.5 rounded-[var(--radius-control)] border border-border bg-muted/40 p-3">
-                    <p className="text-xs font-semibold text-foreground">Terminar el caso</p>
-                    <p className="text-2xs text-muted-foreground">
-                      Al cerrar hay que escribir qué se hizo. La persona que lo reportó lo lee, y el caso sale de
-                      la cola.
-                    </p>
-                    <Button variante="primario" anchoCompleto onClick={() => setConfirmarCierre(true)}>
-                      Cerrar ticket
-                    </Button>
+              {datos.estado !== 'cerrado' ? <>
+                {!mostrarAsignacion ? <Button icono={<UserCheck size={16} aria-hidden />} onClick={() => setMostrarAsignacion(true)}>{datos.tecnico_id ? 'Reasignar' : 'Asignar técnico'}</Button> : <>
+                  <SelectorTecnicoTicket tecnicos={(tecnicos.data?.items ?? []).filter(tecnico =>
+                    sesion.puede('tickets.reasignar') || tecnico.id === sesion.usuario?.id)}
+                    valor={tecnicoId} alCambiar={setTecnicoId} />
+                  <div className="flex flex-wrap gap-2">
+                    <Button onClick={() => setMostrarAsignacion(false)} disabled={asignando}>Cancelar</Button>
+                    <Button variante="primario" cargando={asignando} disabled={!tecnicoId || tecnicoId === datos.tecnico_id} onClick={() => void asignar()}>Asignar</Button>
                   </div>
-                ) : (
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    No puedes cerrar este ticket: no eres su técnico asignado. Se necesita el permiso «Cerrar y
-                    reabrir tickets», que concede el administrador.
-                  </p>
-                )
-              ) : null}
-              {datos.estado === 'cerrado' && datos.puede_reabrir !== false ? (
-                <Button variante="secundario" anchoCompleto onClick={() => setConfirmarReapertura(true)}>
-                  Reabrir ticket
-                </Button>
-              ) : null}
+                </>}
+              </> : null}
             </div>
           </Panel>
+          {datos.estado === 'en_espera' && datos.pausa_motivo ? <p className="rounded-lg border border-border px-3 py-2 text-sm"><strong>En espera</strong> · {datos.pausa_motivo}</p> : null}
+          {datos.estado !== 'cerrado' && (sesion.usuario?.rol === 'administrador' || sesion.usuario?.id === datos.tecnico_id || !datos.tecnico_id && sesion.puede('tickets.asignar_si_mismo')) ? <div className="flex flex-wrap gap-2">
+            <Button tamano="sm" onClick={() => setIntervencion('avance')}>Registrar avance</Button>
+            {datos.activo_id && sesion.puede('equipos.editar') ? <details>
+              <summary className="cursor-pointer px-2 py-1.5 text-sm font-semibold">Más acciones</summary>
+              <div className="mt-1 flex flex-wrap gap-1">
+                <Button tamano="sm" variante="fantasma" onClick={() => setIntervencion('equipo')}>Actualizar equipo</Button>
+                <Button tamano="sm" variante="fantasma" onClick={() => setIntervencion('obsolescencia')}>Recomendar evaluación de obsolescencia</Button>
+              </div>
+            </details> : null}
+          </div> : null}
 
-          {/* El AIPanel no se renderiza si no hay sugerencias habilitadas. Al decidir se
-              refrescan las dos consultas: el ticket, para ver el cambio, y las
-              sugerencias, para que la que se acaba de resolver deje de ofrecerse.
-              Con una sola de las dos, el botón se quedaba ahí. */}
-          {sesion.usuario?.recomendaciones_ia === true ? (
-            <AIPanel
-              ticketId={id as string}
-              consulta={sugerencias}
-              alAplicar={() => {
-                void ticket.refetch()
-                void sugerencias.refetch()
-              }}
-            />
-          ) : (
-            <Panel titulo="Ayudas automáticas">
-              <p className="flex items-start gap-2 text-sm text-muted-foreground">
-                <Sparkles size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                <span>
-                  Tienes las sugerencias desactivadas en tu perfil. El ticket se atiende sin ellas, pero no se te
-                  propondrá nada.
-                </span>
-              </p>
-              <Link to="/perfil" className="mt-2 inline-block text-sm font-semibold text-primary-strong underline">
-                Activarlas en mi perfil
-              </Link>
-            </Panel>
-          )}
+          {permiteIA ? <div className="flex flex-wrap gap-2">
+            <Button tamano="sm" variante="fantasma" icono={<Sparkles size={16} aria-hidden />} onClick={() => setPanelIA('similares')}>Consultar soluciones similares</Button>
+            <Button tamano="sm" variante="fantasma" onClick={() => setPanelIA('otras')}>Otras ayudas de IA</Button>
+          </div> : null}
         </div>
       </div>
-
-      <ConfirmDialog
-        abierto={confirmarEstado}
-        alCerrar={() => setConfirmarEstado(false)}
-        alConfirmar={() => void cambiarEstado()}
-        titulo="Cambiar el estado del ticket"
-        mensaje={
-          <>
-            El ticket pasará a <strong>{ESTADOS[nuevoEstado]?.texto ?? nuevoEstado}</strong>. Si lo cierras, la
-            solución que escribas la verá la persona que lo reportó y el caso sale de la cola.
-          </>
-        }
-        textoConfirmar="Cambiar estado"
-        cargando={cambiandoEstado}
-      />
-      <DialogModal
-        abierto={confirmarCierre}
-        alCerrar={() => setConfirmarCierre(false)}
-        titulo="Cerrar ticket"
-        descripcion="El ticket queda cerrado y sale de la cola. Se puede reabrir si el problema vuelve."
-        pie={
-          <>
-            <Button onClick={() => setConfirmarCierre(false)}>Cancelar</Button>
-            <Button
-              variante="destructivo"
-              cargando={cambiandoEstado}
-              disabled={['nuevo', 'en_progreso', 'en_espera'].includes(datos.estado) && !solucionCierre.trim()}
-              onClick={() => void cerrarTicket()}
-            >
-              Cerrar ticket
-            </Button>
-          </>
-        }
-      >
-        {['nuevo', 'en_progreso', 'en_espera'].includes(datos.estado) ? (
-          <Textarea
-            etiqueta="Resultado de la atención"
-            filas={4}
-            value={solucionCierre}
-            onChange={(evento) => setSolucionCierre(evento.target.value)}
-            ayuda="Explica lo que ocurrió y lo que se hizo. La persona afectada podrá leerlo."
-          />
-        ) : (
-          <p className="text-sm text-muted-foreground">Se conservará la solución registrada.</p>
+      <Sheet abierto={permiteIA && panelIA !== null} alCerrar={() => setPanelIA(null)}
+        titulo={panelIA === 'similares' ? 'Soluciones similares' : 'Ayudas de IA'} ancho="lg" className="right-0">
+        {panelIA === 'similares' ? (similares.isFetching ? <SkeletonPanel filas={3} /> : similares.data?.items.length ? <>
+          <p className="mb-3 text-sm text-muted-foreground">Revisa el contexto antes de aplicar una solución.</p>
+          <ul className="divide-y divide-border">{similares.data.items.map(solucion => <li key={solucion.id} className="space-y-1 py-3">
+            <Link to={'/panel/tickets/' + solucion.id} onClick={() => setPanelIA(null)} className="font-semibold text-primary-strong underline">{solucion.codigo}</Link>
+            <p className="break-words font-medium">{solucion.asunto}</p>
+            {solucion.categoria ? <p className="text-xs text-muted-foreground">{solucion.categoria}</p> : null}
+            {solucion.solucion ? <p className="whitespace-pre-wrap break-words text-sm">{solucion.solucion}</p> : null}
+          </li>)}</ul>
+        </> : <p role="status" className="text-sm text-muted-foreground">{similares.isError ? 'No pudimos consultar coincidencias.' : 'No hay soluciones registradas suficientemente similares.'}</p>) : (
+          <AIPanel ticketId={id as string} consulta={sugerencias} alAplicar={() => { void ticket.refetch(); void sugerencias.refetch() }} />
         )}
+      </Sheet>
+
+      <DialogModal abierto={confirmarEstado} alCerrar={() => { if (!cambiandoEstado) setConfirmarEstado(false) }} titulo="Poner en espera" pie={<>
+        <Button disabled={cambiandoEstado} onClick={() => setConfirmarEstado(false)}>Cancelar</Button>
+        <Button variante="primario" cargando={cambiandoEstado} disabled={!pausaMotivo.trim()} onClick={() => void cambiarEstado('en_espera')}>Guardar motivo</Button>
+      </>}>
+        <Textarea etiqueta="Motivo de espera" filas={3} maxLength={500} value={pausaMotivo} onChange={evento => setPausaMotivo(evento.target.value)}
+          placeholder="Repuesto, autorización o respuesta pendiente" />
       </DialogModal>
+      {intervencion && intervencion !== 'avance' ? <IntervencionTicket ticket={datos} modo={intervencion} puedeEditarEquipo={sesion.puede('equipos.editar')}
+        alCerrar={() => setIntervencion(null)} alGuardar={guardarIntervencion} /> : null}
       <ConfirmDialog
         abierto={confirmarReapertura}
         alCerrar={() => setConfirmarReapertura(false)}
@@ -735,6 +668,8 @@ function DatoCabecera({ etiqueta, children }: { etiqueta: string; children: Reac
 }
 
 /** Lo que la API devuelve sobre cuándo se tomó el caso. */
+type SolucionSimilar = { id: string; codigo: string; asunto: string; categoria?: string; solucion?: string }
+
 type Aceptacion = {
   consta?: boolean
   en?: string | null

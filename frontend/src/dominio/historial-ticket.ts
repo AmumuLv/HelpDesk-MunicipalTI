@@ -27,13 +27,16 @@ export function hitosDelTicket(eventos: EventoTicket[]): HitoTicket[] {
       const reabierto = evento.tipo === 'reabierto' || /reabierto/i.test(evento.resumen || '')
       titulo = reabierto ? 'Ticket reabierto' : estado === 'cerrado' || estado === 'resuelto' ? 'Ticket finalizado' : estados[estado] ? `Estado: ${estados[estado]}` : 'Estado del ticket actualizado'
       tono = reabierto || estado === 'en_espera' ? 'aviso' : estado === 'cerrado' || estado === 'resuelto' ? 'exito' : 'info'
+    } else if (evento.tipo === 'intervencion') {
+      titulo = detalle.evaluacion_obsolescencia ? 'Evaluación de obsolescencia recomendada'
+        : detalle.equipo ? 'Estado del equipo actualizado' : 'Avance registrado'
     } else if (evento.tipo === 'actualizado') {
       const antes = detalle.antes as Record<string, unknown> | undefined
       const despues = detalle.despues as Record<string, unknown> | undefined
       const campos = Array.isArray(detalle.campos) ? detalle.campos as string[] : Object.keys(despues || {})
       const cambio = (campo: string) => campos.includes(campo) && (!antes || !despues || JSON.stringify(antes[campo] ?? null) !== JSON.stringify(despues[campo] ?? null))
       const etiquetas = [
-        ...(cambio('reporte_para') ? ['destino del reporte'] : []),
+        ...(cambio('reporte_para') || cambio('afectado_id') || cambio('oficina_id') ? ['destino del reporte'] : []),
         ...(cambio('activo_id') || cambio('conjunto_id') ? ['equipo afectado'] : []),
         ...(cambio('sistema_afectado') ? ['programa o sistema'] : []),
         ...(cambio('asunto') ? ['título'] : []),

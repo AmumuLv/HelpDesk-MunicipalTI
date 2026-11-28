@@ -9,7 +9,7 @@ import { categoriaDePc } from '../../dominio/categoriaDePc'
  * escribir un nombre a mano crearía una persona que no existe en el padrón.
  */
 
-import { ArrowLeft, Check, CircleAlert, ClipboardCheck, Search, TicketPlus, UserCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, Check, CircleAlert, ClipboardCheck, Search, TicketPlus, UserCheck, UserRound } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -25,6 +25,8 @@ import { PageHeader, Panel, PantallaFormulario } from '../../componentes/base/Es
 import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
 import { PrioridadBadge } from '../../componentes/dominio/Badge'
+import { CategoriaTicket, type DecisionCategoriaIA } from '../../componentes/dominio/CategoriaTicket'
+import { SelectorTecnicoTicket } from '../../componentes/dominio/SelectorTecnicoTicket'
 
 
 type DestinoReporte = 'persona' | 'oficina' | 'propio'
@@ -38,6 +40,14 @@ export function RegistrarTicketManual() {
   const catalogos = useAjustesTicket()
   const tecnicos = useTecnicos()
   const zonas = useZonas()
+  const [paso, setPaso] = useState(0)
+  const focoPaso = useRef<HTMLSpanElement>(null)
+  const [creado, setCreado] = useState<TicketCreado['ticket']>()
+  const [asignacion, setAsignacion] = useState<'propia' | 'equipo' | 'libre'>('propia')
+  function irAPaso(indice: number) {
+    setPaso(indice)
+    window.requestAnimationFrame(() => focoPaso.current?.focus())
+  }
   const [zonaId, setZonaId] = useState('')
   const oficinas = useOficinas(zonaId ? { zona_id: zonaId } : {})
   const [destino, setDestino] = useState<DestinoReporte>('persona')
@@ -50,11 +60,14 @@ export function RegistrarTicketManual() {
   const [asunto, setAsunto] = useState('')
   const [descripcion, setDescripcion] = useState('')
   const [categoria, setCategoria] = useState('')
+  const [decisionIA, setDecisionIA] = useState<DecisionCategoriaIA | null>(null)
   const [prioridad, setPrioridad] = useState('media')
   const [equipoId, setEquipoId] = useState<string | null>(null)
   const [conjuntoId, setConjuntoId] = useState('')
   const [programaNombre, setProgramaNombre] = useState('')
   const [tecnicoId, setTecnicoId] = useState('')
+  const [archivos, setArchivos] = useState<File[]>([])
+  const subidos = useRef(new Map<File, { clave: string; id?: string }>())
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const bloqueoEnvio = useRef(false)
@@ -131,9 +144,20 @@ export function RegistrarTicketManual() {
     setError(null)
     setEnviando(true)
     try {
+      const adjuntos: string[] = []
+      for (const archivo of archivos) {
+        const previa = subidos.current.get(archivo) ?? { clave: crypto.randomUUID() }
+        subidos.current.set(archivo, previa)
+        if (!previa.id) {
+          const datos = new FormData()
+          datos.append('archivo', archivo)
+          const guardado = await api.subir<{ id: string }>('/adjuntos', datos, { headers: { 'Idempotency-Key': previa.clave } })
+          previa.id = guardado.id
+        }
+        adjuntos.push(previa.id)
+      }
       const cuerpo: CuerpoTicketManual = {
-        // El backend exige el bloque `persona`; `detectado_por_tec` lo marca como
-        // registrado por el equipo TI, y por eso no hay chat con el usuario.
+        // El reportante es la cuenta de TI y el destino puede ser una oficina.
         persona: {
           ...(destino !== 'oficina' && afectadoId ? { afectado_id: afectadoId } : {}),
           detectado_por_tec: true,
@@ -141,7 +165,9 @@ export function RegistrarTicketManual() {
         asunto: asunto.trim(),
         prioridad,
         origen: 'tecnico',
-        adjuntos: [],
+        adjuntos,
+        iniciar_atencion: false,
+        ...(decisionIA ? { decision_categoria_ia: decisionIA } : {}),
         ...(descripcion.trim() ? { descripcion: descripcion.trim() } : {}),
         ...(categoria ? { categoria } : {}),
         ...(destino === 'oficina' ? { oficina_id: oficinaId } : {}),
@@ -150,12 +176,13 @@ export function RegistrarTicketManual() {
         // Solo se guardan referencias al patrimonio real de la persona.
         ...(equipoId ? { activo_id: equipoId } : {}),
         ...(conjuntoId ? { conjunto_id: conjuntoId } : {}),
-        ...(programaNombre ? { sistema_afectado: programaNombre } : {}),
+        ...(categoriaDePc(categoria) && programaNombre ? { sistema_afectado: programaNombre } : {}),
       }
       const creado = await api.crear<TicketCreado>('/tickets/manual', cuerpo, { headers: { 'Idempotency-Key': claveSolicitud(solicitud.current, cuerpo) } })
       await consultas.invalidateQueries({ queryKey: ['tickets'] })
       avisos.exito('Ticket creado', `Código ${creado.ticket.codigo}`)
-      navegar(`/panel/tickets/${creado.ticket.id}`)
+      setCreado(creado.ticket)
+      window.requestAnimationFrame(() => focoPaso.current?.focus())
     } catch (fallo) {
       setError(fallo instanceof Error ? fallo.message : 'No pudimos registrar el ticket.')
     } finally {
@@ -168,7 +195,22 @@ export function RegistrarTicketManual() {
   const destinoElegido = destino === 'oficina' ? oficinaElegida?.nombre : destino === 'propio' ? sesion.usuario?.nombre : personaNombre
   const equipoValido = categoriaDePc(categoria) ? (conjuntoId && !equipoId) || computadoraIndividual
     : categoria.toLowerCase().includes('formate') ? equipoId : equipoId || conjuntoId
-  const puedeEnviar = Boolean(destinoElegido && asunto.trim().length >= 4 && (equipoPendiente || (destinos.isSuccess && equipoValido)))
+  const destinoListo = Boolean(destinoElegido && (equipoPendiente || (destinos.isSuccess && (equipoId || conjuntoId))))
+  const descripcionLista = asunto.trim().length >= 4 && (equipoPendiente || Boolean(equipoValido))
+  const puedeEnviar = destinoListo && descripcionLista && (asignacion !== 'equipo' || Boolean(tecnicoId))
+  const puedeAsignar = sesion.puede('tickets.reasignar')
+  const pasos = ['Identificar', 'Describir', 'Registrar']
+
+  if (creado) return <PantallaFormulario>
+    <Panel className="border-success-borde" titulo={<span ref={focoPaso} tabIndex={-1}>Ticket registrado</span>}>
+      <p className="mb-4 text-xl font-bold">{creado.codigo}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button variante="primario" onClick={() => navegar(`/panel/tickets/${creado.id}`)}>Abrir ticket</Button>
+        <Button onClick={() => { cambiarDestino('persona'); setPersonaId(null); setPersonaNombre(''); setTextoPersona(''); setOficinaId(''); setZonaId(''); setAsunto(''); setDescripcion(''); setCategoria(''); setDecisionIA(null); setArchivos([]); subidos.current.clear(); setPrioridad('media'); setTecnicoId(''); setAsignacion('propia'); solicitud.current = { firma: '', clave: '' }; setCreado(undefined); irAPaso(0) }}>Registrar otro</Button>
+        <Button onClick={() => navegar('/panel/tickets')}>Gestión de tickets</Button>
+      </div>
+    </Panel>
+  </PantallaFormulario>
 
   return (
     <PantallaFormulario>
@@ -182,12 +224,24 @@ export function RegistrarTicketManual() {
         }
       />
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)]">
+      <ol aria-label="Progreso del registro" className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-surface p-2 sm:gap-3">
+        {pasos.map((nombre, indice) => <li key={nombre} aria-current={indice === paso ? 'step' : undefined}
+          className={`flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold sm:gap-2 sm:text-sm ${indice === paso ? 'bg-[#122644] text-white' : 'text-muted-foreground'}`}>
+          <span className="grid size-6 shrink-0 place-items-center rounded-full border border-current" aria-hidden>{indice < paso ? <Check size={13} /> : indice + 1}</span>{nombre}
+        </li>)}
+      </ol>
+      <div className="mt-4 grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <Panel titulo={<TituloPaso numero="1" titulo="A quién afecta" />} className="shadow-sm">
+          <Panel titulo={<span ref={focoPaso} tabIndex={-1}>{['¿A quién afecta?', 'Describe la incidencia', 'Asignar y registrar'][paso]}</span>} className="shadow-sm">
+            <div hidden={paso !== 0} className="space-y-4">
             <div className="flex flex-col gap-3">
-              <Select etiqueta="Destino del reporte" value={destino} onChange={evento => cambiarDestino(evento.target.value as DestinoReporte)}
-                opciones={[{ valor: 'persona', etiqueta: 'Una persona' }, { valor: 'oficina', etiqueta: 'Una oficina' }, { valor: 'propio', etiqueta: 'Mis propios equipos' }]} />
+              <div role="group" aria-label="Destino del reporte" className="grid gap-2 sm:grid-cols-3">
+                {([{ valor: 'persona', nombre: 'Un trabajador', Icono: UserRound }, { valor: 'oficina', nombre: 'Una oficina', Icono: Building2 }, { valor: 'propio', nombre: 'Mis propias incidencias', Icono: UserCheck }] as const).map(({ valor, nombre, Icono }) =>
+                  <button key={valor} type="button" aria-pressed={destino === valor} onClick={() => destino !== valor && cambiarDestino(valor)}
+                    className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm font-semibold ${destino === valor ? 'border-accion bg-primary-soft text-primary-strong' : 'border-border hover:bg-muted'}`}>
+                    <Icono size={18} className="shrink-0" aria-hidden />{nombre}
+                  </button>)}
+              </div>
               {destino === 'oficina' ? <>
                 <Select etiqueta="Zona de la oficina" value={zonaId} placeholder="Todas las zonas"
                   opciones={(zonas.data?.items ?? []).map(zona => ({ valor: zona.id, etiqueta: zona.nombre }))}
@@ -291,72 +345,71 @@ export function RegistrarTicketManual() {
               ) : null}
               </>}
             </div>
-          </Panel>
-
-          {/* El canto de color marca el panel del texto libre, igual que «Descripción» en
-              la ficha del ticket: son la misma tarea en las dos pantallas. */}
-          <Panel titulo={<TituloPaso numero="2" titulo="Describe la incidencia" />} descripcion="Indica el problema con un título breve y los detalles necesarios." className="overflow-hidden border-t-[3px] border-t-warning shadow-sm">
-            <div className="flex flex-col gap-4">
+              {rutaDestinos ? <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={equipoPendiente} onChange={evento => {
+                  setEquipoPendiente(evento.target.checked); setEquipoId(null); setConjuntoId('')
+                }} />
+                {destino === 'oficina' ? 'Incidencia general o equipo por identificar' : 'Equipo por identificar o servicio sin equipo'}
+              </label> : null}
+              {!equipoPendiente && rutaDestinos ? <SelectorDestinoIncidencia ruta={rutaDestinos} categoria={categoria} buscar ocultarPrograma grupoFijo={destino === 'propio' ? 'propios' : undefined}
+                valor={{ activo_id: equipoId || '', conjunto_id: conjuntoId, sistema_afectado: programaNombre }}
+                alCambiar={valor => { setEquipoId(valor.activo_id || null); setConjuntoId(valor.conjunto_id); setProgramaNombre(valor.sistema_afectado) }} /> : null}
+            </div>
+            <div hidden={paso !== 1} className="space-y-3">
               <Input
                 etiqueta="Asunto"
                 requerido
                 maxLength={200}
                 value={asunto}
-                onChange={(evento) => setAsunto(evento.target.value)}
+                onChange={(evento) => { if (asunto.trim() !== evento.target.value.trim()) setDecisionIA(null); setAsunto(evento.target.value) }}
                 placeholder="Por ejemplo: no enciende el equipo de la ventanilla"
-                ayuda={`${asunto.length} / 200 caracteres. Mínimo 4.`}
+                ayuda={asunto.length > 180 ? `${asunto.length} / 200 caracteres` : undefined}
               />
               <Textarea
                 etiqueta="Descripción"
-                filas={5}
+                filas={3}
                 maxLength={4000}
                 value={descripcion}
-                onChange={(evento) => setDescripcion(evento.target.value)}
+                onChange={(evento) => { if (descripcion.trim() !== evento.target.value.trim()) setDecisionIA(null); setDescripcion(evento.target.value) }}
                 placeholder="Qué le pasa, desde cuándo, y qué se intentó."
-                ayuda="Opcional, pero ayuda a que el caso avance sin pedir más datos."
               />
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Select
-                  etiqueta="Categoría"
-                  value={categoria}
-                  onChange={(evento) => setCategoria(evento.target.value)}
-                  placeholder="Sin categoría"
-                  opciones={(catalogos.data?.categorias ?? []).map((valor) => ({ valor, etiqueta: valor }))}
-                />
+              <CategoriaTicket categorias={catalogos.data?.categorias ?? []} valor={categoria} alCambiar={setCategoria}
+                asunto={asunto} descripcion={descripcion} activo={paso === 1} alEvaluar={setDecisionIA} />
+              {categoriaDePc(categoria) ? <Input etiqueta="Programa, sistema o correo" maxLength={120}
+                value={programaNombre} onChange={evento => setProgramaNombre(evento.target.value)} /> : null}
+              {destinoListo && !equipoPendiente && !equipoValido ? <p role="status" className="text-sm text-warning-strong">Revisa el equipo del paso Identificar para esta categoría.</p> : null}
+              <div className="grid gap-3 sm:grid-cols-[minmax(9rem,.65fr)_minmax(0,1fr)]">
                 <Select
                   etiqueta="Prioridad"
                   value={prioridad}
                   onChange={(evento) => setPrioridad(evento.target.value)}
                   opciones={PRIORIDADES_DISPONIBLES}
-                  ayuda="Elige según el impacto en el trabajo de la persona."
                 />
+                <Input etiqueta="Evidencias (opcional)" type="file" multiple onChange={evento => {
+                const elegidos = Array.from(evento.target.files ?? [])
+                if (elegidos.length > 5) { setError('Elige hasta cinco evidencias.'); return }
+                  setArchivos(elegidos); setError(null)
+                }} />
               </div>
             </div>
-          </Panel>
-          <Panel titulo={<TituloPaso numero="3" titulo="Equipo y atención" />} className="shadow-sm">
-            <div className="flex flex-col gap-4">
-              {rutaDestinos ? <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={equipoPendiente} onChange={evento => {
-                  setEquipoPendiente(evento.target.checked); setEquipoId(null); setConjuntoId('')
-                }} />
-                Equipo por identificar
-              </label> : null}
-              {equipoPendiente && categoriaDePc(categoria) ? <Input etiqueta="Programa, sistema o correo" maxLength={120}
-                value={programaNombre} onChange={evento => setProgramaNombre(evento.target.value)} /> : null}
-              {!equipoPendiente ? <div className="max-h-96 overflow-y-auto overscroll-contain px-1 py-1">
-              <SelectorDestinoIncidencia ruta={rutaDestinos} categoria={categoria} grupoFijo={destino === 'propio' ? 'propios' : undefined}
-                valor={{ activo_id: equipoId || '', conjunto_id: conjuntoId, sistema_afectado: programaNombre }}
-                alCambiar={valor => { setEquipoId(valor.activo_id || null); setConjuntoId(valor.conjunto_id); setProgramaNombre(valor.sistema_afectado) }} />
-              </div> : null}
-              <Select
-                etiqueta="Asignar a"
-                value={tecnicoId}
-                onChange={(evento) => setTecnicoId(evento.target.value)}
-                placeholder="Asignarme a mí"
-                opciones={[{ valor: 'sin_asignar', etiqueta: 'Dejar sin asignar' }, ...(tecnicos.data?.items ?? [])
-                  .filter(tecnico => tecnico.id !== sesion.usuario?.id)
-                  .map(tecnico => ({ valor: tecnico.id, etiqueta: tecnico.nombre }))]}
-              />
+            <div hidden={paso !== 2} className="space-y-4">
+              <Select etiqueta="Asignar a" value={asignacion} opciones={[
+                { valor: 'propia', etiqueta: 'Yo atenderé el ticket' },
+                ...(puedeAsignar ? [{ valor: 'equipo', etiqueta: 'Asignar a otro integrante del Equipo TI' }] : []),
+                { valor: 'libre', etiqueta: 'Dejar sin asignar' },
+              ]} onChange={evento => {
+                const opcion = evento.target.value as typeof asignacion
+                setAsignacion(opcion); setTecnicoId(opcion === 'libre' ? 'sin_asignar' : '')
+              }} />
+              {asignacion === 'equipo' ? <SelectorTecnicoTicket tecnicos={(tecnicos.data?.items ?? []).filter(tecnico => tecnico.id !== sesion.usuario?.id)}
+                valor={tecnicoId} alCambiar={setTecnicoId} /> : null}
+              <p className="text-sm text-muted-foreground">Podrás iniciar la atención desde la ficha del ticket.</p>
+            </div>
+            {error ? <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg bg-destructive-soft p-3 text-sm text-destructive-strong"><CircleAlert size={16} className="shrink-0" aria-hidden />{error}</p> : null}
+            <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-border pt-4">
+              {paso > 0 ? <Button icono={<ArrowLeft size={16} />} disabled={enviando} onClick={() => irAPaso(paso - 1)}>Anterior</Button> : <span />}
+              {paso < 2 ? <Button variante="primario" icono={<ArrowRight size={16} />} disabled={paso === 0 ? !destinoListo : !descripcionLista} onClick={() => irAPaso(paso + 1)}>Continuar</Button>
+                : <Button variante="destacado" cargando={enviando} disabled={!puedeEnviar} icono={<TicketPlus size={17} />} onClick={() => void enviar()}>Registrar ticket</Button>}
             </div>
           </Panel>
 
@@ -364,7 +417,7 @@ export function RegistrarTicketManual() {
 
         <div className="min-w-0 xl:sticky xl:top-24">
           <Panel titulo={<span className="flex items-center gap-2"><ClipboardCheck size={20} className="text-primary" aria-hidden="true" />Resumen del ticket</span>} descripcion="Revisa los datos antes de registrar." className="shadow-sm">
-          <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-3">
             <div className="rounded-xl border border-warning/30 bg-warning-soft/40 p-3">
               <p className="mb-1 text-2xs font-semibold text-muted-foreground uppercase">Incidencia</p>
               <p className="break-words font-semibold">{asunto.trim() || 'Escribe qué problema ocurre'}</p>
@@ -377,42 +430,15 @@ export function RegistrarTicketManual() {
               <DatoResumen etiqueta="Asignación" valor={asignado} />
               <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Prioridad</dt><dd><PrioridadBadge prioridad={prioridad} /></dd></div>
             </dl>
-            <div className="space-y-2 border-t border-border pt-3 text-sm" aria-label="Requisitos para registrar">
-              <p className={destinoElegido ? 'text-success-strong' : 'text-muted-foreground'}><Check size={15} className="mr-2 inline" aria-hidden="true" />{destinoElegido ? 'Destino seleccionado' : 'Selecciona a quién afecta'}</p>
-              <p className={asunto.trim().length >= 4 ? 'text-success-strong' : 'text-muted-foreground'}><Check size={15} className="mr-2 inline" aria-hidden="true" />{asunto.trim().length >= 4 ? 'Incidencia lista para registrar' : 'Escribe un asunto de al menos 4 caracteres'}</p>
-            </div>
 
-          {error ? (
-            <p
-              role="alert"
-              className="flex items-start gap-2 rounded-[var(--radius-panel)] border border-destructive/40 bg-destructive-soft p-3 text-sm font-semibold text-destructive-strong"
-            >
-              <CircleAlert size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-              {error}
-            </p>
-          ) : null}
 
-          <Button
-            variante="destacado"
-            anchoCompleto
-            cargando={enviando}
-            disabled={!puedeEnviar}
-            icono={<TicketPlus size={17} aria-hidden="true" />}
-            onClick={() => void enviar()}
-          >
-            Registrar ticket
-          </Button>
-          <p className="border-t border-border pt-3 text-2xs leading-relaxed text-muted-foreground">El seguimiento de este registro se realiza con estados y notas internas. No se abre un chat con la persona.</p>
+
           </div>
           </Panel>
         </div>
       </div>
     </PantallaFormulario>
   )
-}
-
-function TituloPaso({ numero, titulo }: { numero: string; titulo: string }) {
-  return <span className="flex items-center gap-3"><span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-sm font-bold text-primary-strong">{numero}</span>{titulo}</span>
 }
 
 function DatoResumen({ etiqueta, valor }: { etiqueta: string; valor: string }) {

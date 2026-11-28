@@ -67,6 +67,8 @@ export function Timeline({ ticketId }: { ticketId: string }) {
                 ) : null}
                 <time dateTime={evento.fecha} className="text-xs tabular-nums text-muted-foreground">{fechaHora(evento.fecha)}</time>
               </p>
+              {typeof evento.detalle?.trabajo === 'string' ? <p className="mt-1 whitespace-pre-wrap break-words text-sm">{evento.detalle.trabajo}</p> : null}
+              {typeof evento.detalle?.pausa_motivo === 'string' ? <p className="mt-1 break-words text-sm">{evento.detalle.pausa_motivo}</p> : null}
               {evento.actor?.nombre ? (
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                   {sesion.esTecnico && evento.actor.id && !evento.origen_ia ? <AvatarTecnico id={evento.actor.id} nombre={evento.actor.nombre} tieneFoto={evento.actor.tiene_foto} tamano="sm" /> : null}

@@ -174,7 +174,6 @@ function Inventario({ datos, ubicacion, puedeVer, abrirInventario, verFallas }: 
   const estados = [
     { etiqueta: 'Operativos', estado: estadoRegistrado(gestion, 'operativo') },
     { etiqueta: 'En reparación', estado: estadoRegistrado(gestion, 'en reparación') },
-    { etiqueta: 'Obsoletos', estado: estadoRegistrado(gestion, 'obsoleto') },
   ]
   const destacados = new Set(estados.map(item => item.estado?.estado))
   const restantes = gestion.inventario.filter(item => !destacados.has(item.estado ?? undefined) || !item.estado)
@@ -186,6 +185,7 @@ function Inventario({ datos, ubicacion, puedeVer, abrirInventario, verFallas }: 
       {estados.map(({ etiqueta, estado }) => <IndicadorResumen key={etiqueta} compacto etiqueta={etiqueta}
         valor={estado?.total} icono={HardDrive} detalle={estado ? undefined : 'Estado sin registrar'}
         alAbrir={puedeVer && estado ? () => abrirInventario(etiqueta, { estado: estado.estado }) : undefined} />)}
+      <IndicadorResumen compacto etiqueta="Obsolescencia" valor={undefined} icono={HardDrive} detalle="Sin registro de evaluaciones confirmadas" />
       <IndicadorResumen compacto etiqueta="Equipos con falla física confirmada" valor={datos.fallas} icono={Wrench}
         tono={datos.fallas ? 'peligro' : undefined} alAbrir={verFallas} />
       <IndicadorResumen compacto etiqueta="Datos pendientes" valor={gestion.inventario_faltantes} icono={ListChecks}

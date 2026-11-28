@@ -167,7 +167,9 @@ export type DecisionIA = {
  * cerrar el ticket de otro. Sin estos campos la interfaz le ofrecía el botón y
  * el servidor le respondía con un 403.
  */
-export type TicketDetalle = Respuestas.RespuestaTicketsPorticket_id & {
+export type TicketDetalle = Omit<Respuestas.RespuestaTicketsPorticket_id, 'adjuntos'> & {
+  adjuntos?: { id: string; nombre_original: string; nota_id?: string | null; mensaje_id?: string | null }[]
+  puede_editar?: boolean
   reportante_tiene_foto?: boolean
   tecnico_tiene_foto?: boolean
   afectado_tiene_foto?: boolean
@@ -175,6 +177,12 @@ export type TicketDetalle = Respuestas.RespuestaTicketsPorticket_id & {
   alcance_incidencia?: 'equipo' | 'conjunto' | 'programa' | 'servicio' | 'pendiente'
   sistema_afectado?: string | null
   diagnostico_causa?: string | null
+  diagnostico_tipo?: string | null
+  pausa_motivo?: string | null
+  ultimo_avance?: string | null
+  reporte_original?: { asunto?: string | null; descripcion?: string | null; categoria?: string | null } | null
+  equipo_en_reparacion_id?: string | null
+  activo_diagnostico_id?: string | null
   categoria_confirmada_ti?: string | null
   falla_fisica_confirmada?: boolean
   tipo_problema?: string | null
@@ -187,7 +195,7 @@ export type TicketDetalle = Respuestas.RespuestaTicketsPorticket_id & {
 export type SugerenciasTicket = Respuestas.RespuestaTicketsPorticket_idIa & {
   metodo_categoria?: 'reglas' | 'linear_svc'
   version_clasificador?: string | null
-  soluciones_similares?: { id: string; codigo: string; asunto: string; similitud: number; mi_revision?: boolean | null }[]
+  soluciones_similares?: { id: string; codigo: string; asunto: string; categoria?: string | null; solucion?: string; similitud: number; mi_revision?: boolean | null }[]
   decisiones?: Record<string, DecisionIA | undefined>
   tecnico_sugerido_aplicable?: boolean
 }
@@ -481,7 +489,7 @@ export type CuerpoAdministradorInicial = Esquemas['AdministradorInicial']
  * no envía: la persona no acepta sugerencias, simplemente no las hay.
  */
 export type CuerpoTicket = Omit<Esquemas['TicketUsuarioCrear'], 'aceptar_categoria_ia' | 'aceptar_prioridad_ia'> & { reporte_para?: 'propio' | 'companero' | 'oficina' }
-export type CuerpoTicketManual = Esquemas['TicketManualCrear'] & { sistema_afectado?: string }
+export type CuerpoTicketManual = Esquemas['TicketManualCrear'] & { sistema_afectado?: string; iniciar_atencion?: boolean; decision_categoria_ia?: import('../componentes/dominio/CategoriaTicket').DecisionCategoriaIA }
 export type CuerpoTicketActualizar = Esquemas['TicketActualizar']
 export type CuerpoVistaGuardada = Esquemas['VistasGuardadas']
 export type CuerpoActivoCrear = Esquemas['ActivoCrear']
@@ -492,7 +500,7 @@ export type CambioEstadoCampo = Esquemas['CambioEstadoCampo']
 export type CambioResponsable = Esquemas['CambioResponsable']
 export type CuerpoConjuntoCrear = Esquemas['ConjuntoCrear']
 export type CuerpoConjuntoActualizar = Esquemas['ConjuntoActualizar']
-export type CuerpoAsignarTicket = Esquemas['AsignarTicket']
+export type CuerpoAsignarTicket = Esquemas['AsignarTicket'] & { iniciar_atencion?: boolean }
 export type CuerpoCambiarEstado = Esquemas['CambiarEstado']
 export type CuerpoMensaje = Esquemas['MensajeCrear']
 export type CuerpoAusenciaCrear = Esquemas['AusenciaCrear']
