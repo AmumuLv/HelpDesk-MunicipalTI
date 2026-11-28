@@ -1,0 +1,19 @@
+﻿2026-11-28T15:33:52.7925527-05:00
+3f4916a
+Comando: npm run build -- --emptyOutDir=false
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+npm run lint
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+$env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; npx playwright test pruebas/portal-sencillo.spec.ts --grep 'calidad (muestra|limita)'
+[WebServer] (node:23916) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:20744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+  ok 1 [chromium] › pruebas\portal-sencillo.spec.ts:333:1 › calidad muestra porcentaje de faltantes y porcentaje por campo (2.0s)
+  ok 2 [chromium] › pruebas\portal-sencillo.spec.ts:348:1 › calidad limita las oficinas por página y permite cambiar de zona (1.5s)
+
+  2 passed (13.2s)
+Código de salida: 0

@@ -17,11 +17,11 @@ import { KpiCard, KpiPorcentaje } from '../../componentes/dominio/KpiCard'
 import { BarrasCampos } from '../../componentes/graficos/Graficos'
 import { Select } from '../../componentes/base/Campo'
 import { Button } from '../../componentes/base/Button'
-import { EmptyState, ErrorState, Nota, PageHeader, Panel, SkeletonPanel } from '../../componentes/base/Estructura'
+import { ContenidoTab, EmptyState, ErrorState, ListaTabs, Nota, PageHeader, Panel, SkeletonPanel, Tab, TabsPanel } from '../../componentes/base/Estructura'
+import { Paginacion } from '../../componentes/dominio/DataTable'
 import { numero, porcentaje } from '../../dominio/formato'
 
-/** Cuántas oficinas se muestran antes de que haya que pedir «ver todas». */
-const LIMITE_OFICINAS = 12
+const LIMITE_OFICINAS = 8
 
 export function CalidadInventario() {
   const navegar = useNavigate()
@@ -39,6 +39,8 @@ export function CalidadInventario() {
     }),
     [parametros],
   )
+  const [zonaOficinas, setZonaOficinas] = useState('')
+  const [paginaOficinas, setPaginaOficinas] = useState(1)
   const fijarFiltros = (cambio: { zona_id?: string; oficina_id?: string }) => {
     const nuevos = new URLSearchParams(parametros)
     for (const clave of ['zona_id', 'oficina_id'] as const) {
@@ -47,11 +49,13 @@ export function CalidadInventario() {
       if (valor) nuevos.set(clave, valor)
       else nuevos.delete(clave)
     }
+    setZonaOficinas('')
+    setPaginaOficinas(1)
     cambiarParametros(nuevos)
   }
 
   const zonas = useZonas()
-  const oficinas = useOficinas(filtros.zona_id ? { zona_id: filtros.zona_id } : {})
+  const oficinas = useOficinas({ zona_id: filtros.zona_id || undefined, solo_activas: false })
   const calidad = useCalidadInventario(filtros)
   const catalogos = useCatalogoEquipos()
   const datos = calidad.data
@@ -80,19 +84,34 @@ export function CalidadInventario() {
     lista empezaba por las oficinas más grandes —que no son las peores— y no había
     forma de saber cuál de las 59 era la que había que ir a arreglar primero.
   */
-  const [mostrarTodasLasOficinas, setMostrarTodasLasOficinas] = useState(false)
   const oficinasOrdenadas = useMemo(
     () => [...(datos?.por_oficina ?? [])].sort((a, b) => b.faltantes - a.faltantes),
     [datos?.por_oficina],
   )
-  const oficinasVisibles = useMemo(() => {
-    const lista = mostrarTodasLasOficinas ? oficinasOrdenadas : oficinasOrdenadas.slice(0, LIMITE_OFICINAS)
-    const mitad = Math.ceil(lista.length / 2)
-    return [
-      { nombreLista: 'oficina', filas: lista.slice(0, mitad) },
-      { nombreLista: 'oficina-b', filas: lista.slice(mitad) },
-    ].filter((bloque) => bloque.filas.length)
-  }, [oficinasOrdenadas, mostrarTodasLasOficinas])
+  const oficinasPorZona = useMemo(() => {
+    const ubicaciones = new Map((oficinas.data?.items ?? []).map(oficina => [oficina.id, oficina]))
+    const grupos = new Map<string, { id: string; nombre: string; filas: typeof oficinasOrdenadas }>()
+    for (const fila of oficinasOrdenadas) {
+      const oficina = fila.id ? ubicaciones.get(fila.id) : undefined
+      const id = oficina?.zona_id || filtros.zona_id || 'sin-zona'
+      const nombre = oficina?.zona_nombre || zonas.data?.items.find(zona => zona.id === id)?.nombre || 'Zona sin identificar'
+      const grupo = grupos.get(id) ?? { id, nombre, filas: [] }
+      grupo.filas.push(fila)
+      grupos.set(id, grupo)
+    }
+    return [...grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  }, [oficinasOrdenadas, oficinas.data, zonas.data, filtros.zona_id])
+  const grupoActivo = oficinasPorZona.find(grupo => grupo.id === zonaOficinas) ?? oficinasPorZona[0]
+  const totalOficinas = grupoActivo?.filas.length ?? 0
+  const totalPaginasOficinas = Math.max(1, Math.ceil(totalOficinas / LIMITE_OFICINAS))
+  const paginaVisible = grupoActivo?.id === zonaOficinas ? Math.min(paginaOficinas, totalPaginasOficinas) : 1
+  const inicio = (paginaVisible - 1) * LIMITE_OFICINAS
+  const oficinasVisibles = grupoActivo?.filas.slice(inicio, inicio + LIMITE_OFICINAS) ?? []
+  const mitad = Math.ceil(oficinasVisibles.length / 2)
+  const bloquesOficinas = [
+    { nombreLista: 'oficina', filas: oficinasVisibles.slice(0, mitad) },
+    { nombreLista: 'oficina-b', filas: oficinasVisibles.slice(mitad) },
+  ].filter(bloque => bloque.filas.length)
 
   useEffect(() => {
     document.title = 'Calidad del inventario · Mesa de Ayuda TI'
@@ -198,10 +217,10 @@ export function CalidadInventario() {
             value={filtros.zona_id ?? ''}
             onChange={(evento) =>
               fijarFiltros({
-                zona_id: evento.target.value || undefined,
+                zona_id: evento.target.value,
                 // Al cambiar de zona la oficina de antes pertenece a otra, así que
                 // se suelta: si no, se quedarían juntas dos filtros que no encajan.
-                oficina_id: undefined,
+                oficina_id: '',
               })
             }
             placeholder="Todas"
@@ -210,9 +229,9 @@ export function CalidadInventario() {
           <Select
             etiqueta="Oficina"
             value={filtros.oficina_id ?? ''}
-            onChange={(evento) => fijarFiltros({ oficina_id: evento.target.value || undefined })}
+            onChange={(evento) => fijarFiltros({ oficina_id: evento.target.value })}
             placeholder="Todas"
-            opciones={(oficinas.data?.items ?? []).map((oficina) => ({ valor: oficina.id, etiqueta: oficina.nombre }))}
+            opciones={(oficinas.data?.items ?? []).filter(oficina => oficina.activa || oficina.id === filtros.oficina_id).map((oficina) => ({ valor: oficina.id, etiqueta: oficina.nombre }))}
           />
         </div>
         {hayFiltro ? (
@@ -220,7 +239,7 @@ export function CalidadInventario() {
             <span className="text-sm text-muted-foreground">
               {numero(datos?.total_activos ?? 0)} equipos en este filtro
             </span>
-            <Button variante="secundario" tamano="sm" onClick={() => cambiarParametros(new URLSearchParams())}>
+            <Button variante="secundario" tamano="sm" onClick={() => fijarFiltros({ zona_id: '', oficina_id: '' })}>
               Quitar filtros
             </Button>
           </div>
@@ -360,52 +379,52 @@ export function CalidadInventario() {
 
           <Panel
             titulo="Por oficina"
-            descripcion={
-              mostrarTodasLasOficinas
-                ? 'Datos escritos en cada oficina, con los que más faltan. Pulsa una para abrir su inventario solo con lo que le falta.'
-                : `Datos escritos en cada oficina, de peor a mejor. Se muestran las ${LIMITE_OFICINAS} con más pendientes de ${numero(datos?.por_oficina?.length ?? 0)}.`
-            }
-            acciones={
-              (datos?.por_oficina?.length ?? 0) > LIMITE_OFICINAS ? (
-                <Button variante="secundario" tamano="sm" onClick={() => setMostrarTodasLasOficinas((v) => !v)}>
-                  {mostrarTodasLasOficinas ? 'Ver solo las peores' : `Ver las ${datos?.por_oficina?.length} oficinas`}
-                </Button>
-              ) : null
-            }
+            descripcion="Elige una zona para ver hasta ocho oficinas por página, con las que tienen más datos pendientes primero."
+            className="min-w-0"
           >
-            {/*
-              59 oficinas son 59 filas y la página se convertía en una escalera de
-              dos pantallas: había que bajar para ver el final y no había forma de
-              saber cuántas quedaban. Se muestran las peores —las que más datos
-              tienen sin escribir—, que es lo que se va a ir a arreglar, y el resto
-              está a un botón.
-
-              Van en dos columnas porque en una sola ocupaban el doble de alto.
-            */}
-            <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-2">
-              {oficinasVisibles.map((bloque) => (
-                <BarrasCampos
-                  key={bloque.nombreLista}
-                  nombreLista={bloque.nombreLista}
-                  anchoEtiqueta="w-52"
-                  datos={bloque.filas.map((fila) => ({
-                    etiqueta: fila.nombre,
-                    valor: fila.porcentaje_datos,
-                    detalle: `${numero(fila.total)} equipos · ${numero(fila.esperados - fila.faltantes)} de ${numero(fila.esperados)} datos escritos${
-                      (fila.campos_faltantes ?? []).length
-                        ? ' · ' + fila.campos_faltantes.slice(0, 2).map((campo) => `${campo.campo.replace(/_/g, ' ')} (${numero(campo.faltantes)})`).join(' · ')
-                        : ''
-                    }`,
-                    id: fila.id ?? undefined,
-                  }))}
-                  sufijo="%"
-                  maximo={100}
-                  alSeleccionar={(fila) => {
-                    if (fila.id) navegar(`/panel/equipos?oficina_id=${encodeURIComponent(fila.id)}&solo_faltantes=1`)
-                  }}
-                />
-              ))}
-            </div>
+            {oficinas.isPending ? <p className="text-sm text-muted-foreground">Cargando zonas y oficinas…</p>
+              : !grupoActivo ? <p className="text-sm text-muted-foreground">No hay oficinas para los filtros actuales.</p>
+              : <TabsPanel className="min-w-0" valor={grupoActivo.id} alCambiar={id => {
+                setZonaOficinas(id)
+                setPaginaOficinas(1)
+              }}>
+                <ListaTabs>
+                  {oficinasPorZona.map(grupo => <Tab key={grupo.id} valor={grupo.id}>{grupo.nombre}</Tab>)}
+                </ListaTabs>
+                {oficinasPorZona.map(grupo => <ContenidoTab key={grupo.id} valor={grupo.id} className="space-y-3 pt-3">
+                  {grupo.id === grupoActivo.id ? <>
+                    <div className="grid grid-cols-1 items-start gap-4 2xl:grid-cols-2">
+                      {bloquesOficinas.map((bloque) => (
+                          <BarrasCampos
+                            key={bloque.nombreLista}
+                            nombreLista={bloque.nombreLista}
+                            anchoEtiqueta="w-52"
+                            datos={bloque.filas.map((fila) => ({
+                              etiqueta: fila.nombre,
+                              valor: fila.porcentaje_datos,
+                              detalle: `${numero(fila.total)} equipos · ${numero(fila.esperados - fila.faltantes)} de ${numero(fila.esperados)} datos escritos${
+                                (fila.campos_faltantes ?? []).length
+                                  ? ' · ' + fila.campos_faltantes.slice(0, 2).map((campo) => `${campo.campo.replace(/_/g, ' ')} (${numero(campo.faltantes)})`).join(' · ')
+                                  : ''
+                              }`,
+                              id: fila.id ?? undefined,
+                            }))}
+                            sufijo="%"
+                            maximo={100}
+                            alSeleccionar={(fila) => {
+                              if (fila.id) navegar(`/panel/equipos?oficina_id=${encodeURIComponent(fila.id)}&solo_faltantes=1`)
+                            }}
+                          />
+                      ))}
+                    </div>
+                    {totalPaginasOficinas > 1 ? <Paginacion pagina={paginaVisible} totalPaginas={totalPaginasOficinas}
+                      total={totalOficinas} porPagina={LIMITE_OFICINAS} alCambiar={pagina => {
+                        setZonaOficinas(grupoActivo.id)
+                        setPaginaOficinas(pagina)
+                      }} /> : null}
+                  </> : null}
+                </ContenidoTab>)}
+              </TabsPanel>}
           </Panel>
         </div>
       )}

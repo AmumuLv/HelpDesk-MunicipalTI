@@ -408,7 +408,7 @@ export function useZonas(filtros: FiltrosZonas = {}) {
 
 export function useOficinas(filtros: FiltrosOficinas = {}) {
   return useQuery({
-    queryKey: claves.oficinas(filtros.zona_id),
+    queryKey: [...claves.oficinas(filtros.zona_id), filtros.solo_activas ?? true],
     queryFn: () => api.obtener<OficinasRespuesta>(`/oficinas${consulta(filtros)}`),
     retry: false,
   })
