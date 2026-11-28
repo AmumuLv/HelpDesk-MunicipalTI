@@ -421,6 +421,7 @@ async def calcular_disponibilidad(tecnico_id: ObjectId, *, momento: datetime | N
         "etiqueta": ETIQUETAS_DISPONIBILIDAD.get(estado, estado),
         "ticket_actual_id": actual.get("_id") if actual else None,
         "ticket_actual_codigo": actual.get("codigo") if actual else None,
+        "ticket_actual_asunto": actual.get("asunto") if actual else None,
         "ticket_desde": desde,
         "ticket_zona": actual.get("zona_nombre") if actual else None,
         "ticket_oficina": actual.get("oficina_nombre") if actual else None,

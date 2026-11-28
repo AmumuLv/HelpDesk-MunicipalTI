@@ -147,3 +147,57 @@ async def test_ciclo_ti_identifica_causante_sin_perder_conjunto(db, api):
     assert portal.status_code == 200 and "diagnostico_causa" not in portal.json()
     assert (await api.get(ruta + "/ia/soluciones-similares", headers=mundo["usuario"])).status_code == 403
     assert guardado["actualizado_en"] <= utcnow()
+
+
+async def test_cierre_con_baja_exige_confirmacion_permiso_y_no_deja_escrituras_parciales(db, api):
+    mundo = await _mundo(api, "cierre-baja")
+    admin = mundo["admin"]
+    alta_equipo = await api.post("/api/activos", headers=admin, json={
+        "tipo": "Impresora", "nombre_equipo": "Impresora de prueba para baja",
+        "oficina_id": mundo["oficina"]["id"], "estado": "Operativo",
+    })
+    assert alta_equipo.status_code == 201, alta_equipo.text
+    equipo = alta_equipo.json()["id"]
+    cuerpo = {
+        "oficina_id": mundo["oficina"]["id"], "asunto": "Impresora sin repuestos",
+        "tecnico_id": mundo["tecnico_id"], "activo_id": equipo, "categoria": "Impresora",
+    }
+    alta = await api.post("/api/tickets/manual", headers=admin, json=cuerpo)
+    assert alta.status_code == 201, alta.text
+    ticket = alta.json()["ticket"]["id"]
+    ruta = f"/api/tickets/{ticket}"
+    version = (await api.get(ruta, headers=admin)).json()["actualizado_en"]
+    intervencion = {"version_esperada": version, "trabajo": "Se agotaron los repuestos. Se deja constancia de la baja.",
+                    "estado_equipo": "Dado de baja", "resultado_cierre": "sin_solucion"}
+    peticion = {"estado": "cerrado", "intervencion": intervencion}
+    falta = await api.post(ruta + "/estado", headers=admin, json=peticion)
+    assert falta.status_code == 422, falta.text
+    intervencion["confirmar_baja"] = True
+    permiso = await api.post(ruta + "/estado", headers=mundo["tecnico"], json=peticion)
+    assert permiso.status_code == 403, permiso.text
+    alta_otro = await api.post("/api/tickets/manual", headers=admin, json={**cuerpo, "asunto": "Otro ticket aún abierto"})
+    assert alta_otro.status_code == 201, alta_otro.text
+    otro = alta_otro.json()["ticket"]["id"]
+    bloqueo = await api.post(ruta + "/estado", headers=admin, json=peticion)
+    assert bloqueo.status_code == 403, bloqueo.text
+    assert (await db.activos.find_one({"_id": ObjectId(equipo)}))["estado"] == "Operativo"
+    assert (await db.tickets.find_one({"_id": ObjectId(ticket)}))["estado"] == "en_progreso"
+    cierre_otro = await api.post(f"/api/tickets/{otro}/estado", headers=admin, json={"estado": "cerrado", "nota_resolucion": "Se concluyó el otro seguimiento."})
+    assert cierre_otro.status_code == 200, cierre_otro.text
+
+    seguimiento = {"trabajo": "Equipo fuera de servicio mientras se revisa la disponibilidad de repuestos.",
+                   "version_esperada": version, "estado_equipo": "Inoperativo"}
+    vigente = await api.post(ruta + "/intervencion", headers=admin, json=seguimiento)
+    assert vigente.status_code == 200, vigente.text
+    assert vigente.json()["estado"] == "en_progreso"
+    assert (await db.activos.find_one({"_id": ObjectId(equipo)}))["estado"] == "Inoperativo"
+
+    intervencion["version_esperada"] = vigente.json()["actualizado_en"]
+    cierre = await api.post(ruta + "/estado", headers=admin, json=peticion)
+    assert cierre.status_code == 200, cierre.text
+    assert cierre.json()["resultado_cierre"] == "sin_solucion"
+    activo = await db.activos.find_one({"_id": ObjectId(equipo)})
+    assert activo["estado"] == "Dado de baja" and activo["activo"] is False
+    guardado = await db.tickets.find_one({"_id": ObjectId(ticket)})
+    assert guardado["estado"] == "cerrado" and guardado["resuelto_en"] is None
+    assert await db.auditoria.find_one({"accion": "activo.eliminar", "entidad_id": str(activo["_id"])})

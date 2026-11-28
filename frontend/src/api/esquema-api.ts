@@ -4597,7 +4597,14 @@ export interface components {
             /** Diagnostico Causa */
             diagnostico_causa?: string | null;
             /** Estado Equipo */
-            estado_equipo?: ("En reparación" | "Operativo") | null;
+            estado_equipo?: ("En reparación" | "Operativo" | "Inoperativo" | "Dado de baja") | null;
+            /** Resultado Cierre */
+            resultado_cierre?: ("solucionado" | "reemplazo" | "sin_solucion") | null;
+            /**
+             * Confirmar Baja
+             * @default false
+             */
+            confirmar_baja: boolean;
             /**
              * Restablecido Sustitucion
              * @default false

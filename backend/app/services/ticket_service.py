@@ -1370,6 +1370,7 @@ async def obtener(ticket_id: ObjectId, *, usuario: dict[str, Any]) -> dict[str, 
     salida["conversacion_id"] = ticket.get("conversacion_id")
     salida["resuelto_en"] = ticket.get("resuelto_en")
     salida["nota_resolucion"] = ticket.get("nota_resolucion")
+    salida["resultado_cierre"] = ticket.get("resultado_cierre")
     if usuario.get("rol") in {"administrador", "tecnico"}:
         for campo in ("diagnostico_causa", "diagnostico_tipo", "reporte_original", "pausa_motivo", "equipo_en_reparacion_id",
                       "ultimo_avance", "categoria_confirmada_ti", "falla_fisica_confirmada", "activo_diagnostico_id"):
@@ -1730,7 +1731,7 @@ async def asignar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dict[s
     return await obtener(ticket_id, usuario=usuario)
 
 
-async def _datos_intervencion(ticket, datos, usuario, *, session):
+async def _datos_intervencion(ticket, datos, usuario, *, session, cerrando=False):
     from app.services import catalogo_service
 
     db = get_db()
@@ -1775,15 +1776,31 @@ async def _datos_intervencion(ticket, datos, usuario, *, session):
         raise Prohibido("No tienes permiso para editar equipos.")
     if estado not in await catalogo_service.listar("estados_activo"):
         raise Validacion("El estado del equipo ya no está disponible en el catálogo.")
-    activo = await db.activos.find_one({"_id": activo_id}, session=session)
+    activo = await db.activos.find_one({"_id": activo_id, "activo": {"$ne": False}}, session=session)
+    if not activo:
+        raise NoEncontrado("El equipo ya no está activo en Inventario.")
+    if estado == "Dado de baja":
+        if not cerrando or datos.get("resultado_cierre") != "sin_solucion":
+            raise Validacion("La baja desde el ticket requiere un cierre sin solución.")
+        if not tiene_permiso(usuario, "equipos.eliminar"):
+            raise Prohibido("No tienes permiso para dar de baja equipos.")
+        if not datos.get("confirmar_baja"):
+            raise Validacion("Confirma la baja del equipo antes de cerrar.")
     anterior = (activo or {}).get("estado")
-    if anterior == estado:
+    if anterior == estado and estado != "Dado de baja":
         return campos, detalle
-    permitidos = {"Operativo": {"En reparación"}, "En reparación": {"Operativo"}, "Inoperativo": {"En reparación"}}
+    permitidos = {
+        "Operativo": {"En reparación", "Inoperativo", "Dado de baja"},
+        "En reparación": {"Operativo", "Inoperativo", "Dado de baja"},
+        "Inoperativo": {"En reparación", "Dado de baja"},
+        "Dado de baja": {"Dado de baja"},
+    }
     if estado not in permitidos.get(anterior, set()):
         raise Validacion("El estado de este equipo debe gestionarse desde Inventario.")
+    reparacion = activo.get("reparacion_ticket_id")
+    if anterior == "En reparación" and estado == "Inoperativo" and reparacion not in (None, ticket["_id"]):
+        raise Conflicto("La reparación corresponde a otro ticket. Registra el cambio desde ese ticket.")
     if estado == "Operativo":
-        reparacion = activo.get("reparacion_ticket_id")
         otra = await db.tickets.find_one(
             {"_id": {"$ne": ticket["_id"]}, "equipo_en_reparacion_id": activo_id,
              "estado": {"$in": list(ESTADOS_ABIERTOS)}, "eliminado": {"$ne": True}}, {"_id": 1}, session=session,
@@ -1833,10 +1850,13 @@ async def _guardar_intervencion(ticket, datos, usuario, cambios=None):
         raise Conflicto("El ticket cambió. Actualiza su ficha antes de guardar.")
 
     async def escribir(session):
-        campos, detalle = await _datos_intervencion(ticket, datos, usuario, session=session)
+        cerrando = bool(cambios and cambios.get("estado") == ESTADO_CERRADO)
+        campos, detalle = await _datos_intervencion(ticket, datos, usuario, session=session, cerrando=cerrando)
         resultado = await db.tickets.update_one(filtro, {"$set": {**actualizacion, **campos}}, session=session)
         if not resultado.matched_count:
             raise Conflicto("El ticket cambió durante el guardado.")
+        if datos.get("estado_equipo") == "Dado de baja":
+            await inventario_service.eliminar_activo(detalle["equipo"]["id"], usuario=usuario, motivo=datos["trabajo"], session=session)
         await _registrar_evento(ticket, "intervencion", "Intervención registrada por TI", actor=usuario, detalle=detalle, session=session)
         if detalle.get("equipo"):
             await registrar(
@@ -1943,9 +1963,13 @@ async def cambiar_estado(ticket_id: ObjectId, datos: dict[str, Any], *, usuario:
             # salen los tiempos de resolución, el cumplimiento de SLA y las
             # valoraciones. El nombre del campo es histórico; lo que cuenta es la
             # fecha.
-            cambios["resuelto_en"] = ahora
-            cambios["resuelto_por"] = usuario.get("nombre")
-            if ticket.get("creado_en"):
+            resultado_cierre = (datos.get("intervencion") or {}).get("resultado_cierre") or "solucionado"
+            cambios["resultado_cierre"] = resultado_cierre
+            cambios["resuelto_en"] = None if resultado_cierre == "sin_solucion" else ahora
+            cambios["resuelto_por"] = None if resultado_cierre == "sin_solucion" else usuario.get("nombre")
+            if resultado_cierre == "sin_solucion":
+                cambios["tiempo_resolucion_min"] = None
+            elif ticket.get("creado_en"):
                 transcurrido = await sla_service.minutos_laborables_entre(ticket["creado_en"], ahora)
                 cambios["tiempo_resolucion_min"] = round(transcurrido, 1)
     if nuevo in (ESTADO_EN_PROGRESO,) and ticket.get("estado") in ESTADOS_CERRADOS:
@@ -1963,7 +1987,11 @@ async def cambiar_estado(ticket_id: ObjectId, datos: dict[str, Any], *, usuario:
             ticket.get("equipo_en_reparacion_id") and not intervencion.get("estado_equipo")
         )
         if queda_en_reparacion and not intervencion.get("restablecido_sustitucion"):
-            raise Validacion("Guarda el avance si el servicio sigue pendiente de reparación.")
+            raise Validacion("Mantén el ticket abierto si el servicio sigue pendiente de reparación.")
+        if intervencion.get("estado_equipo") == "Inoperativo" and not (
+            intervencion.get("resultado_cierre") == "sin_solucion" or intervencion.get("restablecido_sustitucion")
+        ):
+            raise Validacion("Si el equipo queda inoperativo, registra un reemplazo o indica que el cierre es sin solución.")
         await _guardar_intervencion(ticket, intervencion, usuario, cambios)
     elif nuevo == ESTADO_EN_PROGRESO and actual in ESTADOS_CERRADOS:
         cambios = await _guardar_reapertura(ticket, cambios)
@@ -1979,7 +2007,7 @@ async def cambiar_estado(ticket_id: ObjectId, datos: dict[str, Any], *, usuario:
     if nuevo == ESTADO_CERRADO and actual in ESTADOS_ABIERTOS:
         await notificaciones_service.avisar_participantes(
             ticket,
-            titulo=f"Problema resuelto: {ticket.get('codigo')}",
+            titulo=f"{'Ticket cerrado sin solución' if cambios.get('resultado_cierre') == 'sin_solucion' else 'Problema resuelto'}: {ticket.get('codigo')}",
             mensaje=(cambios.get("nota_resolucion") or "")[:300],
             excluir=usuario.get("_id"),
         )

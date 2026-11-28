@@ -359,7 +359,9 @@ class IntervencionTicket(Base):
     activo_causante_id: Id | None = None
     diagnostico_tipo: Literal["fisica", "software", "configuracion", "conectividad", "accesos", "sin_determinar"] = "sin_determinar"
     diagnostico_causa: str | None = Field(default=None, max_length=2000)
-    estado_equipo: Literal["En reparación", "Operativo"] | None = None
+    estado_equipo: Literal["En reparación", "Operativo", "Inoperativo", "Dado de baja"] | None = None
+    resultado_cierre: Literal["solucionado", "reemplazo", "sin_solucion"] | None = None
+    confirmar_baja: bool = False
     restablecido_sustitucion: bool = False
     recomendar_obsolescencia: bool = False
 

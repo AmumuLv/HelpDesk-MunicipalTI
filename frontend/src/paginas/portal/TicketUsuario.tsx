@@ -183,7 +183,8 @@ export function TicketUsuario() {
         La atención está en espera. Te avisaremos cuando el equipo TI retome la incidencia.
       </p> : null}
       {datos.nota_resolucion ? (
-        <Panel titulo={<span className="flex items-center gap-2 text-success-strong"><CheckCircle2 size={23} />Resultado de la atención</span>} className="portal-resultado border-success-borde shadow-md">
+        <Panel titulo={datos.resultado_cierre === 'sin_solucion' ? 'Último cierre sin solución' : <span className="flex items-center gap-2 text-success-strong"><CheckCircle2 size={23} />Resultado de la atención</span>}
+          className={datos.resultado_cierre === 'sin_solucion' ? 'border-warning-borde' : 'portal-resultado border-success-borde shadow-md'}>
           <p className="break-words text-base leading-relaxed whitespace-pre-line">{datos.nota_resolucion}</p>
         </Panel>
       ) : null}

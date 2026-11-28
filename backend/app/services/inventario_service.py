@@ -772,18 +772,24 @@ def _resumen_cambio(seccion: str, antes: Any, despues: Any) -> str:
     return f"Seccion '{seccion}' modificada"
 
 
-async def eliminar_activo(activo_id: ObjectId, *, usuario: dict[str, Any], motivo: str | None = None) -> None:
+async def eliminar_activo(activo_id: ObjectId, *, usuario: dict[str, Any], motivo: str | None = None,
+                          session: AsyncClientSession | None = None) -> None:
     db = get_db()
-    activo = await db["activos"].find_one({"_id": activo_id})
+    activo = await db["activos"].find_one({"_id": activo_id}, session=session)
     if activo is None:
         raise NoEncontrado("Equipo no encontrado.")
-    if await db["tickets"].count_documents({"activo_id": activo_id, "estado": {"$nin": ["resuelto", "cerrado"]}}):
+    consulta = {"activo_id": activo_id, "estado": {"$nin": ["resuelto", "cerrado"]}}
+    if session is not None:
+        consulta = {"estado": {"$nin": ["resuelto", "cerrado"]}, "eliminado": {"$ne": True},
+                    "$or": [{"activo_id": activo_id}, {"activo_diagnostico_id": activo_id}, {"equipo_en_reparacion_id": activo_id}]}
+    if await db["tickets"].count_documents(consulta, session=session):
         raise Prohibido(
             "Este equipo tiene tickets abiertos. Resuelvelos antes de darlo de baja."
         )
     await db["activos"].update_one(
         {"_id": activo_id},
         {"$set": {"activo": False, "eliminado_en": utcnow(), "eliminado_por": usuario.get("nombre", "")}},
+        session=session,
     )
     await registrar(
         "activo.eliminar",
@@ -794,7 +800,7 @@ async def eliminar_activo(activo_id: ObjectId, *, usuario: dict[str, Any], motiv
         entidad_id=activo_id,
         resumen=f"Equipo dado de baja: {activo.get('nombre_equipo') or activo.get('tipo')}",
         antes={"tipo": activo.get("tipo"), "codigo": activo.get("codigo_patrimonial")},
-        contexto={"motivo": motivo},
+        contexto={"motivo": motivo}, session=session,
     )
 
 

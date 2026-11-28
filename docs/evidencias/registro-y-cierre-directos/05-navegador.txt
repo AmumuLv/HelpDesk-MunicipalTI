@@ -1,0 +1,307 @@
+﻿2026-11-28T06:31:38.2534323-05:00
+32e0920
+Comando: $limite=(Get-Date).AddMinutes(8)
+do { $ultima=Get-Content ../docs/evidencias/registro-y-cierre-directos/02-compilacion.txt -Tail 1; if($ultima -match ' de salida: 0$') { break }; if($ultima -match ' de salida: [1-9][0-9]*$' -or (Get-Date) -ge $limite) { exit 1 }; Start-Sleep -Seconds 2 } while($true)
+$env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; $env:CICLO_CAPTURAS=Join-Path $env:LOCALAPPDATA 'HelpDesk-MunicipalTI\evidencias\registro-y-cierre-directos\capturas'; npx playwright test pruebas/ciclo-tickets-ti.spec.ts pruebas/ticket-conjunto.spec.ts pruebas/ticket-laptop.spec.ts pruebas/revision-integral.spec.ts pruebas/flujos-combinados-roles.spec.ts pruebas/propuestas-diseno.spec.ts pruebas/correcciones-pdf.spec.ts pruebas/portal-sencillo.spec.ts pruebas/flujos.spec.ts --grep 'TI registra una oficina|preferencia desactivada evita|asignación muestra|permanece vinculada|laptop individual real|alta manual|mismo reporte pasa|filtra oficinas|registrar ticket muestra|ficha del ticket destaca|TI puede elegir laptop|registro manual comparte|el tecnico registra un ticket manual|resumen abre las fallas'
+[WebServer] (node:28864) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:16048) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 16 tests using 1 worker
+
+  x   1 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:18:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza (21.7s)
+  ok  2 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:138:1 › la preferencia desactivada evita enviar el borrador a la IA (9.8s)
+  ok  3 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:154:1 › la asignación muestra disponibilidad y trabajo sin buscar al técnico (8.7s)
+  ok  4 [chromium] › pruebas\correcciones-pdf.spec.ts:6:1 › registrar ticket muestra resumen, valida y guarda la incidencia con su equipo (11.7s)
+  ok  5 [chromium] › pruebas\correcciones-pdf.spec.ts:70:1 › ficha del ticket destaca el problema, conserva enlaces y se adapta al móvil (10.0s)
+  x   6 [chromium] › pruebas\flujos-combinados-roles.spec.ts:111:1 › un mismo reporte pasa de usuario a técnico y administrador con las tres vistas abiertas (30.8s)
+MANUAL → pantalla: Municipalidad
+(node:24372) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Crear ticket: 201 {"ticket": {"id": "687dad7721168f887421596f", "codigo": "TKT-2026-000116", "estado": "nuevo", "prioridad": "media", "tiene_chat": false, "afectado_nombre": "Ana Quispe Mamani"}, "sugerencia": "Registraste el problema por deteccion propia. Invita a la persona a reportarlo desde su cuenta para que quede mejor trazada."}
+   código: NO APARECE
+   detectado por técnico (sin chat): true
+  x   7 [chromium] › pruebas\flujos.spec.ts:64:1 › el tecnico registra un ticket manual (8.7s)
+  ok  8 [chromium] › pruebas\portal-sencillo.spec.ts:361:1 › TI puede elegir laptop independiente para programas y para formateo (3.7s)
+  x   9 [chromium] › pruebas\portal-sencillo.spec.ts:1258:1 › registro manual comparte categorías y ofrece la PC real para programas (17.1s)
+  x  10 [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad (21.7s)
+  ok 11 [chromium] › pruebas\revision-integral.spec.ts:152:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (9.6s)
+  x  12 [chromium] › pruebas\revision-integral.spec.ts:172:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos (26.6s)
+  ok 13 [chromium] › pruebas\revision-integral.spec.ts:246:1 › el resumen abre las fallas sin duplicar equipos y mantiene la bandeja completa (4.4s)
+  x  14 [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › administrador: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar (6.7s)
+  x  15 [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › tecnico: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar (7.8s)
+  ok 16 [chromium] › pruebas\ticket-laptop.spec.ts:4:1 › un técnico registra programas y formateo sobre una laptop individual real (9.6s)
+[WebServer] 6:40:50 a. m. [vite] ws proxy socket error:
+[WebServer] Error: write ECONNABORTED
+[WebServer]     at afterWriteDispatched (node:internal/stream_base_commons:161:15)
+[WebServer]     at writeGeneric (node:internal/stream_base_commons:152:3)
+[WebServer]     at Socket._writeGeneric (node:net:958:11)
+[WebServer]     at Socket._write (node:net:970:8)
+[WebServer]     at writeOrBuffer (node:internal/streams/writable:572:12)
+[WebServer]     at _write (node:internal/streams/writable:501:10)
+[WebServer]     at Writable.write (node:internal/streams/writable:510:10)
+[WebServer]     at Socket.ondata (node:internal/streams/readable:1009:22)
+[WebServer]     at Socket.emit (node:events:524:28)
+[WebServer]     at addChunk (node:internal/streams/readable:561:12)
+
+
+  1) [chromium] › pruebas\ciclo-tickets-ti.spec.ts:18:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('TKT-2026-000113', { exact: true })
+    Expected: visible
+    Error: strict mode violation: getByText('TKT-2026-000113', { exact: true }) resolved to 2 elements:
+        1) <span aria-current="page" class="block min-w-0 truncate font-semibold">TKT-2026-000113</span> aka getByRole('navigation', { name: 'Ruta de navegación' }).getByText('TKT-2026-')
+        2) <h1 class="titulo-pagina break-words">TKT-2026-000113</h1> aka getByRole('heading', { name: 'TKT-2026-' })
+
+    Call log:
+      - Expect "toBeVisible" getByText('TKT-2026-000113', { exact: true }) with timeout 15000ms
+      - waiting for getByText('TKT-2026-000113', { exact: true })
+
+
+      79 |   const alta = await respuesta
+      80 |   const codigo = (await alta.json()).ticket.codigo
+    > 81 |   await expect(page.getByText(codigo, { exact: true })).toBeVisible()
+         |                                                         ^
+      82 |   await page.getByRole('button', { name: 'Iniciar atención' }).click()
+      83 |   await page.getByRole('button', { name: 'Poner en espera' }).click()
+      84 |   const espera = page.getByRole('dialog', { name: 'Poner en espera' })
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\ciclo-tickets-ti.spec.ts:81:57
+
+    Error Context: test-results\ciclo-tickets-ti-TI-regist-52827-a-borrador-edita-y-finaliza-chromium\error-context.md
+
+  2) [chromium] › pruebas\flujos-combinados-roles.spec.ts:111:1 › un mismo reporte pasa de usuario a técnico y administrador con las tres vistas abiertas 
+
+    TimeoutError: locator.fill: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for getByRole('dialog', { name: 'Finalizar ticket', exact: true }).getByLabel('Qué se hizo y cuál fue el resultado', { exact: true })
+
+
+      148 |     const cierre = tecnico.page.getByRole('dialog', { name: 'Finalizar ticket', exact: true })
+      149 |     const solucion = `Verificación conjunta terminada ${Date.now()}`
+    > 150 |     await cierre.getByLabel('Qué se hizo y cuál fue el resultado', { exact: true }).fill(solucion)
+          |                                                                                     ^
+      151 |     const cerrado = tecnico.page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith(`/tickets/${ticket.id}/estado`))
+      152 |     await cierre.getByRole('button', { name: 'Cerrar ticket', exact: true }).click()
+      153 |     expect((await cerrado).status()).toBe(200)
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\flujos-combinados-roles.spec.ts:150:85
+
+    Error Context: test-results\flujos-combinados-roles-un-69b3c-on-las-tres-vistas-abiertas-chromium\error-context.md
+
+  3) [chromium] › pruebas\flujos.spec.ts:64:1 › el tecnico registra un ticket manual ───────────────
+
+    Error: expect(received).toMatch(expected)
+
+    Expected pattern: /TKT-\d{4}-\d+/
+    Received string:  "Mesa de Ayuda·
+    Municipalidad·
+    Resumen
+    Tickets
+    Equipos
+    Inventario
+    Calidad
+    Zonas y oficinas
+    Usuarios
+    Equipo TI
+    Más
+    Base de conocimiento
+    Contraer
+    Municipalidad
+    5
+    JC
+    Jorge Castillo Vera
+    Equipo TI
+    Registrar ticket·
+    Registra la incidencia y prepara su atención.·
+    Volver a la bandeja
+    Identificar
+    Describir
+    3
+    Registrar
+    Asignar y registrar
+    Asignar a
+    Yo atenderé el ticket
+    Dejar sin asignar·
+    Podrás iniciar la atención desde la ficha del ticket.·
+    Anterior
+    Registrar ticket
+    Resumen del ticket·
+    Revisa los datos antes de registrar.·
+    INCIDENCIA·
+    Prueba automatica: ticket manual·
+    Persona
+    Ana Quispe Mamani
+    Equipo
+    COMPUTADORA N°1
+    Categoría
+    Sin categoría
+    Asignación
+    Jorge Castillo Vera
+    Prioridad
+    Media"
+
+      91 |   console.log(`   detectado por técnico (sin chat): ${!texto.includes('Conversación')}`)
+      92 |
+    > 93 |   expect(texto).toMatch(/TKT-\d{4}-\d+/)
+         |                 ^
+      94 |   // Un ticket del equipo TI no debe abrir chat con el usuario
+      95 |   expect(texto).not.toContain('Conversación')
+      96 | })
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\flujos.spec.ts:93:17
+
+    Error Context: test-results\flujos-el-tecnico-registra-un-ticket-manual-chromium\error-context.md
+
+  4) [chromium] › pruebas\portal-sencillo.spec.ts:1258:1 › registro manual comparte categorías y ofrece la PC real para programas 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator: getByLabel('Computadora afectada')
+    Expected: "pc:conjunto"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveValue" getByLabel('Computadora afectada') with timeout 15000ms
+      - waiting for getByLabel('Computadora afectada')
+
+
+      1265 |   await page.getByLabel('Asunto').fill('Instalar Office')
+      1266 |   await page.getByLabel('Categoría', { exact: true }).selectOption('Sistema / Programa')
+    > 1267 |   await expect(page.getByLabel('Computadora afectada')).toHaveValue('pc:conjunto')
+           |                                                         ^
+      1268 |   await expect(page.getByLabel('Tipo de equipo', { exact: true })).toHaveCount(0)
+      1269 |   await page.getByLabel('Programa, sistema o correo').fill('Office')
+      1270 |   await page.getByRole('button', { name: 'Continuar' }).click()
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\portal-sencillo.spec.ts:1267:57
+
+    Error Context: test-results\portal-sencillo-registro-m-3106b-e-la-PC-real-para-programas-chromium\error-context.md
+
+  5) [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad 
+
+    TimeoutError: locator.click: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Continuar' })
+        - locator resolved to <button disabled type="button" class="inline-flex max-w-full items-center justify-center rounded-[var(--radius-control)] font-semibold transition-all duration-[var(--transition-ui)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 disabled:grayscale boton-destacado active:translate-y-px h-[var(--spacing-control)] px-4 text-sm gap-2">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not enabled
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is not enabled
+        - retrying click action
+          - waiting 100ms
+        38 × waiting for element to be visible, enabled and stable
+           - element is not enabled
+         - retrying click action
+           - waiting 500ms
+
+
+      38 |   const oficinas = page.getByLabel('Oficina afectada')
+      39 |   await oficinas.selectOption('oficina-1')
+    > 40 |   await page.getByRole('button', { name: 'Continuar' }).click()
+         |                                                         ^
+      41 |   await page.getByRole('textbox', { name: 'Asunto', exact: true }).fill('Incidencia propia de prueba')
+      42 |   await page.getByRole('button', { name: 'Anterior' }).click()
+      43 |   await page.getByLabel('Zona de la oficina').selectOption('zona-2')
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\propuestas-diseno.spec.ts:40:57
+
+    Error Context: test-results\propuestas-diseno-filtra-o-a5a35-de-la-bandeja-con-prioridad-chromium\error-context.md
+
+  6) [chromium] › pruebas\revision-integral.spec.ts:172:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos 
+
+    TimeoutError: locator.click: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Continuar' })
+        - locator resolved to <button disabled type="button" class="inline-flex max-w-full items-center justify-center rounded-[var(--radius-control)] font-semibold transition-all duration-[var(--transition-ui)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 disabled:grayscale boton-destacado active:translate-y-px h-[var(--spacing-control)] px-4 text-sm gap-2">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not enabled
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is not enabled
+        - retrying click action
+          - waiting 100ms
+        38 × waiting for element to be visible, enabled and stable
+           - element is not enabled
+         - retrying click action
+           - waiting 500ms
+
+
+      180 |   const zonas = page.getByLabel('Zona de la oficina')
+      181 |   await expect(zonas.locator('option').nth(1)).toBeAttached()
+    > 182 |   await page.getByRole('button', { name: 'Continuar' }).click()
+          |                                                         ^
+      183 |   await asunto.fill('Incidencia propia de prueba')
+      184 |   await page.getByRole('button', { name: 'Anterior' }).click()
+      185 |   await zonas.selectOption({ index: 1 })
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:182:57
+
+    Error Context: test-results\revision-integral-el-alta--5276a-e-zona-o-elegir-mis-equipos-chromium\error-context.md
+
+  7) [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › administrador: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Computadora N°2', { exact: true })
+    Expected: visible
+    Error: strict mode violation: getByText('Computadora N°2', { exact: true }) resolved to 2 elements:
+        1) <span class="block break-words text-sm font-semibold">Computadora N°2</span> aka locator('fieldset').getByText('Computadora N°2')
+        2) <dd title="Computadora N°2" class="min-w-0 truncate text-right font-medium">Computadora N°2</dd> aka getByTitle('Computadora N°')
+
+    Call log:
+      - Expect "toBeVisible" getByText('Computadora N°2', { exact: true }) with timeout 15000ms
+      - waiting for getByText('Computadora N°2', { exact: true })
+
+
+      55 |       id = ticket.id
+      56 |       await expect(page).toHaveURL(new RegExp(`/panel/tickets/${id}$`))
+    > 57 |       await expect(page.getByText('Computadora N°2', { exact: true })).toBeVisible()
+         |                                                                        ^
+      58 |       await page.getByRole('region', { name: 'Incidencia reportada' }).getByRole('button', { name: 'Editar', exact: true }).click()
+      59 |       await expect(page.getByRole('combobox', { name: 'Computadora afectada', exact: true })).toHaveValue(`pc:${computadoras[1].id}`)
+      60 |       await page.getByLabel('Título de la incidencia', { exact: true }).fill('Cambio que se debe cancelar')
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\ticket-conjunto.spec.ts:57:72
+
+    Error Context: test-results\ticket-conjunto-administra-8b6c1-ar-cancelar-editar-y-cerrar-chromium\error-context.md
+
+  8) [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › tecnico: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Computadora N°2', { exact: true })
+    Expected: visible
+    Error: strict mode violation: getByText('Computadora N°2', { exact: true }) resolved to 2 elements:
+        1) <span class="block break-words text-sm font-semibold">Computadora N°2</span> aka locator('fieldset').getByText('Computadora N°2')
+        2) <dd title="Computadora N°2" class="min-w-0 truncate text-right font-medium">Computadora N°2</dd> aka getByTitle('Computadora N°')
+
+    Call log:
+      - Expect "toBeVisible" getByText('Computadora N°2', { exact: true }) with timeout 15000ms
+      - waiting for getByText('Computadora N°2', { exact: true })
+
+
+      55 |       id = ticket.id
+      56 |       await expect(page).toHaveURL(new RegExp(`/panel/tickets/${id}$`))
+    > 57 |       await expect(page.getByText('Computadora N°2', { exact: true })).toBeVisible()
+         |                                                                        ^
+      58 |       await page.getByRole('region', { name: 'Incidencia reportada' }).getByRole('button', { name: 'Editar', exact: true }).click()
+      59 |       await expect(page.getByRole('combobox', { name: 'Computadora afectada', exact: true })).toHaveValue(`pc:${computadoras[1].id}`)
+      60 |       await page.getByLabel('Título de la incidencia', { exact: true }).fill('Cambio que se debe cancelar')
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\ticket-conjunto.spec.ts:57:72
+
+    Error Context: test-results\ticket-conjunto-tecnico-Co-caac5-ar-cancelar-editar-y-cerrar-chromium\error-context.md
+
+  8 failed
+    [chromium] › pruebas\ciclo-tickets-ti.spec.ts:18:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza 
+    [chromium] › pruebas\flujos-combinados-roles.spec.ts:111:1 › un mismo reporte pasa de usuario a técnico y administrador con las tres vistas abiertas 
+    [chromium] › pruebas\flujos.spec.ts:64:1 › el tecnico registra un ticket manual ────────────────
+    [chromium] › pruebas\portal-sencillo.spec.ts:1258:1 › registro manual comparte categorías y ofrece la PC real para programas 
+    [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad 
+    [chromium] › pruebas\revision-integral.spec.ts:172:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos 
+    [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › administrador: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar 
+    [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › tecnico: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar 
+  8 passed (4.6m)
+Código de salida: 1

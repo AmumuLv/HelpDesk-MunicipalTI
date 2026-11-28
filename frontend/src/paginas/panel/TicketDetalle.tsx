@@ -112,7 +112,7 @@ export function TicketDetalle() {
   const [asignando, setAsignando] = useState(false)
   const [cambiandoEstado, setCambiandoEstado] = useState(false)
   const [confirmarEstado, setConfirmarEstado] = useState(false)
-  const [intervencion, setIntervencion] = useState<'finalizar' | 'avance' | 'equipo' | 'obsolescencia' | null>(null)
+  const [intervencion, setIntervencion] = useState<'finalizar' | 'equipo' | 'obsolescencia' | null>(null)
   const [confirmarReapertura, setConfirmarReapertura] = useState(false)
 
 
@@ -220,14 +220,12 @@ export function TicketDetalle() {
 
   const guardarIntervencion = async (datos: DatosIntervencion, cerrar: boolean) => {
     if (!id) return
-    try {
-      if (cerrar) await api.crear(`/tickets/${id}/estado`, { estado: 'cerrado', nota_resolucion: datos.trabajo, intervencion: datos })
-      else await api.crear(`/tickets/${id}/intervencion`, datos)
-      setIntervencion(null)
-      void consultas.invalidateQueries({ predicate: query => consultaAfectada(query, new Set(['equipos', 'tickets'])) })
-      await refrescarTrasCambio()
-      avisos.exito(cerrar ? 'Ticket cerrado' : 'Intervención guardada')
-    } catch (fallo) { avisos.desdeError(fallo) }
+    if (cerrar) await api.crear(`/tickets/${id}/estado`, { estado: 'cerrado', nota_resolucion: datos.trabajo, intervencion: datos })
+    else await api.crear(`/tickets/${id}/intervencion`, datos)
+    void consultas.invalidateQueries({ predicate: query => consultaAfectada(query, new Set(['equipos', 'tickets'])) })
+    await refrescarTrasCambio()
+    setIntervencion(null)
+    avisos.exito(cerrar ? 'Ticket cerrado' : 'Cambios guardados')
   }
 
   const reabrirTicket = async () => {
@@ -512,13 +510,11 @@ export function TicketDetalle() {
           ) : null}
 
           {datos.nota_resolucion ? (
-            <Panel titulo="Resultado de la atención" className="portal-resultado border-success-borde shadow-md">
+            <Panel titulo={datos.resultado_cierre === 'sin_solucion' ? 'Último cierre sin solución' : 'Resultado de la atención'} className={datos.resultado_cierre === 'sin_solucion' ? 'border-warning-borde' : 'portal-resultado border-success-borde shadow-md'}>
               <p className="whitespace-pre-line">{datos.nota_resolucion}</p>
             </Panel>
           ) : null}
 
-          {intervencion === 'avance' ? <IntervencionTicket ticket={datos} modo={intervencion} puedeEditarEquipo={sesion.puede('equipos.editar')}
-            alCerrar={() => setIntervencion(null)} alGuardar={guardarIntervencion} /> : null}
           <Timeline ticketId={id as string} />
         </div>
 
@@ -598,7 +594,6 @@ export function TicketDetalle() {
           </Panel>
           {datos.estado === 'en_espera' && datos.pausa_motivo ? <p className="rounded-lg border border-border px-3 py-2 text-sm"><strong>En espera</strong> · {datos.pausa_motivo}</p> : null}
           {datos.estado !== 'cerrado' && (sesion.usuario?.rol === 'administrador' || sesion.usuario?.id === datos.tecnico_id || !datos.tecnico_id && sesion.puede('tickets.asignar_si_mismo')) ? <div className="flex flex-wrap gap-2">
-            <Button tamano="sm" onClick={() => setIntervencion('avance')}>Registrar avance</Button>
             {datos.activo_id && sesion.puede('equipos.editar') ? <details>
               <summary className="cursor-pointer px-2 py-1.5 text-sm font-semibold">Más acciones</summary>
               <div className="mt-1 flex flex-wrap gap-1">
@@ -636,7 +631,7 @@ export function TicketDetalle() {
         <Textarea etiqueta="Motivo de espera" filas={3} maxLength={500} value={pausaMotivo} onChange={evento => setPausaMotivo(evento.target.value)}
           placeholder="Repuesto, autorización o respuesta pendiente" />
       </DialogModal>
-      {intervencion && intervencion !== 'avance' ? <IntervencionTicket ticket={datos} modo={intervencion} puedeEditarEquipo={sesion.puede('equipos.editar')}
+      {intervencion ? <IntervencionTicket ticket={datos} modo={intervencion} puedeEditarEquipo={sesion.puede('equipos.editar')} puedeBaja={sesion.puede('equipos.eliminar')}
         alCerrar={() => setIntervencion(null)} alGuardar={guardarIntervencion} /> : null}
       <ConfirmDialog
         abierto={confirmarReapertura}

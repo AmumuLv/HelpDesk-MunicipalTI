@@ -76,9 +76,8 @@ test('el tecnico registra un ticket manual', async ({ page }) => {
   await page.getByRole('button', { name: /Ana Quispe/ }).first().click()
   await page.waitForTimeout(400)
 
-  const equipos = page.getByRole('combobox', { name: 'Equipo o computadora afectada', exact: true })
-  await expect.poll(() => equipos.locator('option').count()).toBeGreaterThan(1)
-  await equipos.selectOption({ index: 1 })
+  const equipos = page.locator('button[data-destino^="equipo:"]')
+  await equipos.first().click()
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel('Asunto').fill('Prueba automatica: ticket manual')
   await page.getByLabel('Descripción').fill('Registrado por el flujo critico.')
@@ -86,8 +85,8 @@ test('el tecnico registra un ticket manual', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Registrar ticket' }).click()
 
-  await page.getByRole('button', { name: 'Abrir ticket' }).click()
   await page.waitForURL(/\/panel\/tickets\/[a-f0-9]{24}$/, { timeout: 25_000 })
+  await expect(page.getByRole('heading', { name: /^TKT-\d{4}-\d+$/ })).toBeVisible()
   const texto = await page.locator('body').innerText()
   console.log(`   código: ${texto.match(/TKT-\d{4}-\d+/)?.[0] ?? 'NO APARECE'}`)
   console.log(`   detectado por técnico (sin chat): ${!texto.includes('Conversación')}`)

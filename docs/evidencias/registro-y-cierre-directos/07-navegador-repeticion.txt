@@ -1,0 +1,28 @@
+﻿2026-11-28T11:38:05.4983927-05:00
+32e0920
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; $env:CICLO_CAPTURAS=Join-Path $env:LOCALAPPDATA 'HelpDesk-MunicipalTI\evidencias\registro-y-cierre-directos\capturas'; npx playwright test pruebas/ciclo-tickets-ti.spec.ts pruebas/ticket-conjunto.spec.ts pruebas/revision-integral.spec.ts pruebas/flujos-combinados-roles.spec.ts pruebas/propuestas-diseno.spec.ts pruebas/portal-sencillo.spec.ts pruebas/flujos.spec.ts --grep 'TI registra una oficina|permanece vinculada|alta manual|mismo reporte pasa|filtra oficinas|registro manual comparte|el tecnico registra un ticket manual'
+[WebServer] (node:30388) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:27188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 9 tests using 1 worker
+
+  ok 1 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:18:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza (1.3m)
+  ok 2 [chromium] › pruebas\flujos-combinados-roles.spec.ts:111:1 › un mismo reporte pasa de usuario a técnico y administrador con las tres vistas abiertas (2.0m)
+MANUAL → pantalla: Municipalidad
+(node:22776) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Crear ticket: 201 {"ticket": {"id": "075e0959306b301cacfa081a", "codigo": "TKT-2026-000124", "estado": "nuevo", "prioridad": "media", "tiene_chat": false, "afectado_nombre": "Ana Quispe Mamani"}, "sugerencia": "Registraste el problema por deteccion propia. Invita a la persona a reportarlo desde su cuenta para que quede mejor trazada."}
+   código: TKT-2026-000124
+   detectado por técnico (sin chat): true
+  ok 3 [chromium] › pruebas\flujos.spec.ts:64:1 › el tecnico registra un ticket manual (22.9s)
+  ok 4 [chromium] › pruebas\portal-sencillo.spec.ts:1258:1 › registro manual comparte categorías y ofrece la PC real para programas (8.6s)
+  ok 5 [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad (21.7s)
+  ok 6 [chromium] › pruebas\revision-integral.spec.ts:152:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (12.3s)
+  ok 7 [chromium] › pruebas\revision-integral.spec.ts:172:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos (14.8s)
+  ok 8 [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › administrador: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar (33.9s)
+  ok 9 [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › tecnico: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar (21.2s)
+
+  9 passed (6.6m)
+Código de salida: 0

@@ -147,8 +147,7 @@ test('un mismo reporte pasa de usuario a técnico y administrador con las tres v
     await tecnico.page.getByRole('button', { name: 'Finalizar', exact: true }).click()
     const cierre = tecnico.page.getByRole('dialog', { name: 'Finalizar ticket', exact: true })
     const solucion = `Verificación conjunta terminada ${Date.now()}`
-    await cierre.getByLabel('Trabajo realizado y resultado', { exact: true }).fill(solucion)
-    await cierre.getByLabel('Resultado de la incidencia').selectOption('solucion')
+    await cierre.getByLabel('Qué se hizo y cuál fue el resultado').fill(solucion)
     const cerrado = tecnico.page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith(`/tickets/${ticket.id}/estado`))
     await cierre.getByRole('button', { name: 'Cerrar ticket', exact: true }).click()
     expect((await cerrado).status()).toBe(200)

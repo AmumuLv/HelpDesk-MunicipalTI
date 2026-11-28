@@ -1,11 +1,11 @@
-import { ListFilter, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/cliente'
 import { useSesion } from '../../estado/useSesion'
 import { usePreferenciaIa } from '../../api/hooks'
 import { Button } from '../base/Button'
-import { Input, Select } from '../base/Campo'
+import { Select } from '../base/Campo'
 import { PopoverSimple } from '../base/Sobreposiciones'
 
 export type DecisionCategoriaIA = { categoria: string; version?: string; decision: 'aceptada' | 'descartada' | 'ignorada' }
@@ -22,7 +22,6 @@ export function CategoriaTicket({ categorias, valor, alCambiar, asunto, descripc
 }) {
   const preferencia = usePreferenciaIa()
   const { usuario } = useSesion()
-  const [busqueda, setBusqueda] = useState('')
   const [detalle, setDetalle] = useState(false)
   const [consultado, setConsultado] = useState(false)
   const [tratadas, setTratadas] = useState<Set<string>>(() => new Set())
@@ -63,7 +62,6 @@ export function CategoriaTicket({ categorias, valor, alCambiar, asunto, descripc
     setDetalle(false)
   }
   const opciones = [...new Set([...categorias, ...(valor ? [valor] : [])])]
-    .filter(item => item === valor || normal(item).includes(normal(busqueda)))
     .map(item => ({ valor: item, etiqueta: item }))
   const familias = [
     { etiqueta: 'Equipos y mantenimiento', categorias: ['Equipo lento', 'Formateo', 'Hardware', 'Impresora', 'No enciende'] },
@@ -75,12 +73,8 @@ export function CategoriaTicket({ categorias, valor, alCambiar, asunto, descripc
     { etiqueta: 'Otras categorías', opciones: opciones.filter(item => !familias.some(grupo => grupo.categorias.includes(item.valor))) },
   ].filter(grupo => grupo.opciones.length)
   return <div className="space-y-1.5">
-    <div className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,.75fr)_auto]">
+    <div className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
       <Select etiqueta="Categoría" value={valor} grupos={grupos} placeholder="Sin clasificar" onChange={e => alCambiar(e.target.value)} />
-      <div className="relative min-w-0">
-        <Input etiqueta="Buscar categoría" value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Filtrar opciones" />
-        <ListFilter size={15} aria-hidden className="pointer-events-none absolute right-2 bottom-3 text-muted-foreground" />
-      </div>
       {habilitado ? <PopoverSimple abierto={detalle} alCambiar={abierto => { setDetalle(abierto); if (abierto) setConsultado(true) }}
         disparador={<Button tamano="sm" variante="fantasma" icono={<Sparkles size={15} aria-hidden />}>Sugerencia IA</Button>}
         contenido={<p role="status" className="text-sm">{!relevante ? 'Añade detalles del problema para consultar.' : consulta.isFetching ? 'Buscando una categoría…' : propuesta?.explicacion || 'Por ahora puedes elegir la categoría manualmente.'}</p>} /> : null}
@@ -93,8 +87,4 @@ export function CategoriaTicket({ categorias, valor, alCambiar, asunto, descripc
       </> : null}
     </div> : null}
   </div>
-}
-
-function normal(texto: string) {
-  return texto.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 }

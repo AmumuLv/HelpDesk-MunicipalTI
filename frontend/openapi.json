@@ -21842,7 +21842,9 @@
                 "type": "string",
                 "enum": [
                   "En reparación",
-                  "Operativo"
+                  "Operativo",
+                  "Inoperativo",
+                  "Dado de baja"
                 ]
               },
               {
@@ -21850,6 +21852,27 @@
               }
             ],
             "title": "Estado Equipo"
+          },
+          "resultado_cierre": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "solucionado",
+                  "reemplazo",
+                  "sin_solucion"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resultado Cierre"
+          },
+          "confirmar_baja": {
+            "type": "boolean",
+            "title": "Confirmar Baja",
+            "default": false
           },
           "restablecido_sustitucion": {
             "type": "boolean",

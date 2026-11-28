@@ -179,6 +179,7 @@ export type TicketDetalle = Omit<Respuestas.RespuestaTicketsPorticket_id, 'adjun
   diagnostico_causa?: string | null
   diagnostico_tipo?: string | null
   pausa_motivo?: string | null
+  resultado_cierre?: 'solucionado' | 'reemplazo' | 'sin_solucion' | null
   ultimo_avance?: string | null
   reporte_original?: { asunto?: string | null; descripcion?: string | null; categoria?: string | null } | null
   equipo_en_reparacion_id?: string | null

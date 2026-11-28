@@ -1,0 +1,21 @@
+﻿2026-11-28T06:29:45.3436382-05:00
+32e0920
+Comando: @'
+import json, urllib.request
+from pathlib import Path
+p=Path("openapi.json")
+base=json.loads(p.read_text(encoding="utf-8"))
+with urllib.request.urlopen("http://127.0.0.1:18100/api/openapi.json", timeout=20) as respuesta:
+    actual=json.load(respuesta)
+base["components"]["schemas"]["IntervencionTicket"]=actual["components"]["schemas"]["IntervencionTicket"]
+assert "confirmar_baja" in base["components"]["schemas"]["IntervencionTicket"]["properties"]
+p.write_text(json.dumps(base,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+'@ | python -
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+npx openapi-typescript openapi.json -o src/api/esquema-api.ts
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+python ../tools/verificar_rutas.py
+174 llamada(s) revisada(s) contra 167 ruta(s) del OpenAPI
+
+OK: todas las llamadas apuntan a una ruta que existe.
+Código de salida: 0
