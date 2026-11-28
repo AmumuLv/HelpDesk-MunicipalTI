@@ -11,21 +11,21 @@ import { etiquetaPropiedad } from '../../dominio/propiedad'
  */
 
 import { Boxes, Download, MoreHorizontal, Plus, Wrench } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
-import { cn } from '../../lib/cn'
 import { disponibilidadDe, type TonoUrgencia } from '../../dominio/estados'
-import { useActivos, useBuscarEquipos, useCatalogoEquipos, useConjuntos, useOficinas, useZonas } from '../../api/hooks'
+import { useActivos, useZonas } from '../../api/hooks'
 import { consulta } from '../../api/cliente'
 import { descargarDeLaApi, nombreDeArchivo } from '../../api/descarga'
 import { useAvisos } from '../../estado/useAvisos'
-import type { ItemActivo, FiltrosActivos, ItemEquipoBuscado } from '../../api/tipos'
+import type { ItemActivo, FiltrosActivos } from '../../api/tipos'
 import { CompletitudBadge, DisponibilidadBadge, EstadoCampoBadge } from '../../componentes/dominio/Badge'
 import { DataTable, Paginacion, CeldaVacia, type ColumnaTabla } from '../../componentes/dominio/DataTable'
+import { FiltrosEquipos } from '../../componentes/dominio/FiltrosEquipos'
 import { RegistroEquipo } from '../../componentes/dominio/RegistroEquipo'
 import { Button } from '../../componentes/base/Button'
-import { SearchInput, Select } from '../../componentes/base/Campo'
+import { Select } from '../../componentes/base/Campo'
 import { PopoverSimple, Sheet } from '../../componentes/base/Sobreposiciones'
 import { EmptyState, ErrorState, PageHeader } from '../../componentes/base/Estructura'
 import { useSesion } from '../../estado/useSesion'
@@ -129,83 +129,71 @@ function tonoDeFila(estado: string | null | undefined): TonoUrgencia {
   return tono === 'warning' ? 'aviso' : null
 }
 
-function leerUbicacionInventario(clave: string): { zona: string; oficina: string; soloFaltantes: boolean; responsablesPendientes: boolean } {
-  try {
-    const datos = JSON.parse(sessionStorage.getItem(clave) ?? '{}')
-    return { zona: typeof datos?.zona === 'string' ? datos.zona : '', oficina: typeof datos?.oficina === 'string' ? datos.oficina : '', soloFaltantes: datos?.soloFaltantes === true, responsablesPendientes: datos?.responsablesPendientes === true }
-  } catch { return { zona: '', oficina: '', soloFaltantes: false, responsablesPendientes: false } }
-}
-
 export function Equipos() {
   const sesion = useSesion()
   const navegar = useNavigate()
   const [parametros, cambiarParametros] = useSearchParams()
-  const claveUbicacion = `inventario.ubicacion.${sesion.usuario?.id ?? ''}`
-  const enlaceConUbicacion = parametros.has('zona_id') || parametros.has('oficina_id')
-  const responsablesPendientes = parametros.has('responsables_pendientes')
-    ? ['1', 'true'].includes(parametros.get('responsables_pendientes') ?? '')
-    : leerUbicacionInventario(claveUbicacion).responsablesPendientes
-  /*
-    «Solo los que les faltan datos». Es el filtro que usan los enlaces de la
-    pestaña Calidad: al pulsar una zona no tiene sentido abrir **todas** sus
-    máquinas, sino las que están incompletas, que es lo que se va a arreglar.
-    El backend ya lo tenía; la pantalla no lo ofrecía.
-  */
-  const soloFaltantes = parametros.has('solo_faltantes')
-    ? ['1', 'true'].includes(parametros.get('solo_faltantes') ?? '')
-    : leerUbicacionInventario(claveUbicacion).soloFaltantes
-
-  const soloUsoComun = parametros.get('solo_uso_comun') === '1'
+  const consultaActual = useRef(parametros)
+  useLayoutEffect(() => { consultaActual.current = parametros }, [parametros])
+  const texto = parametros.get('texto') ?? ''
+  const zonaId = parametros.get('zona_id') ?? ''
+  const oficinaId = parametros.get('oficina_id') ?? ''
+  const tipo = parametros.get('tipo') ?? ''
   const estado = parametros.get('estado') ?? ''
-  const [texto, setTexto] = useState(() => parametros.get('texto') ?? '')
-  const [zonaId, setZonaId] = useState(() => enlaceConUbicacion ? parametros.get('zona_id') ?? '' : leerUbicacionInventario(claveUbicacion).zona)
-  const [oficinaId, setOficinaId] = useState(() => enlaceConUbicacion ? parametros.get('oficina_id') ?? '' : leerUbicacionInventario(claveUbicacion).oficina)
-  /*
-    El tipo también vive en la URL, como el resto. Antes arrancaba siempre vacío y
-    no se escribía nunca, de modo que un enlace como
-    `/panel/equipos?tipo=CPU` —el que debería llevar la pestaña «Por tipo de
-    equipo» de Calidad— llegaba al inventario **sin filtrar**: un control que
-    parece funcionar y no hace nada.
-  */
-  const [tipo, setTipo] = useState(() => parametros.get('tipo') ?? '')
-  const [pagina, setPagina] = useState(1)
-  const [agruparPor, setAgruparPor] = useState<'oficina' | 'zona' | 'ninguno'>('oficina')
+  const marcaFiltro = (clave: string) => ['1', 'true'].includes(parametros.get(clave) ?? '')
+  const soloUsoComun = marcaFiltro('solo_uso_comun')
+  const soloFaltantes = marcaFiltro('solo_faltantes')
+  const alcance = parametros.get('alcance_conjunto')
+  const agrupamiento = parametros.get('agrupar')
+  const agruparPor = agrupamiento === 'zona' || agrupamiento === 'ninguno' ? agrupamiento : 'oficina'
+  const paginaUrl = Number(parametros.get('pagina'))
+  const pagina = Number.isSafeInteger(paginaUrl) && paginaUrl > 0 ? paginaUrl : 1
   const [registrando, setRegistrando] = useState(false)
-
-  const zonaDeEnlace = parametros.get('zona_id') ?? ''
-  const oficinaDeEnlace = parametros.get('oficina_id') ?? ''
-  useEffect(() => {
-    if (!enlaceConUbicacion) return
-    setZonaId(zonaDeEnlace)
-    setOficinaId(oficinaDeEnlace)
-    setPagina(1)
-  }, [enlaceConUbicacion, zonaDeEnlace, oficinaDeEnlace])
-
-  useEffect(() => {
-    try { sessionStorage.setItem(claveUbicacion, JSON.stringify({ zona: zonaId, oficina: oficinaId, soloFaltantes, responsablesPendientes })) } catch { /* La tabla sigue funcionando si el almacenamiento no está disponible. */ }
-  }, [claveUbicacion, zonaId, oficinaId, soloFaltantes, responsablesPendientes])
-
-  useEffect(() => {
-    document.title = 'Equipos · Mesa de Ayuda TI'
-  }, [])
-
+  const [textoBusqueda, setTextoBusqueda] = useState(texto.trim())
   const zonas = useZonas()
-  const catalogos = useCatalogoEquipos()
-  const oficinas = useOficinas(oficinaId || zonaId ? { zona_id: zonaId } : {})
   const avisos = useAvisos()
-  const conjuntoId = parametros.get('conjunto_id') ?? ''
-  const conjuntos = useConjuntos({ resumen: true, zona_id: zonaId || undefined, oficina_id: oficinaId || undefined })
+  const volverInventario = '/panel/equipos' + (parametros.size ? '?' + parametros.toString() : '')
 
+  useEffect(() => { document.title = 'Equipos \u00b7 Mesa de Ayuda TI' }, [])
+  useEffect(() => {
+    const temporizador = window.setTimeout(() => setTextoBusqueda(texto.trim()), 300)
+    return () => window.clearTimeout(temporizador)
+  }, [texto])
+
+  function escribirConsulta(siguientes: URLSearchParams, reemplazar = false) {
+    consultaActual.current = siguientes
+    cambiarParametros(siguientes, { replace: reemplazar })
+  }
+  function actualizarFiltros(cambios: Record<string, string>, reemplazar = false) {
+    const siguientes = new URLSearchParams(consultaActual.current)
+    siguientes.delete('pagina')
+    for (const [clave, valor] of Object.entries(cambios)) {
+      if (valor) siguientes.set(clave, valor)
+      else siguientes.delete(clave)
+    }
+    escribirConsulta(siguientes, reemplazar)
+  }
+  function setPagina(valor: number) {
+    const siguientes = new URLSearchParams(consultaActual.current)
+    if (valor > 1) siguientes.set('pagina', String(valor))
+    else siguientes.delete('pagina')
+    escribirConsulta(siguientes, true)
+  }
   const filtros: FiltrosActivos = {
-    ...(soloUsoComun ? { solo_uso_comun: 'true' } : {}),
-    ...(conjuntoId && !soloUsoComun ? { conjunto_id: conjuntoId } : {}),
-    ...(responsablesPendientes ? { responsables_pendientes: true } : {}),
-    ...(soloFaltantes ? { solo_faltantes: true } : {}),
-    ...(texto.trim() ? { texto: texto.trim() } : {}),
-    ...(zonaId ? { zona_id: zonaId } : {}),
-    ...(oficinaId ? { oficina_id: oficinaId } : {}),
-    ...(tipo ? { tipo } : {}),
-    ...(estado ? { estado } : {}),
+    zona_id: zonaId || undefined,
+    oficina_id: oficinaId || undefined,
+    responsable_id: parametros.get('responsable_id') || undefined,
+    conjunto_id: parametros.get('conjunto_id') || undefined,
+    alcance_conjunto: alcance === 'agrupados' || alcance === 'independientes' ? alcance : undefined,
+    activo_id: parametros.get('activo_id') || undefined,
+    propiedad: parametros.get('propiedad') || undefined,
+    tipo: tipo || undefined,
+    estado: estado || undefined,
+    solo_uso_comun: soloUsoComun ? 'true' : undefined,
+    solo_faltantes: soloFaltantes || undefined,
+    responsables_pendientes: marcaFiltro('responsables_pendientes') || undefined,
+    solo_opciones_avanzadas: marcaFiltro('solo_opciones_avanzadas') ? 'true' : undefined,
+    texto: texto.trim() && textoBusqueda ? textoBusqueda : undefined,
     orden: 'creado_en',
     pagina,
     por_pagina: 25,
@@ -248,33 +236,7 @@ export function Equipos() {
     }
   }
 
-  /*
-    * ¿Hay algún filtro puesto? Es lo que separa «el inventario está vacío» de
-    * «los filtros no dejan pasar nada». Sin esto los dos mensajes salían juntos.
-    * Se lee de los propios filtros y no del resultado: el total que devuelve la
-    * API ya viene filtrado, así que con cero no se puede saber por qué.
-    */
-  const hayFiltroPuesto = Boolean(
-    soloUsoComun || responsablesPendientes || soloFaltantes || texto.trim() || zonaId || oficinaId || tipo,
-  )
-
-  // Las coincidencias se consultan con retardo: antes salía una petición por
-  // tecla y las respuestas podían llegar desordenadas, dejando en pantalla
-  // resultados que no correspondían a lo último escrito.
-  const [textoBusqueda, setTextoBusqueda] = useState(texto.trim())
-  useEffect(() => {
-    const temporizador = window.setTimeout(() => setTextoBusqueda(texto.trim()), 300)
-    return () => window.clearTimeout(temporizador)
-  }, [texto])
-
-  const resultadosBusqueda = useBuscarEquipos({ texto: textoBusqueda }, textoBusqueda.length > 2)
-
-  const tipos = useMemo(() => {
-    const conjunto = new Set<string>()
-    for (const item of catalogos.data?.tipos_dispositivo ?? []) conjunto.add(item.valor)
-    for (const equipo of activos.data?.items ?? []) if (equipo.tipo) conjunto.add(equipo.tipo)
-    return [...conjunto].sort()
-  }, [activos.data, catalogos.data])
+  const hayFiltroPuesto = Object.entries(filtros).some(([clave, valor]) => !['pagina', 'por_pagina', 'orden'].includes(clave) && Boolean(valor))
 
   const columnas: ColumnaTabla<ItemActivo>[] = useMemo(
       () => [
@@ -366,11 +328,11 @@ export function Equipos() {
           meta: { ancho: '68px' },
           cell: ({ row }) => <PopoverSimple
             disparador={<Button tamano="sm" soloIcono variante="fantasma" aria-label={`Acciones de ${row.original.nombre_equipo || row.original.tipo}`} onClick={(evento) => evento.stopPropagation()}><MoreHorizontal size={18} /></Button>}
-            contenido={<Link onClick={(evento) => evento.stopPropagation()} className="block rounded px-2 py-1 text-sm hover:bg-muted" to={`/panel/equipos/${row.original.id}`}>Abrir ficha</Link>}
+            contenido={<Link onClick={(evento) => evento.stopPropagation()} className="block rounded px-2 py-1 text-sm hover:bg-muted" to={`/panel/equipos/${row.original.id}`} state={{ volverInventario }}>Abrir ficha</Link>}
           />,
         },
       ],
-      [agruparPor, zonas.data],
+      [agruparPor, zonas.data, volverInventario],
     )
 
   return (
@@ -380,7 +342,7 @@ export function Equipos() {
         descripcion={
           soloFaltantes
             ? 'Solo los equipos que tienen algún dato sin escribir. Abre su ficha y rellena lo que falte.'
-            : responsablesPendientes
+            : filtros.responsables_pendientes
               ? 'Equipos con un responsable nombrado en el Excel que todavía no está vinculado a una cuenta. Abre su ficha para asignarlo.'
               : 'Inventario OTIC: cada hoja del Excel corresponde a una zona y cada área a una oficina.'
         }
@@ -410,220 +372,20 @@ export function Equipos() {
         }
       />
 
-      {/*
-        Todas las celdas tienen la misma forma: rótulo arriba y control abajo.
-        Antes el buscador y la casilla entraban en la fila de los controles sin
-        rótulo propio, y al alternarse con las que sí lo tenían la barra se leía
-        como desalineada aunque las medidas coincidieran.
-      */}
-      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {/*
-          El rótulo lo pone `SearchInput`, que ahora lo pinta como `Input` y `Select`.
-          Aquí había además una etiqueta propia con `htmlFor="buscar-equipos"`: al no
-          existir ese id —el real lo genera `useId`— no enlazaba con nada, y como
-          además `SearchInput` pintaba el suyo, se veían **dos** «Buscar equipos» y el
-          campo quedaba **150 px** más abajo que los desplegables de al lado. Medido.
-        */}
-        <SearchInput
-          etiqueta="Buscar equipos"
-          valor={texto}
-          alCambiar={(valor) => {
-            setTexto(valor)
-            setPagina(1)
-          }}
-          // Sin palabras que el navegador reconozca como campo de correo o de
-          // identidad, que es lo que hacía que ofreciera rellenarlo solo.
-          placeholder="Escribe para filtrar…"
-          ayuda="Busca en el código patrimonial, el nombre, la marca, el modelo, la IP, la MAC, el conjunto y el responsable."
-        />
-        <Select
-          etiqueta="Zona"
-          value={zonaId}
-          onChange={(evento) => {
-            setZonaId(evento.target.value)
-            setOficinaId('')
-            if (conjuntoId) { const nuevos = new URLSearchParams(parametros); nuevos.delete('conjunto_id'); cambiarParametros(nuevos) }
-            setPagina(1)
-          }}
-          placeholder="Todas"
-          opciones={(zonas.data?.items ?? []).map((zona) => ({ valor: zona.id, etiqueta: zona.nombre }))}
-        />
-        <Select
-          etiqueta="Oficina"
-          value={oficinaId}
-          onChange={(evento) => {
-            setOficinaId(evento.target.value)
-            if (conjuntoId) { const nuevos = new URLSearchParams(parametros); nuevos.delete('conjunto_id'); cambiarParametros(nuevos) }
-            setPagina(1)
-          }}
-          placeholder="Todas"
-          opciones={(oficinas.data?.items ?? []).map((oficina) => ({ valor: oficina.id, etiqueta: oficina.nombre }))}
-        />
-        <Select
-          etiqueta="Tipo"
-          value={tipo}
-          onChange={(evento) => {
-            setTipo(evento.target.value)
-            const nuevos = new URLSearchParams(parametros)
-            if (evento.target.value) nuevos.set('tipo', evento.target.value)
-            else nuevos.delete('tipo')
-            cambiarParametros(nuevos)
-            setPagina(1)
-          }}
-          placeholder="Todos"
-          opciones={tipos.map((valor) => ({ valor, etiqueta: valor }))}
-        />
-        <Select etiqueta="Estado" value={estado} placeholder="Todos"
-          opciones={[...new Set([...(catalogos.data?.estados_activo ?? []).map((item) => item.valor), estado].filter(Boolean))]
-            .map((valor) => ({ valor, etiqueta: valor }))}
-          onChange={(evento) => {
-            const nuevos = new URLSearchParams(parametros)
-            if (evento.target.value) nuevos.set('estado', evento.target.value)
-            else nuevos.delete('estado')
-            cambiarParametros(nuevos)
-            setPagina(1)
-          }}
-        />
-        <Select etiqueta="Asignación" value={soloUsoComun ? 'comun' : 'todos'} onChange={evento => { const nuevos = new URLSearchParams(parametros); if (evento.target.value === 'comun') { nuevos.set('solo_uso_comun', '1'); nuevos.delete('conjunto_id') } else nuevos.delete('solo_uso_comun'); cambiarParametros(nuevos); setPagina(1) }} opciones={[{ valor: 'todos', etiqueta: 'Todos los equipos' }, { valor: 'comun', etiqueta: 'Compartidos de la oficina' }]} />
-        <Select etiqueta="Conjunto" value={conjuntoId} placeholder="Todos los conjuntos" disabled={soloUsoComun}
-          opciones={(conjuntos.data?.items ?? []).map(c => ({ valor: c.id, etiqueta: [c.nombre, c.responsable_nombre, c.oficina_nombre].filter(Boolean).join(' · ') }))}
-          onChange={evento => {
-            const nuevos = new URLSearchParams(parametros)
-            if (evento.target.value) nuevos.set('conjunto_id', evento.target.value)
-            else nuevos.delete('conjunto_id')
-            cambiarParametros(nuevos)
-            setPagina(1)
-          }}
-        />
-        <Select
-          etiqueta="Agrupar por"
-          value={agruparPor}
-          onChange={(evento) => {
-            setAgruparPor(evento.target.value as 'oficina' | 'zona' | 'ninguno')
-            setPagina(1)
-          }}
+      <FiltrosEquipos filtros={filtros} texto={texto} alTexto={valor => actualizarFiltros({ texto: valor }, true)}
+        aplicar={actualizarFiltros}
+        limpiar={() => {
+          const agrupacion = consultaActual.current.get('agrupar')
+          escribirConsulta(new URLSearchParams(agrupacion ? { agrupar: agrupacion } : {}))
+        }}
+        agrupamiento={<Select etiqueta="Agrupar por" value={agruparPor}
+          onChange={evento => actualizarFiltros({ agrupar: evento.target.value === 'oficina' ? '' : evento.target.value })}
           opciones={[
             { valor: 'oficina', etiqueta: 'Oficina' },
             { valor: 'zona', etiqueta: 'Zona' },
             { valor: 'ninguno', etiqueta: 'Sin agrupar' },
-          ]}
-        />
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">Datos</span>
-          <div className="flex flex-col gap-1.5">
-            <label
-              className={cn(
-                'flex h-[var(--spacing-control)] cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border bg-surface px-3 text-sm transition-colors',
-                soloFaltantes ? 'border-primary bg-primary-soft' : 'border-border hover:bg-muted',
-              )}
-            >
-              <input
-                type="checkbox"
-                checked={soloFaltantes}
-                onChange={(evento) => {
-                  const nuevos = new URLSearchParams(parametros)
-                  if (evento.target.checked) nuevos.set('solo_faltantes', '1')
-                  else nuevos.set('solo_faltantes', '0')
-                  cambiarParametros(nuevos)
-                  setPagina(1)
-                }}
-              />
-              <span className="truncate">Solo los que tienen algún dato sin escribir</span>
-            </label>
-            <span className="text-2xs text-muted-foreground">
-              Para ordenar el trabajo de campo: son los que se pueden completar desde la ficha.
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">Responsable del Excel</span>
-          <label
-            className={cn(
-              'flex h-[var(--spacing-control)] cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border bg-surface px-3 text-sm transition-colors',
-              responsablesPendientes ? 'border-primary bg-primary-soft' : 'border-border hover:bg-muted',
-            )}
-          >
-            <input
-              type="checkbox"
-              checked={responsablesPendientes}
-              onChange={(evento) => {
-                const nuevos = new URLSearchParams(parametros)
-                if (evento.target.checked) nuevos.set('responsables_pendientes', '1')
-                else nuevos.set('responsables_pendientes', '0')
-                cambiarParametros(nuevos)
-                setPagina(1)
-              }}
-            />
-            <span className="truncate">El responsable no tiene cuenta</span>
-          </label>
-          <span className="text-2xs text-muted-foreground">
-            Sirve para localizar a quién hay que crearle un acceso. Los equipos de «Uso común» no entran.
-          </span>
-        </div>
-      </div>
-      {/*
-        Coincidencias de la búsqueda. Antes la lista no tenía alto máximo: con
-        25 resultados empujaba la tabla entera y no se veía de un vistazo que
-        eran las coincidencias y no la tabla.
-      */}
-      {textoBusqueda.length > 2 ? (
-        <div className="rounded-[var(--radius-panel)] border border-border bg-surface">
-          <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-            <p className="text-sm font-semibold">
-              {resultadosBusqueda.isLoading
-                ? 'Buscando…'
-                : `${resultadosBusqueda.data?.items.length ?? 0} coincidencias para «${texto.trim()}»`}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setTexto('')
-                setPagina(1)
-              }}
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              Cerrar
-            </button>
-          </div>
-          {resultadosBusqueda.isError ? (
-            <p role="alert" className="px-3 py-2 text-sm text-destructive-strong">
-              No se pudieron cargar las coincidencias.
-            </p>
-          ) : null}
-          {!resultadosBusqueda.isLoading && !resultadosBusqueda.isError && (resultadosBusqueda.data?.items.length ?? 0) === 0 ? (
-            <p className="px-3 py-2 text-sm text-muted-foreground">
-              No hay coincidencias con ese dato. La búsqueda mira el código patrimonial, el nombre, la marca, el modelo, la
-              IP, la MAC, el conjunto y el responsable.
-            </p>
-          ) : null}
-          <ul className="sin-barra flex max-h-80 flex-col gap-1 overflow-y-auto p-2">
-            {(resultadosBusqueda.data?.items ?? []).map((equipo: ItemEquipoBuscado) => (
-              <li key={equipo.id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    // Se limpia antes de navegar: si se vuelve atrás, la tabla
-                    // no aparece ya filtrada por un texto que nadie ve.
-                    setTexto('')
-                    navegar(`/panel/equipos/${equipo.id}`)
-                  }}
-                  className="flex w-full items-center gap-3 rounded-[var(--radius-control)] p-2 text-left hover:bg-muted"
-                >
-                  <IconoTipoEquipo tipo={equipo.tipo} tamano={24} />
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold">{equipo.nombre || equipo.tipo}</span>
-                    <span className="block truncate text-sm text-muted-foreground">
-                      {[equipo.codigo_patrimonial, equipo.oficina_nombre, equipo.responsable_nombre]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+          ]} />}
+      />
 
       {activos.isError ? (
         <ErrorState
@@ -683,7 +445,7 @@ export function Equipos() {
               pero no son una baja.
             */
             tonoFila={(equipo) => tonoDeFila(equipo.estado)}
-            alPulsarFila={(fila) => navegar(`/panel/equipos/${fila.id}`)}
+            alPulsarFila={(fila) => navegar(`/panel/equipos/${fila.id}`, { state: { volverInventario } })}
             etiquetaVacia="No hay equipos con estos filtros."
             tarjeta={(equipo) => (
               <>

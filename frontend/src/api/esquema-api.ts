@@ -2982,6 +2982,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activos/opciones-filtros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Opciones Filtros Activos */
+        get: operations["opciones_filtros_activos_api_activos_opciones_filtros_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6286,6 +6303,7 @@ export interface operations {
                 oficina_id?: string | null;
                 texto?: string | null;
                 resumen?: boolean;
+                responsable_id?: string | null;
                 incluir_inactivos?: boolean;
             };
             header?: never;
@@ -6479,6 +6497,8 @@ export interface operations {
                 solo_faltantes?: boolean | null;
                 solo_opciones_avanzadas?: boolean | null;
                 conjunto_id?: string | null;
+                alcance_conjunto?: ("agrupados" | "independientes") | null;
+                activo_id?: string | null;
                 texto?: string | null;
                 pagina?: number;
                 por_pagina?: number;
@@ -11931,6 +11951,40 @@ export interface operations {
             path: {
                 ticket_id: string;
             };
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    opciones_filtros_activos_api_activos_opciones_filtros_get: {
+        parameters: {
+            query?: {
+                zona_id?: string | null;
+                oficina_id?: string | null;
+            };
+            header?: never;
+            path?: never;
             cookie?: {
                 ma_csrf?: string | null;
             };

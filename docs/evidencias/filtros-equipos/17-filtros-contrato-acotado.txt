@@ -1,0 +1,24 @@
+﻿2026-11-28T13:45:38.5989514-05:00
+0602b80
+Comando: @'
+from pathlib import Path
+import json
+import subprocess
+import urllib.request
+base=json.loads(subprocess.check_output(["git","show","HEAD:frontend/openapi.json"]))
+with urllib.request.urlopen("http://127.0.0.1:18100/api/openapi.json",timeout=20) as respuesta:
+    actual=json.load(respuesta)
+for ruta in ("/api/activos","/api/conjuntos"):
+    base["paths"][ruta]["get"]=actual["paths"][ruta]["get"]
+ruta="/api/activos/opciones-filtros"
+base["paths"][ruta]=actual["paths"][ruta]
+Path("openapi.json").write_text(json.dumps(base,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+'@ | python -
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+npx openapi-typescript openapi.json -o src/api/esquema-api.ts
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+python ../tools/verificar_rutas.py
+175 llamada(s) revisada(s) contra 168 ruta(s) del OpenAPI
+
+OK: todas las llamadas apuntan a una ruta que existe.
+Código de salida: 0

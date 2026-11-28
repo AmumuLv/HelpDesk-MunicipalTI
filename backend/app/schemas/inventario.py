@@ -566,6 +566,8 @@ class FiltrosInventario(Base):
     solo_faltantes: bool | None = None
     solo_opciones_avanzadas: bool | None = None
     conjunto_id: IdFiltro = None
+    alcance_conjunto: Literal['agrupados', 'independientes'] | None = None
+    activo_id: IdFiltro = None
     texto: str | None = None
     pagina: int = Field(default=1, ge=1)
     por_pagina: int = Field(default=25, ge=1, le=100)

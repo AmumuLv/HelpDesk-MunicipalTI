@@ -51,6 +51,7 @@ async def listar_conjuntos(
     oficina_id: str | None = None,
     texto: str | None = None,
     resumen: bool = False,
+    responsable_id: str | None = None,
     incluir_inactivos: bool = False,
 ):
     if incluir_inactivos:
@@ -61,6 +62,7 @@ async def listar_conjuntos(
                 zona_id=id_opcional(zona_id, "zona"),
                 oficina_id=id_opcional(oficina_id, "oficina"),
                 texto=texto,
+                responsable_id=id_opcional(responsable_id, "responsable"),
                 con_detalle=not resumen,
                 incluir_inactivos=incluir_inactivos,
             )
@@ -104,6 +106,13 @@ async def responsable_conjunto(conjunto_id: str, datos: CambioResponsable, sesio
 async def listar_activos(sesion: DependeUsuario, _: DependeVerEquipos, filtros: Annotated[FiltrosInventario, Query()]):
     consulta = filtros.model_dump()
     return await inventario_service.listar(consulta)
+
+
+@router.get("/activos/opciones-filtros")
+async def opciones_filtros_activos(sesion: DependeUsuario, _: DependeVerEquipos, zona_id: str | None = None, oficina_id: str | None = None):
+    return await inventario_service.opciones_filtros(
+        zona_id=id_opcional(zona_id, "zona"), oficina_id=id_opcional(oficina_id, "oficina"),
+    )
 
 
 @router.post("/activos", status_code=201)

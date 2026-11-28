@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api/cliente'
 import { descargarDeLaApi, nombreDeArchivo } from '../../api/descarga'
+import { etiquetasConjunto } from '../../dominio/identidadConjunto'
 import { useCategoriasTicket, useConjuntos, useExportaciones, useOficinas, useTecnicos, useZonas } from '../../api/hooks'
 import { Button } from '../../componentes/base/Button'
 import { Input, Select } from '../../componentes/base/Campo'
@@ -110,7 +111,7 @@ export function Reportes() {
                 opciones={[...(categorias.data?.items ?? []).map(valor => ({ valor, etiqueta: valor })), { valor: '__sin_categoria__', etiqueta: 'Sin clasificar' }]}
                 onChange={e => setCategoria(e.target.value)} />
               <Select etiqueta="Conjunto" value={conjuntoId} placeholder="Todos" disabled={pidiendo || conjuntos.isPending}
-                opciones={(conjuntos.data?.items ?? []).map(c => ({ valor: c.id, etiqueta: [c.nombre, c.responsable_nombre, c.oficina_nombre, c.activo === false ? 'Archivado' : null].filter(Boolean).join(' · ') }))}
+                opciones={etiquetasConjunto(conjuntos.data?.items ?? [])}
                 onChange={e => setConjuntoId(e.target.value)} />
               <Select etiqueta="Técnico asignado" value={tecnicoId} placeholder="Todos" disabled={pidiendo || tecnicos.isPending}
                 opciones={[{ valor: 'sin_asignar', etiqueta: 'Sin asignar' }, ...(tecnicos.data?.items ?? []).map(t => ({ valor: t.id, etiqueta: t.nombre }))]}

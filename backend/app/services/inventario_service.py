@@ -338,6 +338,7 @@ async def actualizar_conjunto(conjunto_id: ObjectId, datos: dict[str, Any], *, u
 async def listar_conjuntos(
     *, zona_id: ObjectId | None = None, oficina_id: ObjectId | None = None,
     texto: str | None = None, con_detalle: bool = True, incluir_inactivos: bool = False,
+    responsable_id: ObjectId | None = None,
 ) -> list[dict[str, Any]]:
     db = get_db()
     consulta: dict[str, Any] = {} if incluir_inactivos else {"activo": True}
@@ -345,6 +346,10 @@ async def listar_conjuntos(
         consulta["zona_id"] = zona_id
     if oficina_id:
         consulta["oficina_id"] = oficina_id
+    if responsable_id:
+        componentes = {**{campo: consulta[campo] for campo in ("zona_id", "oficina_id") if campo in consulta},
+                       "activo": {"$ne": False}, "responsable_id": responsable_id, "conjunto_id": {"$type": "objectId"}}
+        consulta["_id"] = {"$in": await db["activos"].distinct("conjunto_id", componentes)}
     if texto:
         consulta["nombre"] = {"$regex": re.escape(normalizar_texto(texto)), "$options": "i"}
     conjuntos = await (db["conjuntos"].find(consulta).sort([("oficina_nombre", 1), ("numero", 1)]).to_list(None))
@@ -895,6 +900,23 @@ async def exportar_excel(filtros: dict[str, Any] | None = None) -> tuple[bytes, 
     return contenido, len(documentos), "-".join(partes)[:80]
 
 
+async def opciones_filtros(*, zona_id: ObjectId | None, oficina_id: ObjectId | None) -> dict[str, Any]:
+    db = get_db()
+    activos = {"activo": {"$ne": False}}
+    ubicacion = {campo: valor for campo, valor in (("zona_id", zona_id), ("oficina_id", oficina_id)) if valor}
+    cursor = await db["activos"].aggregate([
+        {"$match": {**activos, **ubicacion, "responsable_id": {"$type": "objectId"}}},
+        {"$group": {"_id": "$responsable_id", "nombre": {"$max": "$responsable_nombre"}}},
+        {"$sort": {"nombre": 1, "_id": 1}},
+    ], collation=Collation(locale="es"))
+    return {
+        "responsables": [{"id": str(fila["_id"]), "nombre": fila["nombre"] or str(fila["_id"])} async for fila in cursor],
+        "tipos": sorted(tipo for tipo in await db["activos"].distinct("tipo", activos) if tipo),
+        "estados": sorted(estado for estado in await db["activos"].distinct("estado", activos) if estado),
+        "propiedades": sorted(propiedad for propiedad in await db["activos"].distinct("propiedad", activos) if propiedad),
+    }
+
+
 async def listar(filtros: dict[str, Any]) -> dict[str, Any]:
     db = get_db()
     consulta: dict[str, Any] = {"activo": {"$ne": False}}
@@ -904,14 +926,22 @@ async def listar(filtros: dict[str, Any]) -> dict[str, Any]:
         consulta["oficina_id"] = filtros["oficina_id"]
     if filtros.get("tipo"):
         consulta["tipo_normalizado"] = clave(filtros["tipo"])
+    condiciones = []
+    if filtros.get("activo_id"):
+        consulta["_id"] = filtros["activo_id"]
     if filtros.get("conjunto_id"):
         consulta["conjunto_id"] = filtros["conjunto_id"]
+    if filtros.get("alcance_conjunto") == "agrupados":
+        condiciones.append({"conjunto_id": {"$type": "objectId"}})
+    elif filtros.get("alcance_conjunto") == "independientes":
+        condiciones.append({"conjunto_id": None})
     if filtros.get("estado"):
         consulta["estado"] = filtros["estado"]
     if filtros.get("propiedad"):
         consulta["propiedad"] = filtros["propiedad"]
     if filtros.get("solo_uso_comun"):
-        consulta["responsable_id"] = None
+        condiciones.append({"responsable_id": None, "$or": [{"responsable_nombre": {"$in": [None, ""]}},
+                                                           {"responsable_nombre": {"$regex": r"^uso com[uú]n$", "$options": "i"}}]})
     if filtros.get('responsables_pendientes'):
         # «Pendiente» = el Excel nombra a alguien y ese nombre no esta enlazado a
         # una cuenta **activa**. Es la misma regla que usa la puesta en marcha
@@ -919,8 +949,8 @@ async def listar(filtros: dict[str, Any]) -> dict[str, Any]:
         # equipo vuelve a estar pendiente de vincular. Se resuelve con una lista
         # de ids en vez de un $lookup, que hacia el mismo trabajo mas caro.
         ids_activos = [u['_id'] async for u in db['usuarios'].find({'activo': True}, {'_id': 1})]
-        consulta['responsable_nombre'] = {'$nin': [None, '']}
-        consulta['responsable_id'] = {'$nin': ids_activos}
+        condiciones.append({'responsable_nombre': {'$exists': True, '$nin': [None, '', re.compile(r'^uso com[uú]n$', re.I)]},
+                            'responsable_id': {'$nin': ids_activos}})
     if filtros.get('solo_faltantes'):
         consulta['faltantes_count'] = {'$gt': 0}
     if filtros.get("responsable_id"):
@@ -928,7 +958,11 @@ async def listar(filtros: dict[str, Any]) -> dict[str, Any]:
     if filtros.get("solo_opciones_avanzadas"):
         consulta["opciones_avanzadas"] = True
     if filtros.get("texto"):
-        termino = re.escape(normalizar_texto(filtros["texto"]))
+        texto = normalizar_texto(filtros["texto"])
+        termino = re.escape(texto)
+        referencia = re.fullmatch(r"(.+?)\s+n\s*[.°ºo]+\s*0*(\d+)", texto, re.I)
+        termino_conjunto = (rf"{re.escape(referencia[1])}\s+n\s*[.°ºo]+\s*0*{referencia[2]}(?!\d)"
+                            if referencia else termino)
         consulta["$or"] = [
             {"codigo_patrimonial": {"$regex": termino, "$options": "i"}},
             {"nombre_equipo": {"$regex": termino, "$options": "i"}},
@@ -937,8 +971,10 @@ async def listar(filtros: dict[str, Any]) -> dict[str, Any]:
             {"direccion_ip": {"$regex": termino, "$options": "i"}},
             {"direccion_mac": {"$regex": termino.replace(":", ""), "$options": "i"}},
             {"responsable_nombre": {"$regex": termino, "$options": "i"}},
-            {"conjunto_nombre": {"$regex": termino, "$options": "i"}},
+            {"conjunto_nombre": {"$regex": termino_conjunto, "$options": "i"}},
         ]
+    if condiciones:
+        consulta['$and'] = condiciones
     pagina = int(filtros.get('pagina', 1))
     por_pagina = int(filtros.get('por_pagina', 25))
     if pagina < 1 or not 1 <= por_pagina <= 100:

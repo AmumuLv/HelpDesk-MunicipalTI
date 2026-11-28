@@ -1,0 +1,15 @@
+﻿2026-11-28T13:50:03.5613572-05:00
+0602b80
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; $env:CICLO_CAPTURAS='C:/Users/Leyva Calderon/AppData/Local/HelpDesk-MunicipalTI/evidencias/filtros-equipos'; npx playwright test pruebas/filtros-equipos.spec.ts pruebas/correcciones-pdf.spec.ts --grep 'filtros compactos|registro muestra componentes'
+[WebServer] (node:23288) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:6180) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+  ok 1 [chromium] › pruebas\correcciones-pdf.spec.ts:192:1 › registro muestra componentes ocupados y sugerencias técnicas sin repetir datos únicos (4.0s)
+  ok 2 [chromium] › pruebas\filtros-equipos.spec.ts:5:1 › filtros compactos conservan el contexto y distinguen conjuntos con el mismo nombre (13.6s)
+
+  2 passed (22.7s)
+Código de salida: 0

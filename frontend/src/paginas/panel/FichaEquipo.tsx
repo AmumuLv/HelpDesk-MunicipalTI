@@ -4,7 +4,7 @@ import { ICONOS_DATOS, estadoDatoEquipo } from '../../dominio/datosEquipo'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowLeft, Check, CircleAlert, Copy, Pencil, Save, Trash2, Layers, UserRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { api } from '../../api/cliente'
 import { useActivo, useCatalogoEquipos, useConjuntos, useEsquemaEquipo, useOficinas, useUsuarios, useZonas } from '../../api/hooks'
@@ -132,6 +132,8 @@ function opcionesConActual(valores: { valor: string; etiqueta: string; activo: b
 export function FichaEquipo() {
   const { id } = useParams<{ id: string }>()
   const navegar = useNavigate()
+  const retorno: unknown = useLocation().state?.volverInventario
+  const volver = typeof retorno === 'string' && /^\/panel\/equipos(?:\?|$)/.test(retorno) ? retorno : '/panel/equipos'
   const sesion = useSesion()
   const avisos = useAvisos()
   const consultas = useQueryClient()
@@ -515,7 +517,7 @@ export function FichaEquipo() {
               setEditando(!editando)
             }}>{editando ? 'Volver a presentación' : 'Editar equipo'}</Button> : null}
             {sesion.puede('equipos.eliminar') ? <Button variante="fantasma" tamano="sm" soloIcono aria-label="Eliminar equipo" title="Eliminar equipo" className="text-muted-foreground hover:bg-destructive-soft hover:text-destructive-strong" icono={<Trash2 size={16} aria-hidden="true" />} disabled={guardando || eliminando} onClick={() => setConfirmarEliminar(true)} /> : null}
-            <Button asChild variante="secundario"><Link to="/panel/equipos" className="flex items-center gap-2">
+            <Button asChild variante="secundario"><Link to={volver} className="flex items-center gap-2">
               <ArrowLeft size={16} aria-hidden="true" />Volver
             </Link></Button>
           </>

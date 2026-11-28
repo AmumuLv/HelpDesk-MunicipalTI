@@ -210,6 +210,8 @@ export type VistaGuardada = NonNullable<VistasGuardadas['items']>[number]
 export type FiltrosActivos = Omit<Respuestas.ConsultaActivos, 'orden'> & {
   responsables_pendientes?: boolean
   conjunto_id?: string
+  activo_id?: string
+  alcance_conjunto?: 'agrupados' | 'independientes'
   orden?: 'ubicacion' | 'nombre_equipo' | 'tipo' | 'marca' | 'estado' | 'actualizado_en' | 'creado_en'
 }
 export type EstadoPrediccion = 'datos_insuficientes' | 'no_validado' | 'validado'
@@ -269,7 +271,7 @@ export type EstadoCampoCatalogo = Respuestas.RespuestaCalidadInventarioEstadosCa
 export type EsquemaEquipo = Respuestas.RespuestaCalidadInventarioEsquemaMonitor
 export type ConjuntosRespuesta = Respuestas.RespuestaConjuntos
 export type Conjunto = NonNullable<ConjuntosRespuesta['items']>[number]
-export type FiltrosConjuntos = Respuestas.ConsultaConjuntos & { resumen?: boolean; incluir_inactivos?: boolean }
+export type FiltrosConjuntos = Respuestas.ConsultaConjuntos & { resumen?: boolean; incluir_inactivos?: boolean; responsable_id?: string }
 export type SugerenciaNombreConjunto = Respuestas.RespuestaConjuntosSiguienteNombre
 export type FiltrosNombreConjunto = Respuestas.ConsultaConjuntosSiguienteNombre
 export type EstadoLote = Respuestas.RespuestaImportacion

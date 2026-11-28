@@ -55,11 +55,14 @@ async def buscar(usuario, texto, ids, contexto):
         ], maxTimeMS=4000)
         filas = await cursor.to_list(limite)
         salida = []
+        identidades = [(fila.get(nombre), *(fila.get(campo) for campo in descripcion)) for fila in filas] if coleccion == 'conjuntos' else []
         for fila in filas:
             etiqueta = fila.get(nombre) or fila.get("tipo") or "Sin nombre registrado"
             grupo = {"activos": "componentes" if fila.get("conjunto_id") else "equipos",
                      "usuarios": "personas"}.get(coleccion, coleccion)
             detalle = " · ".join(str(fila[campo]) for campo in descripcion if fila.get(campo))
+            if coleccion == 'conjuntos' and identidades.count((fila.get(nombre), *(fila.get(campo) for campo in descripcion))) > 1:
+                detalle = ' · '.join(valor for valor in (detalle, f"ID {fila['_id']}") if valor)
             salida.append({
                 "id": str(fila["_id"]), "grupo": grupo, "nombre": etiqueta,
                 "detalle": detalle, "ti": fila.get("rol") in ROLES_TI,

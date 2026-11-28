@@ -1,0 +1,106 @@
+2026-11-28T13:46:45.0511591-05:00
+0602b80
+Comando: @'
+const {chromium}=require(process.cwd()+'/node_modules/playwright');
+const a=require('node:assert/strict');
+const url='http://127.0.0.1:18180';
+(async()=>{const b=await chromium.launch();try{const p=await b.newPage({viewport:{width:1366,height:900}});p.setDefaultTimeout(25000);
+let baseline=true;
+await p.route('**/*',async r=>{
+ if(!baseline||!r.request().isNavigationRequest())return r.continue();
+ const base=await r.fetch();const type=base.headers()['content-type']||'';if(!type.includes('text/html'))return r.fulfill({response:base});
+ const body=(await base.text()).replace(/\/assets\/index-[\w-]+\.js/g,'/assets/index-DVeExqbS.js').replace(/\/assets\/index-[\w-]+\.css/g,'/assets/index-BF8bgcNf.css');
+ await r.fulfill({response:base,body});
+});
+await p.goto(url+'/acceder');
+await p.getByLabel(/Correo institucional/).fill('admin@demo.local');await p.locator('input[type=password]').fill('[redactado]');await p.getByRole('button',{name:'Entrar',exact:true}).click();await p.waitForURL(u=>!u.pathname.includes('acceder'));
+let persist;
+const muestras=[];
+for(const fase of ['antes','despues']){
+baseline=fase==='antes';
+await p.goto(url+'/panel/equipos?agrupar=ninguno');
+const tabla=p.getByRole('table').first();await tabla.waitFor();
+const encabezados=await tabla.getByRole('columnheader').allTextContents();
+await p.screenshot({path:'C:/Users/Leyva Calderon/AppData/Local/HelpDesk-MunicipalTI/evidencias/filtros-equipos/'+fase+'-inventario.png',animations:'disabled'});
+await p.getByRole('button',{name:'Registrar equipo',exact:true}).first().click();
+const alta=p.getByRole('dialog',{name:'Registrar equipo',exact:true});await alta.waitFor();const camposAlta=await alta.innerText();
+await alta.screenshot({path:'C:/Users/Leyva Calderon/AppData/Local/HelpDesk-MunicipalTI/evidencias/filtros-equipos/'+fase+'-registro.png',animations:'disabled'});await p.keyboard.press('Escape');await alta.waitFor({state:'hidden'});
+if(!persist){await tabla.getByRole('button',{name:/^Acciones de /}).first().click();await p.getByRole('link',{name:'Abrir ficha',exact:true}).click();await p.waitForURL('**/panel/equipos/*');persist=p.url()}else await p.goto(persist);
+await p.getByRole('button',{name:'Editar equipo',exact:true}).waitFor();
+await p.screenshot({path:'C:/Users/Leyva Calderon/AppData/Local/HelpDesk-MunicipalTI/evidencias/filtros-equipos/'+fase+'-ficha.png',animations:'disabled'});
+await p.getByRole('button',{name:'Editar equipo',exact:true}).click();
+await p.getByRole('button',{name:'Guardar cambios',exact:true}).first().waitFor();
+const camposEdicion=await p.locator('main').locator('input, select, textarea').evaluateAll(campos=>campos.map(c=>[c.id.replace(/:[^:]+:/g,''),c.value,c.disabled]));
+muestras.push({encabezados,camposAlta,camposEdicion});await p.screenshot({path:'C:/Users/Leyva Calderon/AppData/Local/HelpDesk-MunicipalTI/evidencias/filtros-equipos/'+fase+'-edicion.png',animations:'disabled'});
+}
+a.deepEqual(muestras[0],muestras[1]);console.log('Coinciden encabezados, campos de alta y valores/controles de edicion en los dos compilados.');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+'@ | node
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected ... Lines skipped
+System.Management.Automation.RemoteException
+  {
+    camposAlta: 'Registrar equipo\n' +
+...
+    camposEdicion: [
+      [
++       '_r_6u_',
+-       '_r_u_',
+        'Impresora',
+        false
+      ],
+      [
++       '_r_6v_',
+-       '_r_v_',
+        '6b0b21833dbc64eadc0dac9f',
+        false
+      ],
+      [
++       '_r_70_',
+-       '_r_10_',
+        '',
+        false
+      ],
+      [
++       '_r_71_',
+-       '_r_11_',
+        '',
+        true
+      ],
+      [
++       '_r_72_',
+-       '_r_12_',
+        'Impresora Clara 1795891587519',
+        false
+      ],
+      [
++       '_r_73_',
+-       '_r_13_',
+        '',
+        false
+      ],
+      [
++       '_r_74_',
+-       '_r_14_',
+        '',
+        false
+      ],
+      [
++       '_r_75_',
+-       '_r_15_',
+        '',
+        false
+      ],
+      [
++       '_r_76_',
+...
+-       '_r_16_',
+...
+    at [stdin]:33:3 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [Object],
+  expected: [Object],
+  operator: 'deepStrictEqual'
+}
+Código de salida: 1

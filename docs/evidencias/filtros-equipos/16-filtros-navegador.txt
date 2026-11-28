@@ -1,0 +1,41 @@
+﻿2026-11-28T13:44:36.1058633-05:00
+0602b80
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; $env:CICLO_CAPTURAS='C:/Users/Leyva Calderon/AppData/Local/HelpDesk-MunicipalTI/evidencias/filtros-equipos'; npx playwright test pruebas/filtros-equipos.spec.ts pruebas/registro-inicial.spec.ts pruebas/correcciones-pdf.spec.ts --grep 'filtros compactos|registrar equipo|equipo desde|Registro de equipo'
+[WebServer] (node:5452) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:6008) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+  x  1 [chromium] › pruebas\filtros-equipos.spec.ts:5:1 › filtros compactos conservan el contexto y distinguen conjuntos con el mismo nombre (19.0s)
+
+
+  1) [chromium] › pruebas\filtros-equipos.spec.ts:5:1 › filtros compactos conservan el contexto y distinguen conjuntos con el mismo nombre 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('link', { name: 'Volver', exact: true })
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('link', { name: 'Volver', exact: true }) with timeout 15000ms
+      - waiting for getByRole('link', { name: 'Volver', exact: true })
+
+
+      80 |   if (process.env.CICLO_CAPTURAS) await page.screenshot({ path: join(process.env.CICLO_CAPTURAS, 'equipos-filtrados.png') })
+      81 |   await page.getByRole('row').filter({ hasText: cpuA.nombre_equipo }).click()
+    > 82 |   await expect(page.getByRole('link', { name: 'Volver', exact: true })).toBeVisible()
+         |                                                                         ^
+      83 |   await page.getByRole('link', { name: 'Volver', exact: true }).click()
+      84 |   await expect(page).toHaveURL(urlConsulta)
+      85 |   await filtros.getByRole('button', { name: 'Quitar filtro Responsable', exact: true }).click()
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\filtros-equipos.spec.ts:82:73
+
+    Error Context: test-results\filtros-equipos-filtros-co-b3b15-njuntos-con-el-mismo-nombre-chromium\error-context.md
+
+  1 failed
+    [chromium] › pruebas\filtros-equipos.spec.ts:5:1 › filtros compactos conservan el contexto y distinguen conjuntos con el mismo nombre 
+Código de salida: 1
