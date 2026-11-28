@@ -1,0 +1,143 @@
+﻿2026-11-28T05:02:03.6943475-05:00
+b252c59
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; $env:CICLO_CAPTURAS=Join-Path $env:LOCALAPPDATA 'HelpDesk-MunicipalTI\evidencias\ciclo-tickets\capturas'; npx playwright test pruebas/ciclo-tickets-ti.spec.ts pruebas/ticket-conjunto.spec.ts pruebas/ticket-laptop.spec.ts pruebas/revision-integral.spec.ts pruebas/flujos-combinados-roles.spec.ts pruebas/propuestas-diseno.spec.ts pruebas/correcciones-pdf.spec.ts pruebas/portal-sencillo.spec.ts pruebas/flujos.spec.ts --grep 'TI registra una oficina|preferencia desactivada evita|permanece vinculada|laptop individual real|alta manual|mismo reporte pasa|filtra oficinas|registrar ticket muestra|ficha del ticket destaca|TI puede elegir laptop|registro manual comparte|el tecnico registra un ticket manual|resumen abre las fallas'
+[WebServer] (node:28144) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:9324) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 15 tests using 1 worker
+
+  x   1 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:18:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza (31.0s)
+  ok  2 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:113:1 › la preferencia desactivada evita enviar el borrador a la IA (3.9s)
+  ok  3 [chromium] › pruebas\correcciones-pdf.spec.ts:6:1 › registrar ticket muestra resumen, valida y guarda la incidencia con su equipo (6.6s)
+  x   4 [chromium] › pruebas\correcciones-pdf.spec.ts:77:1 › ficha del ticket destaca el problema, conserva enlaces y se adapta al móvil (5.5s)
+  ok  5 [chromium] › pruebas\flujos-combinados-roles.spec.ts:111:1 › un mismo reporte pasa de usuario a técnico y administrador con las tres vistas abiertas (29.5s)
+MANUAL → pantalla: Municipalidad
+(node:5648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Crear ticket: 201 {"ticket": {"id": "14fa956d91c3130677b1c49f", "codigo": "TKT-2026-000089", "estado": "nuevo", "prioridad": "media", "tiene_chat": false, "afectado_nombre": "Ana Quispe Mamani"}, "sugerencia": "Registraste el problema por deteccion propia. Invita a la persona a reportarlo desde su cuenta para que quede mejor trazada."}
+   código: TKT-2026-000089
+   detectado por técnico (sin chat): true
+  ok  6 [chromium] › pruebas\flujos.spec.ts:64:1 › el tecnico registra un ticket manual (8.5s)
+  ok  7 [chromium] › pruebas\portal-sencillo.spec.ts:361:1 › TI puede elegir laptop independiente para programas y para formateo (1.9s)
+  ok  8 [chromium] › pruebas\portal-sencillo.spec.ts:1259:1 › registro manual comparte categorías y ofrece la PC real para programas (2.0s)
+  x   9 [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad (16.6s)
+  ok 10 [chromium] › pruebas\revision-integral.spec.ts:152:1 › alta manual para una oficina sin equipo identificado ni técnico asignado (6.6s)
+  x  11 [chromium] › pruebas\revision-integral.spec.ts:173:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos (24.2s)
+  ok 12 [chromium] › pruebas\revision-integral.spec.ts:247:1 › el resumen abre las fallas sin duplicar equipos y mantiene la bandeja completa (14.8s)
+  ok 13 [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › administrador: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar (48.0s)
+  ok 14 [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › tecnico: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar (50.6s)
+  ok 15 [chromium] › pruebas\ticket-laptop.spec.ts:4:1 › un técnico registra programas y formateo sobre una laptop individual real (37.8s)
+
+
+  1) [chromium] › pruebas\ciclo-tickets-ti.spec.ts:18:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza 
+
+    Error: expect(locator).toBeHidden() failed
+
+    Locator:  getByRole('dialog', { name: 'Editar ticket' })
+    Expected: hidden
+    Received: visible
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toBeHidden" getByRole('dialog', { name: 'Editar ticket' }) with timeout 15000ms
+      - waiting for getByRole('dialog', { name: 'Editar ticket' })
+        33 × locator resolved to <div role="dialog" tabindex="-1" id="radix-_r_1f_" data-state="open" aria-labelledby="radix-_r_1g_" class="fixed inset-y-0 z-50 flex w-full flex-col border-border bg-surface shadow-dialogo sm:data-[state=open]:animate-in sm:data-[state=open]:slide-in-from-right border-l sm:max-w-3xl">…</div>
+           - unexpected value "visible"
+
+
+      79 |   await captura(page, '04-edicion-claro-1920')
+      80 |   await editar.getByRole('button', { name: 'Guardar cambios' }).click()
+    > 81 |   await expect(editar).toBeHidden()
+         |                        ^
+      82 |   await page.getByRole('button', { name: 'Reducir el menú a iconos' }).click()
+      83 |   await expect(page.getByRole('button', { name: 'Ampliar el menú' })).toBeVisible()
+      84 |   await page.getByRole('button', { name: 'Cambiar a tema oscuro' }).click()
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\ciclo-tickets-ti.spec.ts:81:24
+
+    Error Context: test-results\ciclo-tickets-ti-TI-regist-52827-a-borrador-edita-y-finaliza-chromium\error-context.md
+
+  2) [chromium] › pruebas\correcciones-pdf.spec.ts:77:1 › ficha del ticket destaca el problema, conserva enlaces y se adapta al móvil 
+
+    Error: expect(locator).toHaveCSS(expected) failed
+
+    Locator: getByTitle('Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta ', { exact: true })
+    Expected: "ellipsis"
+    Error: strict mode violation: getByTitle('Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta ', { exact: true }) resolved to 2 elements:
+        1) <dd class="mt-1 flex min-w-0 items-center gap-2 font-medium" title="Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta ">…</dd> aka getByText('NDNombre de la persona que')
+        2) <span aria-hidden="true" class="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold size-7 text-2xs bg-warning-soft text-warning-strong" title="Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la perso…>ND</span> aka getByText('ND', { exact: true })
+
+    Call log:
+      - Expect "toHaveCSS" getByTitle('Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta ', { exact: true }) with timeout 15000ms
+      - waiting for getByTitle('Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta Nombre de la persona que reporta ', { exact: true })
+
+
+      93 |   await expect(ficha.getByText('Al encender el monitor no aparece imagen.', { exact: false })).toBeVisible()
+      94 |   await expect(page.getByRole('link', { name: 'MONITOR-OFICINA', exact: true })).toHaveAttribute('href', '/panel/equipos/abcdefabcdefabcdefabcdef')
+    > 95 |   await expect(page.getByTitle(nombreLargo, { exact: true })).toHaveCSS('text-overflow', 'ellipsis')
+         |                                                               ^
+      96 |   await expect(page.getByRole('button', { name: 'Asignar', exact: true })).toHaveCount(0)
+      97 |   await page.getByRole('button', { name: 'Finalizar', exact: true }).click()
+      98 |   const dialogo = page.getByRole('dialog', { name: 'Finalizar ticket', exact: true })
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\correcciones-pdf.spec.ts:95:63
+
+    Error Context: test-results\correcciones-pdf-ficha-del-ff39a-nlaces-y-se-adapta-al-móvil-chromium\error-context.md
+
+  3) [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator: getByRole('textbox', { name: 'Asunto', exact: true })
+    Expected: "Incidencia propia de prueba"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveValue" getByRole('textbox', { name: 'Asunto', exact: true }) with timeout 15000ms
+      - waiting for getByRole('textbox', { name: 'Asunto', exact: true })
+
+
+      48 |   await page.getByRole('button', { name: 'Mis propias incidencias' }).click()
+      49 |   await expect(page.getByRole('combobox', { name: 'Persona afectada' })).toHaveCount(0)
+    > 50 |   await expect(page.getByRole('textbox', { name: 'Asunto', exact: true })).toHaveValue('Incidencia propia de prueba')
+         |                                                                            ^
+      51 |   const equipo = page.getByLabel('Equipo o computadora afectada')
+      52 |   await expect(equipo.getByRole('option', { name: /Laptop propia/ })).toHaveCount(1)
+      53 |   await expect(equipo.getByRole('option', { name: /Impresora compartida/ })).toHaveCount(0)
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\propuestas-diseno.spec.ts:50:76
+
+    Error Context: test-results\propuestas-diseno-filtra-o-a5a35-de-la-bandeja-con-prioridad-chromium\error-context.md
+
+  4) [chromium] › pruebas\revision-integral.spec.ts:173:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator: getByRole('textbox', { name: 'Asunto', exact: true })
+    Expected: "Incidencia propia de prueba"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveValue" getByRole('textbox', { name: 'Asunto', exact: true }) with timeout 15000ms
+      - waiting for getByRole('textbox', { name: 'Asunto', exact: true })
+
+
+      188 |   await page.getByRole('button', { name: 'Mis propias incidencias' }).click()
+      189 |   await expect(page.getByRole('combobox', { name: 'Persona afectada' })).toHaveCount(0)
+    > 190 |   await expect(asunto).toHaveValue('Incidencia propia de prueba')
+          |                        ^
+      191 |   await expect(page.getByRole('button', { name: 'De la oficina', exact: true })).toHaveCount(0)
+      192 |   await page.getByLabel('Equipo por identificar o servicio sin equipo').check()
+      193 |   await page.getByRole('button', { name: 'Continuar' }).click()
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:190:24
+
+    Error Context: test-results\revision-integral-el-alta--5276a-e-zona-o-elegir-mis-equipos-chromium\error-context.md
+
+  4 failed
+    [chromium] › pruebas\ciclo-tickets-ti.spec.ts:18:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza 
+    [chromium] › pruebas\correcciones-pdf.spec.ts:77:1 › ficha del ticket destaca el problema, conserva enlaces y se adapta al móvil 
+    [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad 
+    [chromium] › pruebas\revision-integral.spec.ts:173:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos 
+  11 passed (6.9m)
+Código de salida: 1

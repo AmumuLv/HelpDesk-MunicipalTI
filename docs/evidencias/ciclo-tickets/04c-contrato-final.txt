@@ -1,0 +1,23 @@
+﻿2026-11-28T04:57:30.7884231-05:00
+b252c59
+Comando: @'
+import json, subprocess, urllib.request
+from pathlib import Path
+base = json.loads(subprocess.check_output(["git", "show", "HEAD:frontend/openapi.json"]))
+with urllib.request.urlopen("http://127.0.0.1:18100/api/openapi.json", timeout=20) as respuesta:
+    actual = json.load(respuesta)
+for ruta in ["/api/ia/categoria-ticket", "/api/tickets/{ticket_id}/intervencion", "/api/tickets/{ticket_id}/ia/soluciones-similares"]:
+    base["paths"][ruta] = actual["paths"][ruta]
+for nombre in ["ConsultaCategoriaTicket", "DecisionCategoriaTicket", "IntervencionTicket", "TicketManualCrear", "TicketActualizar", "CambiarEstado", "AsignarTicket"]:
+    base["components"]["schemas"][nombre] = actual["components"]["schemas"][nombre]
+Path("openapi.json").write_text(json.dumps(base, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+print("OpenAPI: 3 rutas nuevas y 7 esquemas sincronizados con la API de pruebas.")
+'@ | python -
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+npx openapi-typescript openapi.json -o src/api/esquema-api.ts
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+python ../tools/verificar_rutas.py
+174 llamada(s) revisada(s) contra 167 ruta(s) del OpenAPI
+
+OK: todas las llamadas apuntan a una ruta que existe.
+Código de salida: 0

@@ -1,0 +1,20 @@
+﻿2026-11-28T05:18:06.1666547-05:00
+c4d9c51
+Comando: $limite=(Get-Date).AddMinutes(10)
+do { $ultima=Get-Content ../docs/evidencias/ciclo-tickets/01f-compilacion-final.txt -Tail 1; if($ultima -match ' de salida: 0$') { break }; if($ultima -match ' de salida: [1-9][0-9]*$' -or (Get-Date) -ge $limite) { exit 1 }; Start-Sleep -Seconds 3 } while($true)
+$env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; $env:CICLO_CAPTURAS=Join-Path $env:LOCALAPPDATA 'HelpDesk-MunicipalTI\evidencias\ciclo-tickets\capturas'; npx playwright test pruebas/ciclo-tickets-ti.spec.ts pruebas/ticket-conjunto.spec.ts pruebas/ticket-laptop.spec.ts
+[WebServer] (node:1896) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:24376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+  ok 1 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:18:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza (16.0s)
+  ok 2 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:122:1 › la preferencia desactivada evita enviar el borrador a la IA (2.4s)
+  ok 3 [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › administrador: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar (10.9s)
+  ok 4 [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › tecnico: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar (11.5s)
+  ok 5 [chromium] › pruebas\ticket-laptop.spec.ts:4:1 › un técnico registra programas y formateo sobre una laptop individual real (8.4s)
+
+  5 passed (57.2s)
+Código de salida: 0

@@ -1,0 +1,10 @@
+﻿
+> mesa-ayuda-web@1.0.0 build
+> tsc -b && vite build --emptyOutDir=false
+
+src/paginas/panel/TicketDetalle.tsx(340,150): error TS2322: Type 'TicketDetalle | { activo_id: undefined; conjunto_id: undefined; reporte_para: "propio" | "oficina"; id: string; codigo: string; asunto: string; descripcion: string; estado: string; ... 52 more ...; puede_reabrir?: boolean | undefined; }' is not assignable to type 'TicketDetalle'.
+  Type '{ activo_id: undefined; conjunto_id: undefined; reporte_para: "propio" | "oficina"; id: string; codigo: string; asunto: string; descripcion: string; estado: string; prioridad: string; ... 51 more ...; puede_reabrir?: boolean; }' is not assignable to type 'TicketDetalle'.
+    Type '{ activo_id: undefined; conjunto_id: undefined; reporte_para: "propio" | "oficina"; id: string; codigo: string; asunto: string; descripcion: string; estado: string; prioridad: string; ... 51 more ...; puede_reabrir?: boolean; }' is not assignable to type 'RespuestaTicketsPorticket_id'.
+      Types of property '"activo_id"' are incompatible.
+        Type 'undefined' is not assignable to type 'string'.
+Código de salida: 2

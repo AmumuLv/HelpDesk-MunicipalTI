@@ -1,0 +1,68 @@
+﻿2026-11-28T05:12:39.6460850-05:00
+b252c59
+Comando: $limite=(Get-Date).AddMinutes(4)
+do { $resultado=Get-Content ../docs/evidencias/ciclo-tickets/01e-compilacion-compacta.txt -Tail 1; if($resultado -match '0$') { break }; if($resultado -like 'Código de salida:*' -or (Get-Date) -ge $limite) { exit 1 }; Start-Sleep -Seconds 2 } while($true)
+$env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; $env:CICLO_CAPTURAS=Join-Path $env:LOCALAPPDATA 'HelpDesk-MunicipalTI\evidencias\ciclo-tickets\capturas'; npx playwright test pruebas/ciclo-tickets-ti.spec.ts pruebas/correcciones-pdf.spec.ts pruebas/propuestas-diseno.spec.ts pruebas/revision-integral.spec.ts pruebas/flujos-combinados-roles.spec.ts --grep 'TI registra una oficina|preferencia desactivada evita|ficha del ticket destaca|filtra oficinas|el alta manual conserva|mismo reporte pasa'
+[WebServer] (node:8748) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:19264) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 6 tests using 1 worker
+
+  ok 1 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:18:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza (12.9s)
+  ok 2 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:120:1 › la preferencia desactivada evita enviar el borrador a la IA (3.0s)
+  ok 3 [chromium] › pruebas\correcciones-pdf.spec.ts:77:1 › ficha del ticket destaca el problema, conserva enlaces y se adapta al móvil (4.8s)
+  ok 4 [chromium] › pruebas\flujos-combinados-roles.spec.ts:111:1 › un mismo reporte pasa de usuario a técnico y administrador con las tres vistas abiertas (10.5s)
+  x  5 [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad (16.1s)
+  x  6 [chromium] › pruebas\revision-integral.spec.ts:173:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos (22.0s)
+
+
+  1) [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator: getByLabel('Asunto', { exact: true })
+    Expected: "Incidencia propia de prueba"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveValue" getByLabel('Asunto', { exact: true }) with timeout 15000ms
+      - waiting for getByLabel('Asunto', { exact: true })
+
+
+      48 |   await page.getByRole('button', { name: 'Mis propias incidencias' }).click()
+      49 |   await expect(page.getByRole('combobox', { name: 'Persona afectada' })).toHaveCount(0)
+    > 50 |   await expect(page.getByLabel('Asunto', { exact: true })).toHaveValue('Incidencia propia de prueba')
+         |                                                            ^
+      51 |   const equipo = page.getByLabel('Equipo o computadora afectada')
+      52 |   await expect(equipo.getByRole('option', { name: /Laptop propia/ })).toHaveCount(1)
+      53 |   await expect(equipo.getByRole('option', { name: /Impresora compartida/ })).toHaveCount(0)
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\propuestas-diseno.spec.ts:50:60
+
+    Error Context: test-results\propuestas-diseno-filtra-o-a5a35-de-la-bandeja-con-prioridad-chromium\error-context.md
+
+  2) [chromium] › pruebas\revision-integral.spec.ts:173:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos 
+
+    TimeoutError: locator.fill: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for getByLabel('Asunto', { exact: true })
+
+
+      182 |   await expect(zonas.locator('option').nth(1)).toBeAttached()
+      183 |   await page.getByRole('button', { name: 'Continuar' }).click()
+    > 184 |   await asunto.fill('Incidencia propia de prueba')
+          |                ^
+      185 |   await page.getByRole('button', { name: 'Anterior' }).click()
+      186 |   await zonas.selectOption({ index: 1 })
+      187 |   await expect(oficinas).toHaveValue('')
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\revision-integral.spec.ts:184:16
+
+    Error Context: test-results\revision-integral-el-alta--5276a-e-zona-o-elegir-mis-equipos-chromium\error-context.md
+
+  2 failed
+    [chromium] › pruebas\propuestas-diseno.spec.ts:3:1 › filtra oficinas, usa la cuenta propia y combina el origen de la bandeja con prioridad 
+    [chromium] › pruebas\revision-integral.spec.ts:173:1 › el alta manual conserva la descripción al cambiar de zona o elegir mis equipos 
+  4 passed (1.3m)
+Código de salida: 1

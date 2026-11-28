@@ -1,0 +1,8 @@
+﻿2026-11-28T04:50:05.8564133-05:00
+b252c59
+Comando: python -c "import json,urllib.request; from pathlib import Path; p=Path('openapi.json'); objeto=json.load(urllib.request.urlopen('http://127.0.0.1:18100/api/openapi.json')); p.write_text(json.dumps(objeto,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')"
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+npx openapi-typescript openapi.json -o src/api/esquema-api.ts
+✨ openapi-typescript 7.13.0
+🚀 openapi.json → src/api/esquema-api.ts [2.9s]
+Código de salida: 0

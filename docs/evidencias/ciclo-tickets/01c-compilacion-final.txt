@@ -1,0 +1,9 @@
+﻿2026-11-28T04:55:44.1376797-05:00
+b252c59
+Comando: npm run build -- --emptyOutDir=false
+
+> mesa-ayuda-web@1.0.0 build
+> tsc -b && vite build --emptyOutDir=false
+
+src/paginas/panel/Resumen.tsx(188,8): error TS2741: Property 'valor' is missing in type '{ compacto: true; etiqueta: string; icono: ForwardRefExoticComponent<Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>>; detalle: string; }' but required in type '{ etiqueta: string; valor: number | null | undefined; icono: LucideIcon; detalle?: string | undefined; tono?: "aviso" | "peligro" | "neutro" | undefined; compacto?: boolean | undefined; destacado?: boolean | undefined; alAbrir?: (() => void) | undefined; }'.
+Código de salida: 2

@@ -1,0 +1,18 @@
+﻿2026-11-28T05:06:45.8305968-05:00
+b252c59
+Comando:  $r=Get-ChildItem $env:TEMP -Filter 'helpdesk-revision-integral-red.yml' | Select-Object -ExpandProperty FullName; docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f $r --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/7 tests python -m pytest tests/test_ciclo_ticket_ti.py::test_ciclo_ti_identifica_causante_sin_perder_conjunto -o addopts= -p no:cacheprovider -q
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-4b2094345bff Creating 
+ Container helpdesk-revision-integral-tests-run-4b2094345bff Created 
+.                                                                        [100%]
+1 passed in 183.77s (0:03:03)
+Código de salida: 0

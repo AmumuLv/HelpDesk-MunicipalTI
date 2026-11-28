@@ -1,0 +1,69 @@
+﻿2026-11-28T01:11:00.1483175-05:00
+b252c59
+Comando:  $r=Get-ChildItem $env:TEMP -Filter 'helpdesk-revision-integral-red.yml' | Select-Object -ExpandProperty FullName; docker compose -p helpdesk-revision-integral -f compose.pruebas.yml -f $r --profile suite run --rm -e TEST_REDIS_URL=redis://redis:6379/7 tests python -m pytest tests/test_ciclo_ticket_ti.py tests/test_explorador_tickets.py tests/test_revision_similitud.py -o addopts= -p no:cacheprovider -q
+ Container helpdesk-revision-integral-mongo-1 Running 
+ Container helpdesk-revision-integral-redis-1 Running 
+ Container helpdesk-revision-integral-mongo-1 Waiting 
+ Container helpdesk-revision-integral-mongo-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Starting 
+ Container helpdesk-revision-integral-mongo-init-1 Started 
+ Container helpdesk-revision-integral-redis-1 Waiting 
+ Container helpdesk-revision-integral-mongo-init-1 Waiting 
+ Container helpdesk-revision-integral-redis-1 Healthy 
+ Container helpdesk-revision-integral-mongo-init-1 Exited 
+ Container helpdesk-revision-integral-tests-run-c0bc38cca20f Creating 
+ Container helpdesk-revision-integral-tests-run-c0bc38cca20f Created 
+F.....                                                                   [100%]
+=================================== FAILURES ===================================
+_____________ test_ciclo_ti_actualiza_equipo_y_cierra_sin_duplicar _____________
+
+db = AsyncDatabase(AsyncMongoClient(host=['mongo:27017'], document_class=dict, tz_aware=True, connect=True, replicaset='rs0...='Mesa de Ayuda TI', maxpoolsize=50, retrywrites=True, serverselectiontimeoutms=15000), 'helpdesk_test_suite_92060ddb')
+api = <httpx.AsyncClient object at 0x73d766f3a7e0>
+
+    async def test_ciclo_ti_actualiza_equipo_y_cierra_sin_duplicar(db, api):
+        mundo = await _mundo(api, "ciclo-ti")
+        admin = mundo["admin"]
+        equipo = await api.post("/api/activos", headers=admin, json={
+            "nombre_equipo": "Impresora de pruebas", "tipo": "Impresora",
+            "oficina_id": mundo["oficina"]["id"], "estado": "Operativo",
+        })
+        assert equipo.status_code == 201, equipo.text
+        equipo_id = equipo.json()["id"]
+        alta = await api.post("/api/tickets/manual", headers={**admin, "Idempotency-Key": "ciclo-ti-impresora"}, json={
+            "oficina_id": mundo["oficina"]["id"], "persona": {"detectado_por_tec": True},
+            "asunto": "Impresora de oficina atascada", "descripcion": "El papel no avanza.",
+            "activo_id": equipo_id, "categoria": "Impresora", "iniciar_atencion": False,
+        })
+>       assert alta.status_code == 201, alta.text
+E       AssertionError: {"codigo":"validacion","mensaje":"El identificador del envío no es válido."}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/test_ciclo_ticket_ti.py:22: AssertionError
+----------------------------- Captured stdout call -----------------------------
+2026-11-28T06:11:48+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-28T06:11:48+0000 INFO    httpx :: HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+2026-11-28T06:11:48+0000 INFO    httpx :: HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+2026-11-28T06:11:48+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-28T06:11:48+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-28T06:11:48+0000 INFO    httpx :: HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+2026-11-28T06:11:49+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-28T06:11:49+0000 INFO    httpx :: HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+2026-11-28T06:11:49+0000 INFO    httpx :: HTTP Request: POST http://test/api/activos "HTTP/1.1 201 Created"
+2026-11-28T06:11:49+0000 INFO    httpx :: HTTP Request: POST http://test/api/tickets/manual "HTTP/1.1 422 Unprocessable Entity"
+------------------------------ Captured log call -------------------------------
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/zonas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/oficinas "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/usuarios "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/auth/login "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/activos "HTTP/1.1 201 Created"
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/tickets/manual "HTTP/1.1 422 Unprocessable Entity"
+=========================== short test summary info ============================
+FAILED tests/test_ciclo_ticket_ti.py::test_ciclo_ti_actualiza_equipo_y_cierra_sin_duplicar
+1 failed, 5 passed in 65.51s (0:01:05)
+System.Management.Automation.RemoteException
+Código de salida: 1

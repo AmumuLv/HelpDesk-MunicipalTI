@@ -1,0 +1,42 @@
+﻿2026-11-28T04:50:05.7737724-05:00
+b252c59
+Comando: $env:PRUEBA_API_URL='http://127.0.0.1:18100'; $env:PRUEBA_FRONTEND_COMPILADO='windows'; $env:CICLO_CAPTURAS=Join-Path $env:LOCALAPPDATA 'HelpDesk-MunicipalTI\evidencias\ciclo-tickets\capturas'; npx playwright test pruebas/ciclo-tickets-ti.spec.ts pruebas/ticket-conjunto.spec.ts pruebas/ticket-laptop.spec.ts
+[WebServer] (node:9616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:2904) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+  x  1 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:17:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza (20.1s)
+  ok 2 [chromium] › pruebas\ciclo-tickets-ti.spec.ts:93:1 › la preferencia desactivada evita enviar el borrador a la IA (5.6s)
+  ok 3 [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › administrador: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar (14.2s)
+  ok 4 [chromium] › pruebas\ticket-conjunto.spec.ts:5:3 › tecnico: Computadora N°2 permanece vinculada al registrar, cancelar, editar y cerrar (14.5s)
+  ok 5 [chromium] › pruebas\ticket-laptop.spec.ts:4:1 › un técnico registra programas y formateo sobre una laptop individual real (13.0s)
+
+
+  1) [chromium] › pruebas\ciclo-tickets-ti.spec.ts:17:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    Expected: ArrayContaining ["Accesos y permisos", "Correo / Cuenta", "Equipo lento", "Formateo", "Hardware", "Impresora", "Internet / Red", "No enciende", "Otros", "Red / Conectividad", …]
+    Received: ["Sin categoría", "No enciende", "Internet / Red", "Impresora", "Sistema / Programa", "Correo / Cuenta", "Hardware", "Software instalado", "Accesos y permisos", "Red / Conectividad", …]
+
+    Call Log:
+    - Timeout 15000ms exceeded while waiting on the predicate
+
+      38 |   await page.getByLabel('Descripción', { exact: false }).fill('La conexión a Internet se interrumpe en el área.')
+      39 |   const opciones = page.getByLabel('Categoría', { exact: true })
+    > 40 |   await expect.poll(() => opciones.locator('option').allTextContents()).toEqual(expect.arrayContaining(categorias))
+         |                                                                         ^
+      41 |   await expect(page.getByRole('button', { name: 'Usar', exact: true })).toBeVisible()
+      42 |   await captura(page, '02-sugerencia-categoria-claro-1366')
+      43 |   await page.getByRole('button', { name: 'Descartar', exact: true }).click()
+        at C:\Users\Leyva Calderon\AppData\Local\HelpDesk-MunicipalTI\worktrees\helpdesk-nuevo-diseno\frontend\pruebas\ciclo-tickets-ti.spec.ts:40:73
+
+    Error Context: test-results\ciclo-tickets-ti-TI-regist-52827-a-borrador-edita-y-finaliza-chromium\error-context.md
+
+  1 failed
+    [chromium] › pruebas\ciclo-tickets-ti.spec.ts:17:1 › TI registra una oficina sin equipo, conserva borrador, edita y finaliza 
+  4 passed (1.4m)
+Código de salida: 1
