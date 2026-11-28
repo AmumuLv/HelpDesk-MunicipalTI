@@ -227,12 +227,35 @@ async def _tipos_problema() -> list[dict[str, Any]]:
 # ── Listado y detalle ────────────────────────────────────────
 @router.get("/tickets")
 async def listar_tickets(sesion: DependeUsuario, filtros: Annotated[FiltrosTicket, Query()]):
-    if filtros.agrupar_fallas:
+    if filtros.agrupar_fallas or filtros.explorar or filtros.participante_id or filtros.solucion_por_id:
         sesion.exigir_tecnico()
+    if filtros.codigo_patrimonial:
+        sesion.exigir("equipos.ver")
     if sesion.rol == "usuario":
         filtros.vista = None
         filtros.orden = "actualizacion"
     return await ticket_service.listar(filtros.model_dump(), usuario=sesion.usuario)
+
+
+@router.get("/tickets/explorador/sugerencias")
+async def sugerencias_explorador(
+    sesion: DependeUsuario,
+    texto: str = Query("", max_length=150),
+    ids: list[str] = Query(default=[], max_length=60),
+    zona_id: str | None = None,
+    oficina_id: str | None = None,
+    conjunto_id: str | None = None,
+):
+    from app.services import explorador_ticket_service
+
+    sesion.exigir_tecnico()
+    sesion.exigir("tickets.operar")
+    contexto = {campo: id_requerido(valor, campo) for campo, valor in (
+        ("zona_id", zona_id), ("oficina_id", oficina_id), ("conjunto_id", conjunto_id),
+    ) if valor}
+    return {"items": await explorador_ticket_service.buscar(
+        sesion.usuario, texto, [id_requerido(id_, "referencia") for id_ in ids], contexto,
+    )}
 
 
 @router.get("/tickets/categorias-filtro")

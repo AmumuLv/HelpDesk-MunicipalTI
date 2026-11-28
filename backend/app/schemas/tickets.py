@@ -266,23 +266,37 @@ class FiltrosTicket(Base):
     incluir_resumen: bool = False
     con_valoracion: bool = False
     agrupar_fallas: bool = False
-    cerrado_por_id: Id | None = None
-    conjunto_id: Id | None = None
-    reportante_id: Id | None = None
-    afectado_id: Id | None = None
+    explorar: bool = False
+    solo_conteo: bool = False
+    cerrado_por_id: list[Id] | None = Field(default=None, max_length=20)
+    conjunto_id: list[Id] | None = Field(default=None, max_length=20)
+    reportante_id: list[Id] | None = Field(default=None, max_length=20)
+    afectado_id: list[Id] | None = Field(default=None, max_length=20)
+    participante_id: list[Id] | None = Field(default=None, max_length=20)
+    solucion_por_id: list[Id] | None = Field(default=None, max_length=20)
+    reporte_para: list[Literal["propio", "companero", "oficina"]] | None = None
+    alcance: list[Literal["equipo", "conjunto", "pendiente", "programa", "servicio"]] | None = None
+    diagnostico: Literal["pendiente", "con_causa", "sin_falla"] | None = None
+    vinculacion: Literal["compartido", "sin_identificar"] | None = None
+    valoracion: Literal["sin", "1", "2", "3", "4", "5"] | None = None
+    codigo_patrimonial: str | None = Field(default=None, max_length=60)
+    creado_desde: date | None = None
+    creado_hasta: date | None = None
+    cierre_desde: date | None = None
+    cierre_hasta: date | None = None
     tipo_activo: str | None = Field(default=None, max_length=120)
     sistema_afectado: str | None = Field(default=None, max_length=120)
     estado: list[str] | None = None
     prioridad: list[str] | None = None
     categoria: list[str] | None = None
-    zona_id: Id | None = None
-    oficina_id: Id | None = None
-    tecnico_id: Id | None = None
+    zona_id: list[Id] | None = Field(default=None, max_length=20)
+    oficina_id: list[Id] | None = Field(default=None, max_length=20)
+    tecnico_id: list[Id] | None = Field(default=None, max_length=20)
     sin_asignar: bool = False
-    activo_id: Id | None = None
+    activo_id: list[Id] | None = Field(default=None, max_length=20)
     origen: list[str] | None = None
     sla: str | None = None
-    texto: str | None = None
+    texto: str | None = Field(default=None, max_length=150)
     fecha_desde: date | None = None
     fecha_hasta: date | None = None
     fecha_por: Literal["creacion", "cierre"] = "creacion"

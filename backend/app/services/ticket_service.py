@@ -764,6 +764,27 @@ async def _resolver_activo_manual(datos: dict[str, Any], afectado: dict[str, Any
 
 
 # ── Bandeja ──────────────────────────────────────────────────
+def _igual_o_lista(valor):
+    return {"$in": valor} if isinstance(valor, list) and len(valor) > 1 else valor[0] if isinstance(valor, list) else valor
+
+
+def _rango_ticket(consulta, desde, hasta, *, cierre=False):
+    if not (desde or hasta):
+        return
+    rango = {}
+    if desde:
+        rango["$gte"] = horario_service_inicio(desde)
+    if hasta:
+        rango["$lte"] = horario_service_fin(hasta)
+    condicion = {"creado_en": rango}
+    if cierre:
+        condicion = {"$and": [
+            {"estado": {"$in": list(ESTADOS_CERRADOS)}},
+            {"$or": [{"cerrado_en": rango}, {"cerrado_en": None, "resuelto_en": rango}]},
+        ]}
+    consulta.setdefault("$and", []).append(condicion)
+
+
 def consulta_listado(
     filtros: dict[str, Any], *, usuario: dict[str, Any] | None, momento: datetime | None = None,
 ) -> dict[str, Any]:
@@ -787,7 +808,7 @@ def consulta_listado(
     if filtros.get("solo_abiertos") or filtros.get("vista") == "sin_asignar":
         consulta.setdefault("$and", []).append({"estado": {"$nin": list(ESTADOS_CERRADOS)}})
     if filtros.get("prioridad"):
-        consulta["prioridad"] = {"$in": list(filtros["prioridad"])}
+        consulta["prioridad"] = _igual_o_lista(filtros["prioridad"])
     if filtros.get("categoria"):
         categorias = filtros["categoria"]
         categorias = [categorias] if isinstance(categorias, str) else list(categorias)
@@ -796,34 +817,60 @@ def consulta_listado(
             categorias.extend([None, ""])
         consulta["categoria"] = {"$in": categorias}
     if filtros.get("origen"):
-        consulta["origen"] = {"$in": list(filtros["origen"])}
-    if filtros.get("zona_id"):
-        consulta["zona_id"] = filtros["zona_id"]
-    if filtros.get("oficina_id"):
-        consulta["oficina_id"] = filtros["oficina_id"]
-    if filtros.get("tecnico_id"):
-        consulta["tecnico_id"] = filtros["tecnico_id"]
+        consulta["origen"] = _igual_o_lista(filtros["origen"])
+    for campo in ("zona_id", "oficina_id", "tecnico_id", "reporte_para", "tipo_activo", "sistema_afectado"):
+        if filtros.get(campo):
+            consulta[{"tipo_activo": "activo_tipo"}.get(campo, campo)] = _igual_o_lista(filtros[campo])
     if filtros.get("cerrado_por_id"):
-        consulta["cerrado_por_id"] = filtros["cerrado_por_id"]
+        consulta["cerrado_por_id"] = _igual_o_lista(filtros["cerrado_por_id"])
         consulta.setdefault("$and", []).append({"estado": {"$in": list(ESTADOS_CERRADOS)}})
     if filtros.get("sin_asignar") or filtros.get("vista") == "sin_asignar":
         consulta.setdefault("$and", []).append({"tecnico_id": None})
     if usuario is not None and filtros.get("vista") == "reportados_por_mi":
         consulta["reportante_id"] = usuario.get("_id")
     if filtros.get("reportante_id"):
-        consulta.setdefault("$and", []).append({"reportante_id": filtros["reportante_id"]})
+        consulta.setdefault("$and", []).append({"reportante_id": _igual_o_lista(filtros["reportante_id"])})
     if filtros.get("afectado_id"):
         consulta.setdefault("$and", []).append({
-            "afectado_id": filtros["afectado_id"], "reporte_para": {"$ne": "oficina"},
+            "afectado_id": _igual_o_lista(filtros["afectado_id"]), "reporte_para": {"$ne": "oficina"},
         })
-    if filtros.get("tipo_activo"):
-        consulta["activo_tipo"] = filtros["tipo_activo"]
-    if filtros.get("sistema_afectado"):
-        consulta["sistema_afectado"] = filtros["sistema_afectado"]
     if filtros.get("activo_id") or filtros.get("equipo_id"):
-        consulta["activo_id"] = filtros.get("activo_id") or filtros["equipo_id"]
-    if filtros.get('conjunto_id'):
-        consulta['conjunto_id'] = id_requerido(filtros['conjunto_id'], 'conjunto')
+        consulta["activo_id"] = _igual_o_lista(filtros.get("activo_id") or filtros["equipo_id"])
+    if filtros.get("conjunto_id"):
+        valor = filtros["conjunto_id"]
+        consulta["conjunto_id"] = (_igual_o_lista([id_requerido(item, "conjunto") for item in valor])
+                                  if isinstance(valor, list) else id_requerido(valor, "conjunto"))
+    if filtros.get("alcance"):
+        alcances = filtros["alcance"]
+        condicion_alcance = {"alcance_incidencia": {"$in": alcances}}
+        legados = {
+            "equipo": {"activo_id": {"$type": "objectId"}},
+            "conjunto": {"activo_id": None, "conjunto_id": {"$type": "objectId"}},
+            "pendiente": {"activo_id": None, "conjunto_id": None},
+        }
+        alternativas = [condicion_alcance, *[
+            {"alcance_incidencia": None, **legados[alcance]} for alcance in alcances if alcance in legados
+        ]]
+        consulta.setdefault("$and", []).append({"$or": alternativas})
+    diagnostico = filtros.get("diagnostico")
+    if diagnostico == "pendiente":
+        consulta["diagnostico_causa"] = {"$in": [None, ""]}
+    elif diagnostico == "con_causa":
+        consulta["diagnostico_causa"] = {"$exists": True, "$nin": [None, ""]}
+    elif diagnostico == "sin_falla":
+        consulta.setdefault("$and", []).append({"falla_fisica_confirmada": {"$ne": True}})
+    if filtros.get("vinculacion") == "compartido":
+        consulta.setdefault("$and", []).append({"vinculo_origen": "oficina", "activo_id": {"$type": "objectId"}})
+    elif filtros.get("vinculacion") == "sin_identificar":
+        consulta.setdefault("$and", []).append({"activo_id": None, "conjunto_id": None})
+    valoracion = filtros.get("valoracion")
+    if valoracion:
+        consulta.setdefault("$and", []).extend([
+            {"estado": {"$in": list(ESTADOS_CERRADOS)}},
+            {"satisfaccion": {"$not": {"$type": "number"}} if valoracion == "sin" else int(valoracion)},
+        ])
+    _rango_ticket(consulta, filtros.get("creado_desde"), filtros.get("creado_hasta"))
+    _rango_ticket(consulta, filtros.get("cierre_desde"), filtros.get("cierre_hasta"), cierre=True)
     if filtros.get("fecha_desde") or filtros.get("fecha_hasta"):
         rango: dict[str, Any] = {}
         if filtros.get("fecha_desde"):
@@ -851,6 +898,9 @@ def consulta_listado(
         busqueda = [
             {'sistema_afectado': {'$regex': termino, '$options': 'i'}},
             {"codigo": {"$regex": termino, "$options": "i"}},
+            {"oficina_nombre": {"$regex": termino, "$options": "i"}},
+            {"zona_nombre": {"$regex": termino, "$options": "i"}},
+            {"activo_codigo_patrimonial": {"$regex": termino, "$options": "i"}},
             {"asunto": {"$regex": termino, "$options": "i"}},
             {"descripcion": {"$regex": termino, "$options": "i"}},
             {"reportante_nombre": {"$regex": termino, "$options": "i"}},
@@ -871,6 +921,8 @@ def consulta_listado(
         consulta.setdefault("$and", []).append(
             sla_service.filtro_plazo_activo({"$gt": ahora, "$lte": ahora + timedelta(hours=8)})
         )
+    elif filtros.get("sla") == "en_tiempo":
+        consulta.setdefault("$and", []).append(sla_service.filtro_plazo_activo({"$gt": ahora + timedelta(hours=8)}))
     elif filtros.get("sla") == "incumplido":
         consulta["sla_incumplido"] = True
 
@@ -892,8 +944,106 @@ async def consulta_lectura(
     conjunto = consulta.pop('conjunto_id', None)
     if conjunto:
         from app.services.historial_inventario_service import consulta_conjunto
-        consulta.setdefault('$and', []).append(await consulta_conjunto(conjunto))
+        ids = conjunto.get("$in") if isinstance(conjunto, dict) else [conjunto]
+        condiciones = [await consulta_conjunto(id_conjunto) for id_conjunto in ids]
+        consulta.setdefault('$and', []).append({"$or": condiciones} if len(condiciones) > 1 else condiciones[0])
     return consulta
+
+
+ORDEN_TICKETS_DIRECTO = {
+    "antiguedad": "creado_en", "actualizacion": "actualizado_en", "codigo": "codigo",
+    "afectado": "afectado_nombre", "estado": "estado", "tecnico": "tecnico_nombre",
+}
+
+
+def _etapas_orden(orden, direccion):
+    if orden in ORDEN_TICKETS_DIRECTO:
+        return [{"$sort": {ORDEN_TICKETS_DIRECTO[orden]: direccion, "_id": direccion}}]
+    if orden == "cierre":
+        calculados = {"_orden_cierre": {"$cond": [
+            {"$in": ["$estado", list(ESTADOS_CERRADOS)]},
+            {"$ifNull": ["$cerrado_en", "$resuelto_en", None]}, None,
+        ]}}
+        orden_mongo = {"_sin_cierre": 1, "_orden_cierre": direccion, "_id": direccion}
+    elif orden == "equipo":
+        calculados = {"_orden_equipo": {"$ifNull": ["$activo_nombre", "$conjunto_nombre", ""]}}
+        orden_mongo = {"_orden_equipo": direccion, "_id": direccion}
+    else:
+        calculados = {"_orden_plazo": sla_service.expresion_plazo_activo()}
+        if orden == "sla":
+            orden_mongo = {"_sin_plazo": 1, "_orden_plazo": direccion, "_id": direccion}
+        else:  # Se preserva la precedencia de urgencia del listado.
+            orden_mongo = {"prioridad": -1, "_sin_plazo": 1, "_orden_plazo": 1, "creado_en": -1, "_id": -1}
+    pipeline = [{"$set": calculados}]
+    if "_orden_plazo" in calculados:
+        pipeline.append({"$set": {"_sin_plazo": {"$eq": ["$_orden_plazo", None]}}})
+    if "_orden_cierre" in calculados:
+        pipeline.append({"$set": {"_sin_cierre": {"$eq": ["$_orden_cierre", None]}}})
+    return [*pipeline, {"$sort": orden_mongo}]
+
+
+async def _consulta_explorador(filtros, consulta, ahora, pagina, por_pagina, orden, direccion):
+    etapas = [{"$match": consulta}]
+    for filtro, solucion in (("participante_id", False), ("solucion_por_id", True)):
+        if filtros.get(filtro):
+            criterio = {"actor.id": _igual_o_lista(filtros[filtro]), "actor.rol": {"$in": ["tecnico", "administrador"]}}
+            if solucion:
+                criterio.update({"tipo": "estado", "detalle.estado_nuevo": {"$in": list(ESTADOS_CERRADOS)},
+                                 "detalle.nota": {"$type": "string", "$ne": ""}})
+            else:
+                criterio["tipo"] = {"$in": ["mensaje", "nota", "estado", "actualizado", "reapertura"]}
+            etapas += [
+                {"$lookup": {"from": "ticket_eventos", "localField": "_id", "foreignField": "ticket_id",
+                             "pipeline": [{"$match": criterio}, {"$limit": 1}, {"$project": {"_id": 1}}], "as": "_evento"}},
+                {"$match": {"_evento.0": {"$exists": True}}}, {"$unset": "_evento"},
+            ]
+    if filtros.get("codigo_patrimonial"):
+        busqueda = {"$regex": f"^{re.escape(filtros['codigo_patrimonial'].strip())}$", "$options": "i"}
+        etapas += [
+            {"$lookup": {"from": "activos", "localField": "activo_id", "foreignField": "_id",
+                         "pipeline": [{"$match": {"codigo_patrimonial": busqueda}}, {"$project": {"_id": 1}}], "as": "_activo"}},
+            {"$match": {"$or": [{"activo_codigo_patrimonial": busqueda},
+                                {"activo_codigo_patrimonial": {"$in": [None, ""]}, "_activo.0": {"$exists": True}}]}},
+            {"$unset": "_activo"},
+        ]
+    cerrados = {"$in": ["$estado", list(ESTADOS_CERRADOS)]}
+    agregados = {"conteo": [{"$group": {"_id": None, "total": {"$sum": 1},
+                                       "cerrados": {"$sum": {"$cond": [cerrados, 1, 0]}}}}]}
+    if not filtros.get("solo_conteo"):
+        agregados["items"] = [*_etapas_orden(orden, direccion), {"$skip": (pagina - 1) * por_pagina}, {"$limit": por_pagina}]
+    if filtros.get("explorar"):
+        from app.services.historial_inventario_service import expresion_conjunto_historico
+        if await get_db().tickets.find_one({"$and": [consulta, {"conjunto_id": {"$exists": False}, "activo_id": {"$type": "objectId"}}]}, {"_id": 1}):
+            etapas.append({"$set": {"conjunto_id": await expresion_conjunto_historico()}})
+        dimensiones = {
+            "estado": ("estado", "estado"), "oficina_id": ("oficina_id", "oficina_nombre"),
+            "zona_id": ("zona_id", "zona_nombre"), "categoria": ("categoria", "categoria"),
+            "activo_id": ("activo_id", "activo_nombre"), "conjunto_id": ("conjunto_id", "conjunto_nombre"),
+            "tecnico_id": ("tecnico_id", "tecnico_nombre"), "sistema_afectado": ("sistema_afectado", "sistema_afectado"),
+        }
+        for clave, (campo, nombre) in dimensiones.items():
+            valor = {"$cond": [cerrados, ESTADO_CERRADO, "$estado"]} if clave == "estado" else f"${campo}"
+            if clave == "categoria":
+                valor = {"$cond": [{"$in": [{"$ifNull": ["$categoria", ""]}, [""]]}, "__sin_categoria__", "$categoria"]}
+            agregados[clave] = [
+                {"$group": {"_id": valor, "nombre": {"$max": f"${nombre}"}, "total": {"$sum": 1}}},
+                {"$match": {"_id": {"$nin": [None, ""]}}}, {"$sort": {"total": -1, "_id": 1}}, {"$limit": 12},
+            ]
+    (resultado,) = await agregar("tickets", [*etapas, {"$facet": agregados}], maxTimeMS=10000)
+    conteo = next(iter(resultado["conteo"]), {"total": 0, "cerrados": 0})
+    total, total_cerrados = conteo["total"], conteo["cerrados"]
+    with sla_service.lote_calculo():
+        items = await resumenes(resultado.get("items", []), momento=ahora)
+    salida = {"items": items, "total": total, "pagina": pagina, "por_pagina": por_pagina,
+              "total_paginas": math.ceil(total / por_pagina)}
+    if filtros.get("incluir_resumen"):
+        salida["resumen"] = {"tickets_total": total, "tickets_cerrados": total_cerrados, "tickets_abiertos": total - total_cerrados}
+    if filtros.get("explorar"):
+        salida["facetas"] = {
+            clave: [{"valor": str(fila["_id"]), "nombre": fila["nombre"] or str(fila["_id"]), "total": fila["total"]} for fila in resultado[clave]]
+            for clave in dimensiones
+        }
+    return salida
 
 
 async def listar(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[str, Any]:
@@ -907,6 +1057,8 @@ async def listar(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[st
     direccion = -1 if (filtros.get("direccion") or "desc") == "desc" else 1
 
     coleccion = db["tickets"]
+    if any(filtros.get(clave) for clave in ("explorar", "solo_conteo", "participante_id", "solucion_por_id", "codigo_patrimonial")) and not filtros.get("agrupar_fallas"):
+        return await _consulta_explorador(filtros, consulta, ahora, pagina, por_pagina, orden, direccion)
     if filtros.get("agrupar_fallas"):
         filas = await agregar("tickets", [
             {"$match": consulta},
@@ -942,14 +1094,7 @@ async def listar(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[st
     resumen = await _contar_consulta_por_estado(consulta) if filtros.get("incluir_resumen") else None
     total = resumen["tickets_total"] if resumen is not None else await coleccion.count_documents(consulta)
     desplazamiento = (pagina - 1) * por_pagina
-    campos = {
-        "antiguedad": "creado_en",
-        "actualizacion": "actualizado_en",
-        "codigo": "codigo",
-        "afectado": "afectado_nombre",
-        "estado": "estado",
-        "tecnico": "tecnico_nombre",
-    }
+    campos = ORDEN_TICKETS_DIRECTO
     if desplazamiento >= total:
         documentos = []
     elif orden in campos:
@@ -958,27 +1103,7 @@ async def listar(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> dict[st
             .skip(desplazamiento).limit(por_pagina).to_list(por_pagina)
         )
     else:
-        if orden == "cierre":
-            calculados = {"_orden_cierre": {"$cond": [
-                {"$in": ["$estado", list(ESTADOS_CERRADOS)]},
-                {"$ifNull": ["$cerrado_en", "$resuelto_en", None]}, None,
-            ]}}
-            orden_mongo = {"_sin_cierre": 1, "_orden_cierre": direccion, "_id": direccion}
-        elif orden == "equipo":
-            calculados = {"_orden_equipo": {"$ifNull": ["$activo_nombre", "$conjunto_nombre", ""]}}
-            orden_mongo = {"_orden_equipo": direccion, "_id": direccion}
-        else:
-            calculados = {"_orden_plazo": sla_service.expresion_plazo_activo()}
-            if orden == "sla":
-                orden_mongo = {"_sin_plazo": 1, "_orden_plazo": direccion, "_id": direccion}
-            else:  # Se preserva la precedencia de urgencia del listado.
-                orden_mongo = {"prioridad": -1, "_sin_plazo": 1, "_orden_plazo": 1, "creado_en": -1, "_id": -1}
-        pipeline = [{"$match": consulta}, {"$set": calculados}]
-        if "_orden_plazo" in calculados:
-            pipeline.append({"$set": {"_sin_plazo": {"$eq": ["$_orden_plazo", None]}}})
-        if "_orden_cierre" in calculados:
-            pipeline.append({"$set": {"_sin_cierre": {"$eq": ["$_orden_cierre", None]}}})
-        pipeline.extend([{"$sort": orden_mongo}, {"$skip": desplazamiento}, {"$limit": por_pagina}])
+        pipeline = [{"$match": consulta}, *_etapas_orden(orden, direccion), {"$skip": desplazamiento}, {"$limit": por_pagina}]
         documentos = await agregar("tickets", pipeline)
 
     with sla_service.lote_calculo():

@@ -2914,6 +2914,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tickets/explorador/sugerencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sugerencias Explorador */
+        get: operations["sugerencias_explorador_api_tickets_explorador_sugerencias_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7681,21 +7698,36 @@ export interface operations {
         parameters: {
             query?: {
                 incluir_resumen?: boolean;
-                cerrado_por_id?: string | null;
                 con_valoracion?: boolean;
-                conjunto_id?: string | null;
-                reportante_id?: string | null;
-                afectado_id?: string | null;
+                agrupar_fallas?: boolean;
+                explorar?: boolean;
+                solo_conteo?: boolean;
+                cerrado_por_id?: string[] | null;
+                conjunto_id?: string[] | null;
+                reportante_id?: string[] | null;
+                afectado_id?: string[] | null;
+                participante_id?: string[] | null;
+                solucion_por_id?: string[] | null;
+                reporte_para?: ("propio" | "companero" | "oficina")[] | null;
+                alcance?: ("equipo" | "conjunto" | "pendiente" | "programa" | "servicio")[] | null;
+                diagnostico?: ("pendiente" | "con_causa" | "sin_falla") | null;
+                vinculacion?: ("compartido" | "sin_identificar") | null;
+                valoracion?: ("sin" | "1" | "2" | "3" | "4" | "5") | null;
+                codigo_patrimonial?: string | null;
+                creado_desde?: string | null;
+                creado_hasta?: string | null;
+                cierre_desde?: string | null;
+                cierre_hasta?: string | null;
                 tipo_activo?: string | null;
                 sistema_afectado?: string | null;
                 estado?: string[] | null;
                 prioridad?: string[] | null;
                 categoria?: string[] | null;
-                zona_id?: string | null;
-                oficina_id?: string | null;
-                tecnico_id?: string | null;
+                zona_id?: string[] | null;
+                oficina_id?: string[] | null;
+                tecnico_id?: string[] | null;
                 sin_asignar?: boolean;
-                activo_id?: string | null;
+                activo_id?: string[] | null;
                 origen?: string[] | null;
                 sla?: string | null;
                 texto?: string | null;
@@ -7710,7 +7742,6 @@ export interface operations {
                 direccion?: "asc" | "desc";
                 solo_abiertos?: boolean;
                 falla_fisica_confirmada?: boolean;
-                agrupar_fallas?: boolean;
             };
             header?: never;
             path?: never;
@@ -11621,6 +11652,43 @@ export interface operations {
     responsables_de_cierre_api_tickets_responsables_cierre_get: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ma_csrf?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sugerencias_explorador_api_tickets_explorador_sugerencias_get: {
+        parameters: {
+            query?: {
+                texto?: string;
+                ids?: string[];
+                zona_id?: string | null;
+                oficina_id?: string | null;
+                conjunto_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: {
