@@ -27,7 +27,9 @@ test('filtra oficinas, usa la cuenta propia y combina el origen de la bandeja co
     if (path.endsWith('/destinos-ticket')) json ??= { equipos: [], conjuntos: [] }
     if (path === '/tickets/ajustes-crear') json = { categorias: ['Impresora'] }
     if (path === '/tickets/manual') return ruta.fulfill({ status: 409, json: { mensaje: 'Respuesta simulada' } })
-    if (path === '/tickets/responsables-cierre') json = { items: [{ id: 'historico', nombre: 'Técnico histórico' }] }
+    if (path === '/tickets/explorador/sugerencias') json = { items: [{
+      id: '64d200000000000000000001', grupo: 'personas', nombre: 'Técnico histórico', detalle: 'TI', ti: true,
+    }] }
     if (path === '/tickets') json = { items: [], total: 0, pagina: 1, por_pagina: 20, total_paginas: 0 }
     await ruta.fulfill({ json: json ?? { items: [] } })
   })
@@ -54,21 +56,27 @@ test('filtra oficinas, usa la cuenta propia y combina el origen de la bandeja co
   expect((await solicitud).postDataJSON()).toMatchObject({ persona: { afectado_id: 'ti-prueba' }, activo_id: 'propio-1' })
 
   await page.goto('/panel/tickets?vista=todos_estados&prioridad=media')
-  const origen = page.getByLabel('Origen del reporte')
+  await page.getByRole('button', { name: 'Añadir filtro' }).click()
+  const editor = page.getByRole('dialog')
+  await editor.getByRole('button', { name: 'Origen del reporte', exact: true }).click()
   const filtrada = page.waitForResponse(r => {
     const url = new URL(r.url())
     return url.pathname === '/api/tickets' && url.searchParams.get('origen') === 'administrador'
       && url.searchParams.get('prioridad') === 'media'
   })
-  await origen.selectOption('administrador')
+  await editor.getByRole('button', { name: 'Registro de administrador', exact: true }).click()
+  await editor.getByRole('button', { name: 'Aplicar filtro' }).click()
   expect((await filtrada).status()).toBe(200)
   await page.reload()
-  await expect(origen).toHaveValue('administrador')
+  await expect(page.getByRole('list', { name: 'Filtros activos' }).getByRole('button', { name: /Origen del reporte.*Registro de administrador/ })).toBeVisible()
 
   await page.goto('/panel/tickets?prioridad=media')
-  const cierre = page.getByLabel('Cerrado por')
-  await cierre.selectOption('historico')
+  await page.getByRole('button', { name: 'Añadir filtro' }).click()
+  await editor.getByRole('button', { name: 'Cerrado por', exact: true }).click()
+  await editor.getByLabel('Buscar cerrado por').fill('Técnico')
+  await editor.getByRole('button', { name: /Técnico histórico/ }).click()
+  await editor.getByRole('button', { name: 'Aplicar filtro' }).click()
   await expect(page.getByRole('heading', { name: 'Todos los tickets' })).toBeVisible()
-  await expect(page).toHaveURL(/cerrado_por_id=historico/)
+  await expect(page).toHaveURL(/cerrado_por_id=64d200000000000000000001/)
   await expect(page).toHaveURL(/prioridad=media/)
 })

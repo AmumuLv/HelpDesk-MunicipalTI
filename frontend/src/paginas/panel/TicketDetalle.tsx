@@ -12,7 +12,7 @@
 import { ArrowLeft, Building2, CircleAlert, FolderOpen, Lock, MessageSquare, Pencil, Save, Sparkles, UserCheck, Users } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 
 import { api } from '../../api/cliente'
 import { useTiempoReal } from '../../api/tiempoReal'
@@ -47,6 +47,9 @@ import { HistorialConjunto } from '../../componentes/dominio/HistorialConjunto'
 
 export function TicketDetalle() {
   const { id } = useParams<{ id: string }>()
+  const ubicacion = useLocation()
+  const regreso = (ubicacion.state as { regresoExplorador?: { url: string; posicion: number } } | null)?.regresoExplorador
+  const origenExplorador = regreso && /^\/panel\/(tickets|mis-asignaciones|cerrados)(\?|$)/.test(regreso.url) ? regreso : undefined
   const sesion = useSesion()
   const avisos = useAvisos()
   const consultas = useQueryClient()
@@ -254,7 +257,8 @@ export function TicketDetalle() {
         ]}
         acciones={
           <Button asChild variante="secundario">
-            <Link to="/panel/tickets" className="flex items-center gap-2">
+            <Link to={origenExplorador?.url ?? '/panel/tickets'}
+              state={origenExplorador ? { posicionTickets: origenExplorador.posicion } : undefined} className="flex items-center gap-2">
               <ArrowLeft size={16} aria-hidden="true" />
               Volver a la bandeja
             </Link>

@@ -127,6 +127,7 @@ export type PropsTabla<T> = {
   accionesSeleccion?: (seleccion: string[], limpiar: () => void) => ReactNode
   /** Columnas que la persona puede ocultar. */
   columnasConfigurables?: boolean
+  selectorColumnasArriba?: boolean
   ocultasIniciales?: string[]
   /** Preferencia de columnas guardada para una persona concreta. */
   columnasKey?: string
@@ -169,6 +170,7 @@ export function DataTable<T>({
   alCambiarSeleccion,
   accionesSeleccion,
   columnasConfigurables = false,
+  selectorColumnasArriba = false,
   ocultasIniciales = [],
   columnasKey,
   permitirOrdenar = true,
@@ -348,6 +350,41 @@ export function DataTable<T>({
   }
   const cantidadSeleccionada = Object.keys(seleccionadas).length
   const ocultables = tabla.getAllLeafColumns().filter((columna) => columna.getCanHide())
+  const selectorColumnas = columnasConfigurables && ocultables.length > 0 ? (
+    <div className="no-imprimir hidden justify-end md:flex">
+      <PopoverSimple
+        ancho="w-64"
+        disparador={
+          <Button variante="secundario" tamano="sm" icono={<Settings2 size={14} aria-hidden="true" />}>
+            Columnas
+          </Button>
+        }
+        contenido={
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold">Columnas visibles</p>
+              <Button
+                variante="fantasma"
+                tamano="sm"
+                icono={<RotateCcw size={14} aria-hidden="true" />}
+                onClick={() => setVisibles(Object.fromEntries(ocultasIniciales.map((id) => [id, false])))}
+              >
+                Restablecer
+              </Button>
+            </div>
+            {ocultables.map((columna) => (
+              <Checkbox
+                key={columna.id}
+                etiqueta={typeof columna.columnDef.header === 'string' ? columna.columnDef.header : (columna.id ?? '')}
+                valor={columna.getIsVisible()}
+                alCambiar={(valor) => columna.toggleVisibility(valor)}
+              />
+            ))}
+          </div>
+        }
+      />
+    </div>
+  ) : null
 
   /*
    * Si todas las columnas a la vista declaran su ancho, la tabla usa
@@ -363,6 +400,7 @@ export function DataTable<T>({
 
   return (
     <div className={cn('flex flex-col gap-3', className)}>
+      {selectorColumnasArriba ? selectorColumnas : null}
       {/* Acciones sobre la selección: aparecen solo si hay algo seleccionado */}
       {seleccionable && cantidadSeleccionada > 0 && accionesSeleccion ? (
         <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-panel)] border border-primary/25 bg-primary-soft p-2">
@@ -700,42 +738,7 @@ export function DataTable<T>({
       ) : null}
       </div>
 
-      {/* Configuración de columnas: en escritorio, para no estorbar */}
-      {columnasConfigurables && ocultables.length > 0 ? (
-        <div className="no-imprimir hidden justify-end md:flex">
-          <PopoverSimple
-            ancho="w-64"
-            disparador={
-              <Button variante="secundario" tamano="sm" icono={<Settings2 size={14} aria-hidden="true" />}>
-                Columnas
-              </Button>
-            }
-            contenido={
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold">Columnas visibles</p>
-                  <Button
-                    variante="fantasma"
-                    tamano="sm"
-                    icono={<RotateCcw size={14} aria-hidden="true" />}
-                    onClick={() => setVisibles(Object.fromEntries(ocultasIniciales.map((id) => [id, false])))}
-                  >
-                    Restablecer
-                  </Button>
-                </div>
-                {ocultables.map((columna) => (
-                  <Checkbox
-                    key={columna.id}
-                    etiqueta={typeof columna.columnDef.header === 'string' ? columna.columnDef.header : (columna.id ?? '')}
-                    valor={columna.getIsVisible()}
-                    alCambiar={(valor) => columna.toggleVisibility(valor)}
-                  />
-                ))}
-              </div>
-            }
-          />
-        </div>
-      ) : null}
+      {!selectorColumnasArriba ? selectorColumnas : null}
     </div>
   )
 }

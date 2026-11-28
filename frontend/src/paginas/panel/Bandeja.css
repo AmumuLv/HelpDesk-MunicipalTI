@@ -1,0 +1,11 @@
+.explorador-tickets {
+  --explorador-azul: #315c94;
+}
+
+[data-tema="oscuro"] .explorador-tickets {
+  --explorador-azul: #85b6f4;
+}
+
+.explorador-tickets__herramientas {
+  border-top: 2px solid var(--explorador-azul);
+}

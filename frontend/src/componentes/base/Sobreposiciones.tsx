@@ -30,6 +30,7 @@ export function DialogModal({
   pie,
   tamano = 'md',
   className,
+  restaurarFoco,
 }: {
   abierto: boolean
   alCerrar: () => void
@@ -39,6 +40,7 @@ export function DialogModal({
   pie?: ReactNode
   tamano?: 'sm' | 'md' | 'lg' | 'xl'
   className?: string
+  restaurarFoco?: () => void
 }) {
   const ancho = { sm: 'max-w-md', md: 'max-w-2xl', lg: 'max-w-4xl', xl: 'max-w-6xl' }[tamano]
   return (
@@ -46,6 +48,7 @@ export function DialogModal({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 data-[state=open]:animate-in data-[state=open]:fade-in" style={{ backgroundColor: 'var(--sombra-atenuacion)' }} />
         <Dialog.Content
+          onCloseAutoFocus={restaurarFoco ? evento => { evento.preventDefault(); restaurarFoco() } : undefined}
           className={cn(
             'fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col',
             'rounded-[var(--radius-panel)] border border-border bg-surface shadow-dialogo',

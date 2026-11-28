@@ -202,16 +202,19 @@ test('el alta manual conserva la descripción al cambiar de zona o elegir mis eq
 test('origen del reporte se combina con los filtros y se conserva al recargar', async ({ page }) => {
   await entrar(page, 'administrador')
   await page.goto('/panel/tickets?vista=todos_estados&prioridad=media')
-  const origen = page.getByLabel('Origen del reporte')
+  await page.getByRole('button', { name: 'Añadir filtro' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Origen del reporte', exact: true }).click()
+  const origen = page.getByRole('dialog')
   const respuesta = page.waitForResponse(r => {
     const url = new URL(r.url())
     return url.pathname === '/api/tickets' && url.searchParams.get('origen') === 'administrador'
       && url.searchParams.get('prioridad') === 'media'
   })
-  await origen.selectOption('administrador')
+  await origen.getByRole('button', { name: 'Registro de administrador', exact: true }).click()
+  await origen.getByRole('button', { name: 'Aplicar filtro' }).click()
   expect((await respuesta).status()).toBe(200)
   await page.reload()
-  await expect(origen).toHaveValue('administrador')
+  await expect(page.getByRole('list', { name: 'Filtros activos' }).getByRole('button', { name: /Origen del reporte.*Registro de administrador/ })).toBeVisible()
 })
 
 test('el perfil de TI indica cómo reasignar antes de desactivar', async ({ page }) => {
@@ -242,5 +245,5 @@ test('el resumen abre las fallas sin duplicar equipos y mantiene la bandeja comp
   await expect(panel.getByRole('status')).toHaveText(/\d+ registros?/i)
   await panel.getByRole('link', { name: 'Abrir todos los tickets de respaldo' }).click()
   await expect(page).toHaveURL(/falla_fisica_confirmada=1/)
-  await expect(page.getByRole('combobox', { name: 'Diagnóstico físico' })).toHaveValue('1')
+  await expect(page.getByRole('list', { name: 'Filtros activos' }).getByRole('button', { name: /^Falla física confirmada/ })).toBeVisible()
 })

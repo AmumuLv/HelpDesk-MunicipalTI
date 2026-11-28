@@ -175,6 +175,16 @@ export function useTickets(filtros: FiltrosTicket = {}, enabled = true, mostrarA
   })
 }
 
+export function useSugerenciasTickets(filtros: { texto?: string; ids?: string[]; zona_id?: string; oficina_id?: string; conjunto_id?: string }, activo: boolean) {
+  return useQuery({
+    queryKey: ['tickets', 'sugerencias', filtros],
+    queryFn: () => api.obtener<{ items: import('./tipos').SugerenciaTicket[] }>(`/tickets/explorador/sugerencias${consulta(filtros)}`),
+    enabled: activo,
+    placeholderData: undefined,
+    retry: false,
+  })
+}
+
 export function useCategoriasTicket(habilitado = true) {
   return useQuery({
     queryKey: ['tickets', 'categorias-filtro'],

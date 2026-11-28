@@ -72,19 +72,38 @@ export type RespuestaLogin = UsuarioSesion & {
  */
 type OrdenBandeja = NonNullable<paths['/api/tickets']['get']['parameters']['query']>['orden']
 
-export type FiltrosTicket = Omit<Respuestas.ConsultaTickets, 'orden'> & {
+type ReferenciasTicket = 'zona_id' | 'oficina_id' | 'tecnico_id' | 'activo_id'
+export type FiltrosTicket = Omit<Respuestas.ConsultaTickets, 'orden' | ReferenciasTicket> & {
+  zona_id?: string | string[]
+  oficina_id?: string | string[]
+  tecnico_id?: string | string[]
+  activo_id?: string | string[]
+  participante_id?: string | string[]
+  solucion_por_id?: string | string[]
+  reporte_para?: string | string[]
+  alcance?: string | string[]
+  valoracion?: string
+  diagnostico?: string
+  vinculacion?: string
+  codigo_patrimonial?: string
+  creado_desde?: string
+  creado_hasta?: string
+  cierre_desde?: string
+  cierre_hasta?: string
+  explorar?: boolean
+  solo_conteo?: boolean
   orden?: OrdenBandeja
   incluir_resumen?: boolean
-  cerrado_por_id?: string
-  conjunto_id?: string
+  cerrado_por_id?: string | string[]
+  conjunto_id?: string | string[]
   direccion?: 'asc' | 'desc'
   fecha_por?: 'creacion' | 'cierre'
   sin_asignar?: boolean
   falla_fisica_confirmada?: boolean
   agrupar_fallas?: boolean
   con_valoracion?: boolean
-  reportante_id?: string
-  afectado_id?: string
+  reportante_id?: string | string[]
+  afectado_id?: string | string[]
   tipo_activo?: string
   sistema_afectado?: string
   estado?: string | string[]
@@ -103,6 +122,14 @@ export type ResumenTickets = Respuestas.RespuestaTicketsResumen & {
 export type ListaTickets = Omit<Respuestas.RespuestaTickets, 'items'> & {
   items: TicketResumen[]
   resumen?: { tickets_total: number; tickets_abiertos: number; tickets_cerrados: number }
+  facetas?: Record<string, { valor: string; nombre: string; total: number }[]>
+}
+export type SugerenciaTicket = {
+  id: string
+  grupo: 'conjuntos' | 'equipos' | 'componentes' | 'personas' | 'oficinas' | 'zonas' | 'tickets'
+  nombre: string
+  detalle: string
+  ti?: boolean
 }
 export type TicketResumen = Respuestas.RespuestaTickets['items'][number] & {
   equipo_diagnosticado?: { id: string; nombre?: string | null; codigo?: string | null }

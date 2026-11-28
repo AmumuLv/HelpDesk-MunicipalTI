@@ -10,26 +10,29 @@
  * compartir la vista.
  */
 
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bookmark, Check, Filter, Inbox, Plus, RotateCw, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { Bookmark, Check, ChartNoAxesColumn, Filter, Inbox, Plus, RotateCw, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { api } from '../../api/cliente'
-import { useCategoriasTicket, useConjuntos, useOficinas, useTecnicos, useTickets, useVistasGuardadas, useZonas } from '../../api/hooks'
+import { useCategoriasTicket, useSugerenciasTickets, useTickets, useVistasGuardadas, useZonas } from '../../api/hooks'
 import type { FiltrosTicket, TicketResumen, VistaGuardada } from '../../api/tipos'
 import { EstadoBadge, PrioridadBadge, SlaBadge } from '../../componentes/dominio/Badge'
 import { BarraProgreso } from '../../componentes/dominio/BarraProgreso'
 import { DataTable, Paginacion, type ColumnaTabla } from '../../componentes/dominio/DataTable'
 import { Button } from '../../componentes/base/Button'
-import { SearchInput, Select, Input } from '../../componentes/base/Campo'
-import { ConfirmDialog, DialogModal } from '../../componentes/base/Sobreposiciones'
-import { EmptyState, ErrorState, PageHeader, Panel } from '../../componentes/base/Estructura'
+import { Select, Input } from '../../componentes/base/Campo'
+import { ConfirmDialog, DialogModal, PopoverSimple } from '../../componentes/base/Sobreposiciones'
+import { EmptyState, ErrorState, PageHeader } from '../../componentes/base/Estructura'
 import { AvatarTecnico } from '../../componentes/dominio/AvatarTecnico'
-import { FiltrosReferenciasTicket } from '../../componentes/dominio/FiltrosReferenciasTicket'
+import { BuscadorTickets, FacetasTickets, MenuFiltrosTickets, TicketEnVistaRapida } from '../../componentes/dominio/ExploradorTickets'
+import { CRITERIOS_TICKETS, CRITERIO_POR_CLAVE, REFERENCIAS_EXPLORADOR, claveScrollTickets, type RegresoExplorador } from '../../dominio/exploradorTickets'
+import './Bandeja.css'
+import { EquipoTicket } from '../../componentes/dominio/EquipoTicket'
 import { FechasTicket } from '../../componentes/dominio/FechasTicket'
 import { desdeHace, fechaCorta, fechaHora } from '../../dominio/formato'
-import { ESTADOS, PRIORIDADES, estadoDe, tonoUrgenciaTicket } from '../../dominio/estados'
+import { tonoUrgenciaTicket } from '../../dominio/estados'
 import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
 import { Ubicacion } from '../../componentes/dominio/Ubicacion'
@@ -53,6 +56,8 @@ const VISTAS_RAPIDAS: { clave: string; texto: string; filtros: Partial<FiltrosTi
   { clave: 'abiertos', texto: 'Abiertos', filtros: { solo_abiertos: true } },
   { clave: 'sin_asignar', texto: 'Sin asignar', filtros: { vista: 'sin_asignar' } },
   { clave: 'sla_riesgo', texto: 'SLA en riesgo', filtros: { sla: 'riesgo' } },
+  { clave: 'sla_vencido', texto: 'SLA vencido', filtros: { sla: 'vencido' } },
+  { clave: 'mios', texto: 'Mis asignaciones', filtros: { solo_abiertos: true } },
   { clave: 'criticos', texto: 'Críticos', filtros: { vista: 'criticos' } },
   { clave: 'cerrados', texto: 'Cerrados', filtros: { vista: 'cerrados', estado: ['cerrado'] } },
   { clave: 'todos_estados', texto: 'Todos los tickets', filtros: {} },
@@ -93,37 +98,33 @@ const ORDEN_POR_COLUMNA: Record<string, OrdenTicket> = {
   actualizado_en: 'actualizacion',
 }
 
-const OPCIONES_ORIGEN = [
-  { valor: 'usuario', etiqueta: 'Portal · Reporte propio o de oficina' },
-  { valor: 'usuario_por_companero', etiqueta: 'Portal · Reporte para un compañero' },
-  { valor: 'tecnico', etiqueta: 'Registro de técnico' },
-  { valor: 'administrador', etiqueta: 'Registro de administrador' },
-  { valor: 'automatico', etiqueta: 'Registro automático' },
-]
-
 const FILTROS_URL: Record<string, FiltroUrl> = {
   con_valoracion: { forma: valor => valor ? '1' : '', lectura: p => p.get('con_valoracion') === '1' ? true : null },
-  origen: { lectura: (p) => p.get('origen') },
+  origen: { lectura: (p) => p.getAll('origen') },
   orden: { lectura: (p) => Object.values(ORDEN_POR_COLUMNA).find(orden => orden === p.get('orden')) ?? null },
   estado: { lectura: (p) => p.getAll('estado') },
-  prioridad: { lectura: (p) => p.get('prioridad') },
-  zona_id: { lectura: (p) => p.get('zona_id') },
-  oficina_id: { lectura: (p) => p.get('oficina_id') },
-  tecnico_id: { lectura: (p) => p.get('tecnico_id') },
-  cerrado_por_id: { lectura: (p) => p.get('cerrado_por_id') },
-  activo_id: { lectura: (p) => p.get('activo_id') },
-  afectado_id: { lectura: (p) => p.get('afectado_id') },
-  reportante_id: { lectura: (p) => p.get('reportante_id') },
+  prioridad: { lectura: (p) => p.getAll('prioridad') },
+  zona_id: { lectura: (p) => p.getAll('zona_id') },
+  oficina_id: { lectura: (p) => p.getAll('oficina_id') },
+  tecnico_id: { lectura: (p) => p.getAll('tecnico_id') },
+  cerrado_por_id: { lectura: (p) => p.getAll('cerrado_por_id') },
+  activo_id: { lectura: (p) => p.getAll('activo_id') },
+  afectado_id: { lectura: (p) => p.getAll('afectado_id') },
+  reportante_id: { lectura: (p) => p.getAll('reportante_id') },
   tipo_activo: { lectura: (p) => p.get('tipo_activo') },
   sistema_afectado: { lectura: (p) => p.get('sistema_afectado') },
-  conjunto_id: { lectura: (p) => p.get('conjunto_id') },
+  conjunto_id: { lectura: (p) => p.getAll('conjunto_id') },
   fecha_por: { lectura: (p) => p.get('fecha_por') === 'cierre' ? 'cierre' : null },
   direccion: { lectura: (p) => p.get('direccion') === 'asc' ? 'asc' : null },
   sin_asignar: { forma: (valor) => valor ? '1' : '', lectura: (p) => p.get('sin_asignar') === '1' ? true : null },
-  categoria: { lectura: (p) => p.get('categoria') },
+  categoria: { lectura: (p) => p.getAll('categoria') },
   sla: { lectura: (p) => p.get('sla') },
   falla_fisica_confirmada: { forma: (valor) => valor ? '1' : '', lectura: (p) => p.get('falla_fisica_confirmada') === '1' ? true : null },
   fecha_desde: { lectura: (p) => p.get('fecha_desde') },
+  ...Object.fromEntries(['creado_desde', 'creado_hasta', 'cierre_desde', 'cierre_hasta',
+    'codigo_patrimonial', 'diagnostico', 'vinculacion', 'valoracion'].map(clave => [clave, {}])),
+  ...Object.fromEntries(['participante_id', 'solucion_por_id', 'reporte_para', 'alcance']
+    .map(clave => [clave, { lectura: (p: URLSearchParams) => p.getAll(clave) }])),
   fecha_hasta: { lectura: (p) => p.get('fecha_hasta') },
   // `solo_abiertos` se escribía como `1` y las vistas guardadas lo dejaban como
   // `true`; al releerlo no coincidía con nada y el filtro se perdía en silencio.
@@ -189,16 +190,6 @@ function huellaDe(filtros: Partial<FiltrosTicket>, textoBusqueda = ''): string {
  * `por_vencer` y `en_pausa`, que el servidor ignoraba en silencio y devolvía la
  * cola completa.
  */
-const OPCIONES_SLA = [
-  { valor: 'riesgo', etiqueta: 'En riesgo (por vencer)' },
-  { valor: 'vencido', etiqueta: 'Vencido, sin resolver' },
-  { valor: 'incumplido', etiqueta: 'Incumplió el tiempo acordado' },
-]
-
-/**
- * Leyenda de la franja lateral. El color no se descifra solo: aquí está escrito
- * qué significa, y además cada fila dice su estado y su tiempo en palabras.
- */
 const LEYENDA = [
   { clave: 'peligro', texto: 'Vencido, a punto de vencer o crítico', franja: 'h-3 w-1 rounded-full bg-destructive' },
   { clave: 'aviso', texto: 'Queda poco, prioridad alta o sin asignar', franja: 'h-3 w-1 rounded-full bg-warning' },
@@ -210,30 +201,6 @@ const LEYENDA = [
  * la persona. El diálogo los lista con su valor actual, para que quede claro qué
  * se está guardando.
  */
-const ETIQUETAS_FILTRO: [string, string][] = [
-  ['estado', 'Estado'],
-  ['prioridad', 'Prioridad'],
-  ['zona_id', 'Zona'],
-  ['oficina_id', 'Oficina'],
-  ['tecnico_id', 'Técnico'],
-  ['origen', 'Origen del reporte'],
-  ['con_valoracion', 'Con valoración'],
-  ['cerrado_por_id', 'Cerrado por'],
-  ['sla', 'SLA'],
-  ['categoria', 'Categoría'],
-  ['fecha_desde', 'Desde'],
-  ['fecha_hasta', 'Hasta'],
-  ['fecha_por', 'Fecha del ticket'],
-  ['conjunto_id', 'Conjunto'],
-  ['sin_asignar', 'Sin asignar'],
-  ['falla_fisica_confirmada', 'Falla física confirmada'],
-  ['activo_id', 'Equipo'],
-  ['afectado_id', 'Persona afectada'],
-  ['reportante_id', 'Persona que reportó'],
-  ['tipo_activo', 'Tipo de equipo'],
-  ['sistema_afectado', 'Programa o sistema'],
-]
-
 /**
  * La celda de «Equipo»: el nombre arriba y debajo qué clase de equipo es.
  *
@@ -314,25 +281,6 @@ function CeldaEquipoSinEquipo({ tipo }: { tipo?: string | null }) {
   )
 }
 
-function etiquetaDeFiltro(
-  clave: string,
-  valor: string,  listas: { zonas: { id: string; nombre: string }[]; oficinas: { id: string; nombre: string }[]; tecnicos: { id: string; nombre: string }[]; cierres: { id: string; nombre: string }[] },
-): string {
-  if (clave === 'fecha_por') return valor === 'cierre' ? 'Cierre' : 'Creación'
-  if (clave === 'sin_asignar') return 'Sí'
-  if (clave === 'origen') return OPCIONES_ORIGEN.find((item) => item.valor === valor)?.etiqueta ?? valor
-  if (clave === 'categoria' && valor === '__sin_categoria__') return 'Sin clasificar'
-  if (clave === 'prioridad') return PRIORIDADES[valor]?.texto ?? valor
-  if (clave === 'estado') return estadoDe(valor).texto
-  if (clave === 'sla') return OPCIONES_SLA.find((item) => item.valor === valor)?.etiqueta ?? valor
-  if (clave === 'fecha_desde' || clave === 'fecha_hasta') return fechaCorta(valor)
-  if (clave === 'zona_id') return listas.zonas.find((zona) => zona.id === valor)?.nombre ?? valor
-  if (clave === 'oficina_id') return listas.oficinas.find((oficina) => oficina.id === valor)?.nombre ?? valor
-  if (clave === 'cerrado_por_id') return listas.cierres.find((persona) => persona.id === valor)?.nombre ?? 'Cuenta del filtro'
-  if (clave === 'tecnico_id') return listas.tecnicos.find((tecnico) => tecnico.id === valor)?.nombre ?? valor
-  return valor
-}
-
 export function Bandeja({
   vistaFija = false,
   vistaInicial = 'abiertos',
@@ -362,6 +310,9 @@ export function Bandeja({
   const sesion = useSesion()
   const avisos = useAvisos()
   const navegar = useNavigate()
+  const ubicacion = useLocation()
+  const foco = useRef<HTMLElement | null>(null)
+  const restauracion = useRef<string | null>(null)
   const invalidar = useQueryClient()
   const [parametros, setParametros] = useSearchParams()
 
@@ -376,8 +327,12 @@ export function Bandeja({
     [vistas],
   )
 
-  const [texto, setTexto] = useState(parametros.get('texto') ?? '')
-  const [mostrarFiltros, setMostrarFiltros] = useState(true)
+  const texto = parametros.get('texto') ?? ''
+  const [editor, setEditor] = useState<{ clave: string | null } | null>(null)
+  const [explorar, setExplorar] = useState(false)
+  const [menuVistas, setMenuVistas] = useState(false)
+  const [menuGuardadas, setMenuGuardadas] = useState(false)
+  const [ticketRapido, setTicketRapido] = useState<string>()
   const [guardandoVista, setGuardandoVista] = useState(false)
   const [vistaGuardada, setVistaGuardada] = useState(false)
   const [nombreVista, setNombreVista] = useState('')
@@ -398,6 +353,13 @@ export function Bandeja({
     // Si la página recorta las vistas, la URL no puede dejar una que no existe:
     // se cae en la inicial de esa página, no en la primera de la fila.
     const permitidas = vistasDisponibles.map((item) => item.clave)
+    const estados = parametros.getAll('estado')
+    const exigeCerrados = Boolean(parametros.get('cierre_desde') || parametros.get('cierre_hasta') ||
+      parametros.get('cerrado_por_id') || parametros.get('con_valoracion') || parametros.get('valoracion') ||
+      (parametros.get('fecha_por') === 'cierre' && (parametros.get('fecha_desde') || parametros.get('fecha_hasta'))))
+    const requiereAbiertos = ['abiertos', 'sin_asignar', 'criticos', 'sla_riesgo', 'sla_vencido', 'mios'].includes(pedida)
+    if (permitidas.includes('todos_estados') && ((requiereAbiertos && (exigeCerrados || estados.includes('cerrado') || estados.includes('resuelto'))) ||
+      (pedida === 'cerrados' && estados.some(estado => estado !== 'cerrado' && estado !== 'resuelto')))) return 'todos_estados'
     return permitidas.includes(pedida) ? pedida : permitidas.includes(vistaInicial) ? vistaInicial : permitidas[0]
   }, [parametros, vistaInicial, soloTecnico, vistasDisponibles, vistaFija])
 
@@ -416,12 +378,13 @@ export function Bandeja({
 
     // Lo explícito va después de la vista, así que un filtro puesto a mano gana;
     // los valores vacíos se descartan para no borrar lo que la vista trajo.
+    const propios = soloTecnico || (vistaActiva === 'mios' ? sesion.usuario?.id : undefined)
     return {
       ...deVista,
       ...sueltos,
-      ...(soloTecnico ? { tecnico_id: soloTecnico, solo_abiertos: true, sin_asignar: undefined } : {}),
+      ...(propios ? { tecnico_id: propios, solo_abiertos: true, sin_asignar: undefined } : {}),
     }
-  }, [vistaActiva, parametros, soloTecnico])
+  }, [vistaActiva, parametros, soloTecnico, sesion.usuario?.id])
 
   const ordenActual = filtrosGuardados.orden ?? 'antiguedad'
   const direccionActual = parametros.get('direccion') === 'asc' ? 'asc' : 'desc'
@@ -438,59 +401,115 @@ export function Bandeja({
     setParametros(nuevos)
   }
 
-  const [filtros, setFiltros] = useState<FiltrosTicket>({ pagina: 1, por_pagina: 20, incluir_resumen: true })
-
-  // La URL es la fuente: si alguien recarga o comparte, vuelve al mismo filtro
-  useEffect(() => {
-    const paginaPedida = Number(parametros.get('pagina') ?? 1)
-    const nuevos: FiltrosTicket = {
-      ...(texto.trim() ? { texto: texto.trim() } : {}),
-      ...Object.fromEntries(
-        Object.entries(filtrosGuardados).filter(([, valor]) => Boolean(valor) && valor !== ''),
-      ),
-      pagina: Number.isInteger(paginaPedida) && paginaPedida >= 1 && paginaPedida <= 2_147_483_647 ? paginaPedida : 1,
-      por_pagina: 20,
-      incluir_resumen: true,
-      orden: ordenActual,
-      direccion: direccionActual,
+  const filtros = useMemo<FiltrosTicket>(() => {
+    const pagina = Number(parametros.get('pagina') ?? 1)
+    return {
+      ...filtrosGuardados, texto: texto.trim() || undefined,
+      pagina: Number.isInteger(pagina) && pagina >= 1 && pagina <= 2_147_483_647 ? pagina : 1,
+      por_pagina: 20, incluir_resumen: true, orden: ordenActual, direccion: direccionActual,
     }
-    setFiltros(nuevos)
   }, [texto, filtrosGuardados, parametros, ordenActual, direccionActual])
 
-  const tickets = useTickets(filtros)
+  const tickets = useTickets(filtros, true, false)
+  const vistaReduce = Boolean(filtros.solo_abiertos || ['criticos', 'cerrados', 'sin_asignar'].includes(filtros.vista ?? '') ||
+    ((vistaActiva === 'sla_riesgo' || vistaActiva === 'sla_vencido') && !parametros.has('sla')))
+  const filtrosAmbito = {
+    ...filtros, pagina: 1, solo_conteo: true, solo_abiertos: undefined,
+    vista: filtros.vista === 'reportados_por_mi' ? filtros.vista : undefined,
+    estado: vistaActiva === 'cerrados' && !parametros.has('estado') ? undefined : filtros.estado,
+    sla: (vistaActiva === 'sla_riesgo' || vistaActiva === 'sla_vencido') && !parametros.has('sla') ? undefined : filtros.sla,
+    sin_asignar: vistaActiva === 'sin_asignar' || filtros.sin_asignar,
+  }
+  const consultaAmbito = useTickets(filtrosAmbito, vistaReduce, false)
+  const conteos = vistaReduce ? consultaAmbito.data?.resumen : tickets.data?.resumen
   const zonas = useZonas()
-  const oficinas = useOficinas(filtros.zona_id ? { zona_id: filtros.zona_id } : {})
-  const tecnicos = useTecnicos()
-  const responsablesCierre = useQuery({
-    queryKey: ['tickets', 'responsables-cierre'],
-    queryFn: () => api.obtener<{ items: { id: string; nombre: string }[] }>('/tickets/responsables-cierre'),
-    enabled: mostrarFiltros,
-  })
-  const opcionesCierre = responsablesCierre.data?.items ?? []
-  const cerradoPor = parametros.get('cerrado_por_id') ?? ''
-  const conjuntos = useConjuntos({ resumen: true, incluir_inactivos: true, zona_id: filtros.zona_id, oficina_id: filtros.oficina_id })
-  const categorias = useCategoriasTicket()
+  const referencias = [...new Set(REFERENCIAS_EXPLORADOR.flatMap(clave => parametros.getAll(clave)))]
+    .filter(valor => /^[\da-f]{24}$/i.test(valor)).slice(0, 60)
+  const etiquetas = useSugerenciasTickets({ ids: referencias }, Boolean(referencias.length))
+  const categorias = useCategoriasTicket(Boolean(editor && editor.clave === 'categoria'))
   const guardadas = useVistasGuardadas()
 
   useEffect(() => {
     document.title = 'Bandeja de tickets · Mesa de Ayuda TI'
   }, [])
 
-  const cambiarFiltro = (clave: string, valor: string | boolean) => {
+  function aplicarFiltros(cambios: Record<string, string[]>) {
     const nuevos = new URLSearchParams(parametros)
-    if (!valor) nuevos.delete(clave)
-    else nuevos.set(clave, String(valor))
-    if (clave === 'cerrado_por_id' && valor && vistaActiva === 'abiertos' && !vistaFija) {
-      nuevos.set('vista', 'todos_estados')
+    for (const [clave, valores] of Object.entries(cambios)) {
+      nuevos.delete(clave)
+      valores.filter(Boolean).forEach(valor => nuevos.append(clave, valor))
     }
-    if (clave === 'zona_id') nuevos.delete('oficina_id')
-    if (clave === 'zona_id' || clave === 'oficina_id') nuevos.delete('conjunto_id')
+    const legado = parametros.get('fecha_por') === 'cierre' ? 'cierre_' : 'creado_'
+    if (Object.keys(cambios).some(campo => campo.startsWith(legado))) {
+      nuevos.delete('fecha_por')
+      nuevos.delete('fecha_desde')
+      nuevos.delete('fecha_hasta')
+    }
+    if (cambios.estado?.length && !vistaFija && !soloTecnico) {
+      nuevos.set('vista', 'todos_estados')
+      nuevos.delete('solo_abiertos')
+    }
+    if (cambios.tecnico_id?.length) {
+      nuevos.delete('sin_asignar')
+      if (vistaActiva === 'sin_asignar' || vistaActiva === 'mios') nuevos.set('vista', 'todos_estados')
+    }
+    if (cambios.sin_asignar?.length) nuevos.delete('tecnico_id')
+    if (cambios.valoracion?.length) nuevos.delete('con_valoracion')
+    if (cambios.con_valoracion?.length) nuevos.delete('valoracion')
     nuevos.set('pagina', '1')
-    setParametros(nuevos)
-    // A partir de aquí ya no es la vista guardada la que manda: sus columnas
-    // dejarían de corresponder a lo que se está viendo.
+    setParametros(nuevos, { preventScrollReset: true })
     setColumnasDeVista(null)
   }
+
+  function seleccionar(clave: string, valor: string) {
+    const anteriores = CRITERIO_POR_CLAVE[clave]?.multiple ? parametros.getAll(clave) : []
+    aplicarFiltros({ [clave]: [...new Set([...anteriores, valor])].slice(0, 20) })
+  }
+
+  function guardarFoco() {
+    foco.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  }
+
+  function abrirEditor(clave: string | null) {
+    guardarFoco()
+    setEditor({ clave })
+  }
+
+  function restaurarFoco() { foco.current?.focus({ preventScroll: true }) }
+
+  function verRapido(id: string) {
+    guardarFoco()
+    setTicketRapido(id)
+  }
+
+  function limpiar() {
+    const nuevos = new URLSearchParams()
+    if (!vistaFija && !soloTecnico && vistaActiva !== vistaInicial) nuevos.set('vista', vistaActiva)
+    setParametros(nuevos, { preventScrollReset: true })
+    setColumnasDeVista(null)
+  }
+
+  function regreso(): RegresoExplorador {
+    const posicion = window.scrollY
+    try { sessionStorage.setItem(claveScrollTickets(ubicacion.key), String(posicion)) } catch { /* Modo privado. */ }
+    return { url: ubicacion.pathname + ubicacion.search, posicion }
+  }
+
+  useEffect(() => {
+    if (!tickets.data || restauracion.current === ubicacion.key) return
+    let posicion = (ubicacion.state as { posicionTickets?: number } | null)?.posicionTickets
+    try {
+      const previa = sessionStorage.getItem(claveScrollTickets(ubicacion.key))
+      if (posicion === undefined && previa !== null) posicion = Number(previa)
+      sessionStorage.removeItem(claveScrollTickets(ubicacion.key))
+    } catch { /* Modo privado. */ }
+    if (posicion === undefined) return
+    const id = window.requestAnimationFrame(() => {
+      restauracion.current = ubicacion.key
+      window.scrollTo(0, posicion)
+    })
+    return () => window.cancelAnimationFrame(id)
+  }, [tickets.data, ubicacion.key, ubicacion.state])
 
   const irPagina = (pagina: number) => {
     const nuevos = new URLSearchParams(parametros)
@@ -529,7 +548,7 @@ export function Bandeja({
           <span className="block min-w-0">
             <span className="flex min-w-0 items-center gap-1.5">
               {row.original.reporte_para !== 'oficina' && row.original.afectado_id ? <AvatarTecnico id={row.original.afectado_id} nombre={row.original.afectado_nombre || 'Persona'} tieneFoto={row.original.afectado_tiene_foto} tamano="sm" /> : null}
-              <span className="truncate">{row.original.reporte_para === 'oficina' ? 'Reporte de oficina' : row.original.afectado_nombre}</span>
+              <span className="min-w-0 line-clamp-2 break-words">{row.original.reporte_para === 'oficina' ? 'Reporte de oficina' : row.original.afectado_nombre}</span>
             </span>
             {/* Oficina con su raya y debajo la pastilla de zona, siempre en ese
                 orden y siempre en dos líneas. Antes el reparto dependía del hueco
@@ -653,27 +672,26 @@ export function Bandeja({
    * El diálogo la muestra antes de guardar: si no se dice qué incluye, el botón
    * parece no filtrar nada porque no se sabe qué se está guardando.
    */
-  const partesDeLaVista = useMemo(() => {
-    const partes: string[] = []
-    const vista = VISTAS_RAPIDAS.find((item) => item.clave === vistaActiva)
-    if (vista) partes.push(`Vista: ${vista.texto}`)
-    if (texto.trim()) partes.push(`Búsqueda: «${texto.trim()}»`)
-    const listas = {
-      zonas: zonas.data?.items ?? [],
-      oficinas: oficinas.data?.items ?? [],
-      tecnicos: tecnicos.data?.items ?? [],
-      cierres: responsablesCierre.data?.items ?? [],
-    }
-    for (const [clave, etiqueta] of ETIQUETAS_FILTRO) {
-      // `estado` admite varios: se muestran todos, no solo el primero.
-      const valores = clave === 'estado' ? parametros.getAll(clave) : [parametros.get(clave) ?? '']
-      const conValor = valores.filter((valor) => Boolean(valor))
-      if (conValor.length) {
-        partes.push(`${etiqueta}: ${conValor.map((valor) => etiquetaDeFiltro(clave, valor, listas)).join(', ')}`)
-      }
-    }
-    return partes
-  }, [vistaActiva, texto, parametros, zonas.data, oficinas.data, tecnicos.data, responsablesCierre.data])
+  const chips = CRITERIOS_TICKETS.flatMap(criterio => {
+    const valores = criterio.fechas ? criterio.fechas.flatMap(clave => parametros.getAll(clave)) : parametros.getAll(criterio.clave)
+    const fechaLegada = criterio.fechas && (parametros.get('fecha_por') === 'cierre' ? criterio.clave === 'cierre' : criterio.clave === 'creacion')
+    const visibles = valores.length ? valores : fechaLegada ? ['fecha_desde', 'fecha_hasta'].flatMap(clave => parametros.getAll(clave)) : []
+    if (!visibles.length) return []
+    const nombre = visibles.map(valor => criterio.fechas ? fechaCorta(valor)
+      : criterio.opciones?.find(opcion => opcion.valor === valor)?.etiqueta
+      ?? etiquetas.data?.items.find(item => item.id === valor)?.nombre
+      ?? (valor === '__sin_categoria__' ? 'Sin clasificar' : /^[\da-f]{24}$/i.test(valor) ? `Ref. ${valor.slice(-6).toUpperCase()}` : valor),
+    ).join(criterio.fechas ? ' – ' : ' o ')
+    return [{ clave: criterio.clave, titulo: criterio.etiqueta, nombre, campos: criterio.fechas ?? [criterio.clave] }]
+  })
+  if (parametros.get('solo_abiertos') === '1' || parametros.get('solo_abiertos') === 'true') {
+    chips.push({ clave: 'solo_abiertos', titulo: 'Estado', nombre: 'Solo abiertos', campos: ['solo_abiertos'] })
+  }
+  const partesDeLaVista = [
+    VISTAS_RAPIDAS.find(item => item.clave === vistaActiva)?.texto,
+    ...(texto ? [`Búsqueda «${texto}»`] : []),
+    ...chips.map(chip => `${chip.titulo} · ${chip.nombre}`),
+  ].filter(Boolean)
 
   /**
    * Abre una vista guardada.
@@ -709,13 +727,14 @@ export function Bandeja({
         if (escrito) nuevos.append(nombre, escrito)
       }
     }
+    if (clave === 'mios' || soloTecnico) nuevos.delete('tecnico_id')
     nuevos.set('pagina', '1')
 
     // 3. El texto de la búsqueda
     const textoGuardado = typeof guardados.texto === 'string' ? guardados.texto : ''
 
+    if (textoGuardado) nuevos.set('texto', textoGuardado)
     setParametros(nuevos)
-    setTexto(textoGuardado)
 
     // Las columnas que guardó la vista; si no trajo, manda la preferencia
     const propias = Array.isArray(vista.columnas)
@@ -734,8 +753,9 @@ export function Bandeja({
       // `filtrosGuardados` (lo que hay en la URL) en vez de `filtros` (que ya
       // trae la página y el tamaño): lo que se guarda es lo que filtra.
       const aGuardar: Record<string, unknown> = { vista: vistaActiva }
-      for (const clave of Object.keys(FILTROS_URL)) {
-        const valor = (filtrosGuardados as Record<string, unknown>)[clave]
+      for (const [clave, definicion] of Object.entries(FILTROS_URL)) {
+        if (clave === 'tecnico_id' && (soloTecnico || vistaActiva === 'mios')) continue
+        const valor = definicion.lectura ? definicion.lectura(parametros) : parametros.get(clave)
         if (!conValor(valor as string | string[] | boolean | null)) continue
         aGuardar[clave] = valor
       }
@@ -775,12 +795,7 @@ export function Bandeja({
     }
   }
 
-  const hayFiltros = Boolean(
-    texto ||
-      vistaActiva !== 'abiertos' ||
-      ['estado', 'prioridad', 'origen', 'zona_id', 'oficina_id', 'tecnico_id', 'cerrado_por_id', 'con_valoracion', 'sin_asignar', 'sla', 'falla_fisica_confirmada', 'activo_id', 'conjunto_id', 'afectado_id', 'reportante_id', 'tipo_activo', 'sistema_afectado', 'categoria', 'fecha_desde', 'fecha_hasta', 'fecha_por', 'orden', 'direccion']
-        .some((clave) => parametros.get(clave)),
-  )
+  const hayFiltros = Boolean(texto || chips.length || parametros.has('orden') || parametros.has('direccion'))
 
   /**
    * Huella de lo que se está viendo ahora, y de cada vista guardada.
@@ -790,6 +805,21 @@ export function Bandeja({
    * cualquier filtro a mano deja de coincidir y se apaga, porque ya no es esa
    * vista la que manda.
    */
+  function cambiarVista(clave: string) {
+    const nuevos = new URLSearchParams(parametros)
+    nuevos.set('vista', clave)
+    nuevos.delete('estado')
+    nuevos.delete('solo_abiertos')
+    nuevos.delete('pagina')
+    if (clave === 'mios' || clave === 'sin_asignar') {
+      nuevos.delete('tecnico_id')
+      nuevos.delete('sin_asignar')
+    }
+    setParametros(nuevos, { preventScrollReset: true })
+    setMenuVistas(false)
+    setColumnasDeVista(null)
+  }
+
   const huellaActual = useMemo(() => huellaDe(filtrosGuardados, texto), [filtrosGuardados, texto])
 
   const vistaAplicada = useMemo(() => {
@@ -797,326 +827,123 @@ export function Bandeja({
     for (const item of guardadas.data?.items ?? []) {
       const guardados = (item.filtros ?? {}) as Record<string, unknown>
       const textoGuardado = typeof guardados.texto === 'string' ? guardados.texto : ''
-      const candidatos = filtrosEffectivos(item.vista ?? (typeof guardados.vista === 'string' ? guardados.vista : undefined), guardados)
-      if (huellaDe(candidatos as Partial<FiltrosTicket>, textoGuardado) === huellaActual) {
+      const clave = item.vista ?? (typeof guardados.vista === 'string' ? guardados.vista : undefined)
+      const candidatos = filtrosEffectivos(clave, guardados)
+      if (soloTecnico || clave === 'mios') {
+        candidatos.tecnico_id = soloTecnico || sesion.usuario?.id
+        candidatos.solo_abiertos = true
+      }
+      if (huellaDe(candidatos, textoGuardado) === huellaActual) {
         candidatas.push(item.id)
       }
     }
     return candidatas
-  }, [guardadas.data, huellaActual])
+  }, [guardadas.data, huellaActual, soloTecnico, sesion.usuario?.id])
 
+  const primarias = ['todos_estados', 'abiertos', 'cerrados', 'mios']
+  const principales = primarias.flatMap(clave => vistasDisponibles.filter(item => item.clave === clave))
+  const secundarias = vistasDisponibles.filter(item => !primarias.includes(item.clave))
+  const nombreVistaActiva = VISTAS_RAPIDAS.find(vista => vista.clave === vistaActiva)?.texto ?? titulo ?? 'Tickets'
   return (
-    <>
-      <PageHeader
-        titulo={
-          titulo ??
-          /*
-            El encabezado tiene que decir qué se está viendo. Antes salía siempre
-            «Abiertos»: el título salía de la vista inicial, que no cambia al
-            pulsar un botón, así que al abrir «Críticos» o «Sin asignar» seguía
-           «Abiertos» encima de una tabla que no era esa.
-          */
-          (vistasDisponibles.find((v) => v.clave === vistaActiva)?.texto ?? 'Bandeja de tickets')
-        }
-        descripcion={parametros.get('activo_id')
-          ? 'Tickets asociados al equipo seleccionado. Usa Limpiar para ver todos los tickets.'
-          : 'Filtra por estado, prioridad, zona o persona. Guarda las combinaciones que repites.'}
-        acciones={
-          <>
-            {accionesExtra}
-            <Button
-              variante="secundario"
-              icono={<RotateCw size={16} aria-hidden="true" />}
-              onClick={() => void refrescar()}
-            >
-              Actualizar
-            </Button>
-            <Button variante="destacado" icono={<Inbox size={16} aria-hidden="true" />} onClick={() => navegar('/panel/tickets/nuevo')}>
-              Registrar ticket
-            </Button>
-          </>
-        }
-      />
-
-      {/* Vistas guardadas por la API */}
-      {(guardadas.data?.items.length ?? 0) > 0 ? (
-        <div className="no-imprimir flex flex-wrap items-center gap-1.5">
-          <span className="flex items-center gap-1 text-2xs font-semibold text-muted-foreground uppercase">
-            <Bookmark size={12} aria-hidden="true" />
-            Vistas guardadas
-          </span>
-          {guardadas.data?.items.map((item) => {
-            const aplicada = vistaAplicada.includes(item.id)
-            return (
-              <span
-                key={item.id}
-                className={cn(
-                  'inline-flex items-center overflow-hidden rounded-full border transition-colors',
-                  aplicada
-                    ? 'border-primary bg-primary-soft'
-                    : 'border-border bg-surface hover:bg-muted',
-                )}
-                title={aplicada
-                  ? `Estás viendo los tickets de «${item.nombre}». Cambia cualquier filtro y se desmarca.`
-                  : `Ver los tickets de «${item.nombre}»`}
-              >
-                <button
-                  type="button"
-                  onClick={() => void aplicarVista(item)}
-                  aria-current={aplicada ? 'true' : undefined}
-                  className={cn(
-                    'px-2.5 py-1 text-sm transition-colors',
-                    // El grosor acompaña al color: no se señala solo con el tono.
-                    aplicada ? 'font-semibold text-primary-strong' : 'font-medium text-foreground',
-                  )}
-                >
-                  {item.nombre}
-                </button>
-                {item.puede_editar ? (
-                  <button
-                    type="button"
-                    onClick={() => setEliminandoVista(item.id)}
-                    aria-label={`Eliminar la vista ${item.nombre}`}
-                    className={cn(
-                      'border-l px-1.5 py-1 transition-colors',
-                      aplicada
-                        ? 'border-primary/30 text-primary-strong hover:bg-primary hover:text-primary-foreground'
-                        : 'border-border text-muted-foreground hover:bg-muted hover:text-destructive-strong',
-                    )}
-                  >
-                    <X size={12} aria-hidden="true" />
-                  </button>
-                ) : null}
-              </span>
-            )
-          })}
-        </div>
-      ) : null}
-
-      {/* Barra de búsqueda y filtros */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <SearchInput
-          etiqueta="Buscar tickets"
-          className="sm:flex-1"
-          valor={texto}
-          alCambiar={(valor) => {
-            setTexto(valor)
-            irPagina(1)
-          }}
-          placeholder="Por código, asunto, persona o equipo…"
-        />
-        <Button
-          variante={mostrarFiltros ? 'primario' : 'secundario'}
-          icono={<Filter size={16} aria-hidden="true" />}
-          onClick={() => setMostrarFiltros((valor) => !valor)}
-          aria-expanded={mostrarFiltros}
-        >
-          Filtros
-        </Button>
-        {hayFiltros ? (
-          <Button
-            variante="secundario"
-            icono={<X size={16} aria-hidden="true" />}
-            onClick={() => {
-              setTexto('')
-              setParametros(new URLSearchParams())
-              setColumnasDeVista(null)
-            }}
-          >
-            Limpiar
-          </Button>
-        ) : null}
-        <Button variante="secundario" icono={<Bookmark size={16} aria-hidden="true" />} onClick={() => setVistaGuardada(true)}>
-          Guardar vista
-        </Button>
-      </div>
-
-      {mostrarFiltros ? (
-        <Panel titulo="Filtros">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Select
-              etiqueta="Estado"
-              value={parametros.get('estado') ?? ''}
-              onChange={(evento) => cambiarFiltro('estado', evento.target.value)}
-              placeholder="Todos"
-              opciones={Object.values(ESTADOS).map((item) => ({ valor: item.clave, etiqueta: item.texto }))}
-            />
-            <Select
-              etiqueta="Prioridad"
-              value={parametros.get('prioridad') ?? ''}
-              onChange={(evento) => cambiarFiltro('prioridad', evento.target.value)}
-              placeholder="Todas"
-              opciones={Object.values(PRIORIDADES).map((item) => ({ valor: item.clave, etiqueta: item.texto }))}
-            />
-            <Select
-              etiqueta="Zona"
-              value={parametros.get('zona_id') ?? ''}
-              onChange={(evento) => cambiarFiltro('zona_id', evento.target.value)}
-              placeholder="Todas"
-              opciones={(zonas.data?.items ?? []).map((zona) => ({ valor: zona.id, etiqueta: zona.nombre }))}
-            />
-            <Select
-              etiqueta="Oficina"
-              value={parametros.get('oficina_id') ?? ''}
-              onChange={(evento) => cambiarFiltro('oficina_id', evento.target.value)}
-              placeholder="Todas"
-              opciones={(oficinas.data?.items ?? []).map((oficina) => ({ valor: oficina.id, etiqueta: oficina.nombre }))}
-            />
-            <Select
-              etiqueta="Técnico"
-              disabled={Boolean(soloTecnico)}
-              value={soloTecnico ?? (parametros.get('sin_asignar') === '1' ? 'sin_asignar' : parametros.get('tecnico_id') ?? '')}
-              onChange={(evento) => {
-                const nuevos = new URLSearchParams(parametros)
-                nuevos.delete('tecnico_id')
-                nuevos.delete('sin_asignar')
-                if (evento.target.value === 'sin_asignar') nuevos.set('sin_asignar', '1')
-                else if (evento.target.value) nuevos.set('tecnico_id', evento.target.value)
-                nuevos.set('pagina', '1')
-                setParametros(nuevos)
-              }}
-              placeholder="Todos"
-              opciones={[{ valor: 'sin_asignar', etiqueta: 'Sin asignar' }, ...(tecnicos.data?.items ?? []).map((tecnico) => ({ valor: tecnico.id, etiqueta: tecnico.nombre }))]}
-            />
-            <Select
-              etiqueta="SLA"
-              value={parametros.get('sla') ?? ''}
-              onChange={(evento) => cambiarFiltro('sla', evento.target.value)}
-              placeholder="Todos"
-              opciones={OPCIONES_SLA}
-            />
-            <Select
-              etiqueta="Categoría"
-              value={parametros.get('categoria') ?? ''}
-              onChange={(evento) => cambiarFiltro('categoria', evento.target.value)}
-              placeholder="Todas"
-              opciones={[...new Set([...(categorias.data?.items ?? []), '__sin_categoria__', parametros.get('categoria') ?? ''].filter(Boolean))].map((valor) => ({ valor, etiqueta: valor === '__sin_categoria__' ? 'Sin clasificar' : valor }))}
-            />
-            {!soloTecnico ? <Select etiqueta="Cerrado por" value={cerradoPor} placeholder="Cualquiera"
-              onChange={evento => cambiarFiltro('cerrado_por_id', evento.target.value)}
-              opciones={[
-                ...opcionesCierre.map(persona => ({ valor: persona.id, etiqueta: persona.nombre })),
-                ...(cerradoPor && !opcionesCierre.some(persona => persona.id === cerradoPor)
-                  ? [{ valor: cerradoPor, etiqueta: 'Cuenta del filtro' }] : []),
-              ]} /> : null}
-            <Select etiqueta="Origen del reporte" value={parametros.get('origen') ?? ''} placeholder="Todos"
-              opciones={OPCIONES_ORIGEN} onChange={evento => cambiarFiltro('origen', evento.target.value)} />
-            <Select etiqueta="Valoración" value={parametros.get('con_valoracion') ?? ''} placeholder="Todos"
-              opciones={[{ valor: '1', etiqueta: 'Con valoración' }]}
-              onChange={evento => cambiarFiltro('con_valoracion', evento.target.value)} />
-            <Select etiqueta="Diagnóstico físico" value={parametros.get('falla_fisica_confirmada') ?? ''}
-              placeholder="Todos" opciones={[{ valor: '1', etiqueta: 'Falla física confirmada' }]}
-              onChange={evento => cambiarFiltro('falla_fisica_confirmada', evento.target.value)} />
-            <Select etiqueta="Conjunto" value={parametros.get('conjunto_id') ?? ''} placeholder="Todos"
-              onChange={evento => cambiarFiltro('conjunto_id', evento.target.value)}
-              opciones={(conjuntos.data?.items ?? []).map(c => ({ valor: c.id, etiqueta: [c.nombre, c.responsable_nombre, c.oficina_nombre, c.activo === false ? 'Archivado' : null].filter(Boolean).join(' · ') }))} />
+    <div className="explorador-tickets min-w-0 space-y-3">
+      <PageHeader titulo={titulo ?? 'Gestión de tickets'}
+        acciones={<>
+          {accionesExtra}
+          <Button variante="secundario" icono={<RotateCw size={16} aria-hidden />} onClick={() => void refrescar()}>Actualizar</Button>
+          <Button variante="destacado" icono={<Plus size={16} aria-hidden />} onClick={() => navegar('/panel/tickets/nuevo')}>Registrar ticket</Button>
+        </>} />
+      <dl aria-label="Tickets con los filtros aplicados" className="grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-surface text-center sm:max-w-lg">
+        {([['Total', conteos?.tickets_total], ['Abiertos', conteos?.tickets_abiertos], ['Cerrados', conteos?.tickets_cerrados]] as const).map(([etiqueta, cantidad]) => (
+          <div key={etiqueta} className="px-2 py-2">
+            <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
+            <dd className="text-xl font-bold tabular-nums text-foreground sm:text-2xl">{cantidad?.toLocaleString('es-PE') ?? '—'}</dd>
           </div>
-
-          <FiltrosReferenciasTicket valores={parametros} cambiar={cambiarFiltro} />
-
-          {/* El rango de fechas filtra por día de creación, en la zona horaria de
-              negocio: la API convierte el límite al día laborable correspondiente. */}
-          <div className="mt-3 grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Select etiqueta="Fecha del ticket" value={parametros.get('fecha_por') ?? 'creacion'}
-              opciones={[{ valor: 'creacion', etiqueta: 'Creación' }, { valor: 'cierre', etiqueta: 'Cierre' }]}
-              onChange={evento => cambiarFiltro('fecha_por', evento.target.value === 'cierre' ? 'cierre' : '')} />
-            <Input
-              type="date"
-              etiqueta="Desde"
-              ayuda="Incluye todo el día."
-              value={parametros.get('fecha_desde') ?? ''}
-              max={parametros.get('fecha_hasta') || undefined}
-              onChange={(evento) => cambiarFiltro('fecha_desde', evento.target.value)}
-            />
-            <Input
-              type="date"
-              etiqueta="Hasta"
-              ayuda="Incluye todo el día."
-              value={parametros.get('fecha_hasta') ?? ''}
-              min={parametros.get('fecha_desde') || undefined}
-              onChange={(evento) => cambiarFiltro('fecha_hasta', evento.target.value)}
-            />
-          </div>
-        </Panel>
-      ) : null}
-
-      <div className="mt-3 max-w-52">
-        <Select etiqueta="Orden de creación" value={ordenActual === 'antiguedad' ? direccionActual : ''}
-          placeholder="Ordenado por otra columna"
-          opciones={[{ valor: 'desc', etiqueta: 'Más recientes primero' }, { valor: 'asc', etiqueta: 'Más antiguos primero' }]}
-          onChange={evento => cambiarOrden('antiguedad', evento.target.value === 'asc' ? 'asc' : 'desc')} />
-      </div>
-      {/* Las vistas rápidas no tienen sentido cuando el filtro ya viene fijo */}
-      {!soloTecnico && !vistaFija ? (
-        <div className="no-imprimir mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Vistas rápidas">
-          {vistasDisponibles.map((item) => {
-            const activa = vistaActiva === item.clave
-            return (
-              <button
-                key={item.clave}
-                type="button"
-                role="tab"
-                aria-selected={activa}
-                onClick={() => {
-                  /*
-                    «Abiertos» es la vista sin filtro, y por eso es la única que
-                    borra la URL. Todas las demás van por `?vista=`. Se comprobaba
-                    si la vista traía `vista` o `estado`, y «SLA en riesgo» no trae
-                    ninguna de las dos: se quedaba sin filtro y saltaba a
-                    «Abiertos». Se decide por la clave, que es lo único fiable.
-                  */
-                  setParametros(item.clave === 'abiertos' ? new URLSearchParams() : new URLSearchParams({ vista: item.clave }))
-                  setTexto('')
-                  setColumnasDeVista(null)
-                }}
-                className={cn(
-                  /*
-                    No se miden como los botones de al lado. Son navegación, no
-                    acciones: alineados a los 40 px de «Filtros» y «Limpiar» la
-                    fila pesaba más que la tabla que está debajo. A 36 px, que es
-                    lo que mide el texto con aire alrededor, y se distinguen por el
-                    borde y el relleno, no por el tamaño.
-                  */
-                  'inline-flex h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors',
-                  activa
-                    ? 'border-primary bg-primary-soft font-semibold text-primary-strong'
-                    : 'border-border bg-surface text-muted-foreground hover:bg-muted hover:text-foreground',
-                )}
-              >
-                {item.texto}
-              </button>
-            )
-          })}
-        </div>
-      ) : null}
-
-      {tickets.data?.resumen ? (
-        <dl aria-label="Tickets con los filtros aplicados" className="mt-3 grid grid-cols-3 divide-x divide-border rounded-lg border border-border bg-surface px-3 py-2 text-center sm:max-w-lg">
-          {([
-            ['Total', tickets.data.resumen.tickets_total],
-            ['Abiertos', tickets.data.resumen.tickets_abiertos],
-            ['Cerrados', tickets.data.resumen.tickets_cerrados],
-          ] as const).map(([titulo, cantidad]) => (
-            <div key={titulo} className="px-1">
-              <dt className="text-xs text-muted-foreground">{titulo}</dt>
-              <dd className="text-lg font-semibold tabular-nums">{cantidad.toLocaleString('es-PE')}</dd>
+        ))}
+      </dl>
+      <section aria-label="Consulta de tickets" className="explorador-tickets__herramientas space-y-2.5 rounded-xl border border-border bg-surface-2 p-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {!soloTecnico && !vistaFija ? <>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Vistas rápidas">
+              {principales.map(item => <button key={item.clave} type="button" aria-pressed={vistaActiva === item.clave}
+                className={cn('rounded-lg border px-2.5 py-1.5 text-sm font-semibold', vistaActiva === item.clave
+                  ? 'border-primary/40 bg-primary-soft text-primary-strong' : 'border-transparent hover:bg-muted')}
+                onClick={() => cambiarVista(item.clave)}>{item.texto}</button>)}
             </div>
-          ))}
-        </dl>
-      ) : null}
-
-      {/* La franja lateral no se descifra sola: la leyenda dice qué significa
-          cada color, y cada fila sigue mostrando su estado y su SLA con palabras. */}
-      {!soloTecnico ? (
-        <ul className="no-imprimir mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-muted-foreground">
-          {LEYENDA.map((item) => (
-            <li key={item.clave} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className={item.franja} />
-              {item.texto}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+            {secundarias.length ? <PopoverSimple abierto={menuVistas} alCambiar={setMenuVistas} alineado="start"
+              disparador={<Button tamano="sm" variante="fantasma">Más vistas</Button>}
+              contenido={<ul className="space-y-1">{secundarias.map(item => (
+                <li key={item.clave}><button type="button" aria-pressed={vistaActiva === item.clave}
+                  className="w-full rounded-md px-2 py-2 text-left text-sm hover:bg-muted" onClick={() => cambiarVista(item.clave)}>{item.texto}</button></li>
+              ))}</ul>} /> : null}
+          </> : <span className="px-1 text-sm font-semibold">{nombreVistaActiva}</span>}
+          <div className="ml-auto">
+            <PopoverSimple abierto={menuGuardadas} alCambiar={setMenuGuardadas}
+              disparador={<Button tamano="sm" icono={<Bookmark size={15} aria-hidden />}>Vistas guardadas</Button>}
+              contenido={<div className="space-y-2">
+                <Button tamano="sm" variante="primario" onClick={() => { setMenuGuardadas(false); setVistaGuardada(true) }}>Guardar vista</Button>
+                {guardadas.data?.items.length ? <ul className="max-h-56 divide-y divide-border overflow-auto">{guardadas.data.items.map(item => (
+                  <li key={item.id} className="flex items-center gap-1 py-1">
+                    <button type="button" aria-current={vistaAplicada.includes(item.id) ? 'true' : undefined}
+                      className="min-w-0 flex-1 break-words rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
+                      onClick={() => { setMenuGuardadas(false); void aplicarVista(item) }}>{item.nombre}</button>
+                    {item.puede_editar ? <Button soloIcono tamano="sm" variante="fantasma" aria-label={`Eliminar la vista ${item.nombre}`}
+                      onClick={() => { setMenuGuardadas(false); setEliminandoVista(item.id) }}><X size={14} aria-hidden /></Button> : null}
+                  </li>
+                ))}</ul> : <p className="text-sm text-muted-foreground">Todavía no hay vistas guardadas.</p>}
+              </div>} />
+          </div>
+        </div>
+        <BuscadorTickets texto={texto} parametros={parametros} buscar={valor => aplicarFiltros({ texto: valor ? [valor] : [] })}
+          seleccionar={seleccionar} verTicket={verRapido} />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button tamano="sm" icono={<Filter size={15} aria-hidden />} onClick={() => abrirEditor(null)}>Añadir filtro</Button>
+          {([['oficina_id', 'Oficina'], ['zona_id', 'Zona'], ['activo_id', 'Equipo'], ['conjunto_id', 'Conjunto'],
+            ['afectado_id', 'Persona'], ['creacion', 'Fecha']] as const).filter(([clave]) =>
+            sesion.puede('equipos.ver') || !['activo_id', 'conjunto_id'].includes(clave),
+          ).map(([clave, etiqueta]) => <Button key={clave} tamano="sm" variante="fantasma" onClick={() => abrirEditor(clave)}>{etiqueta}</Button>)}
+          {hayFiltros ? <Button tamano="sm" variante="fantasma" onClick={limpiar}>Limpiar filtros</Button> : null}
+        </div>
+        {chips.length || texto || soloTecnico ? <ul aria-label="Filtros activos" className="flex min-w-0 flex-wrap gap-1.5">
+          {soloTecnico ? <li className="rounded-md bg-primary-soft px-2 py-1 text-sm text-primary-strong">Mis asignaciones</li> : null}
+          {texto ? <li className="flex min-w-0 items-center gap-2 rounded-md border border-border bg-surface px-2 py-1 text-sm">
+            <span className="min-w-0 break-words">Búsqueda · {texto}</span><button type="button" aria-label="Quitar búsqueda"
+              onClick={() => aplicarFiltros({ texto: [] })}><X size={14} aria-hidden /></button>
+          </li> : null}
+          {chips.map(chip => <li key={chip.clave} className="flex min-w-0 max-w-full items-center gap-2 rounded-md border border-border bg-surface px-2 py-1 text-sm">
+            {chip.clave === 'solo_abiertos' ? <span>{chip.nombre}</span> : <button type="button" className="min-w-0 break-words text-left hover:underline"
+              onClick={() => abrirEditor(chip.clave)}><strong>{chip.titulo}</strong> · {chip.nombre}</button>}
+            <button type="button" className="shrink-0 text-muted-foreground hover:text-destructive-strong" aria-label={`Quitar ${chip.titulo}`}
+              onClick={() => aplicarFiltros(Object.fromEntries(chip.campos.map(campo => [campo, []])))}><X size={14} aria-hidden /></button>
+          </li>)}
+        </ul> : null}
+      </section>
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-2">
+        <div>
+          <h2 className="text-lg font-bold">{nombreVistaActiva}</h2>
+          <p aria-live="polite" className="text-sm text-muted-foreground">
+            {tickets.data ? `${tickets.data.total.toLocaleString('es-PE')} resultados` : 'Cargando resultados…'}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <Select etiqueta="Ordenar resultados" value={`${ordenActual}:${direccionActual}`}
+            opciones={[
+              { valor: 'antiguedad:desc', etiqueta: 'Creación · recientes' }, { valor: 'antiguedad:asc', etiqueta: 'Creación · antiguos' },
+              { valor: 'cierre:desc', etiqueta: 'Cierre · recientes' }, { valor: 'cierre:asc', etiqueta: 'Cierre · antiguos' },
+              ...Object.entries({ actualizacion: 'Actualización', codigo: 'Código', afectado: 'Afectado', estado: 'Estado', sla: 'SLA', equipo: 'Equipo', tecnico: 'Técnico' })
+                .flatMap(([clave, etiqueta]) => ['desc', 'asc'].map(direccion => ({ valor: `${clave}:${direccion}`, etiqueta: `${etiqueta} · ${direccion === 'asc' ? '↑' : '↓'}` }))),
+            ]} onChange={e => {
+              const [orden, direccion] = e.target.value.split(':')
+              cambiarOrden(orden as OrdenTicket, direccion === 'asc' ? 'asc' : 'desc')
+            }} />
+          <Button icono={<ChartNoAxesColumn size={16} aria-hidden />} onClick={() => { guardarFoco(); setExplorar(true) }}>Explorar resultados</Button>
+        </div>
+      </div>
+      <MenuFiltrosTickets abierto={Boolean(editor)} clave={editor?.clave ?? null} parametros={parametros}
+        categorias={categorias.data?.items ?? []} puedeVerEquipos={sesion.puede('equipos.ver')} soloTecnico={Boolean(soloTecnico || vistaActiva === 'mios')}
+        cambiarCriterio={clave => setEditor({ clave })} aplicar={aplicarFiltros} cerrar={() => setEditor(null)} restaurarFoco={restaurarFoco} />
+      <FacetasTickets abierto={explorar} filtros={filtros} cerrar={() => setExplorar(false)} restaurarFoco={restaurarFoco}
+        seleccionar={(campo, valor) => aplicarFiltros({ [campo]: [valor] })} />
+      <TicketEnVistaRapida id={ticketRapido} cerrar={() => setTicketRapido(undefined)} restaurarFoco={restaurarFoco} regreso={regreso} />
 
       {tickets.isError ? (
         <ErrorState
@@ -1136,10 +963,7 @@ export function Bandeja({
           accion={
             hayFiltros ? (
               <Button
-                onClick={() => {
-                  setTexto('')
-                  setParametros(new URLSearchParams())
-                }}
+                onClick={limpiar}
               >
                 Limpiar filtros
               </Button>
@@ -1163,11 +987,13 @@ export function Bandeja({
             cargando={tickets.isLoading}
             destacados={destacados}
             columnasConfigurables
+            selectorColumnasArriba
             columnasForzadas={columnasDeVista ?? undefined}
             tonoFila={tonoUrgenciaTicket}
             alCambiarColumnas={setColumnasVisibles}
             etiquetaVacia="Ningún ticket coincide con estos filtros."
-            alPulsarFila={(fila) => navegar(`/panel/tickets/${fila.id}`)}
+            alPulsarFila={(fila) => verRapido(fila.id)}
+            ocultasIniciales={['actualizado_en']}
             tarjeta={(ticket) => (
               <>
                 <div className="flex items-start justify-between gap-2">
@@ -1181,6 +1007,7 @@ export function Bandeja({
                   <span aria-hidden="true">·</span>
                   <span className="min-w-0 flex-1 truncate" title={ticket.oficina_nombre ?? 'Sin oficina'}>{ticket.oficina_nombre ?? 'Sin oficina'}</span>
                 </p>
+                <div className="mt-2 min-w-0 text-sm"><EquipoTicket ticket={ticket} /></div>
                 <div className="mt-2"><FechasTicket ticket={ticket} /></div>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <EstadoBadge estado={ticket.estado} tamano="sm" />
@@ -1198,6 +1025,12 @@ export function Bandeja({
               </>
             )}
           />
+          <details className="text-sm text-muted-foreground">
+            <summary className="cursor-pointer">Leyenda de urgencia</summary>
+            <ul className="mt-1 flex flex-wrap gap-3">{LEYENDA.map(item => <li key={item.clave} className="flex items-center gap-1">
+              <span aria-hidden className={item.franja} />{item.texto}
+            </li>)}</ul>
+          </details>
           <Paginacion
             pagina={tickets.data?.pagina ?? 1}
             totalPaginas={tickets.data?.total_paginas ?? 1}
@@ -1277,6 +1110,6 @@ export function Bandeja({
         textoConfirmar="Eliminar"
         peligro
       />
-    </>
+    </div>
   )
 }
