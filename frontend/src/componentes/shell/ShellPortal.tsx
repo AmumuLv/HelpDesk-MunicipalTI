@@ -33,7 +33,7 @@ export function ShellPortal({ children }: { children: ReactNode }) {
   useTiempoReal('notificaciones')
 
   return (
-    <div className="portal-futurista min-h-dvh bg-background pb-20 md:pb-0">
+    <div className="portal-futurista min-h-dvh bg-background">
       <header className="relative z-20 border-b border-border bg-nav text-nav-foreground" style={{ boxShadow: 'var(--shadow-nav)' }}>
         <div className="mx-auto flex h-20 w-full max-w-5xl items-center gap-2 px-3 sm:gap-4 sm:px-6">
           <LogoMesa />
@@ -65,7 +65,7 @@ export function ShellPortal({ children }: { children: ReactNode }) {
         return <li key={entrada.clave}><NavLink data-destino={entrada.clave} to={entrada.ruta} end={entrada.ruta === '/'} className={({ isActive }) => cn('flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', isActive ? 'bg-primary-soft text-primary-strong' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}><Icono size={18} />{entrada.texto}</NavLink></li>
       })}</ul></nav>
 
-      <main className="mx-auto w-full max-w-5xl px-4 pt-5 pb-24 sm:px-6 md:py-8">
+      <main className="mx-auto w-full max-w-5xl px-4 pt-5 pb-20 sm:px-6 md:py-8">
         <div className="flex flex-col gap-6">{children}</div>
       </main>
 

@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Allow: /acceder
+Allow: /acceder/usuarios
+Allow: /acceder/ti
+Disallow: /api/
+Disallow: /panel/
+Disallow: /mis-tickets/
+Disallow: /mis-equipos/
+Disallow: /reportar
+
+Sitemap: https://otic.soporteticasma.com/sitemap.xml

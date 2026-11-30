@@ -66,7 +66,7 @@ export function Acceso({ acceso }: { acceso?: 'usuario' | 'ti' }) {
       : 'Selecciona tu tipo de acceso'
 
   useEffect(() => {
-    document.title = `Acceder · ${institution}`
+    document.title = `Mesa de Ayuda TI · ${institution}`
   }, [institution])
 
   const entrar = async (evento: React.FormEvent) => {

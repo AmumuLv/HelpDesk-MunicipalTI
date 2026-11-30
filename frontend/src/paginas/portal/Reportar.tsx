@@ -674,7 +674,7 @@ export function Reportar() {
             </div>
           ) : null}
 
-          <div className="sticky bottom-3 z-10 rounded-2xl border border-border/80 bg-surface/95 p-3 shadow-lg backdrop-blur-sm">
+          <div className="rounded-2xl border border-border/80 bg-surface p-3 shadow-xs">
             <Button
               type="submit"
               variante="primario"

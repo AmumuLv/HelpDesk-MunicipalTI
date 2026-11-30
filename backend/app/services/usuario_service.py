@@ -837,7 +837,7 @@ async def companeros_de_oficina(
             "iniciales": iniciales(d.get("nombre", "")),
             "cargo": d.get("cargo"),
             "rol": d.get("rol"),
-            "tiene_foto": bool((d.get("foto") or {}).get("archivo")),
+            "tiene_foto": bool((d.get("foto") or {}).get("nombre")),
         }
         for d in documentos
     ]
