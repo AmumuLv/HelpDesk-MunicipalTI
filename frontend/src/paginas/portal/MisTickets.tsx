@@ -1,11 +1,10 @@
 import { AvatarTecnicoDeTicket } from '../../componentes/dominio/PerfilTecnicoTicket'
 import { FechasTicket } from '../../componentes/dominio/FechasTicket'
 /**
- * Mis avisos: la lista de lo que la persona ha reportado.
+ * Mis reportes: la lista de lo que la persona ha reportado.
  *
- * Sin métricas internas ni columnas de riesgo: solo su código, qué pasa, en
- * qué estado y cuándo lo escribió. En móvil son tarjetas, no una tabla que
- * alguien tenga que desplazar de lado.
+ * Diseñado mobile-first con píldoras rápidas de estado y tarjetas limpias
+ * sin sobrecarga visual.
  */
 
 import { ArrowRight, Inbox, MessageCircle, Plus, Search } from 'lucide-react'
@@ -17,8 +16,16 @@ import type { FiltrosMisTickets } from '../../api/tipos'
 import { EstadoReporte } from '../../componentes/dominio/EstadoReporte'
 import { Paginacion } from '../../componentes/dominio/DataTable'
 import { Button } from '../../componentes/base/Button'
-import { SearchInput, Select } from '../../componentes/base/Campo'
+import { SearchInput } from '../../componentes/base/Campo'
 import { EmptyState, ErrorState, PageHeader } from '../../componentes/base/Estructura'
+
+const ESTADOS_FILTRO = [
+  { valor: '', etiqueta: 'Todos' },
+  { valor: 'nuevo', etiqueta: 'Recibidos' },
+  { valor: 'en_progreso', etiqueta: 'En atención' },
+  { valor: 'en_espera', etiqueta: 'En espera' },
+  { valor: 'cerrado', etiqueta: 'Finalizados' },
+] as const
 
 export function MisTickets() {
   const [texto, setTexto] = useState('')
@@ -40,10 +47,10 @@ export function MisTickets() {
   const items = tickets.data?.items ?? []
 
   return (
-    <>
+    <div className="space-y-5">
       <PageHeader
         titulo="Mis reportes"
-        descripcion="Abre un reporte para ver su avance o conversar con soporte."
+        descripcion="Toca un reporte para ver su avance o conversar con soporte."
         acciones={
           <Button asChild variante="primario" tamano="tactil">
             <Link to="/reportar" className="flex items-center gap-2">
@@ -54,34 +61,45 @@ export function MisTickets() {
         }
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      {/* ── Buscador + píldoras táctiles de estado (sin selectores duros) ── */}
+      <div className="space-y-3">
         <SearchInput
           etiqueta="Buscar un reporte"
-          className="sm:flex-1"
+          ocultarEtiqueta
           valor={texto}
           alCambiar={(valor) => {
             setTexto(valor)
             setPagina(1)
           }}
-          placeholder="Por código o por texto…"
+          placeholder="Buscar por código o problema…"
         />
-        <Select
-          etiqueta="Estado"
-          value={estado}
-          onChange={(evento) => {
-            setEstado(evento.target.value)
-            setPagina(1)
-          }}
-          placeholder="Todos"
-          opciones={[{ valor: 'nuevo', etiqueta: 'Recibidos' }, { valor: 'en_progreso', etiqueta: 'En atención' }, { valor: 'en_espera', etiqueta: 'En espera' }, { valor: 'cerrado', etiqueta: 'Finalizados' }]}
-        />
+        <div className="sin-barra flex items-center gap-2 overflow-x-auto pb-1" role="group" aria-label="Filtrar por estado">
+          {ESTADOS_FILTRO.map((opcion) => {
+            const activo = estado === opcion.valor
+            return (
+              <button
+                key={opcion.etiqueta}
+                type="button"
+                aria-pressed={activo}
+                onClick={() => { setEstado(opcion.valor); setPagina(1) }}
+                className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition-all ${
+                  activo
+                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    : 'border border-border bg-surface text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                }`}
+              >
+                {opcion.etiqueta}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {tickets.isLoading ? (
-        <div className="flex flex-col gap-2" role="status" aria-live="polite">
+        <div className="flex flex-col gap-2.5" role="status" aria-live="polite">
           <span className="solo-lectores">Cargando tus avisos…</span>
           {Array.from({ length: 4 }, (_, indice) => (
-            <div key={indice} className="h-20 animate-pulse rounded-[var(--radius-panel)] bg-muted" />
+            <div key={indice} className="h-24 animate-pulse rounded-2xl bg-muted" />
           ))}
         </div>
       ) : tickets.isError ? (
@@ -93,25 +111,20 @@ export function MisTickets() {
       ) : items.length === 0 ? (
         <EmptyState
           icono={texto || estado ? <Search size={20} aria-hidden="true" /> : <Inbox size={20} aria-hidden="true" />}
-          titulo={texto || estado ? 'Ningún aviso coincide con la búsqueda' : 'Todavía no tienes avisos'}
+          titulo={texto || estado ? 'Ningún reporte coincide con la búsqueda' : 'Todavía no tienes reportes'}
           descripcion={
             texto || estado
-              ? 'Prueba con otro texto o quita los filtros.'
-              : 'Cuando reportes un problema aparecerá aquí con su estado.'
+              ? 'Prueba con otras palabras o quita el filtro de estado.'
+              : 'Cuando reportes un problema aparecerá aquí con su avance.'
           }
           accion={
             texto || estado ? (
-              <Button
-                onClick={() => {
-                  setTexto('')
-                  setEstado('')
-                }}
-              >
+              <Button onClick={() => { setTexto(''); setEstado('') }}>
                 Quitar filtros
               </Button>
             ) : (
               <Button asChild variante="primario" tamano="tactil">
-                <Link to="/reportar">Reportar un problema</Link>
+                <Link to="/reportar">Pedir ayuda</Link>
               </Button>
             )
           }
@@ -123,34 +136,61 @@ export function MisTickets() {
               <li key={ticket.id}>
                 <Link
                   to={`/mis-tickets/${ticket.id}`}
-                  className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 shadow-sm transition-colors hover:border-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="group block rounded-2xl border border-border bg-surface p-4 shadow-xs transition-all hover:border-primary/50 hover:shadow-sm active:scale-[0.995]"
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-semibold text-muted-foreground">{ticket.codigo}</span><EstadoReporte estado={ticket.estado} /></div>
-                    <p className="mt-2 line-clamp-2 break-words text-lg font-bold [overflow-wrap:anywhere]" title={ticket.asunto}>{ticket.asunto}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                      <FechasTicket ticket={ticket} />
-                      {ticket.tecnico_nombre ? <span className="inline-flex items-center gap-1.5">
-                        {ticket.tecnico_id ? <AvatarTecnicoDeTicket ticketId={ticket.id} tecnicoId={ticket.tecnico_id} nombre={ticket.tecnico_nombre} tieneFoto={ticket.tecnico_tiene_foto} /> : null}
-                        Te atiende {ticket.tecnico_nombre}
-                      </span> : null}
-                    </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-md bg-primary-soft px-2 py-0.5 font-mono text-xs font-bold text-primary-strong">
+                      {ticket.codigo}
+                    </span>
+                    <EstadoReporte estado={ticket.estado} />
                   </div>
-                  <span className="flex items-center gap-2 text-sm font-semibold text-info-strong"><MessageCircle size={17} />Ver seguimiento y mensajes <ArrowRight size={16} /></span>
+
+                  <h2 className="mt-2.5 line-clamp-2 break-words text-base font-bold leading-snug text-foreground group-hover:text-primary-strong" title={ticket.asunto}>
+                    {ticket.asunto}
+                  </h2>
+
+                  <div className="mt-2">
+                    <FechasTicket ticket={ticket} />
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      {ticket.tecnico_id && ticket.tecnico_nombre ? (
+                        <>
+                          <AvatarTecnicoDeTicket
+                            ticketId={ticket.id}
+                            tecnicoId={ticket.tecnico_id}
+                            nombre={ticket.tecnico_nombre}
+                            tieneFoto={ticket.tecnico_tiene_foto}
+                          />
+                          <span className="truncate text-xs text-muted-foreground">
+                            {ticket.estado === 'cerrado' ? 'Atendió ' : 'Te atiende '}
+                            <strong className="font-semibold text-foreground">{ticket.tecnico_nombre}</strong>
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Recibido por soporte</span>
+                      )}
+                    </div>
+
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-strong">
+                      <MessageCircle size={13} aria-hidden="true" />
+                      Ver detalle <ArrowRight size={13} aria-hidden="true" />
+                    </span>
+                  </div>
                 </Link>
               </li>
             ))}
           </ul>
-
           <Paginacion
-            pagina={tickets.data?.pagina ?? 1}
+            pagina={pagina}
             totalPaginas={tickets.data?.total_paginas ?? 1}
-            total={tickets.data?.total ?? 0}
+            total={tickets.data?.total ?? items.length}
             porPagina={25}
             alCambiar={setPagina}
           />
         </>
       )}
-    </>
+    </div>
   )
 }

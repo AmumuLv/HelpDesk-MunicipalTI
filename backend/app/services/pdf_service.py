@@ -75,7 +75,7 @@ ETIQUETAS_PRIORIDAD = {
     PRIORIDAD_BAJA: "Baja",
     PRIORIDAD_MEDIA: "Media",
     PRIORIDAD_ALTA: "Alta",
-    PRIORIDAD_CRITICA: "Critica",
+    PRIORIDAD_CRITICA: "Crítica",
 }
 
 # Colores de marca en HEX: solo dentro de la plantilla impresa (no en componentes React)
@@ -103,24 +103,24 @@ h2 { font-size: 12pt; margin: 6mm 0 2mm; color: #173B7A; border-bottom: 1px soli
 h3 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: #162033; }
 p { margin: 0 0 2mm; }
 .subtitulo { color: #5E6B7E; font-size: 9pt; margin-bottom: 4mm; }
-.cabecera { border-bottom: 2px solid #173B7A; padding-bottom: 3mm; margin-bottom: 4mm; }
-.identidad { color: #5E6B7E; font-size: 7pt; letter-spacing: 1pt; margin-bottom: 2mm; }
-.alcance { background: #F3F6FC; border-left: 3px solid #173B7A; padding: 3mm; margin-bottom: 4mm; }
+.cabecera { border-top: 3.5px solid #1D4ED8; border-bottom: 1.5px solid #CBD5E1; padding: 3mm 0; margin-bottom: 4mm; }
+.identidad { color: #1D4ED8; font-size: 7.5pt; font-weight: bold; letter-spacing: 1.2pt; margin-bottom: 1.5mm; }
+.alcance { background: #F1F5F9; border-left: 3.5px solid #1D4ED8; border-radius: 1.5mm; padding: 2.8mm 3.5mm; margin-bottom: 4mm; }
 .alcance p:last-child { margin-bottom: 0; }
 .ayuda { color: #5E6B7E; font-size: 8pt; margin-bottom: 3mm; }
 table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 4mm; }
 thead { display: table-header-group; }
 td, th { overflow-wrap: anywhere; }
-tbody tr:nth-child(even) { background: #F7F9FC; }
+tbody tr:nth-child(even) { background: #F8FAFC; }
 h2, h3 { break-after: avoid; }
 .zona-inventario + .zona-inventario { break-before: page; }
-th { background: #EAF1FF; color: #173B7A; text-align: left; padding: 2mm 2.5mm; font-size: 8.5pt; border-bottom: 1.5px solid #173B7A; }
-td { padding: 1.8mm 2.5mm; border-bottom: 1px solid #D9E0EA; font-size: 8.5pt; vertical-align: top; }
+th { background: #1D4ED8; color: #FFFFFF; text-align: left; padding: 2.2mm 2.5mm; font-size: 8pt; font-weight: bold; letter-spacing: 0.2pt; border-bottom: 1.5px solid #1E40AF; }
+td { padding: 2mm 2.5mm; border-bottom: 1px solid #E2E8F0; font-size: 8.3pt; vertical-align: top; }
 tr { page-break-inside: avoid; }
 .kpis { display: flex; flex-wrap: wrap; gap: 3mm; margin-bottom: 5mm; }
-.kpi { border: 1px solid #D9E0EA; border-top: 2px solid #173B7A; border-radius: 2mm; padding: 2.5mm 3mm; width: 31%; }
-.kpi .valor { font-size: 14pt; font-weight: bold; color: #173B7A; }
-.kpi .etiqueta { font-size: 8pt; color: #5E6B7E; }
+.kpi { border: 1px solid #CBD5E1; border-top: 2.5px solid #1D4ED8; background: #F8FAFC; border-radius: 2mm; padding: 2.5mm 3.5mm; flex: 1 1 20%; min-width: 20%; }
+.kpi .valor { font-size: 14.5pt; font-weight: bold; color: #0F172A; }
+.kpi .etiqueta { font-size: 7.8pt; color: #475569; margin-top: 0.5mm; }
 .badge { display: inline-block; padding: 0.4mm 2mm; border-radius: 2mm; font-size: 7.5pt; border: 1px solid #D9E0EA; }
 .badge-nuevo { background: #EAF1FF; color: #173B7A; border-color: #173B7A; }
 .badge-asignado { background: #1B3C80; color: #ffffff; border-color: #1B3C80; }

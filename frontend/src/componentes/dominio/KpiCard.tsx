@@ -1,9 +1,9 @@
 /**
- * Indicadores: tarjeta de cifra con su contexto.
+ * Indicadores ejecutivos (estilo Stripe / Linear / Power BI corporativo).
  *
- * Un KPI sin contexto es un número suelto. Cada tarjeta dice qué mide, en qué
- * periodo y, si la API trae comparación, si sube o baja. Nunca inventa la
- * variación: si no viene, no se muestra flecha.
+ * Layout compacto: franja superior de acento de 3px por categoría, fila superior
+ * con etiqueta + icono funcional o pill de tendencia, cifra principal nítida de
+ * 32px en `tabular-nums` y línea inferior de contexto comparativo.
  */
 
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
@@ -14,9 +14,27 @@ import { numero, porcentaje, variacion } from '../../dominio/formato'
 
 type Tono = 'neutro' | 'primario' | 'exito' | 'aviso' | 'peligro' | 'ia'
 
-const TONOS: Record<Tono, string> = {
+const BARRA_LATERAL: Record<Tono, string> = {
+  neutro: 'before:bg-primary',
+  primario: 'before:bg-primary',
+  exito: 'before:bg-success',
+  aviso: 'before:bg-warning',
+  peligro: 'before:bg-destructive',
+  ia: 'before:bg-ai',
+}
+
+const ICONO_TONO: Record<Tono, string> = {
+  neutro: 'bg-primary-soft text-primary-strong',
+  primario: 'bg-primary-soft text-primary-strong',
+  exito: 'bg-success-soft text-success-strong',
+  aviso: 'bg-warning-soft text-warning-strong',
+  peligro: 'bg-destructive-soft text-destructive-strong',
+  ia: 'bg-ai-soft text-ai-strong',
+}
+
+const CIFRA_TONO: Record<Tono, string> = {
   neutro: 'text-foreground',
-  primario: 'text-primary-strong',
+  primario: 'text-foreground',
   exito: 'text-success-strong',
   aviso: 'text-warning-strong',
   peligro: 'text-destructive-strong',
@@ -52,9 +70,10 @@ export function KpiCard({
 }) {
   if (cargando) {
     return (
-      <div className="rounded-[var(--radius-panel)] border border-border bg-surface p-4 shadow-tarjeta">
-        <div className="h-3 w-20 animate-pulse rounded bg-muted" />
-        <div className="mt-3 h-8 w-16 animate-pulse rounded bg-muted" />
+      <div className="rounded-[var(--radius-panel)] border border-border border-t-[3px] border-t-border bg-surface p-4 shadow-tarjeta">
+        <div className="h-3 w-24 animate-pulse rounded bg-muted" />
+        <div className="mt-3 h-8 w-20 animate-pulse rounded bg-muted" />
+        <div className="mt-2 h-3 w-36 animate-pulse rounded bg-muted" />
       </div>
     )
   }
@@ -62,58 +81,58 @@ export function KpiCard({
   const texto = typeof valor === 'number' ? numero(valor) : (valor ?? '—')
   const tieneCambio = cambio !== undefined && cambio !== null
 
-  /*
-    La tarjeta levanta y se marca al pasar el ratón por encima.
-
-    Antes llevaba `group-hover:shadow-panel` **en sí misma**, y eso no hace nada:
-    `group-hover` solo funciona si el elemento cuelga de un ancestro marcado como
-    `group`, y la tarjeta no colga de ninguno. El resultado era que no había ninguna
-    señal de dónde estaba el puntero: seis tarjetas iguales y ninguna decía «aquí».
-    Ahora reaction al pasar, con borde de color y un pelín de desplazamiento, más
-    la etiqueta y el icono que cambian de tinta.
-  */
   return (
     <div
       className={cn(
-        'group flex h-full min-h-[104px] flex-col justify-between gap-2.5 rounded-[var(--radius-panel)] border bg-surface p-4 shadow-tarjeta',
-        'transition-[transform,box-shadow,border-color] duration-[var(--transition-ui)]',
-        'hover:-translate-y-0.5 hover:border-[var(--borde-seleccion)] hover:shadow-panel',
+        'group relative flex h-full flex-col justify-between gap-2 overflow-hidden rounded-[var(--radius-panel)] border border-border bg-surface py-3.5 pr-4 pl-4.5 shadow-tarjeta',
+        'before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:rounded-l-[var(--radius-panel)] before:content-[""]',
+        'transition-colors duration-[var(--transition-ui)] hover:border-border-fuerte',
+        BARRA_LATERAL[tono],
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium text-muted-foreground transition-colors group-hover:text-foreground">{etiqueta}</p>
-        {icono ? (
-          <span
-            aria-hidden="true"
-            className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg bg-current/5', tono === 'neutro' ? 'text-info-strong bg-info-soft' : TONOS[tono])}
-          >
-            {icono}
-          </span>
-        ) : null}
+      {/* Fila superior: etiqueta clara + pill de tendencia o icono funcional */}
+      <div className="flex items-center justify-between gap-2">
+        <p className="truncate text-xs font-semibold uppercase tracking-wide text-muted-foreground">{etiqueta}</p>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {tieneCambio ? <Cambio valor={cambio} menosEsMejor={menosEsMejor} /> : null}
+          {icono ? (
+            <span
+              aria-hidden="true"
+              className={cn('inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-control)]', ICONO_TONO[tono])}
+            >
+              {icono}
+            </span>
+          ) : null}
+        </div>
       </div>
 
-      <div className="flex items-end justify-between gap-2">
-        <p className={cn('text-3xl leading-none font-bold tracking-tight', TONOS[tono])}>
+      {/* Cifra grande y nítida (32px, bold, tabular-nums) */}
+      <div className="flex items-baseline gap-1">
+        <p className={cn('cifra text-[2rem] leading-none font-bold tracking-tight', CIFRA_TONO[tono])}>
           {texto}
-          {sufijo && texto !== '—' ? <span className="ml-0.5 text-lg font-semibold">{sufijo}</span> : null}
+          {sufijo && texto !== '—' ? <span className="ml-0.5 text-base font-semibold text-muted-foreground">{sufijo}</span> : null}
         </p>
-        {tieneCambio ? <Cambio valor={cambio} menosEsMejor={menosEsMejor} /> : null}
       </div>
 
-      {detalle ? <p className="text-sm text-muted-foreground">{detalle}</p> : null}
-      {periodo ? <p className="text-2xs text-muted-foreground">{periodo}</p> : null}
+      {/* Línea inferior de contexto comparativo */}
+      {(detalle || periodo) ? (
+        <div className="flex flex-col gap-0.5 border-t border-border/70 pt-2">
+          {detalle ? <p className="text-xs leading-snug text-muted-foreground">{detalle}</p> : null}
+          {periodo ? <p className="text-[11px] font-medium text-muted-foreground">{periodo}</p> : null}
+        </div>
+      ) : null}
       {accion ? <div className="pt-0.5">{accion}</div> : null}
     </div>
   )
 }
 
-/** Flecha de variación con su color, su icono y su texto: nunca solo color. */
+/** Pill de variación con color, icono y texto: nunca solo color. */
 export function Cambio({ valor, menosEsMejor }: { valor: number; menosEsMejor?: boolean }) {
   if (valor === 0) {
     return (
-      <span className="inline-flex items-center gap-1 text-2xs font-semibold text-muted-foreground">
-        <Minus size={12} aria-hidden="true" />
-        igual
+      <span className="cifra inline-flex items-center gap-1 rounded-[var(--radius-badge)] border border-border bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+        <Minus size={11} aria-hidden="true" />
+        0%
       </span>
     )
   }
@@ -123,8 +142,10 @@ export function Cambio({ valor, menosEsMejor }: { valor: number; menosEsMejor?: 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-2xs font-semibold',
-        bueno ? 'border-success/25 bg-success-soft text-success-strong' : 'border-warning/25 bg-warning-soft text-warning-strong',
+        'cifra inline-flex items-center gap-0.5 rounded-[var(--radius-badge)] border px-1.5 py-0.5 text-[11px] font-semibold',
+        bueno
+          ? 'border-success-borde bg-success-soft text-success-strong'
+          : 'border-destructive-borde bg-destructive-soft text-destructive-strong',
       )}
       title={`${sube ? 'Aumentó' : 'Disminuyó'} ${variacion(Math.abs(valor))} respecto al periodo anterior`}
     >
@@ -150,7 +171,7 @@ export function KpiPorcentaje({
 }) {
   const ancho = Math.max(0, Math.min(100, valor ?? 0))
   const color = {
-    neutro: 'bg-chart-neutral',
+    neutro: 'bg-chart-real',
     primario: 'bg-chart-real',
     exito: 'bg-chart-ok',
     aviso: 'bg-chart-warn',
@@ -160,9 +181,10 @@ export function KpiPorcentaje({
 
   if (cargando) {
     return (
-      <div className="rounded-[var(--radius-panel)] border border-border bg-surface p-4 shadow-tarjeta">
+      <div className="rounded-[var(--radius-panel)] border border-border border-t-[3px] border-t-border bg-surface p-4 shadow-tarjeta">
         <div className="h-3 w-24 animate-pulse rounded bg-muted" />
-        <div className="mt-3 h-2 w-full animate-pulse rounded bg-muted" />
+        <div className="mt-3 h-8 w-20 animate-pulse rounded bg-muted" />
+        <div className="mt-2 h-2 w-full animate-pulse rounded bg-muted" />
       </div>
     )
   }
@@ -170,27 +192,49 @@ export function KpiPorcentaje({
   return (
     <div
       className={cn(
-        'group flex h-full min-h-[104px] flex-col gap-2.5 rounded-[var(--radius-panel)] border bg-surface p-4 shadow-tarjeta',
-        'transition-[transform,box-shadow,border-color] duration-[var(--transition-ui)]',
-        'hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-panel',
+        'group relative flex h-full flex-col justify-between gap-2 overflow-hidden rounded-[var(--radius-panel)] border border-border bg-surface py-3.5 pr-4 pl-4.5 shadow-tarjeta',
+        'before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:rounded-l-[var(--radius-panel)] before:content-[""]',
+        'transition-colors duration-[var(--transition-ui)] hover:border-border-fuerte',
+        BARRA_LATERAL[tono],
       )}
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="text-sm font-medium text-muted-foreground transition-colors group-hover:text-foreground">{etiqueta}</p>
-        <p className={cn('text-2xl font-bold', TONOS[tono])}>{porcentaje(valor, 0)}</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="truncate text-xs font-semibold uppercase tracking-wide text-muted-foreground">{etiqueta}</p>
+        <span
+          className={cn(
+            'cifra inline-flex items-center rounded-[var(--radius-badge)] border px-1.5 py-0.5 text-[11px] font-semibold',
+            tono === 'exito'
+              ? 'border-success-borde bg-success-soft text-success-strong'
+              : tono === 'ia'
+                ? 'border-ai-borde bg-ai-soft text-ai-strong'
+                : tono === 'aviso'
+                  ? 'border-warning-borde bg-warning-soft text-warning-strong'
+                  : tono === 'peligro'
+                    ? 'border-destructive-borde bg-destructive-soft text-destructive-strong'
+                    : 'border-primary-borde bg-primary-soft text-primary-strong',
+          )}
+        >
+          {porcentaje(valor, 0)}
+        </span>
       </div>
-      {/* La barra lleva el valor como texto para quien no ve el color */}
-      <div
-        role="meter"
-        aria-valuenow={Math.round(ancho)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={etiqueta}
-        className="h-2 w-full overflow-hidden rounded-full bg-muted"
-      >
-        <div className={cn('h-full rounded-full', color)} style={{ width: `${ancho}%` }} />
+
+      <p className={cn('cifra text-[2rem] leading-none font-bold tracking-tight', CIFRA_TONO[tono])}>
+        {porcentaje(valor, 0)}
+      </p>
+
+      <div className="space-y-1.5">
+        <div
+          role="meter"
+          aria-valuenow={Math.round(ancho)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={etiqueta}
+          className="h-2 w-full overflow-hidden rounded-[var(--radius-badge)] bg-muted"
+        >
+          <div className={cn('h-full rounded-[var(--radius-badge)] transition-all duration-300', color)} style={{ width: `${ancho}%` }} />
+        </div>
+        {detalle ? <p className="text-xs leading-snug text-muted-foreground">{detalle}</p> : null}
       </div>
-      {detalle ? <p className="text-sm text-muted-foreground">{detalle}</p> : null}
     </div>
   )
 }

@@ -427,6 +427,7 @@ async def calcular_disponibilidad(tecnico_id: ObjectId, *, momento: datetime | N
         "ticket_oficina": actual.get("oficina_nombre") if actual else None,
         "carga_asignados": carga,
         "carga_espera": len(en_espera),
+        "en_progreso_count": len(en_progreso),
         "capacidad_diaria": capacidad,
         "porcentaje_carga": round(100 * carga / capacidad, 1) if capacidad else 0.0,
         "sla_mas_critico_min": minutos_restantes,

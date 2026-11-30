@@ -233,12 +233,33 @@ async def _indicadores_gestion(
         nombres = {c["_id"]: c.get("nombre") async for c in db.conjuntos.find({"_id": {"$in": sin_nombre}}, {"nombre": 1})}
         for fila in tablero["conjuntos"]:
             fila["nombre"] = fila.get("nombre") or nombres.get(fila["_id"])
-    codigos = {}
-    if incluir_codigos and tablero.get("equipos"):
-        ids = [fila["_id"] for fila in tablero["equipos"]]
-        codigos = {a["_id"]: a.get("codigo_patrimonial") async for a in db.activos.find(
-            {"_id": {"$in": ids}}, {"codigo_patrimonial": 1},
+    codigos: dict[Any, Any] = {}
+    responsables: dict[Any, str | None] = {}
+    responsable_ids_pendientes: dict[Any, Any] = {}
+    if tablero.get("equipos"):
+        ids_eq = [fila["_id"] for fila in tablero["equipos"]]
+        proyeccion_eq = {"responsable_nombre": 1, "responsable_id": 1, **({"codigo_patrimonial": 1} if incluir_codigos else {})}
+        async for a in db.activos.find({"_id": {"$in": ids_eq}}, proyeccion_eq):
+            if incluir_codigos:
+                codigos[a["_id"]] = a.get("codigo_patrimonial")
+            if a.get("responsable_nombre"):
+                responsables[a["_id"]] = a["responsable_nombre"]
+            elif a.get("responsable_id"):
+                responsable_ids_pendientes[a["_id"]] = a["responsable_id"]
+    if tablero.get("conjuntos"):
+        ids_cj = [fila["_id"] for fila in tablero["conjuntos"]]
+        async for c in db.conjuntos.find({"_id": {"$in": ids_cj}}, {"responsable_nombre": 1, "responsable_id": 1}):
+            if c.get("responsable_nombre"):
+                responsables[c["_id"]] = c["responsable_nombre"]
+            elif c.get("responsable_id"):
+                responsable_ids_pendientes[c["_id"]] = c["responsable_id"]
+    if responsable_ids_pendientes:
+        usuarios = {u["_id"]: u.get("nombre") async for u in db.usuarios.find(
+            {"_id": {"$in": list(set(responsable_ids_pendientes.values()))}}, {"nombre": 1},
         )}
+        for entidad_id, uid in responsable_ids_pendientes.items():
+            if usuarios.get(uid):
+                responsables[entidad_id] = usuarios[uid]
     return {
         "desde": periodo["fecha_desde"], "hasta": periodo["fecha_hasta"],
         "valoraciones": cierres.get("valoraciones", 0),
@@ -248,7 +269,7 @@ async def _indicadores_gestion(
             {"valor": str(f["_id"]), "nombre": f.get("nombre") or "Sin nombre registrado", "total": f["total"],
              "abiertos": f["total"] - f["cerrados"], "cerrados": f["cerrados"],
              **({"oficina": f.get("oficina"), "zona": f.get("zona"),
-                 "codigo": codigos.get(f["_id"])} if grupo in {"equipos", "conjuntos"} else {})}
+                 "codigo": codigos.get(f["_id"]), "responsable": responsables.get(f["_id"])} if grupo in {"equipos", "conjuntos"} else {})}
             for f in tablero.get(grupo, [])
         ] for grupo in dimensiones},
         "estados": {f["_id"] or "sin_estado": f["total"] for f in tablero.get("estados", [])},

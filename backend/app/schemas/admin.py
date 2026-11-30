@@ -199,6 +199,7 @@ class Disponibilidad(Base):
     ticket_oficina: str | None = None
     carga_asignados: int = 0
     carga_espera: int = 0
+    en_progreso_count: int = 0
     capacidad_diaria: int = 8
     porcentaje_carga: float = 0.0
     sla_mas_critico_min: int | None = None

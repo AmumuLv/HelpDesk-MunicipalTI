@@ -28,12 +28,18 @@ async def crear_zona(datos: dict[str, Any], *, usuario: dict[str, Any], session:
     db = get_db()
     if await db["zonas"].find_one({"nombre_normalizado": clave(nombre)}, session=session):
         raise Conflicto(f"Ya existe una zona llamada '{nombre}'.")
+    color_solicitado = datos.get("color_indice")
+    color_indice = (
+        int(color_solicitado)
+        if isinstance(color_solicitado, int) and 1 <= color_solicitado <= 8
+        else (await db["zonas"].count_documents({}, session=session)) % 8 + 1
+    )
     doc = {
         "nombre": nombre,
         "nombre_normalizado": clave(nombre),
         "descripcion": normalizar_texto(datos.get("descripcion")) or None,
         "activa": bool(datos.get("activa", True)),
-        "color_indice": (await db["zonas"].count_documents({}, session=session)) % 8 + 1,
+        "color_indice": color_indice,
         "creado_en": utcnow(),
         "creado_por": usuario.get("nombre", ""),
         "actualizado_en": utcnow(),
@@ -68,6 +74,10 @@ async def actualizar_zona(zona_id: ObjectId, datos: dict[str, Any], *, usuario: 
     for campo in ("descripcion", "activa"):
         if campo in datos and datos[campo] is not None:
             cambios[campo] = normalizar_texto(datos[campo]) if campo == "descripcion" else bool(datos[campo])
+    if "color_indice" in datos and datos["color_indice"] is not None:
+        color_solicitado = int(datos["color_indice"])
+        if 1 <= color_solicitado <= 8:
+            cambios["color_indice"] = color_solicitado
     if not cambios:
         return antes
     cambios["actualizado_en"] = utcnow()
@@ -234,6 +244,10 @@ async def actualizar_oficina(oficina_id: ObjectId, datos: dict[str, Any], *, usu
     for campo in ("descripcion", "activa"):
         if campo in datos and datos[campo] is not None:
             cambios[campo] = normalizar_texto(datos[campo]) if campo == "descripcion" else bool(datos[campo])
+    if "color_indice" in datos and datos["color_indice"] is not None:
+        color_solicitado = int(datos["color_indice"])
+        if 1 <= color_solicitado <= 8:
+            cambios["color_indice"] = color_solicitado
     if not cambios:
         return antes
     cambios["actualizado_en"] = utcnow()

@@ -33,31 +33,17 @@ const TONOS = {
  * necesita seis pares de tokens nuevos.
  */
 const TONOS_FUERTES = {
-  primary: 'bg-primary-strong text-primary-foreground border-primary-strong',
-  success: 'bg-success-strong text-primary-foreground border-success-strong',
-  warning: 'bg-warning-strong text-primary-foreground border-warning-strong',
-  destructive: 'bg-destructive-strong text-primary-foreground border-destructive-strong',
-  ai: 'bg-ai-strong text-primary-foreground border-ai-strong',
-  info: 'bg-info-strong text-primary-foreground border-info-strong',
-  'info-deep': 'bg-info-deep-strong text-primary-foreground border-info-deep-strong',
-  muted: 'bg-muted-foreground text-primary-foreground border-muted-foreground',
+  primary: 'bg-primary text-white border-primary',
+  success: 'bg-success text-white border-success',
+  warning: 'bg-warning text-white border-warning',
+  destructive: 'bg-destructive text-white border-destructive',
+  ai: 'bg-ai text-white border-ai',
+  info: 'bg-info text-white border-info',
+  'info-deep': 'bg-info-deep text-white border-info-deep',
+  muted: 'bg-surface-2 text-foreground border-border-fuerte',
 } as const
 
 type Tamano = 'sm' | 'md'
-
-/**
- * Estados que no deberían pasar desapercibidos.
- *
- * Un estado de «puesto vacío» y uno de «no hay nada» son lo mismo en cualquier
- * sitio, pero no en el inventario: un equipo dado de baja es un hecho que hay que
- * ver, no un dato más de una columna. Por eso llevan **otra forma**, no solo otro
- * color: son rectángulos con el texto en versalitas en vez de la pastilla redonda
- * de los estados corrientes. Un escaneo rápido de la columna los separa por la
- * silueta, antes de leer una sola palabra.
- */
-function esEstadoCritico(tono: DefinicionEstado['tono']): boolean {
-  return tono === 'destructive'
-}
 
 export function Badge({
   definicion,
@@ -151,7 +137,6 @@ export function DisponibilidadBadge({
       definicion={definicion}
       tamano={tamano}
       destacado={destacado}
-      alerta={esEstadoCritico(definicion.tono)}
       className={className}
     />
   )
@@ -207,7 +192,7 @@ export function SlaBadge({
     cerrado && gastado !== null
       ? textoDuracion(gastado)
       : valor !== null
-        ? `${modo === 'responder' ? 'Para cogerlo: ' : ''}${textoTiempo(valor, estado === 'vencido')}`
+        ? `${modo === 'responder' ? 'Primera atención: ' : ''}${textoTiempo(valor, estado === 'vencido')}`
         : null
   return (
     <span className={cn('inline-flex flex-col items-start gap-0.5', className)}>

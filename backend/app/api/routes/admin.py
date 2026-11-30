@@ -415,6 +415,60 @@ async def editar_respuesta_rapida(respuesta_id: str, datos: RespuestaRapida, ses
     return await kb_service.guardar_respuesta_rapida(datos.model_dump(), id_requerido(respuesta_id, "respuesta"), usuario=sesion.usuario)
 
 
+from pydantic import BaseModel, Field
+
+
+class AnuncioCrear(BaseModel):
+    titulo: str = Field(min_length=3, max_length=160)
+    mensaje: str = Field(min_length=5, max_length=2000)
+    tipo: str = "info"
+    audiencia: str = "todos"
+    activo: bool = True
+
+
+class AnuncioActualizar(BaseModel):
+    titulo: str | None = Field(default=None, min_length=3, max_length=160)
+    mensaje: str | None = Field(default=None, min_length=5, max_length=2000)
+    tipo: str | None = None
+    audiencia: str | None = None
+    activo: bool | None = None
+    reiniciar_vistos: bool = False
+
+
+@kb_router.get("/kb/anuncios")
+async def listar_anuncios(sesion: DependeUsuario):
+    sesion.exigir_tecnico()
+    return {"items": await kb_service.listar_anuncios()}
+
+
+@kb_router.get("/kb/anuncios/pendientes")
+async def anuncios_pendientes(sesion: DependeUsuario):
+    return {"items": await kb_service.anuncios_pendientes(usuario=sesion.usuario)}
+
+
+@kb_router.post("/kb/anuncios", status_code=201)
+async def crear_anuncio(datos: AnuncioCrear, sesion: DependeUsuarioCsrf, _: DependeKB):
+    return await kb_service.guardar_anuncio(datos.model_dump(), None, usuario=sesion.usuario)
+
+
+@kb_router.patch("/kb/anuncios/{anuncio_id}")
+async def actualizar_anuncio(anuncio_id: str, datos: AnuncioActualizar, sesion: DependeUsuarioCsrf, _: DependeKB):
+    return await kb_service.guardar_anuncio(
+        datos.model_dump(exclude_unset=True), id_requerido(anuncio_id, "anuncio"), usuario=sesion.usuario
+    )
+
+
+@kb_router.delete("/kb/anuncios/{anuncio_id}")
+async def eliminar_anuncio(anuncio_id: str, sesion: DependeUsuarioCsrf, _: DependeKB):
+    await kb_service.eliminar_anuncio(id_requerido(anuncio_id, "anuncio"), usuario=sesion.usuario)
+    return {"mensaje": "Anuncio eliminado."}
+
+
+@kb_router.post("/kb/anuncios/{anuncio_id}/visto")
+async def marcar_anuncio_visto(anuncio_id: str, sesion: DependeUsuarioCsrf):
+    return await kb_service.marcar_anuncio_visto(id_requerido(anuncio_id, "anuncio"), usuario=sesion.usuario)
+
+
 # ══ Campanas de inventario ══════════════════════════════════
 @campanas_router.get("/campanas")
 async def listar_campanas(sesion: DependeUsuario, _: DependeCampanas):

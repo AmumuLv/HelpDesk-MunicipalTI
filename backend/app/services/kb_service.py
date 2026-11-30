@@ -448,3 +448,136 @@ async def eliminar_respuesta_rapida(respuesta_id: ObjectId, *, usuario: dict[str
         resultado="eliminado",
         resumen="Respuesta rapida eliminada",
     )
+
+
+# ── Anuncios globales (se muestran una sola vez por usuario) ──
+TIPOS_ANUNCIO = {"info", "aviso", "mantenimiento", "urgente"}
+AUDIENCIAS_ANUNCIO = {"todos", "usuarios", "equipo_ti", "administradores"}
+
+
+def _serializar_anuncio(doc: dict[str, Any]) -> dict[str, Any]:
+    vistos = doc.get("visto_por") or []
+    return {
+        "id": str(doc["_id"]),
+        "titulo": doc.get("titulo") or "",
+        "mensaje": doc.get("mensaje") or "",
+        "tipo": doc.get("tipo") or "info",
+        "audiencia": doc.get("audiencia") or "todos",
+        "activo": bool(doc.get("activo", True)),
+        "vistos_count": len(vistos),
+        "creado_por": doc.get("creado_por") or "",
+        "creado_en": doc.get("creado_en"),
+        "actualizado_en": doc.get("actualizado_en"),
+    }
+
+
+async def listar_anuncios() -> list[dict[str, Any]]:
+    docs = await get_db()["anuncios_globales"].find().sort("creado_en", -1).to_list(100)
+    return [_serializar_anuncio(doc) for doc in docs]
+
+
+async def anuncios_pendientes(*, usuario: dict[str, Any]) -> list[dict[str, Any]]:
+    uid = usuario.get("_id")
+    if not uid:
+        return []
+    rol = usuario.get("rol")
+    if rol == "administrador":
+        audiencias = ["todos", "administradores"]
+    elif rol == "tecnico":
+        audiencias = ["todos", "equipo_ti"]
+    else:
+        audiencias = ["todos", "usuarios"]
+    docs = (
+        await get_db()["anuncios_globales"]
+        .find({"activo": True, "audiencia": {"$in": audiencias}, "visto_por": {"$ne": uid}})
+        .sort("creado_en", -1)
+        .to_list(10)
+    )
+    return [_serializar_anuncio(doc) for doc in docs]
+
+
+async def guardar_anuncio(
+    datos: dict[str, Any], anuncio_id: ObjectId | None, *, usuario: dict[str, Any]
+) -> dict[str, Any]:
+    db = get_db()
+    ahora = utcnow()
+    if anuncio_id:
+        antes = await db["anuncios_globales"].find_one({"_id": anuncio_id})
+        if not antes:
+            raise NoEncontrado("Anuncio no encontrado.")
+        cambios: dict[str, Any] = {"actualizado_en": ahora}
+        if datos.get("titulo") is not None:
+            cambios["titulo"] = normalizar_texto(str(datos["titulo"]))
+        if datos.get("mensaje") is not None:
+            cambios["mensaje"] = str(datos["mensaje"]).strip()
+        if datos.get("tipo") in TIPOS_ANUNCIO:
+            cambios["tipo"] = datos["tipo"]
+        if datos.get("audiencia") in AUDIENCIAS_ANUNCIO:
+            cambios["audiencia"] = datos["audiencia"]
+        if datos.get("activo") is not None:
+            cambios["activo"] = bool(datos["activo"])
+        if datos.get("reiniciar_vistos"):
+            cambios["visto_por"] = []
+        await db["anuncios_globales"].update_one({"_id": anuncio_id}, {"$set": cambios})
+        doc = await db["anuncios_globales"].find_one({"_id": anuncio_id}) or antes
+        await registrar(
+            "kb.editar",
+            usuario_id=usuario.get("_id"),
+            usuario_nombre=usuario.get("nombre", ""),
+            rol=usuario.get("rol", ""),
+            entidad="anuncio",
+            entidad_id=anuncio_id,
+            resumen=f"Anuncio actualizado: {doc.get('titulo')}",
+        )
+        return _serializar_anuncio(doc)
+
+    tipo = datos.get("tipo") if datos.get("tipo") in TIPOS_ANUNCIO else "info"
+    audiencia = datos.get("audiencia") if datos.get("audiencia") in AUDIENCIAS_ANUNCIO else "todos"
+    doc = {
+        "titulo": normalizar_texto(str(datos["titulo"])),
+        "mensaje": str(datos["mensaje"]).strip(),
+        "tipo": tipo,
+        "audiencia": audiencia,
+        "activo": bool(datos.get("activo", True)),
+        "visto_por": [],
+        "creado_por": usuario.get("nombre", ""),
+        "creado_en": ahora,
+        "actualizado_en": ahora,
+    }
+    res = await db["anuncios_globales"].insert_one(doc)
+    doc["_id"] = res.inserted_id
+    await registrar(
+        "kb.crear",
+        usuario_id=usuario.get("_id"),
+        usuario_nombre=usuario.get("nombre", ""),
+        rol=usuario.get("rol", ""),
+        entidad="anuncio",
+        entidad_id=res.inserted_id,
+        resumen=f"Anuncio publicado: {doc['titulo']}",
+        despues={"titulo": doc["titulo"], "tipo": tipo, "audiencia": audiencia},
+    )
+    return _serializar_anuncio(doc)
+
+
+async def marcar_anuncio_visto(anuncio_id: ObjectId, *, usuario: dict[str, Any]) -> dict[str, Any]:
+    uid = usuario.get("_id")
+    if uid:
+        await get_db()["anuncios_globales"].update_one(
+            {"_id": anuncio_id}, {"$addToSet": {"visto_por": uid}}
+        )
+    return {"ok": True}
+
+
+async def eliminar_anuncio(anuncio_id: ObjectId, *, usuario: dict[str, Any]) -> None:
+    doc = await get_db()["anuncios_globales"].find_one({"_id": anuncio_id})
+    await get_db()["anuncios_globales"].delete_one({"_id": anuncio_id})
+    await registrar(
+        "kb.eliminar",
+        usuario_id=usuario.get("_id"),
+        usuario_nombre=usuario.get("nombre", ""),
+        rol=usuario.get("rol", ""),
+        entidad="anuncio",
+        entidad_id=anuncio_id,
+        resultado="eliminado",
+        resumen=f"Anuncio eliminado: {doc.get('titulo') if doc else ''}".strip(),
+    )

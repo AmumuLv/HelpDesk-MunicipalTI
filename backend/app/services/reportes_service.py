@@ -62,6 +62,11 @@ async def preparar_filtros(tipo: str, originales: dict[str, Any]) -> dict[str, A
         filtros['_zona_nombre'] = zona['nombre']
     if oficina:
         filtros['_oficina_nombre'] = oficina['nombre']
+    persona_id = filtros.get('usuario_id') or filtros.get('responsable_id')
+    if persona_id:
+        persona = await db['usuarios'].find_one({'_id': persona_id}, {'nombre': 1})
+        if persona and persona.get('nombre'):
+            filtros['_usuario_nombre'] = persona['nombre']
     return filtros
 
 
@@ -83,11 +88,13 @@ def texto_filtros(filtros: dict[str, Any], *, inventario: bool = False) -> str:
         partes.append('Todo el historial' if not filtros.get('periodo') else f"Periodo: {filtros['periodo']}")
     partes.append(f"Zona: {filtros.get('_zona_nombre') or 'todas'}")
     partes.append(f"Oficina: {filtros.get('_oficina_nombre') or 'todas'}")
+    if filtros.get('_usuario_nombre'):
+        partes.append(f"Usuario: {filtros['_usuario_nombre']}")
     if filtros.get('fecha_por') == 'cierre':
         partes.append('Fecha de cierre')
     if filtros.get('solo_abiertos'):
         partes.append('Solo abiertos')
-    for campo, etiqueta in (('estado', 'Estado'), ('categoria', 'Categoría'), ('tipo', 'Tipo'), ('accion', 'Acción')):
+    for campo, etiqueta in (('estado', 'Estado'), ('prioridad', 'Prioridad'), ('categoria', 'Categoría'), ('tipo', 'Tipo'), ('accion', 'Acción')):
         if filtros.get(campo):
             valor = filtros[campo]
             texto = ', '.join(valor) if isinstance(valor, list) else valor
@@ -122,38 +129,67 @@ async def tickets(filtros: dict[str, Any], formato: str, usuario: dict[str, Any]
             'Zona': i.get('zona_nombre') or 'Sin zona', 'Oficina': i.get('oficina_nombre') or 'Sin oficina',
             'Tipo de equipo': i.get('activo_tipo') or equipo.get('tipo') or 'Sin equipo registrado',
             'Equipo': i.get('activo_nombre') or equipo.get('nombre_equipo') or 'Sin equipo vinculado',
-            'Código patrimonial': equipo.get('codigo_patrimonial') or 'Sin código', 'Conjunto': i.get('conjunto_nombre'),
+            'Código patrimonial': equipo.get('codigo_patrimonial') or 'Sin código',
+            'Conjunto': i.get('conjunto_nombre') or 'Sin conjunto',
             'Estado': pdf_service.ETIQUETAS_ESTADO.get(i.get('estado'), i.get('estado')),
             'Prioridad': pdf_service.ETIQUETAS_PRIORIDAD.get(i.get('prioridad'), i.get('prioridad')),
-            'Categoría': i.get('categoria'), 'Problema': i.get('tipo_problema'),
-            'Persona afectada': i.get('afectado_nombre'), 'Reportado por': i.get('reportante_nombre'),
+            'Categoría': i.get('categoria') or 'Sin clasificar',
+            'Problema': i.get('tipo_problema') or 'Sin especificar',
+            'Diagnóstico / Solución': i.get('diagnostico_causa') or i.get('solucion') or 'Sin registrar',
+            'Persona afectada': i.get('afectado_nombre') or 'No indicada',
+            'Reportado por': i.get('reportante_nombre') or 'No indicado',
             'Técnico': i.get('tecnico_nombre') or 'Sin asignar',
             'Creado': valor_excel(i.get('creado_en')),
             'Cerrado': valor_excel(i.get('cerrado_en') or i.get('resuelto_en')) if i.get('estado') in ESTADOS_CERRADOS else None,
             'Resolución': pdf_service._formatear_minutos(i.get('tiempo_resolucion_min')),
             'Resolución (min)': i.get('tiempo_resolucion_min'),
-            'Incumplió SLA': 'Sí' if i.get('sla_incumplido') else 'No', 'Satisfacción (1–5)': i.get('satisfaccion'),
+            'Reaperturas': i.get('reaperturas') or 0,
+            'Incumplió SLA': 'Sí' if i.get('sla_incumplido') else 'No',
+            'Satisfacción (1–5)': i.get('satisfaccion'),
         }
         if incluir_notas:
             fila['Notas internas'] = '\n'.join(notas[i['_id']])
         filas.append(fila)
-    columnas = ['Ticket', 'Asunto', 'Zona', 'Oficina', 'Tipo de equipo', 'Equipo', 'Código patrimonial', 'Conjunto', 'Estado', 'Prioridad', 'Categoría', 'Problema', 'Persona afectada', 'Reportado por', 'Técnico', 'Creado', 'Cerrado', 'Resolución', 'Resolución (min)', 'Incumplió SLA', 'Satisfacción (1–5)']
+    columnas = [
+        'Ticket', 'Asunto', 'Zona', 'Oficina', 'Tipo de equipo', 'Equipo', 'Código patrimonial', 'Conjunto',
+        'Estado', 'Prioridad', 'Categoría', 'Problema', 'Diagnóstico / Solución',
+        'Persona afectada', 'Reportado por', 'Técnico', 'Creado', 'Cerrado',
+        'Resolución', 'Resolución (min)', 'Reaperturas', 'Incumplió SLA', 'Satisfacción (1–5)',
+    ]
     if incluir_notas:
         columnas.append('Notas internas')
-    if formato != 'pdf':
+    total = len(items)
+    cerrados = sum(i.get('estado') in ESTADOS_CERRADOS for i in items)
+    abiertos = total - cerrados
+    sla_vencidos = sum(bool(i.get('sla_incumplido')) for i in items)
+    cumplimiento_sla = f'{round(((total - sla_vencidos) / total) * 100)}%' if total else '—'
+    valoraciones = [i['satisfaccion'] for i in items if isinstance(i.get('satisfaccion'), (int, float))]
+    satisfaccion_media = f'{sum(valoraciones) / len(valoraciones):.1f} / 5' if valoraciones else 'Sin valoraciones'
+    if formato == 'csv':
         return await run_in_threadpool(archivo_tabular, filas, columnas, formato, 'Tickets')
+    if formato == 'excel':
+        resumen_filas = [
+            {'Indicador': 'Total de tickets', 'Valor': total, 'Detalle': texto_filtros(filtros)},
+            {'Indicador': 'Cerrados', 'Valor': cerrados, 'Detalle': f'{round((cerrados / total) * 100)}% del total' if total else '0%'},
+            {'Indicador': 'Abiertos', 'Valor': abiertos, 'Detalle': f'{round((abiertos / total) * 100)}% del total' if total else '0%'},
+            {'Indicador': 'Cumplimiento SLA', 'Valor': cumplimiento_sla, 'Detalle': f'{sla_vencidos} ticket(s) fuera de plazo'},
+            {'Indicador': 'Satisfacción promedio', 'Valor': satisfaccion_media, 'Detalle': f'{len(valoraciones)} encuesta(s) respondida(s)'},
+        ]
+        hojas = {'Tickets': filas, 'Resumen': resumen_filas}
+        titulos = {'Tickets': columnas, 'Resumen': ['Indicador', 'Valor', 'Detalle']}
+        return await run_in_threadpool(excel_service.escribir_tablas, hojas, titulos)
     tablas = [{
         'titulo': 'Detalle completo de tickets',
         'cabeceras': ['Ticket / asunto', 'Equipo', 'Zona / oficina', 'Persona / técnico', 'Estado / prioridad', 'Fechas', 'Tiempo'],
         'anchos': [20, 18, 17, 15, 10, 12, 8],
-        'filas': [[f"{f['Ticket']}\n{f['Asunto']}", f"{f['Tipo de equipo']}\n{f['Equipo']}\nPatrimonio: {f['Código patrimonial']}", f"{f['Zona']}\n{f['Oficina']}", f"{f['Persona afectada'] or 'Sin persona'}\nTI: {f['Técnico']}", f"{f['Estado']}\n{f['Prioridad']}", f"Alta: {pdf_service._formatear_fecha(f['Creado']).split(' ')[0]}\nCierre: {pdf_service._formatear_fecha(f['Cerrado']).split(' ')[0]}", f['Resolución']] for f in filas],
+        'filas': [[f"{f['Ticket']}\n{f['Asunto']}", f"{f['Tipo de equipo']}\n{f['Equipo']}\nPatrimonio: {f['Código patrimonial']}", f"{f['Zona']}\n{f['Oficina']}", f"{f['Persona afectada']}\nTI: {f['Técnico']}", f"{f['Estado']}\n{f['Prioridad']}", f"Alta: {pdf_service._formatear_fecha(f['Creado']).split(' ')[0]}\nCierre: {pdf_service._formatear_fecha(f['Cerrado']).split(' ')[0]}", f['Resolución']] for f in filas],
         'vacio': 'No hay tickets que cumplan los filtros.',
     }]
     if incluir_notas:
         tablas.append({'titulo': 'Notas internas · uso exclusivo del equipo TI', 'cabeceras': ['Ticket', 'Notas'], 'anchos': [20, 80],
                        'filas': [[f['Ticket'], f['Notas internas']] for f in filas if f['Notas internas']]})
     return await pdf_service.informe_consolidado(titulo='Informe de tickets', subtitulo=('Casos cerrados en el periodo indicado' if filtros.get('fecha_por') == 'cierre' else 'Casos creados en el periodo indicado'),
-        kpis=[('Total', len(items)), ('Cerrados', sum(i.get('estado') in ESTADOS_CERRADOS for i in items)), ('Abiertos', sum(i.get('estado') not in ESTADOS_CERRADOS for i in items))],
+        kpis=[('Total de tickets', total), ('Cerrados', cerrados), ('Abiertos', abiertos), ('Cumplimiento SLA', cumplimiento_sla)],
         tablas=tablas, filtros_texto=texto_filtros(filtros), generado_por=usuario.get('nombre', ''))
 
 

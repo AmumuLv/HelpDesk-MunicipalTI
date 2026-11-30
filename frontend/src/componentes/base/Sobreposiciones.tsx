@@ -50,31 +50,38 @@ export function DialogModal({
         <Dialog.Content
           onCloseAutoFocus={restaurarFoco ? evento => { evento.preventDefault(); restaurarFoco() } : undefined}
           className={cn(
-            'fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col',
+            'fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden',
             'rounded-[var(--radius-panel)] border border-border bg-surface shadow-dialogo',
             ancho,
             className,
           )}
         >
-          <header className="flex items-start justify-between gap-4 border-b border-border p-4 sm:p-5 bg-surface-2">
+          <header
+            className="flex items-start justify-between gap-4 border-b-2 border-[#F5C451] px-4 py-3.5 sm:px-5 sm:py-4"
+            style={{ backgroundColor: 'var(--t-nav)', color: 'var(--t-nav-texto)' }}
+          >
             <div className="min-w-0">
-              <Dialog.Title className="text-lg font-semibold text-foreground">{titulo}</Dialog.Title>
+              <Dialog.Title className="text-lg font-bold tracking-tight text-white">{titulo}</Dialog.Title>
               {descripcion ? (
                 <Dialog.Description asChild>
-                  <div className="mt-0.5 text-sm text-muted-foreground">{descripcion}</div>
+                  <div className="mt-0.5 text-sm" style={{ color: 'var(--t-nav-texto-2)' }}>{descripcion}</div>
                 </Dialog.Description>
               ) : null}
             </div>
             <Dialog.Close asChild>
-              <Button variante="fantasma" soloIcono tamano="sm" aria-label="Cerrar">
-                <X size={18} aria-hidden="true" />
-              </Button>
+              <button
+                type="button"
+                aria-label="Cerrar"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20"
+              >
+                <X size={17} aria-hidden="true" />
+              </button>
             </Dialog.Close>
           </header>
 
           <div className="sin-barra max-h-[65vh] min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">{children}</div>
 
-          {pie ? <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-border p-4 sm:p-5 bg-surface-2">{pie}</footer> : null}
+          {pie ? <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border bg-surface-2 px-4 py-3.5 sm:px-5">{pie}</footer> : null}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -183,25 +190,33 @@ export function Sheet({
           }}
           className={cn(
             'fixed inset-y-0 z-50 flex w-full flex-col border-border bg-surface shadow-dialogo',
-            'sm:data-[state=open]:animate-in sm:data-[state=open]:slide-in-from-right',
-            lado === 'derecha' ? 'border-l' : 'border-r',
+            lado === 'derecha'
+              ? 'right-0 border-l sm:data-[state=open]:animate-in sm:data-[state=open]:slide-in-from-right'
+              : 'left-0 border-r sm:data-[state=open]:animate-in sm:data-[state=open]:slide-in-from-left',
             medidas,
             className,
           )}
         >
-          <header className="flex items-start justify-between gap-4 border-b border-border p-4 bg-surface-2">
+          <header
+            className="flex items-start justify-between gap-4 border-b-2 border-[#F5C451] p-4"
+            style={{ backgroundColor: 'var(--t-nav)', color: 'var(--t-nav-texto)' }}
+          >
             <div className="min-w-0">
-              <Dialog.Title className="text-lg font-semibold text-foreground">{titulo}</Dialog.Title>
+              <Dialog.Title className="text-lg font-bold tracking-tight text-white">{titulo}</Dialog.Title>
               {descripcion ? (
                 <Dialog.Description asChild>
-                  <div className="mt-0.5 text-sm text-muted-foreground">{descripcion}</div>
+                  <div className="mt-0.5 text-sm" style={{ color: 'var(--t-nav-texto-2)' }}>{descripcion}</div>
                 </Dialog.Description>
               ) : null}
             </div>
             <Dialog.Close asChild>
-              <Button variante="fantasma" soloIcono tamano="sm" aria-label="Cerrar">
-                <X size={18} aria-hidden="true" />
-              </Button>
+              <button
+                type="button"
+                aria-label="Cerrar"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20"
+              >
+                <X size={17} aria-hidden="true" />
+              </button>
             </Dialog.Close>
           </header>
 

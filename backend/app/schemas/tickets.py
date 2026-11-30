@@ -344,6 +344,8 @@ class TicketActualizar(Base):
     prioridad: str | None = None
     activo_id: Id | None = None
     conjunto_id: Id | None = None
+    adjuntos_agregar: list[str] = Field(default_factory=list, max_length=10)
+    adjuntos_eliminar: list[str] = Field(default_factory=list, max_length=20)
 
     @field_validator("prioridad")
     @classmethod

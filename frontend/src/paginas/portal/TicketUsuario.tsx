@@ -6,27 +6,41 @@
  * de mensajes que nadie puede usar.
  */
 
-import { ArrowLeft, CheckCircle2, MessageSquare, Star } from 'lucide-react'
+import {
+  ArrowLeft,
+  BookOpen,
+  Building2,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  FileText,
+  Lightbulb,
+  MessageSquare,
+  Monitor,
+  Star,
+  UserRound,
+  Wrench,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router-dom'
 
 import { api, ErrorPeticion } from '../../api/cliente'
-import { useMensajesTicket, useTicket, useSugerenciaReporte, usePreferenciaIa } from '../../api/hooks'
+import { useMensajesTicket, usePreferenciaIa, useSugerenciaReporte, useTicket } from '../../api/hooks'
+import { useTiempoReal } from '../../api/tiempoReal'
 import type { CuerpoMensaje } from '../../api/tipos'
-import { EstadoReporte } from '../../componentes/dominio/EstadoReporte'
 import { Button } from '../../componentes/base/Button'
+import { ErrorState, Nota, PageHeader, SkeletonPanel } from '../../componentes/base/Estructura'
 import { ConfirmDialog } from '../../componentes/base/Sobreposiciones'
-import { ErrorState, Nota, PageHeader, Panel, SkeletonPanel } from '../../componentes/base/Estructura'
-import { FechasTicket } from '../../componentes/dominio/FechasTicket'
-import { fechaHora } from '../../dominio/formato'
+import { AdjuntosMensaje, CompositorMensaje } from '../../componentes/dominio/MultimediaChat'
+import { AvatarTecnicoDeTicket, EsperandoTecnicoCard, PerfilTecnicoTicket } from '../../componentes/dominio/PerfilTecnicoTicket'
+import { desdeHace, fechaCorta, fechaHora } from '../../dominio/formato'
+import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
 import { cn } from '../../lib/cn'
-import { useTiempoReal } from '../../api/tiempoReal'
-import { useAvisos } from '../../estado/useAvisos'
-import { AdjuntosMensaje, CompositorMensaje } from '../../componentes/dominio/MultimediaChat'
-import { AvatarTecnicoDeTicket, PerfilTecnicoTicket } from '../../componentes/dominio/PerfilTecnicoTicket'
-import { AvatarTecnico } from '../../componentes/dominio/AvatarTecnico'
 
 export function TicketUsuario() {
   const { id } = useParams<{ id: string }>()
@@ -40,18 +54,24 @@ export function TicketUsuario() {
   const preferencias = usePreferenciaIa()
   const recomendacionesActivas = Boolean(preferencias.data?.recomendaciones_visibles)
 
-  // El chat solo se pide si la API dice que este ticket lo tiene
   const ticketActual = ticket.data
-  const ayuda = useSugerenciaReporte({ tipo_problema: ticketActual?.tipo_problema ?? undefined, descripcion: ticketActual?.descripcion ?? undefined }, Boolean(ticketActual && recomendacionesActivas))
+  const ayuda = useSugerenciaReporte(
+    { tipo_problema: ticketActual?.tipo_problema ?? undefined, descripcion: ticketActual?.descripcion ?? undefined },
+    Boolean(ticketActual && recomendacionesActivas),
+  )
   const tieneChat = Boolean(ticketActual?.tiene_chat)
   useTiempoReal('ticket', id, tieneChat)
   const mensajes = useMensajesTicket(id, tieneChat)
   const cantidadMensajes = mensajes.data?.items.length ?? 0
   const recargarTicket = ticket.refetch
   const recargarMensajes = mensajes.refetch
+
   useEffect(() => {
-    if (listaMensajes.current && seguirMensajes.current) listaMensajes.current.scrollTop = listaMensajes.current.scrollHeight
+    if (listaMensajes.current && seguirMensajes.current) {
+      listaMensajes.current.scrollTop = listaMensajes.current.scrollHeight
+    }
   }, [cantidadMensajes])
+
   useEffect(() => {
     const temporizador = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return
@@ -63,10 +83,16 @@ export function TicketUsuario() {
 
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [verDetalle, setVerDetalle] = useState(false)
+  const [estrellaHover, setEstrellaHover] = useState<number | null>(null)
   const [valoracion, setValoracion] = useState<{ id: string; valor: number } | null>(null)
   const [valorando, setValorando] = useState(false)
   const bloqueoValoracion = useRef(false)
-  const calificacion = typeof ticketActual?.satisfaccion === 'number' ? ticketActual.satisfaccion : valoracion && valoracion.id === id ? valoracion.valor : null
+  const calificacion = typeof ticketActual?.satisfaccion === 'number'
+    ? ticketActual.satisfaccion
+    : valoracion && valoracion.id === id
+      ? valoracion.valor
+      : null
   const [confirmarReapertura, setConfirmarReapertura] = useState(false)
   const [reabriendo, setReabriendo] = useState(false)
 
@@ -74,6 +100,7 @@ export function TicketUsuario() {
     setMensaje('')
     setValoracion(null)
     setConfirmarReapertura(false)
+    setVerDetalle(false)
     seguirMensajes.current = true
   }, [id])
 
@@ -112,7 +139,10 @@ export function TicketUsuario() {
     } catch (fallo) {
       void ticket.refetch()
       avisos.desdeError(fallo)
-    } finally { bloqueoValoracion.current = false; setValorando(false) }
+    } finally {
+      bloqueoValoracion.current = false
+      setValorando(false)
+    }
   }
 
   const reabrir = async () => {
@@ -146,8 +176,24 @@ export function TicketUsuario() {
   const datos = ticket.data
   if (!datos) return null
 
+  const pasoActual = datos.estado === 'cerrado' ? 3 : datos.estado === 'nuevo' ? 1 : 2
+  const tituloEstado = datos.estado === 'cerrado'
+    ? 'Atención finalizada'
+    : datos.estado === 'en_espera'
+      ? 'En espera'
+      : datos.estado === 'en_progreso'
+        ? 'Técnico en atención'
+        : 'Reporte recibido'
+  const subtituloEstado = datos.estado === 'cerrado'
+    ? 'Tu incidencia fue cerrada por el equipo TI.'
+    : datos.estado === 'en_espera'
+      ? 'La atención está pausada momentáneamente. Te avisaremos al retomar.'
+      : datos.estado === 'en_progreso'
+        ? 'Un especialista TI está trabajando en tu caso.'
+        : 'Tu reporte llegó a soporte. En breve se asignará un técnico.'
+
   return (
-    <>
+    <div className="space-y-4 pb-6">
       <PageHeader
         titulo={datos.asunto}
         descripcion={datos.codigo}
@@ -158,123 +204,455 @@ export function TicketUsuario() {
         ]}
       />
 
-      {ubicacion.state?.reporteRecibido && datos.estado === 'nuevo' ? <div role="status" className="flex items-start gap-3 rounded-2xl border border-success-borde bg-success-soft p-4 text-success-strong"><CheckCircle2 size={24} className="shrink-0" /><div><p className="font-bold">Tu reporte fue enviado</p><p className="mt-1 text-sm">Código {datos.codigo}. Puedes agregar fotos, audio o más detalles en la conversación.</p></div></div> : null}
-      <EstadoReporte estado={datos.estado} seguimiento />
-      <FechasTicket ticket={datos} />
-
-      <details className="rounded-2xl border border-border bg-surface p-4">
-        <summary className="cursor-pointer font-semibold">Ver los datos de tu reporte</summary>
-        <div className="mt-3">
-        <p className="text-base whitespace-pre-line">{datos.descripcion}</p>
-        <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-            <Dato etiqueta="Solicitud" valor={datos.reporte_para === 'oficina' ? 'Para mi oficina' : datos.reporte_para === 'companero' ? 'Para un compañero' : 'Para mí'} />
-            <Dato etiqueta="Oficina" valor={datos.oficina_nombre ?? 'Sin oficina'} />
-            <Dato etiqueta="Equipo" valor={datos.activo_nombre ?? 'No indicado'} />
-        </dl>
+      {/* Aviso de envío exitoso */}
+      {ubicacion.state?.reporteRecibido && datos.estado === 'nuevo' ? (
+        <div role="status" className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3.5 text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white" aria-hidden="true">
+            <CheckCircle2 size={19} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold">¡Tu reporte fue enviado!</p>
+            <p className="text-xs opacity-90">
+              Código <strong className="font-mono">{datos.codigo}</strong> · Puedes enviar fotos o audios abajo en el chat.
+            </p>
+          </div>
         </div>
-      </details>
-
-      {recomendacionesActivas && ayuda.data?.disponible && ayuda.data.articulos?.length ? <aside className="rounded-xl border border-border bg-surface px-4 py-3" aria-label="Guías recomendadas"><p className="text-sm font-semibold">Guías que pueden ayudarte</p><ul className="mt-2 flex flex-col gap-2">{ayuda.data.articulos.slice(0, 3).map(articulo => <li key={articulo.id}><Link className="block truncate text-sm text-info-strong hover:underline" title={articulo.titulo} to={`/ayuda/${articulo.id}`}>{articulo.titulo}</Link></li>)}</ul></aside> : null}
-      {datos.tecnico_nombre ? (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"><span className="size-2 rounded-full bg-success" aria-hidden="true" /><span>Te atiende</span>{datos.tecnico_id ? <PerfilTecnicoTicket ticketId={id!} tecnicoId={datos.tecnico_id} nombre={datos.tecnico_nombre} tieneFoto={datos.tecnico_tiene_foto} /> : <strong>{datos.tecnico_nombre}</strong>}<span className="text-muted-foreground">· Soporte TI</span></div>
       ) : null}
 
-      {datos.estado === 'en_espera' ? <p className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning-strong">
-        La atención está en espera. Te avisaremos cuando el equipo TI retome la incidencia.
-      </p> : null}
-      {datos.nota_resolucion ? (
-        <Panel titulo={datos.resultado_cierre === 'sin_solucion' ? 'Último cierre sin solución' : <span className="flex items-center gap-2 text-success-strong"><CheckCircle2 size={23} />Resultado de la atención</span>}
-          className={datos.resultado_cierre === 'sin_solucion' ? 'border-warning-borde' : 'portal-resultado border-success-borde shadow-md'}>
-          <p className="break-words text-base leading-relaxed whitespace-pre-line">{datos.nota_resolucion}</p>
-        </Panel>
+      {/* ── Tarjeta unificada de seguimiento en vivo + fechas + detalles ── */}
+      <section className="overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-xs">
+        <div className="p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span
+                className={cn(
+                  'flex size-11 shrink-0 items-center justify-center rounded-2xl',
+                  datos.estado === 'cerrado'
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : datos.estado === 'en_espera'
+                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                      : 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300',
+                )}
+                aria-hidden="true"
+              >
+                {datos.estado === 'cerrado' ? <CheckCircle2 size={22} /> : datos.estado === 'en_progreso' ? <Wrench size={20} /> : <Clock size={21} />}
+              </span>
+              <div>
+                <h2 className="text-base font-extrabold text-foreground sm:text-lg">{tituloEstado}</h2>
+                <p className="text-xs text-muted-foreground sm:text-sm">{subtituloEstado}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Línea de progreso con 3 hitos claros */}
+          <ol aria-label="Progreso de tu reporte" className="mt-5 grid grid-cols-3 gap-2">
+            {[
+              { numero: 1, etiqueta: 'Recibido' },
+              { numero: 2, etiqueta: 'En atención' },
+              { numero: 3, etiqueta: 'Finalizado' },
+            ].map((etapa) => {
+              const completado = pasoActual > etapa.numero || (pasoActual === 3 && etapa.numero === 3)
+              const actual = pasoActual === etapa.numero && pasoActual < 3
+              return (
+                <li key={etapa.numero} className="flex flex-col gap-1.5">
+                  <div
+                    className={cn(
+                      'h-2 w-full rounded-full transition-colors',
+                      completado
+                        ? 'bg-emerald-500'
+                        : actual
+                          ? 'bg-primary'
+                          : 'bg-surface-2',
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1 text-xs font-bold',
+                      completado
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : actual
+                          ? 'text-primary-strong'
+                          : 'text-muted-foreground',
+                    )}
+                  >
+                    {completado ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : null}
+                    {etapa.etiqueta}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+
+        {/* Franja inferior limpia con fechas y botón para desplegar datos del reporte */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-surface-2/40 px-5 py-3 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar size={13} aria-hidden="true" />
+              <span>Creado: <strong className="font-semibold text-foreground">{fechaHora(datos.creado_en)}</strong></span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock size={13} aria-hidden="true" />
+              <span>{datos.estado === 'cerrado' && datos.cerrado_en ? `Cerrado ${desdeHace(datos.cerrado_en)}` : `Abierto ${desdeHace(datos.creado_en)}`}</span>
+            </span>
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={verDetalle}
+            onClick={() => setVerDetalle((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1 text-xs font-bold text-foreground transition-colors hover:border-primary/50 hover:text-primary-strong"
+          >
+            <FileText size={12} aria-hidden="true" />
+            <span>{verDetalle ? 'Ocultar detalle' : 'Ver mi reporte'}</span>
+            <ChevronDown size={13} className={cn('transition-transform', verDetalle && 'rotate-180')} aria-hidden="true" />
+          </button>
+        </div>
+
+        {verDetalle ? (
+          <div className="space-y-4 border-t border-border/70 bg-surface px-5 py-4">
+            <p className="whitespace-pre-line text-sm leading-relaxed text-foreground sm:text-base">
+              {datos.descripcion}
+            </p>
+            <dl className="grid grid-cols-1 gap-3 border-t border-border/60 pt-3.5 text-sm sm:grid-cols-3">
+              <Dato Icono={UserRound} etiqueta="Solicitud" valor={datos.reporte_para === 'oficina' ? 'Para mi oficina' : datos.reporte_para === 'companero' ? 'Para un compañero' : 'Para mí'} />
+              <Dato Icono={Building2} etiqueta="Oficina" valor={datos.oficina_nombre ?? 'Sin oficina'} />
+              <Dato Icono={Monitor} etiqueta="Equipo" valor={datos.activo_nombre ?? 'No indicado'} />
+            </dl>
+          </div>
+        ) : null}
+      </section>
+
+      {/* ── Presentación del técnico (estilo Rappi) o estado "Asignando técnico" ── */}
+      {datos.tecnico_nombre && datos.tecnico_id ? (
+        <PerfilTecnicoTicket
+          ticketId={id!}
+          tecnicoId={datos.tecnico_id}
+          nombre={datos.tecnico_nombre}
+          tieneFoto={datos.tecnico_tiene_foto}
+          cerrado={datos.estado === 'cerrado'}
+        />
+      ) : datos.tecnico_nombre ? (
+        <div className="flex items-center gap-2 rounded-2xl border border-border bg-surface px-4 py-3 text-sm">
+          <span className="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
+          <span>Te atiende <strong>{datos.tecnico_nombre}</strong> · Soporte TI</span>
+        </div>
+      ) : datos.estado !== 'cerrado' ? (
+        <EsperandoTecnicoCard />
       ) : null}
 
-      {/* El chat depende de una regla del backend, no de una condición de la vista */}
-      {tieneChat ? (
-        <Panel
-          titulo="Habla con soporte"
-          descripcion="Escribe, envía una foto o graba un audio. Las respuestas aparecerán aquí."
-          className="overflow-hidden rounded-2xl"
-        >
-          {mensajes.isError ? <ErrorState compacto mensaje="No pudimos cargar la conversación." alReintentar={() => void mensajes.refetch()} /> : null}
-          {mensajes.isPending ? <p role="status" className="py-4 text-sm text-muted-foreground">Cargando mensajes…</p> : null}
-          <ul ref={listaMensajes} aria-label="Mensajes con soporte" onScroll={() => { const lista = listaMensajes.current; if (lista) seguirMensajes.current = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 100 }} className="sin-barra flex max-h-[50vh] flex-col gap-3 overflow-y-auto overscroll-contain py-2">
-            {(mensajes.data?.items ?? []).map((item) => (
-              <li key={item.id} className={cn('max-w-[94%] break-words rounded-2xl border p-4 sm:max-w-[85%]', item.autor_id === sesion.usuario?.id ? 'self-end rounded-br-sm border-primary/20 bg-primary-soft' : 'self-start rounded-bl-sm border-border bg-surface-2')}>
-                <p className="flex flex-wrap items-center gap-2 text-sm">
-                  {item.autor_id && item.autor_id === sesion.usuario?.id
-                    ? <AvatarTecnico id={item.autor_id} nombre={item.autor_nombre} tieneFoto={item.autor_tiene_foto} tamano="sm" />
-                    : id && item.autor_id && item.autor_id === datos.tecnico_id && ['tecnico', 'administrador'].includes(item.autor_rol)
-                      ? <AvatarTecnicoDeTicket ticketId={id} tecnicoId={item.autor_id} nombre={item.autor_nombre} tieneFoto={item.autor_tiene_foto} />
-                      : null}
-                  <span className="font-semibold">{item.autor_id === sesion.usuario?.id ? 'Tú' : item.autor_nombre}</span>
-                  <span className="text-xs text-muted-foreground">{fechaHora(item.creado_en)}</span>
-                </p>
-                <p className="mt-1 break-words text-base whitespace-pre-line">{item.cuerpo}</p>
-                <AdjuntosMensaje adjuntos={item.adjuntos} />
+      {recomendacionesActivas && ayuda.data?.disponible && ayuda.data.articulos?.length ? (
+        <aside className="overflow-hidden rounded-2xl border border-emerald-200/80 bg-surface shadow-xs dark:border-emerald-900/50" aria-label="Guías recomendadas">
+          <div className="flex items-center gap-2.5 border-b border-emerald-100/90 bg-gradient-to-r from-emerald-50/80 via-surface to-surface px-4 py-3 dark:border-emerald-900/40 dark:from-emerald-950/35">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300" aria-hidden="true">
+              <Lightbulb size={16} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                Guías que pueden ayudarte
+              </p>
+              <p className="text-xs text-muted-foreground">Soluciones rápidas mientras te atiende soporte</p>
+            </div>
+          </div>
+          <ul className="divide-y divide-border/60">
+            {ayuda.data.articulos.slice(0, 3).map((articulo) => (
+              <li key={articulo.id}>
+                <Link
+                  className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20"
+                  title={articulo.titulo}
+                  to={`/ayuda/${articulo.id}`}
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-emerald-700 transition-colors group-hover:bg-emerald-100 dark:text-emerald-300 dark:group-hover:bg-emerald-900/60" aria-hidden="true">
+                    <BookOpen size={16} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-foreground group-hover:text-emerald-700 dark:group-hover:text-emerald-300">
+                      {articulo.titulo}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">Ver solución paso a paso</span>
+                  </div>
+                  <ChevronRight size={16} className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-700 dark:group-hover:text-emerald-300" aria-hidden="true" />
+                </Link>
               </li>
             ))}
+          </ul>
+        </aside>
+      ) : null}
+
+      {/* ── Resultado de la atención ── */}
+      {datos.nota_resolucion ? (
+        <section
+          aria-label={datos.resultado_cierre === 'sin_solucion' ? 'Último cierre sin solución' : 'Resultado de la atención'}
+          className={cn(
+            'overflow-hidden rounded-2xl border bg-surface shadow-sm',
+            datos.resultado_cierre === 'sin_solucion'
+              ? 'border-amber-300/80 dark:border-amber-800/70'
+              : 'portal-resultado border-emerald-300/80 dark:border-emerald-800/70',
+          )}
+        >
+          <header
+            className={cn(
+              'flex flex-wrap items-center justify-between gap-2.5 border-b px-4 py-3',
+              datos.resultado_cierre === 'sin_solucion'
+                ? 'border-amber-200/80 bg-gradient-to-r from-amber-50 via-amber-50/60 to-transparent dark:border-amber-800/60 dark:from-amber-950/50'
+                : 'border-emerald-200/80 bg-gradient-to-r from-emerald-50 via-emerald-50/60 to-transparent dark:border-emerald-800/60 dark:from-emerald-950/50',
+            )}
+          >
+            <div className="flex items-center gap-2.5">
+              <span
+                className={cn(
+                  'grid size-9 shrink-0 place-items-center rounded-xl',
+                  datos.resultado_cierre === 'sin_solucion'
+                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300'
+                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300',
+                )}
+                aria-hidden="true"
+              >
+                <CheckCircle2 size={18} />
+              </span>
+              <div>
+                <h2 className="text-sm font-bold text-foreground">
+                  {datos.resultado_cierre === 'sin_solucion' ? 'Último cierre sin solución' : 'Resultado de la atención'}
+                </h2>
+                <p className="text-xs text-muted-foreground">Respuesta final registrada por el equipo TI.</p>
+              </div>
+            </div>
+            <span
+              className={cn(
+                'inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold',
+                datos.resultado_cierre === 'sin_solucion'
+                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+                  : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200',
+              )}
+            >
+              {datos.resultado_cierre === 'sin_solucion' ? 'Sin solución' : 'Finalizado'}
+            </span>
+          </header>
+          <div className="p-4">
+            <div
+              className={cn(
+                'rounded-xl border border-border/80 border-l-4 bg-surface-2/50 p-3.5',
+                datos.resultado_cierre === 'sin_solucion' ? 'border-l-amber-500' : 'border-l-emerald-500',
+              )}
+            >
+              <p className="break-words whitespace-pre-line text-base leading-relaxed text-foreground">
+                {datos.nota_resolucion}
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* ── Conversación con soporte (diseño moderno estilo mensajería) ── */}
+      {tieneChat ? (
+        <section className="overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-xs">
+          <header className="flex items-center justify-between gap-3 border-b border-border/80 bg-surface px-4 py-3.5 sm:px-5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300" aria-hidden="true">
+                <MessageSquare size={18} />
+              </span>
+              <div>
+                <h2 className="text-sm font-extrabold text-foreground">Habla con soporte</h2>
+                <p className="text-xs text-muted-foreground">Escribe, envía fotos o graba un audio directo al técnico.</p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              En vivo
+            </span>
+          </header>
+
+          {mensajes.isError ? (
+            <div className="p-4">
+              <ErrorState compacto mensaje="No pudimos cargar la conversación." alReintentar={() => void mensajes.refetch()} />
+            </div>
+          ) : null}
+
+          <ul
+            ref={listaMensajes}
+            aria-label="Mensajes con soporte"
+            onScroll={() => {
+              const lista = listaMensajes.current
+              if (lista) seguirMensajes.current = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 100
+            }}
+            className="sin-barra flex max-h-[52vh] min-h-52 flex-col gap-1.5 overflow-y-auto overscroll-contain bg-slate-50/80 px-4 py-4 dark:bg-slate-950/40 sm:px-5"
+          >
+            {mensajes.isPending ? (
+              <li role="status" className="my-auto py-6 text-center text-sm text-muted-foreground">Cargando mensajes…</li>
+            ) : null}
+
+            {(mensajes.data?.items ?? []).map((item, idx, arr) => {
+              const propio = item.autor_id === sesion.usuario?.id
+              const anterior = idx > 0 ? arr[idx - 1] : null
+              const diaActual = etiquetaDiaChat(item.creado_en)
+              const diaAnterior = anterior ? etiquetaDiaChat(anterior.creado_en) : null
+              const mostrarDia = diaActual !== diaAnterior
+              const mismoAutor = !mostrarDia && anterior?.autor_id === item.autor_id
+              const esSoporte = ['tecnico', 'administrador'].includes(item.autor_rol)
+
+              return (
+                <li key={item.id} className={cn('flex flex-col', !mismoAutor && idx > 0 && 'mt-2.5')}>
+                  {mostrarDia ? (
+                    <div className="my-2 flex justify-center">
+                      <span className="rounded-full border border-border/70 bg-surface px-3 py-0.5 text-[11px] font-semibold text-muted-foreground shadow-2xs">
+                        {diaActual}
+                      </span>
+                    </div>
+                  ) : null}
+
+                  <div className={cn('flex items-end gap-2', propio ? 'justify-end' : 'justify-start')}>
+                    {!propio ? (
+                      <div className="w-8 shrink-0">
+                        {!mismoAutor && id && item.autor_id && item.autor_id === datos.tecnico_id && esSoporte ? (
+                          <AvatarTecnicoDeTicket
+                            ticketId={id}
+                            tecnicoId={item.autor_id}
+                            nombre={item.autor_nombre}
+                            tieneFoto={item.autor_tiene_foto}
+                          />
+                        ) : null}
+                      </div>
+                    ) : null}
+
+                    <div className={cn('flex max-w-[84%] flex-col sm:max-w-[78%]', propio ? 'items-end' : 'items-start')}>
+                      {!mismoAutor && !propio ? (
+                        <div className="mb-1 flex flex-wrap items-center gap-1.5 px-1 text-xs">
+                          <span className="font-bold text-foreground">{item.autor_nombre}</span>
+                          {esSoporte ? (
+                            <span className="rounded-full bg-blue-100 px-2 py-0.2 text-[10px] font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                              Soporte TI
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+
+                      <div
+                        className={cn(
+                          'min-w-0 break-words px-3.5 py-2.5 shadow-2xs',
+                          propio
+                            ? 'rounded-2xl rounded-br-sm bg-blue-600 text-white'
+                            : 'rounded-2xl rounded-bl-sm border border-border/80 bg-surface text-foreground',
+                        )}
+                      >
+                        {item.cuerpo ? (
+                          <p className="whitespace-pre-line text-sm leading-relaxed sm:text-[15px]">{item.cuerpo}</p>
+                        ) : null}
+                        <AdjuntosMensaje adjuntos={item.adjuntos} propio={propio} />
+                        <div className={cn('mt-1 flex justify-end text-[10.5px]', propio ? 'text-blue-100/85' : 'text-muted-foreground')}>
+                          <span>{horaCortaChat(item.creado_en)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+
             {!mensajes.isPending && !mensajes.isError && cantidadMensajes === 0 ? (
-              <li className="py-6 text-center text-sm text-muted-foreground">
-                Tu reporte ya llegó. Si quieres agregar algo, escríbelo aquí; no hace falta reportarlo de nuevo.
+              <li className="my-auto flex flex-col items-center justify-center py-8 text-center">
+                <span className="flex size-11 items-center justify-center rounded-2xl bg-surface text-primary-strong shadow-xs" aria-hidden="true">
+                  <MessageSquare size={20} />
+                </span>
+                <p className="mt-2.5 text-sm font-semibold text-foreground">Tu reporte ya llegó a soporte</p>
+                <p className="mt-0.5 max-w-xs text-xs text-muted-foreground">
+                  Si quieres agregar una foto, audio o más detalles, escríbelos aquí abajo.
+                </p>
               </li>
             ) : null}
           </ul>
 
-          <div className="mt-3 flex flex-col gap-2">
-            <CompositorMensaje key={id} valor={mensaje} alCambiar={setMensaje} cargando={enviando} onEnviar={enviar} textoEnviar="Enviar a soporte" />
+          <div className="border-t border-border/80 bg-surface p-3.5 sm:p-4">
+            <CompositorMensaje key={id} valor={mensaje} alCambiar={setMensaje} cargando={enviando} onEnviar={enviar} textoEnviar="Enviar" />
           </div>
-        </Panel>
+        </section>
       ) : (
         <Nota tono="info" titulo="Este ticket no tiene conversación" icono={<MessageSquare size={16} aria-hidden="true" />}>
-          Lo registró el equipo TI directamente, así que no hay un canal de chat. El seguimiento está en su estado y
-          solución.
+          Lo registró el equipo TI directamente, así que no hay un canal de chat. El seguimiento está en su estado y solución.
         </Nota>
       )}
 
+      {/* ── Valoración interactiva al cerrar ── */}
       {datos.estado === 'cerrado' ? (
-        <Panel titulo="Valorar la atención" descripcion="Tu respuesta ayuda a mejorar el servicio">
-          <Button variante="secundario" onClick={() => setConfirmarReapertura(true)}>
-            El problema continúa
-          </Button>
-          <div className="flex flex-wrap items-center gap-2" aria-busy={valorando}>
-            {[1, 2, 3, 4, 5].map((estrella) => (
-              <button
-                key={estrella}
-                type="button"
-                onClick={() => void valorar(estrella)}
-                aria-label={`Valorar con ${estrella} ${estrella === 1 ? 'estrella' : 'estrellas'}`}
-                aria-pressed={calificacion === estrella}
-                disabled={valorando || Boolean(calificacion)}
-                className="flex size-11 items-center justify-center rounded-lg hover:bg-muted disabled:cursor-default"
-              >
-                <Star
-                  size={22}
-                  aria-hidden="true"
-                  className={calificacion && estrella <= calificacion ? 'text-warning-strong' : 'text-muted-foreground'}
-                  fill={calificacion && estrella <= calificacion ? 'currentColor' : 'none'}
-                />
-              </button>
-            ))}
-            {valorando ? <span role="status" className="text-sm text-muted-foreground">Guardando calificación…</span> : null}
-            {calificacion ? (
-              <span className="flex items-center gap-1.5 text-sm font-semibold text-success-strong">
-                <CheckCircle2 size={16} aria-hidden="true" />
-                Calificación guardada: {calificacion}/5
-              </span>
-            ) : null}
+        <section className="overflow-hidden rounded-2xl border border-amber-200/80 bg-surface shadow-xs dark:border-amber-900/50">
+          <div className="bg-gradient-to-b from-amber-50/75 via-surface to-surface px-5 pt-5 pb-4 text-center dark:from-amber-950/30 dark:via-surface">
+            <span className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 shadow-xs dark:bg-amber-900/60 dark:text-amber-300" aria-hidden="true">
+              <Star size={22} className="fill-amber-400 text-amber-500" />
+            </span>
+            <h2 className="mt-3 text-base font-extrabold text-foreground sm:text-lg">
+              ¿Cómo te fue con la atención?
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+              Tu calificación aparece en el perfil del especialista.
+            </p>
+
+            <div
+              className="mt-4 flex items-center justify-center gap-1.5 sm:gap-2"
+              aria-busy={valorando}
+              onMouseLeave={() => setEstrellaHover(null)}
+            >
+              {[1, 2, 3, 4, 5].map((estrella) => {
+                const iluminada = calificacion ? estrella <= calificacion : estrellaHover !== null && estrella <= estrellaHover
+                return (
+                  <button
+                    key={estrella}
+                    type="button"
+                    onMouseEnter={() => { if (!calificacion) setEstrellaHover(estrella) }}
+                    onClick={() => void valorar(estrella)}
+                    aria-label={`Valorar con ${estrella} ${estrella === 1 ? 'estrella' : 'estrellas'}`}
+                    aria-pressed={calificacion === estrella}
+                    disabled={valorando || Boolean(calificacion)}
+                    className={cn(
+                      'flex size-12 items-center justify-center rounded-2xl border transition-all hover:scale-110 active:scale-95 disabled:cursor-default disabled:hover:scale-100',
+                      iluminada
+                        ? 'border-amber-300/80 bg-amber-50 shadow-xs dark:border-amber-700/60 dark:bg-amber-950/50'
+                        : 'border-border/70 bg-surface hover:border-amber-300/70 hover:bg-amber-50/50 dark:hover:bg-amber-950/30',
+                    )}
+                  >
+                    <Star
+                      size={24}
+                      aria-hidden="true"
+                      className={iluminada ? 'text-amber-500' : 'text-muted-foreground/45'}
+                      fill={iluminada ? 'currentColor' : 'none'}
+                    />
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="mt-3 min-h-6">
+              {valorando ? (
+                <span role="status" className="text-xs font-medium text-muted-foreground">Guardando calificación…</span>
+              ) : calificacion ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/90 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  <CheckCircle2 size={14} aria-hidden="true" />
+                  ¡Gracias! Calificaste con {calificacion}/5 · {ETIQUETAS_CALIFICACION[calificacion - 1]}
+                </span>
+              ) : (
+                <span className="text-xs font-semibold text-amber-800/90 dark:text-amber-300/90">
+                  {estrellaHover ? ETIQUETAS_CALIFICACION[estrellaHover - 1] : 'Toca una estrella para calificar'}
+                </span>
+              )}
+            </div>
           </div>
-        </Panel>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-surface-2/40 px-5 py-3">
+            <span className="text-xs text-muted-foreground">¿El problema volvió a ocurrir?</span>
+            <Button variante="secundario" tamano="sm" onClick={() => setConfirmarReapertura(true)}>
+              El problema continúa
+            </Button>
+          </div>
+        </section>
       ) : null}
 
       <div>
         <Button asChild variante="secundario">
           <Link to="/mis-tickets" className="flex items-center gap-2">
             <ArrowLeft size={16} aria-hidden="true" />
-            Volver a mis avisos
+            Volver a mis reportes
           </Link>
         </Button>
       </div>
+
       <ConfirmDialog
         abierto={confirmarReapertura}
         alCerrar={() => setConfirmarReapertura(false)}
@@ -284,15 +662,45 @@ export function TicketUsuario() {
         textoConfirmar="Reabrir aviso"
         cargando={reabriendo}
       />
-    </>
+    </div>
   )
 }
 
-function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+const ETIQUETAS_CALIFICACION = ['Muy mala', 'Regular', 'Buena', 'Muy buena', '¡Excelente!']
+
+function horaCortaChat(valor: string): string {
+  const fecha = new Date(valor)
+  if (Number.isNaN(fecha.getTime())) return ''
+  return new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false }).format(fecha)
+}
+
+function etiquetaDiaChat(valor: string): string {
+  const fecha = new Date(valor)
+  if (Number.isNaN(fecha.getTime())) return ''
+  const hoy = new Date()
+  if (fecha.toDateString() === hoy.toDateString()) return 'Hoy'
+  const ayer = new Date(hoy)
+  ayer.setDate(hoy.getDate() - 1)
+  if (fecha.toDateString() === ayer.toDateString()) return 'Ayer'
+  return fechaCorta(valor)
+}
+
+function Dato({
+  Icono,
+  etiqueta,
+  valor,
+}: {
+  Icono: typeof UserRound
+  etiqueta: string
+  valor: string
+}) {
   return (
-    <div className="min-w-0">
-      <dt className="text-2xs text-muted-foreground uppercase">{etiqueta}</dt>
-      <dd className="truncate font-medium">{valor}</dd>
+    <div className="flex min-w-0 items-start gap-2.5">
+      <Icono size={15} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <div className="min-w-0">
+        <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{etiqueta}</dt>
+        <dd className="mt-0.5 break-words font-semibold text-foreground">{valor}</dd>
+      </div>
     </div>
   )
 }

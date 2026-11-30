@@ -17,6 +17,7 @@ import { AvatarCuenta } from '../dominio/AvatarCuenta'
 import { BotonTema } from '../base/BotonTema'
 import { LogoMesa } from '../base/LogoMesa'
 import { CampanaNotificaciones } from '../dominio/CampanaNotificaciones'
+import { AnuncioGlobalModal } from '../dominio/AnuncioGlobalModal'
 import { useTiempoReal } from '../../api/tiempoReal'
 
 const ICONOS = {
@@ -46,6 +47,7 @@ export function ShellPortal({ children }: { children: ReactNode }) {
           {/* La campana también en el portal: es quien reporta el problema quien
               recibe el aviso de que se tomó o resolvió su caso. */}
           <CampanaNotificaciones />
+          <AnuncioGlobalModal />
 
           <NavLink
             to="/perfil"
@@ -63,7 +65,7 @@ export function ShellPortal({ children }: { children: ReactNode }) {
         return <li key={entrada.clave}><NavLink data-destino={entrada.clave} to={entrada.ruta} end={entrada.ruta === '/'} className={({ isActive }) => cn('flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', isActive ? 'bg-primary-soft text-primary-strong' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}><Icono size={18} />{entrada.texto}</NavLink></li>
       })}</ul></nav>
 
-      <main className="mx-auto w-full max-w-5xl p-4 sm:p-6 md:p-8">
+      <main className="mx-auto w-full max-w-5xl px-4 pt-5 pb-24 sm:px-6 md:py-8">
         <div className="flex flex-col gap-6">{children}</div>
       </main>
 

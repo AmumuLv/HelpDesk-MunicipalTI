@@ -1,52 +1,108 @@
-import { ArrowRight, CircleAlert, Compass, Lightbulb, ShieldCheck, Sparkles } from 'lucide-react'
-import type { ReactNode } from 'react'
-import type { PanelAnalitica } from '../../api/tipos'
-import { fechaNumerica, numero } from '../../dominio/formato'
+import { ArrowRight, HelpCircle, Lightbulb } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+
 import { Button } from '../base/Button'
+import { PopoverSimple } from '../base/Sobreposiciones'
 
-export function GuiaIndicador({ titulo = 'Cómo interpretar este dato', significado, calculo, limite, pregunta, alPreguntar }: {
-  titulo?: string; significado: string; calculo: string; limite: string; pregunta?: string; alPreguntar?: (pregunta: string) => void
+/**
+ * Botón compacto de ayuda contextual (`?`) que abre un popover limpio sin
+ * ocupar espacio vertical debajo de cada tarjeta KPI o gráfico.
+ */
+export function GuiaIndicador({
+  titulo = 'Cómo interpretar este dato',
+  significado,
+  calculo,
+  limite,
+  pregunta,
+  alPreguntar,
+  discreto = false,
+  enFondoOscuro = false,
+}: {
+  titulo?: string
+  significado: string
+  calculo: string
+  limite: string
+  pregunta?: string
+  alPreguntar?: (pregunta: string) => void
+  /** En tarjetas KPI, muestra un botón circular compacto en lugar de una barra inferior. */
+  discreto?: boolean
+  /** Estilo claro sobre cabeceras de color azul institucional. */
+  enFondoOscuro?: boolean
 }) {
-  return <details className="analisis-explicacion"><summary><Lightbulb size={15} aria-hidden="true" />{titulo}</summary><dl>
-    <div><dt>En palabras sencillas</dt><dd>{significado}</dd></div>
-    <div><dt>Cómo se obtiene</dt><dd>{calculo}</dd></div>
-    <div><dt>Ten en cuenta</dt><dd>{limite}</dd></div>
-  </dl>{pregunta && alPreguntar ? <Button tamano="sm" icono={<ArrowRight size={14} />} onClick={() => alPreguntar(pregunta)}>Preguntar por este dato</Button> : null}</details>
+  const [abierto, setAbierto] = useState(false)
+
+  return (
+    <PopoverSimple
+      abierto={abierto}
+      alCambiar={setAbierto}
+      ancho="w-80"
+      alineado="end"
+      disparador={
+        <button
+          type="button"
+          aria-label={titulo}
+          title={titulo}
+          className={
+            discreto
+              ? 'inline-flex size-6 items-center justify-center rounded-full border border-border bg-surface text-muted-foreground transition-colors hover:border-primary/50 hover:bg-primary/10 hover:text-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+              : enFondoOscuro
+                ? 'inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60'
+                : 'inline-flex items-center gap-1 rounded-full border border-border bg-surface-2/80 px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-primary/50 hover:bg-primary/10 hover:text-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+          }
+        >
+          <HelpCircle size={13} aria-hidden="true" />
+          {!discreto ? <span>Guía</span> : null}
+        </button>
+      }
+      contenido={
+        <div className="space-y-2.5 text-xs">
+          <div className="flex items-center gap-1.5 border-b border-border pb-2 font-bold text-foreground">
+            <Lightbulb size={14} className="shrink-0 text-amber-500" aria-hidden="true" />
+            <span>{titulo}</span>
+          </div>
+          <dl className="space-y-2">
+            <div>
+              <dt className="font-bold text-foreground">En palabras sencillas</dt>
+              <dd className="mt-0.5 leading-relaxed text-muted-foreground">{significado}</dd>
+            </div>
+            <div>
+              <dt className="font-bold text-foreground">Cómo se obtiene</dt>
+              <dd className="mt-0.5 leading-relaxed text-muted-foreground">{calculo}</dd>
+            </div>
+            <div>
+              <dt className="font-bold text-foreground">Ten en cuenta</dt>
+              <dd className="mt-0.5 leading-relaxed text-muted-foreground">{limite}</dd>
+            </div>
+          </dl>
+          {pregunta && alPreguntar ? (
+            <div className="border-t border-border pt-2">
+              <Button
+                tamano="sm"
+                variante="secundario"
+                className="w-full justify-center"
+                icono={<ArrowRight size={13} />}
+                onClick={() => {
+                  setAbierto(false)
+                  alPreguntar(pregunta)
+                }}
+              >
+                Preguntar por este dato
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      }
+    />
+  )
 }
 
-export function BloqueLectura({ children, significado, calculo, limite }: { children: ReactNode; significado: string; calculo: string; limite: string }) {
-  return <div className="analisis-chart-group">{children}<GuiaIndicador titulo="Ayúdame a entender este gráfico" significado={significado} calculo={calculo} limite={limite} /></div>
-}
-
-export function ResumenLectura({ datos, alPreguntar }: { datos: PanelAnalitica; alPreguntar: (pregunta: string) => void }) {
-  const kpis = datos.kpis
-  const filas = datos.riesgo_sla_oficina?.items
-  const vencidos = filas?.reduce((suma, f) => suma + (f.vencidos ?? 0), 0)
-  const sinPlazo = filas?.reduce((suma, f) => suma + (f.sin_plazo ?? 0), 0)
-  const primera = datos.ranking_oficinas?.items?.[0]
-  const empates = primera ? datos.ranking_oficinas.items.filter(f => f.total === primera.total).length : 0
-  const total = kpis.tickets_analizados
-  const anterior = kpis.tickets_periodo_anterior
-  const cambio = anterior == null ? 'No hay una comparación anterior disponible.' : total === anterior
-    ? 'La cantidad se mantiene respecto al intervalo anterior.'
-    : `${numero(Math.abs(total - anterior))} tickets ${total > anterior ? 'más' : 'menos'} que en el intervalo anterior (${numero(anterior)}).`
-  return <section className="analisis-overview" aria-label="Lectura sencilla del servicio">
-    <div className="analisis-intro"><span className="analisis-emblema" aria-hidden="true"><Sparkles size={27} /></span><div><p className="analisis-kicker">CENTRO DE ANÁLISIS</p><h2>Primero entiende. Después decide.</h2><p>Una lectura de tus registros, con cifras que puedes comprobar.</p></div><Button icono={<ArrowRight size={16} />} onClick={() => alPreguntar('¿Puedes darme un resumen del servicio?')}>Consultar mis datos</Button></div>
-    <div className="analisis-reading-grid">
-      <article className="analisis-brief"><span className="analisis-step"><Compass size={19} aria-hidden="true" />Lo que está pasando</span>
-        <p className="analisis-lead"><strong>{numero(total)}</strong> tickets creados</p>
-        <p>Del {fechaNumerica(kpis.periodo.desde)} al {fechaNumerica(kpis.periodo.hasta)}.</p>
-        <p className="analisis-insight">{cambio}</p><small>Compara intervalos consecutivos de la misma duración. Más reportes no significa por sí solo peor atención.</small>
-        <Button variante="fantasma" tamano="sm" onClick={() => alPreguntar('¿Hay más tickets que en el periodo anterior?')}>Entender la comparación <ArrowRight size={14} aria-hidden="true" /></Button>
-      </article>
-      <article className={`analisis-brief ${vencidos ? 'analisis-brief-alert' : ''}`}><span className="analisis-step"><CircleAlert size={19} aria-hidden="true" />Qué revisar primero</span>
-        <p className="analisis-lead">{vencidos == null ? 'Sin información de plazos' : <><strong>{numero(vencidos)}</strong> {vencidos === 1 ? 'ticket vencido' : 'tickets vencidos'}</>}</p>
-        <p>Casos abiertos creados en las fechas elegidas.</p>
-        {sinPlazo ? <p className="analisis-insight">Hay {numero(sinPlazo)} abiertos sin fecha límite registrada. Revísalos por separado.</p> : null}
-        {primera ? <p className="analisis-insight">{empates > 1 ? `${numero(empates)} oficinas empatan con ${numero(primera.total)} tickets cada una.` : <>Mayor volumen: <strong>{primera.oficina}</strong>, con {numero(primera.total)} tickets.</>}</p> : <p className="analisis-insight">No hay oficinas con tickets para comparar.</p>}
-        <Button variante="fantasma" tamano="sm" onClick={() => alPreguntar('¿Qué tickets tienen el plazo vencido?')}>Revisar los plazos <ArrowRight size={14} aria-hidden="true" /></Button>
-      </article>
-    </div>
-    <div className="analisis-scope"><ShieldCheck size={16} aria-hidden="true" /><span>Datos del sistema · Tickets creados en el periodo · Equipos: historial de 12 meses donde se indica</span>{datos.actualizado_en ? <span>Actualizado: {new Date(datos.actualizado_en).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Lima' })}</span> : null}</div>
-  </section>
+export function BloqueLectura({
+  children,
+}: {
+  children: ReactNode
+  significado?: string
+  calculo?: string
+  limite?: string
+}) {
+  return <div className="analisis-chart-group min-w-0">{children}</div>
 }

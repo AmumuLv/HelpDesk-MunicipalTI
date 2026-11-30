@@ -485,7 +485,7 @@ async def buscar_global(texto: str, *, limite: int = 20, solo_activos: bool = Tr
         if busqueda := clave_oscura(texto):
             consulta["$or"].append({"nombre_busqueda": {"$regex": re.escape(busqueda)}})
     documentos = await (
-        db["usuarios"].find(consulta, {"nombre": 1, "email": 1, "oficina_id": 1, "oficina_nombre": 1, "zona_id": 1, "zona_nombre": 1, "activo": 1})
+        db["usuarios"].find(consulta, {"nombre": 1, "email": 1, "oficina_id": 1, "oficina_nombre": 1, "zona_id": 1, "zona_nombre": 1, "activo": 1, "foto": 1})
         .sort("nombre", 1)
         .limit(limite)
         .to_list(None)
@@ -498,6 +498,7 @@ async def buscar_global(texto: str, *, limite: int = 20, solo_activos: bool = Tr
             "email": d.get("email"),
             "oficina_nombre": d.get("oficina_nombre"),
             "zona_nombre": d.get("zona_nombre"),
+            "tiene_foto": bool(d.get("foto")),
             "es_registrado": True,
             "activo": bool(d.get("activo", True)),
         }
@@ -531,7 +532,26 @@ async def detalle(usuario_id: ObjectId) -> dict[str, Any]:
     salida = publico(usuario, con_preferencias=True)
     salida["id"] = usuario["_id"]
 
-    activos = await (db["activos"].find({"responsable_id": usuario_id}).to_list(None))
+    activos_propios = await (db["activos"].find({"responsable_id": usuario_id, "activo": {"$ne": False}}).to_list(None))
+    conjuntos_propios = {a["conjunto_id"] for a in activos_propios if a.get("conjunto_id")}
+    async for c in db["conjuntos"].find({"responsable_id": usuario_id, "activo": {"$ne": False}}, {"_id": 1}):
+        conjuntos_propios.add(c["_id"])
+    ids_propios = {a["_id"] for a in activos_propios}
+    hermanos_conjunto = (
+        await db["activos"]
+        .find(
+            {
+                "conjunto_id": {"$in": list(conjuntos_propios)},
+                "responsable_id": None,
+                "activo": {"$ne": False},
+                "_id": {"$nin": list(ids_propios)},
+            }
+        )
+        .to_list(None)
+        if conjuntos_propios
+        else []
+    )
+    activos = activos_propios + hermanos_conjunto
     from app.services.inventario_service import calcular_completitud
 
     equipos: list[dict[str, Any]] = []
@@ -586,6 +606,9 @@ async def detalle(usuario_id: ObjectId) -> dict[str, Any]:
     salida["horario"] = await horario_service.obtener_horario(usuario_id)
     salida["carga_actual"] = await db["tickets"].count_documents(
         {**vigentes, **relaciones["asignados"], "estado": {"$nin": list(ESTADOS_CERRADOS)}}
+    )
+    salida["tickets_resueltos"] = await db["tickets"].count_documents(
+        {**vigentes, **relaciones["asignados"], "estado": {"$in": list(ESTADOS_CERRADOS)}}
     )
     perfil = await db["tecnicos_perfil"].find_one({"usuario_id": usuario_id}) or {}
     salida["especiales"] = perfil.get("especialidades", []) or []
@@ -801,10 +824,21 @@ async def companeros_de_oficina(
         if busqueda := clave_oscura(texto):
             consulta["$or"].append({"nombre_busqueda": {"$regex": re.escape(busqueda)}})
     documentos = await (
-        db["usuarios"].find(consulta, {"nombre": 1}).sort("nombre", 1).limit(60).to_list(None)
+        db["usuarios"]
+        .find(consulta, {"nombre": 1, "cargo": 1, "rol": 1, "foto": 1})
+        .sort("nombre", 1)
+        .limit(60)
+        .to_list(None)
     )
     return [
-        {"id": d["_id"], "nombre": d.get("nombre", ""), "iniciales": iniciales(d.get("nombre", ""))}
+        {
+            "id": d["_id"],
+            "nombre": d.get("nombre", ""),
+            "iniciales": iniciales(d.get("nombre", "")),
+            "cargo": d.get("cargo"),
+            "rol": d.get("rol"),
+            "tiene_foto": bool((d.get("foto") or {}).get("archivo")),
+        }
         for d in documentos
     ]
 

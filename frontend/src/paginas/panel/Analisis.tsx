@@ -1,31 +1,50 @@
 /**
- * Análisis IA: dos pestañas y ninguna más.
+ * Análisis IA: dos pestañas claras — Paneles ejecutivos y Consultas de datos.
  *
- * «Paneles» muestra indicadores y el historial real de incidencias.
- * El historial por familia no se presenta como una predicción futura.
- *
- * «Asistente» es una conversación con fuentes. Si la ayuda avanzada no está
- * disponible, lo explica y conserva las funciones básicas.
+ * Presenta KPIs ejecutivos con guía compacta (`?`), el estado de entrenamiento de
+ * los 6 modelos locales de IA, señales DBSCAN / Isolation Forest y gráficos
+ * corporativos personalizados con iconos, etiquetas discretas de IA y tablas azules.
  */
 
-import { Activity, RefreshCw, ScanLine, ShieldCheck, Sparkles, Star, TicketCheck, Timer } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import {
+  Activity,
+  AlertTriangle,
+  BarChart3,
+  Building2,
+  Calendar,
+  Cpu,
+  MapPin,
+  MessageSquareText,
+  Monitor,
+  RefreshCw,
+  ScanLine,
+  ShieldCheck,
+  Star,
+  Tag,
+  Tags,
+  TicketCheck,
+  Timer,
+  TrendingUp,
+  UserRound,
+} from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { DataTable, Paginacion } from '../../componentes/dominio/DataTable'
 
 import type { PanelAnalitica } from '../../api/tipos'
 import { useEstadoIa, usePanelAnalitica, usePrediccionEquipos } from '../../api/hooks'
-import { AsistenteAnalisis } from '../../componentes/dominio/AsistenteAnalisis'
-import { KpiCard, KpiPorcentaje } from '../../componentes/dominio/KpiCard'
-import { BarrasCampos, ChartCard, GraficoLinea, SinDatos } from '../../componentes/graficos/Graficos'
-import { PrevencionAnalisis } from '../../componentes/dominio/PrevencionAnalisis'
-import { ContenidoTab, ErrorState, ListaTabs, Nota, PageHeader, Panel, SkeletonPanel, Tab, TabsPanel } from '../../componentes/base/Estructura'
 import { Button } from '../../componentes/base/Button'
-import { Select } from '../../componentes/base/Campo'
-import { duracionLegible, fechaNumerica, numero } from '../../dominio/formato'
-import { TEXTOS_IA } from '../../dominio/textos-ia'
+import { ErrorState, Nota, SkeletonPanel } from '../../componentes/base/Estructura'
+import { AsistenteAnalisis } from '../../componentes/dominio/AsistenteAnalisis'
+import { DataTable, Paginacion } from '../../componentes/dominio/DataTable'
+import { SelectorPeriodoRico } from '../../componentes/dominio/FiltrosRicos'
+import { IconoTipoEquipo } from '../../componentes/dominio/IconoTipoEquipo'
+import { KpiCard, KpiPorcentaje } from '../../componentes/dominio/KpiCard'
+import { GuiaIndicador } from '../../componentes/dominio/LecturaAnalisis'
+import { PrevencionAnalisis } from '../../componentes/dominio/PrevencionAnalisis'
+import { BarrasCampos, ChartCard, GraficoLinea, SinDatos, type TonoBarra } from '../../componentes/graficos/Graficos'
 import { MosaicoGraficos } from '../../componentes/graficos/MosaicoGraficos'
-import { BloqueLectura, GuiaIndicador, ResumenLectura } from '../../componentes/dominio/LecturaAnalisis'
+import { duracionLegible, fechaNumerica, numero } from '../../dominio/formato'
+import { cn } from '../../lib/cn'
 import './Analisis.css'
 
 const PERIODOS = [
@@ -42,13 +61,24 @@ export function Analisis() {
   const [parametros, setParametros] = useSearchParams()
   const pestana = parametros.get('tab') === 'asistente' ? 'asistente' : 'paneles'
   const periodo = PERIODOS.some((p) => p.valor === parametros.get('periodo')) ? parametros.get('periodo')! : '30d'
-  const cambiar = (clave: string, valor: string) => { const siguientes = new URLSearchParams(parametros); siguientes.set(clave, valor); setParametros(siguientes) }
-  const consultar = (pregunta: string) => { const siguientes = new URLSearchParams(parametros); siguientes.set('tab', 'asistente'); siguientes.set('pregunta', pregunta); siguientes.delete('conversacion'); setParametros(siguientes) }
+  const cambiar = (clave: string, valor: string) => {
+    const siguientes = new URLSearchParams(parametros)
+    siguientes.set(clave, valor)
+    setParametros(siguientes)
+  }
+  const consultar = (pregunta: string) => {
+    const siguientes = new URLSearchParams(parametros)
+    siguientes.set('tab', 'asistente')
+    siguientes.set('pregunta', pregunta)
+    siguientes.delete('conversacion')
+    setParametros(siguientes)
+  }
+
   const panel = usePanelAnalitica({ periodo })
   const prediccion = usePrediccionEquipos()
   const estadoIa = useEstadoIa()
   const [paginaConjuntos, setPaginaConjuntos] = useState(1)
-  const conjuntos = panel.data?.ranking_conjuntos?.items ?? []
+  const conjuntos = useMemo(() => panel.data?.ranking_conjuntos?.items ?? [], [panel.data?.ranking_conjuntos?.items])
 
   useEffect(() => {
     document.title = 'Análisis IA · Mesa de Ayuda TI'
@@ -57,156 +87,578 @@ export function Analisis() {
   const kpis = panel.data?.kpis
   const rango = kpis?.periodo
 
+  // Solo oficinas con al menos 1 SLA vencido, ordenadas de mayor a menor
+  const slaVencidosLimpios = useMemo(
+    () =>
+      (panel.data?.riesgo_sla_oficina?.items ?? [])
+        .filter((fila) => fila.vencidos > 0)
+        .sort((a, b) => b.vencidos - a.vencidos),
+    [panel.data?.riesgo_sla_oficina?.items],
+  )
 
-  const panelFamilias = (<BloqueLectura significado="Una familia es un tipo de dispositivo: laptop, monitor, impresora, etc." calculo="Equipos de ese tipo con al menos una incidencia ÷ equipos de ese tipo × 100. Varios tickets de un equipo cuentan una sola vez." limite="Usa los últimos doce meses, con independencia del periodo seleccionado. Un ticket de Hardware no confirma una avería física. La cantidad de tickets depende también de cuánto reportan los usuarios."><Panel titulo="Incidencias por familia de equipos" descripcion="Historial observado de incidencias en los últimos 12 meses.">
-            {prediccion.isPending ? <SkeletonPanel filas={3} /> : prediccion.isError ? <ErrorState compacto mensaje="No pudimos cargar el historial de equipos." alReintentar={() => void prediccion.refetch()} /> : !prediccion.data?.familias.length ? <SinDatos titulo="Sin equipos para analizar" descripcion="Registra equipos y vincula sus incidencias para consultar este historial." /> : <>
-              <BarrasCampos unidad="%" sufijo="%" maximo={100} anchoEtiqueta="w-2/5" datos={prediccion.data.familias.map((f) => ({ etiqueta: f.tipo || 'Sin tipo', valor: Math.round(f.tasa_falla * 1000) / 10, detalle: `${f.tickets_12m} tickets / ${f.activos} equipos` }))} pie="Porcentaje de equipos con al menos una incidencia. Varios tickets del mismo equipo cuentan una sola vez en este porcentaje." />
-              <p className="mt-3 text-xs text-muted-foreground">Consulta los equipos con incidencias antes de planificar su mantenimiento.</p>
-            </>}
-            {prediccion.data?.estado ? (
-              <p className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground">
-                {prediccion.data.estado === 'validado' ? 'Predicción validada (modelo). Consulta la estimación en la ficha de cada equipo.'
-                  : prediccion.data.estado === 'datos_insuficientes' ? 'Datos insuficientes para una predicción validada por equipo.' : 'El modelo de equipos aún no tiene una versión publicada y validada.'}
-              </p>
-            ) : null}
-          </Panel></BloqueLectura>)
+  // Unifica causas duplicadas (ej. "Internet / Red") y ordena de mayor a menor
+  const causasAgrupadas = useMemo(() => {
+    const mapa = new Map<string, { etiqueta: string; valor: number }>()
+    for (const fila of panel.data?.causas?.items ?? []) {
+      const etiqueta = etiquetaCausa(fila.categoria, fila.problema)
+      const clave = etiqueta.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+      const existente = mapa.get(clave)
+      if (existente) existente.valor += fila.total
+      else mapa.set(clave, { etiqueta, valor: fila.total })
+    }
+    return [...mapa.values()].sort((a, b) => b.valor - a.valor)
+  }, [panel.data?.causas?.items])
+
+  // Solo familias con incidencias registradas (> 0), ordenadas por tasa de incidencia
+  const familiasActivas = useMemo(
+    () =>
+      (prediccion.data?.familias ?? [])
+        .filter((f) => f.tickets_12m > 0)
+        .sort((a, b) => b.tasa_falla - a.tasa_falla || b.tickets_12m - a.tickets_12m),
+    [prediccion.data?.familias],
+  )
+
+  const hayProgramasEnConjuntos = useMemo(
+    () => conjuntos.some((c) => (c.programas ?? 0) > 0),
+    [conjuntos],
+  )
+
+  const panelFamilias = (
+    <ChartCard
+      titulo="Incidencias por familia de equipos"
+      descripcion="Historial observado de los últimos 12 meses por tipo de equipo."
+      icono={<Cpu size={16} className="text-violet-600 dark:text-violet-400" aria-hidden="true" />}
+      etiquetaIa="Regresión logística · 90d"
+      columnaEtiqueta="Familia de equipo"
+      acciones={
+        <GuiaIndicador
+          titulo="Incidencias por familia"
+          significado="Porcentaje de equipos de cada tipo que registraron al menos una incidencia en 12 meses."
+          calculo="Equipos con incidencia ÷ total de equipos de ese tipo × 100. Sirve como base para el modelo de Regresión logística."
+          limite="Un ticket no siempre implica daño físico; varias incidencias de un mismo equipo cuentan una sola vez."
+        />
+      }
+      tabla={(prediccion.data?.familias ?? []).map((f) => ({
+        etiqueta: f.tipo || 'Sin tipo',
+        valor: `${Math.round(f.tasa_falla * 1000) / 10}% (${f.tickets_12m} ${f.tickets_12m === 1 ? 'ticket' : 'tickets'} / ${f.activos} ${f.activos === 1 ? 'equipo' : 'equipos'})`,
+      }))}
+    >
+      {prediccion.isPending ? (
+        <SkeletonPanel filas={3} />
+      ) : prediccion.isError ? (
+        <ErrorState compacto mensaje="No pudimos cargar el historial de equipos." alReintentar={() => void prediccion.refetch()} />
+      ) : !familiasActivas.length ? (
+        <SinDatos
+          titulo="Sin incidencias vinculadas a equipos"
+          descripcion="Vincula tickets a equipos del inventario para consultar tasas por familia."
+        />
+      ) : (
+        <BarrasCampos
+          unidad="%"
+          sufijo="%"
+          maximo={100}
+          tono="warn"
+          anchoEtiqueta="w-2/5"
+          datos={familiasActivas.map((f) => ({
+            etiqueta: f.tipo || 'Sin tipo',
+            valor: Math.round(f.tasa_falla * 1000) / 10,
+            detalle: `${numero(f.tickets_12m)} ${f.tickets_12m === 1 ? 'ticket' : 'tickets'} / ${numero(f.activos)} ${f.activos === 1 ? 'equipo' : 'equipos'}`,
+            icono: <IconoTipoEquipo tipo={f.tipo} tamano={14} />,
+          }))}
+          pie={`Mostrando ${numero(familiasActivas.length)} familias con incidencias (el listado completo está en la tabla).`}
+        />
+      )}
+    </ChartCard>
+  )
 
   return (
     <div className="analisis-centro">
-      <PageHeader
-        titulo="Análisis IA"
-        descripcion="Entiende la atención, detecta qué revisar y consulta tus datos con explicaciones claras."
-        acciones={
-          <div className="flex flex-wrap items-end gap-2">
-          <Button icono={<RefreshCw size={15} />} disabled={panel.isFetching || prediccion.isFetching} onClick={() => { void panel.refetch(); void prediccion.refetch(); void estadoIa.refetch() }}>Actualizar datos</Button>
-          <Select
-            etiqueta="Periodo"
-            value={periodo}
-            onChange={(evento) => cambiar('periodo', evento.target.value)}
-            opciones={PERIODOS}
-          /></div>
-        }
-      />
-
-      <TabsPanel valor={pestana} alCambiar={(tab) => cambiar('tab', tab)} className="flex flex-col gap-4">
-        <ListaTabs>
-          <Tab valor="paneles">Paneles</Tab>
-          <Tab valor="asistente">Consultas de datos</Tab>
-        </ListaTabs>
-
-        <ContenidoTab valor="paneles" className="flex flex-col gap-4">
-          {estadoIa.data && !estadoIa.data.disponible ? (
-            <Nota tono="info" titulo="Ayuda automática limitada" icono={<Sparkles size={16} aria-hidden="true" />}>
-              <p>{TEXTOS_IA.basica}</p>
-            </Nota>
-          ) : null}
-
-          {panel.isPending ? <SkeletonPanel filas={6} /> : panel.isError ? <ErrorState mensaje="No pudimos cargar el análisis." detalle={panel.error.message} alReintentar={() => void panel.refetch()} /> : <>
-          {panel.data ? <ResumenLectura datos={panel.data} alPreguntar={consultar} /> : null}
-          <p className="text-xs text-muted-foreground">Periodo: {fechaNumerica(kpis?.periodo.desde)} — {fechaNumerica(kpis?.periodo.hasta)}. Tickets creados en estas fechas; se excluyen los eliminados.</p>
-          {kpis?.suficiente_datos === false ? (
-            <Nota tono="aviso" titulo="Datos insuficientes para este periodo">
-              <p>
-                Hay pocos tickets en {periodo === '30d' ? 'los últimos 30 días' : 'el periodo elegido'} para concluir
-                algo con confianza. Los recuentos siguen disponibles; las estimaciones requieren más historial.
-              </p>
-            </Nota>
-          ) : null}
-
-          <div className="analisis-section-title"><h2>Tu servicio en seis cifras</h2><p>Abre «Cómo interpretar» cuando necesites una explicación.</p></div>
-          <div className="analisis-indicators">
-            <div className="analisis-indicator"><KpiCard etiqueta="Tickets del periodo" valor={kpis?.tickets_analizados} icono={<Activity size={19} />} detalle="Reportes creados en las fechas elegidas." />
-              <GuiaIndicador significado="Cuántos reportes nuevos se registraron." calculo="Cuenta los tickets cuya fecha de creación está dentro del intervalo; excluye eliminados." limite="Una subida de reportes no demuestra que la atención haya empeorado." pregunta="¿Hay más tickets que en el periodo anterior?" alPreguntar={consultar} /></div>
-            <div className="analisis-indicator"><KpiCard etiqueta="Cerrados" valor={kpis?.cerrados} tono="exito" icono={<TicketCheck size={19} />} detalle="De los creados en el periodo, ya están cerrados." />
-              <GuiaIndicador significado="Cuántos de los tickets analizados terminaron su atención." calculo="Cuenta los tickets creados en el periodo que actualmente tienen estado cerrado; incluye el estado legado equivalente." limite="No cuenta todos los cierres hechos durante esas fechas si el ticket se creó antes." pregunta="¿Cuántos tickets están abiertos y cerrados?" alPreguntar={consultar} /></div>
-            <div className="analisis-indicator"><KpiCard etiqueta="Tiempo medio de resolución" valor={kpis?.tiempo_medio_resolucion_min == null ? 'Sin datos' : duracionLegible(kpis.tiempo_medio_resolucion_min)} icono={<Timer size={19} />} detalle={kpis?.muestras_tiempo != null ? `Basado en ${numero(kpis.muestras_tiempo)} tiempos registrados.` : 'Solo usa tickets con tiempo informado.'} />
-              <GuiaIndicador significado="Cuánto tardó en promedio la resolución registrada." calculo="Suma los minutos informados y divide entre los tickets que tienen ese dato." limite="Es un promedio histórico, no una promesa de cuánto tardará el próximo caso." pregunta="¿Cuál es el tiempo promedio de resolución?" alPreguntar={consultar} /></div>
-            <div className="analisis-indicator">{kpis?.cumplimiento_sla == null ? <KpiCard etiqueta="Cumplimiento de SLA" valor="Sin datos" icono={<ShieldCheck size={19} />} detalle="No hay tickets cerrados para calcularlo." /> : <KpiPorcentaje etiqueta="Cumplimiento de SLA" porcentaje={kpis.cumplimiento_sla} detalle={`${numero(kpis.cerrados_a_tiempo ?? kpis.casos_atendidos_anticipadamente)} de ${numero(kpis.cerrados)} cerrados sin incumplimiento registrado.`} tono="exito" />}
-              <GuiaIndicador significado="Qué parte de los tickets cerrados figura sin incumplimiento del plazo de atención." calculo="Cerrados sin marca de incumplimiento ÷ total de cerrados analizados × 100." limite="Depende de que los plazos y las marcas estén registrados correctamente. Sin cierres no hay porcentaje." pregunta="¿Cuál es el cumplimiento de SLA?" alPreguntar={consultar} /></div>
-            <div className="analisis-indicator"><KpiCard etiqueta="Satisfacción" valor={kpis?.satisfaccion_promedio == null ? 'Sin datos' : kpis.satisfaccion_promedio} sufijo={kpis?.satisfaccion_promedio == null ? undefined : '/5'} icono={<Star size={19} />} detalle={kpis?.muestras_satisfaccion != null ? `${numero(kpis.muestras_satisfaccion)} valoraciones recibidas.` : 'Promedio de las valoraciones recibidas.'} />
-              <GuiaIndicador significado="Cómo calificaron la atención quienes enviaron una valoración." calculo="Suma las valoraciones y divide entre la cantidad recibida, en una escala de 1 a 5." limite="Quien no calificó no cuenta como una nota de cero. Una muestra pequeña puede ser poco representativa." pregunta="¿Cuál es la satisfacción del servicio?" alPreguntar={consultar} /></div>
-            <div className="analisis-indicator">{kpis?.precision_clasificacion == null ? <KpiCard etiqueta="Precisión de la clasificación" valor="Sin datos" icono={<ScanLine size={19} />} detalle="Sin evaluaciones de clasificación." /> : <KpiPorcentaje etiqueta="Precisión de la clasificación" porcentaje={kpis.precision_clasificacion} detalle={kpis.retroalimentaciones_clasificacion != null ? `${numero(kpis.retroalimentaciones_clasificacion)} evaluaciones registradas.` : 'Según evaluaciones registradas de la clasificación.'} tono="ia" />}
-              <GuiaIndicador significado="Cuántas clasificaciones evaluadas se confirmaron como correctas." calculo="Evaluaciones correctas ÷ evaluaciones registradas × 100." limite="Tener una categoría escrita no demuestra que sea correcta. Sin evaluaciones no se muestra un cero ficticio." pregunta="¿Qué significa la precisión de clasificación?" alPreguntar={consultar} /></div>
+      {/* Cabecera ejecutiva */}
+      <header className="analisis-cabecera">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[1.75rem]">Análisis IA</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span>Indicadores ejecutivos, modelos locales de IA y tendencias por unidad orgánica.</span>
+            {kpis?.periodo ? (
+              <span className="cifra inline-flex items-center gap-1 rounded-full border border-border bg-surface-2 px-2.5 py-0.5 font-semibold text-foreground">
+                <Calendar size={12} className="text-primary-strong" aria-hidden="true" />
+                {fechaNumerica(kpis.periodo.desde)} — {fechaNumerica(kpis.periodo.hasta)}
+              </span>
+            ) : null}
           </div>
-          <div className="analisis-section-title"><h2>Explora dónde y por qué ocurre</h2><p>Cada gráfico incluye sus datos y una guía para leerlo.</p></div>
+        </div>
+        <div className="analisis-cabecera-filtros">
+          <div className="w-48">
+            <SelectorPeriodoRico
+              etiqueta="Periodo"
+              valor={periodo}
+              alCambiar={(valor) => cambiar('periodo', valor)}
+              opciones={PERIODOS}
+            />
+          </div>
+          <Button
+            variante="primario"
+            icono={<RefreshCw size={15} />}
+            disabled={panel.isFetching || prediccion.isFetching}
+            onClick={() => {
+              void panel.refetch()
+              void prediccion.refetch()
+              void estadoIa.refetch()
+            }}
+          >
+            Actualizar
+          </Button>
+        </div>
+      </header>
 
-          <MosaicoGraficos>
-            <BloqueLectura significado="Muestra las PC de escritorio con más reportes vinculados." calculo="Agrupa cada ticket una vez en su conjunto, incluidos los componentes y programas vinculados." limite="Las laptops y los equipos independientes no se convierten en conjuntos. Usa el vínculo registrado y el historial fechado cuando existe."><Panel titulo="Computadoras con más incidencias" descripcion="PC de escritorio: componentes y programas vinculados. Cada ticket cuenta una vez.">
-              <DataTable datos={conjuntos.slice((paginaConjuntos - 1) * 10, paginaConjuntos * 10)} claveFila={c => c.id} permitirOrdenar={false} columnas={[
-                { accessorKey: 'nombre', header: 'Computadora', cell: ({ row }) => <div><p className="font-semibold">{row.original.nombre}</p><p className="text-xs text-muted-foreground">{row.original.oficina}</p><p className="text-xs">{row.original.responsable_id ? <Link to={`/panel/usuarios/${row.original.responsable_id}`} className="text-primary-strong hover:underline">{row.original.responsable}</Link> : row.original.responsable}</p></div> },
-                { accessorKey: 'total', header: 'Tickets', cell: ({ row }) => <Link className="text-primary-strong hover:underline" to={enlaceBandeja('conjunto_id', row.original.id, rango)}>{row.original.total}</Link> }, { accessorKey: 'programas', header: 'Programas' }, { accessorKey: 'abiertos', header: 'Abiertos' },
-              ]} />
-              <Paginacion pagina={paginaConjuntos} totalPaginas={Math.ceil(conjuntos.length / 10)} total={conjuntos.length} porPagina={10} alCambiar={setPaginaConjuntos} />
-            </Panel></BloqueLectura>
-            <BloqueLectura significado="Permite ver qué días recibieron más reportes." calculo="Cuenta los tickets creados cada día con el horario de la institución." limite="Un pico muestra más reportes, pero no demuestra su causa ni anticipa el siguiente día."><GraficoLinea
-              titulo="Tickets por día"
-              descripcion="Casos registrados en el periodo"
-              unidad="tickets"
-              datos={lineaDelPanel(panel.data)}
-            />
-              <ProyeccionVolumen datos={panel.data?.tendencia?.proyeccion} />
-            </BloqueLectura>
-            <RankingAnalisis
-              titulo="Oficinas con más tickets"
-              destino="oficinas"
-              rango={rango}
-              datos={(panel.data?.ranking_oficinas?.items ?? []).map((fila) => ({
-                id: fila.id || undefined,
-                etiqueta: fila.oficina ?? 'Sin oficina',
-                valor: fila.total,
-                detalle: `${numero(fila.criticas ?? 0)} críticos`,
-              }))}
-            />
-            <RankingAnalisis
-              titulo="Zonas con más tickets"
-              destino="zonas"
-              rango={rango}
-              datos={(panel.data?.ranking_zonas?.items ?? []).map((fila) => ({
-                id: fila.id || undefined,
-                etiqueta: fila.zona,
-                valor: fila.total,
-              }))}
-            />
-            <BloqueLectura significado="Muestra dónde hay casos abiertos cuyo plazo ya pasó." calculo="Compara la fecha límite de los tickets abiertos con la hora actual. Solo toma los creados en el periodo." limite="Los tickets sin fecha límite no se consideran a tiempo ni vencidos. Puedes consultarlos en el asistente."><Panel titulo="SLA vencidos por oficina" descripcion="Casos abiertos creados en el periodo que ya superaron su plazo.">
-              {(panel.data?.riesgo_sla_oficina?.items?.length ?? 0) === 0 ? (
-                <SinDatos titulo="Sin datos de riesgo en este periodo" />
-              ) : (
-                <GraficoBarrasInterno
-                  datos={(panel.data?.riesgo_sla_oficina?.items ?? []).map((fila) => ({
-                    etiqueta: fila.nombre,
-                    valor: fila.vencidos,
+      {/* Navegación por pestañas segmentadas con iconos */}
+      <nav
+        aria-label="Secciones de Análisis IA"
+        className="mb-4 flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-surface-2/60 p-1.5"
+      >
+        {(
+          [
+            { valor: 'paneles', etiqueta: 'Paneles ejecutivos', icono: BarChart3 },
+            { valor: 'asistente', etiqueta: 'Consultas de datos', icono: MessageSquareText },
+          ] as const
+        ).map((item) => {
+          const IconoTab = item.icono
+          const activa = pestana === item.valor
+          return (
+            <button
+              key={item.valor}
+              type="button"
+              onClick={() => cambiar('tab', item.valor)}
+              aria-current={activa ? 'page' : undefined}
+              className={cn(
+                'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all',
+                activa
+                  ? 'bg-surface text-primary-strong shadow-xs ring-1 ring-primary/30'
+                  : 'text-muted-foreground hover:bg-surface/60 hover:text-foreground',
+              )}
+            >
+              <IconoTab size={16} aria-hidden="true" />
+              <span>{item.etiqueta}</span>
+            </button>
+          )
+        })}
+      </nav>
+
+      {pestana === 'paneles' ? (
+        <div className="flex flex-col gap-5">
+          {panel.isPending ? (
+            <SkeletonPanel filas={6} />
+          ) : panel.isError ? (
+            <ErrorState mensaje="No pudimos cargar el análisis." detalle={panel.error.message} alReintentar={() => void panel.refetch()} />
+          ) : (
+            <>
+              {kpis?.suficiente_datos === false ? (
+                <Nota tono="aviso" titulo="Datos insuficientes para este periodo">
+                  <p>
+                    Hay pocos tickets en {periodo === '30d' ? 'los últimos 30 días' : 'el periodo elegido'} para concluir
+                    algo con confianza. Los recuentos siguen disponibles; las estimaciones requieren más historial.
+                  </p>
+                </Nota>
+              ) : null}
+
+              {/* KPIs principales con guía discreta (`?`) sin barras inferiores */}
+              <section aria-label="Indicadores principales" className="space-y-3">
+                <div className="analisis-kpi-franja">
+                  <div className="analisis-indicator">
+                    <KpiCard
+                      etiqueta="Tickets del periodo"
+                      valor={kpis?.tickets_analizados}
+                      tono="primario"
+                      icono={<Activity size={16} />}
+                      detalle="Del total activo creado en el rango elegido"
+                    />
+                    <div className="analisis-indicator-guia">
+                      <GuiaIndicador
+                        discreto
+                        significado="Cuántos reportes nuevos se registraron."
+                        calculo="Cuenta los tickets cuya fecha de creación está dentro del intervalo; excluye eliminados."
+                        limite="Una subida de reportes no demuestra que la atención haya empeorado."
+                        pregunta="¿Hay más tickets que en el periodo anterior?"
+                        alPreguntar={consultar}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="analisis-indicator">
+                    <KpiCard
+                      etiqueta="Cerrados"
+                      valor={kpis?.cerrados}
+                      tono="exito"
+                      icono={<TicketCheck size={16} />}
+                      detalle={
+                        kpis?.tickets_analizados
+                          ? `${Math.round(((kpis.cerrados ?? 0) / kpis.tickets_analizados) * 100)}% del total del periodo`
+                          : 'Tickets resueltos en el rango elegido'
+                      }
+                    />
+                    <div className="analisis-indicator-guia">
+                      <GuiaIndicador
+                        discreto
+                        significado="Cuántos de los tickets analizados terminaron su atención."
+                        calculo="Cuenta los tickets creados en el periodo que actualmente tienen estado cerrado."
+                        limite="No cuenta cierres hechos durante esas fechas si el ticket se creó antes."
+                        pregunta="¿Cuántos tickets están abiertos y cerrados?"
+                        alPreguntar={consultar}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="analisis-indicator">
+                    {kpis?.cumplimiento_sla == null ? (
+                      <KpiCard
+                        etiqueta="Cumplimiento de SLA"
+                        valor="Sin datos"
+                        tono="exito"
+                        icono={<ShieldCheck size={16} />}
+                        detalle="Sin tickets cerrados para calcularlo"
+                      />
+                    ) : (
+                      <KpiPorcentaje
+                        etiqueta="Cumplimiento de SLA"
+                        porcentaje={kpis.cumplimiento_sla}
+                        detalle={`${numero(kpis.cerrados_a_tiempo ?? kpis.casos_atendidos_anticipadamente)} de ${numero(kpis.cerrados)} cerrados dentro de plazo`}
+                        tono={kpis.cumplimiento_sla >= 85 ? 'exito' : kpis.cumplimiento_sla >= 65 ? 'aviso' : 'peligro'}
+                      />
+                    )}
+                    <div className="analisis-indicator-guia">
+                      <GuiaIndicador
+                        discreto
+                        significado="Qué parte de los tickets cerrados figura dentro del plazo de atención."
+                        calculo="Cerrados sin marca de incumplimiento ÷ total de cerrados analizados × 100."
+                        limite="Depende de que los plazos SLA estén configurados y registrados correctamente."
+                        pregunta="¿Cuál es el cumplimiento de SLA?"
+                        alPreguntar={consultar}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="analisis-indicator">
+                    <KpiCard
+                      etiqueta="Tiempo medio resolución"
+                      valor={kpis?.tiempo_medio_resolucion_min == null ? 'Sin datos' : duracionLegible(kpis.tiempo_medio_resolucion_min)}
+                      tono="aviso"
+                      icono={<Timer size={16} />}
+                      detalle={kpis?.muestras_tiempo != null ? `Basado en ${numero(kpis.muestras_tiempo)} registros con tiempo` : 'Solo tickets con tiempo informado'}
+                    />
+                    <div className="analisis-indicator-guia">
+                      <GuiaIndicador
+                        discreto
+                        significado="Cuánto tardó en promedio la resolución registrada."
+                        calculo="Suma los minutos informados y divide entre los tickets que tienen ese dato."
+                        limite="Es un promedio histórico, no una promesa de cuánto tardará el próximo caso."
+                        pregunta="¿Cuál es el tiempo promedio de resolución?"
+                        alPreguntar={consultar}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Franja secundaria compacta */}
+                <div className="analisis-kpi-secundaria">
+                  <div className="analisis-indicator">
+                    <KpiCard
+                      etiqueta="Satisfacción ciudadana"
+                      valor={kpis?.satisfaccion_promedio == null ? 'Sin datos' : kpis.satisfaccion_promedio}
+                      sufijo={kpis?.satisfaccion_promedio == null ? undefined : '/5'}
+                      tono="exito"
+                      icono={<Star size={16} />}
+                      detalle={
+                        kpis?.muestras_satisfaccion != null
+                          ? `${numero(kpis.muestras_satisfaccion)} valoraciones recibidas en el periodo`
+                          : 'Promedio de las valoraciones recibidas'
+                      }
+                    />
+                    <div className="analisis-indicator-guia">
+                      <GuiaIndicador
+                        discreto
+                        significado="Cómo calificaron la atención quienes enviaron una valoración."
+                        calculo="Suma las valoraciones y divide entre la cantidad recibida, en escala de 1 a 5."
+                        limite="Una muestra pequeña puede ser poco representativa."
+                        pregunta="¿Cuál es la satisfacción del servicio?"
+                        alPreguntar={consultar}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="analisis-indicator">
+                    {kpis?.precision_clasificacion == null ? (
+                      <KpiCard
+                        etiqueta="Precisión de clasificación IA"
+                        valor="Sin datos"
+                        tono="ia"
+                        icono={<ScanLine size={16} />}
+                        detalle="Confirma categorías en tickets para entrenar SVM (LinearSVC)"
+                      />
+                    ) : (
+                      <KpiPorcentaje
+                        etiqueta="Precisión de clasificación IA"
+                        porcentaje={kpis.precision_clasificacion}
+                        detalle={
+                          kpis.retroalimentaciones_clasificacion != null
+                            ? `${numero(kpis.retroalimentaciones_clasificacion)} evaluaciones registradas`
+                            : 'Según evaluaciones registradas de la clasificación'
+                        }
+                        tono="ia"
+                      />
+                    )}
+                    <div className="analisis-indicator-guia">
+                      <GuiaIndicador
+                        discreto
+                        significado="Cuántas clasificaciones evaluadas se confirmaron como correctas."
+                        calculo="Evaluaciones correctas ÷ evaluaciones registradas × 100."
+                        limite="Sin evaluaciones registradas no se muestra un cero ficticio."
+                        pregunta="¿Qué significa la precisión de clasificación?"
+                        alPreguntar={consultar}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Centro de los 6 modelos de IA locales + señales DBSCAN e Isolation Forest */}
+              <PrevencionAnalisis
+                periodo={periodo}
+                proyeccion={panel.data?.tendencia?.proyeccion}
+                prediccionEquipos={prediccion.data}
+                llmDisponible={estadoIa.data?.disponible}
+              />
+
+              {/* Grilla ejecutiva de gráficos */}
+              <div className="analisis-section-title">
+                <h2>Tendencia y distribución de incidencias</h2>
+                <p>Haz clic en una barra o despliega la tabla para explorar el detalle.</p>
+              </div>
+
+              <MosaicoGraficos>
+                {/* 8 columnas: Tickets por día + Regresión lineal */}
+                <div className="flex min-w-0 flex-col gap-2.5">
+                  <GraficoLinea
+                    titulo="Tickets por día"
+                    descripcion="Evolución diaria de casos registrados en el periodo."
+                    icono={<TrendingUp size={16} className="text-blue-600 dark:text-blue-400" aria-hidden="true" />}
+                    etiquetaIa="Regresión lineal"
+                    columnaEtiqueta="Fecha"
+                    unidad="tickets"
+                    altura={275}
+                    datos={lineaDelPanel(panel.data)}
+                    acciones={
+                      <GuiaIndicador
+                        titulo="Tickets por día"
+                        significado="Muestra qué días recibieron más reportes dentro del periodo elegido."
+                        calculo="Cuenta los tickets creados cada día y alimenta la proyección por Regresión lineal."
+                        limite="Un pico muestra más reportes, pero su causa se confirma en las alertas DBSCAN e Isolation Forest."
+                      />
+                    }
+                  />
+                  <ProyeccionVolumen datos={panel.data?.tendencia?.proyeccion} />
+                </div>
+
+                {/* 4 columnas: Oficinas con más tickets */}
+                <RankingAnalisis
+                  titulo="Oficinas con más tickets"
+                  destino="oficinas"
+                  rango={rango}
+                  tono="real"
+                  datos={(panel.data?.ranking_oficinas?.items ?? []).map((fila) => ({
+                    id: fila.id || undefined,
+                    etiqueta: fila.oficina ?? 'Sin oficina',
+                    valor: fila.total,
+                    detalle: (fila.criticas ?? 0) > 0 ? `${numero(fila.criticas ?? 0)} críticos` : undefined,
                   }))}
                 />
-              )}
-            </Panel></BloqueLectura>
-            <BloqueLectura significado="Agrupa los problemas que se registran con mayor frecuencia." calculo="Cuenta los tickets que comparten categoría y problema informado." limite="La categoría de un reporte no equivale necesariamente a una causa técnica confirmada."><Panel titulo="Causas más frecuentes" descripcion="Categoría y problema registrados en los tickets.">
-              {(panel.data?.causas?.items?.length ?? 0) === 0 ? (
-                <SinDatos titulo="Sin causas identificadas" />
-              ) : (
-                <GraficoBarrasInterno
-                  datos={(panel.data?.causas?.items ?? []).map((fila) => ({
-                    etiqueta: etiquetaCausa(fila.categoria, fila.problema),
+
+                {/* 6 columnas: SLA vencidos por oficina */}
+                <ChartCard
+                  titulo="SLA vencidos por oficina"
+                  descripcion="Oficinas con casos abiertos fuera de plazo (ordenadas de mayor a menor)."
+                  icono={<AlertTriangle size={16} className="text-rose-600 dark:text-rose-400" aria-hidden="true" />}
+                  columnaEtiqueta="Oficina"
+                  sufijo="casos"
+                  acciones={
+                    <GuiaIndicador
+                      titulo="SLA vencidos por oficina"
+                      significado="Muestra en qué oficinas hay tickets abiertos cuyo plazo ya venció."
+                      calculo="Compara la fecha límite de cada ticket abierto con la hora actual y oculta oficinas en 0."
+                      limite="Los tickets sin fecha límite registrada no entran en este cálculo."
+                    />
+                  }
+                  tabla={slaVencidosLimpios.map((f) => ({ etiqueta: f.nombre, valor: f.vencidos }))}
+                >
+                  {slaVencidosLimpios.length === 0 ? (
+                    <SinDatos
+                      titulo="Sin SLA vencidos en este periodo"
+                      descripcion="Ninguna oficina presenta casos abiertos fuera de plazo."
+                    />
+                  ) : (
+                    <GraficoBarrasInterno
+                      tono="critical"
+                      iconoPorDefecto={<Building2 size={13} aria-hidden="true" />}
+                      datos={slaVencidosLimpios.slice(0, 8).map((fila) => ({
+                        etiqueta: fila.nombre,
+                        valor: fila.vencidos,
+                      }))}
+                    />
+                  )}
+                </ChartCard>
+
+                {/* 6 columnas: Causas más frecuentes */}
+                <ChartCard
+                  titulo="Causas más frecuentes"
+                  descripcion="Categorías y problemas más reportados en el periodo."
+                  icono={<Tags size={16} className="text-indigo-600 dark:text-indigo-400" aria-hidden="true" />}
+                  etiquetaIa="SVM · LinearSVC"
+                  columnaEtiqueta="Causa / Categoría"
+                  sufijo="casos"
+                  acciones={
+                    <GuiaIndicador
+                      titulo="Causas más frecuentes"
+                      significado="Agrupa los motivos de reporte más frecuentes unificando nombres repetidos."
+                      calculo="Suma los tickets por categoría y problema. Cada categoría confirmada entrena a SVM (LinearSVC)."
+                      limite="Clasificar los tickets en «Sin clasificar» acelera la precisión del clasificador automático."
+                    />
+                  }
+                  tabla={causasAgrupadas}
+                >
+                  {causasAgrupadas.length === 0 ? (
+                    <SinDatos titulo="Sin causas identificadas" />
+                  ) : (
+                    <GraficoBarrasInterno
+                      tono="indigo"
+                      iconoPorDefecto={<Tag size={13} aria-hidden="true" />}
+                      datos={causasAgrupadas.slice(0, 8)}
+                    />
+                  )}
+                </ChartCard>
+
+                {/* 6 columnas: Zonas con más tickets */}
+                <RankingAnalisis
+                  titulo="Zonas con más tickets"
+                  destino="zonas"
+                  rango={rango}
+                  tono="ai"
+                  datos={(panel.data?.ranking_zonas?.items ?? []).map((fila) => ({
+                    id: fila.id || undefined,
+                    etiqueta: fila.zona,
                     valor: fila.total,
                   }))}
                 />
-              )}
-            </Panel></BloqueLectura>
-            {panelFamilias}
-          </MosaicoGraficos>
 
-          </>}
+                {/* 6 columnas: Computadoras con más incidencias */}
+                <ChartCard
+                  titulo="Computadoras con más incidencias"
+                  descripcion="PC de escritorio con componentes y programas vinculados."
+                  icono={<Monitor size={16} className="text-amber-600 dark:text-amber-400" aria-hidden="true" />}
+                  etiquetaIa="Regresión logística"
+                  tabla={[]}
+                  acciones={
+                    <GuiaIndicador
+                      titulo="Computadoras con más incidencias"
+                      significado="Muestra las PC de escritorio que concentran más reportes."
+                      calculo="Agrupa cada ticket una sola vez por conjunto (incluyendo monitor, CPU y periféricos)."
+                      limite="Las laptops y equipos independientes no se agrupan como conjuntos."
+                    />
+                  }
+                >
+                  <DataTable
+                    datos={conjuntos.slice((paginaConjuntos - 1) * 6, paginaConjuntos * 6)}
+                    claveFila={(c) => c.id}
+                    permitirOrdenar={false}
+                    columnas={[
+                      {
+                        accessorKey: 'nombre',
+                        header: 'Computadora',
+                        cell: ({ row }) => (
+                          <div className="flex min-w-0 items-start gap-2.5">
+                            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/12 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
+                              <Monitor size={14} aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-bold text-foreground">{row.original.nombre}</p>
+                              <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+                                <Building2 size={11} className="shrink-0" aria-hidden="true" />
+                                <span className="truncate">{row.original.oficina}</span>
+                              </p>
+                              <p className="mt-0.5 flex items-center gap-1 truncate text-xs">
+                                <UserRound size={11} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                                {row.original.responsable_id ? (
+                                  <Link
+                                    to={`/panel/usuarios/${row.original.responsable_id}`}
+                                    className="truncate font-medium text-primary-strong hover:underline"
+                                  >
+                                    {row.original.responsable}
+                                  </Link>
+                                ) : (
+                                  <span className="truncate text-muted-foreground">{row.original.responsable}</span>
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                        ),
+                      },
+                      {
+                        accessorKey: 'total',
+                        header: 'Tickets',
+                        cell: ({ row }) => (
+                          <Link
+                            className="cifra inline-flex min-w-10 items-center justify-center rounded-full bg-blue-500/12 px-2.5 py-0.5 text-xs font-bold text-blue-800 hover:bg-blue-500/20 dark:bg-blue-500/20 dark:text-blue-200"
+                            to={enlaceBandeja('conjunto_id', row.original.id, rango)}
+                          >
+                            {numero(row.original.total)}
+                          </Link>
+                        ),
+                      },
+                      ...(hayProgramasEnConjuntos
+                        ? [{ accessorKey: 'programas' as const, header: 'Programas' }]
+                        : []),
+                      {
+                        accessorKey: 'abiertos',
+                        header: 'Abiertos',
+                        cell: ({ row }) => (
+                          <span
+                            className={cn(
+                              'cifra inline-flex min-w-10 items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-bold',
+                              row.original.abiertos > 0
+                                ? 'bg-amber-500/15 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200'
+                                : 'bg-surface-2 text-muted-foreground',
+                            )}
+                          >
+                            {numero(row.original.abiertos)}
+                          </span>
+                        ),
+                      },
+                    ]}
+                  />
+                  {conjuntos.length > 6 ? (
+                    <div className="mt-3">
+                      <Paginacion
+                        pagina={paginaConjuntos}
+                        totalPaginas={Math.ceil(conjuntos.length / 6)}
+                        total={conjuntos.length}
+                        porPagina={6}
+                        alCambiar={setPaginaConjuntos}
+                      />
+                    </div>
+                  ) : null}
+                </ChartCard>
+
+                {/* 12 columnas: Familias de equipos */}
+                {panelFamilias}
+              </MosaicoGraficos>
+            </>
+          )}
           {(panel.isPending || panel.isError) && panelFamilias}
-          <PrevencionAnalisis periodo={periodo} />
-        </ContenidoTab>
-
-        <ContenidoTab valor="asistente">
-          <AsistenteAnalisis periodo={periodo} />
-        </ContenidoTab>
-      </TabsPanel>
+        </div>
+      ) : (
+        <AsistenteAnalisis periodo={periodo} />
+      )}
     </div>
   )
 }
-
 
 /** Serie diaria, manteniendo la fecha completa en los datos accesibles. */
 const METODOS_VOLUMEN: Record<string, string> = {
@@ -222,8 +674,25 @@ function ProyeccionVolumen({ datos }: { datos?: PanelAnalitica['tendencia']['pro
   if (!datos?.estado) return null
   const formatearError = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format
   return (
-    <details className="mt-2 rounded-md border border-border px-3 py-2 text-sm">
-      <summary className="cursor-pointer font-semibold">Proyección de volumen · {datos.estado === 'validado' ? 'Evaluada retrospectivamente' : 'Datos insuficientes'}</summary>
+    <details className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs shadow-2xs">
+      <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-semibold text-foreground">
+        <span className="inline-flex items-center gap-2">
+          <TrendingUp size={14} className="text-blue-600 dark:text-blue-400" aria-hidden="true" />
+          <span>Detalle de proyección (Regresión lineal)</span>
+        </span>
+        <span
+          className={cn(
+            'rounded-full border px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap',
+            datos.estado === 'validado'
+              ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-800 dark:text-emerald-200'
+              : 'border-blue-500/35 bg-blue-500/12 text-blue-800 dark:text-blue-200',
+          )}
+        >
+          {datos.estado === 'validado'
+            ? 'Validado'
+            : `${numero(datos.muestras ?? 0)} / ${numero(datos.minimo_requerido ?? 180)} días`}
+        </span>
+      </summary>
       <p className="mt-2 text-muted-foreground">{datos.mensaje}</p>
       {datos.estado === 'validado' && datos.metodo ? (
         <>
@@ -233,30 +702,41 @@ function ProyeccionVolumen({ datos }: { datos?: PanelAnalitica['tendencia']['pro
           <p className="mt-2 text-muted-foreground">{datos.limitacion}</p>
           <details className="my-3">
             <summary className="cursor-pointer font-medium text-primary-strong">Comparar error por método</summary>
-            <div className="mt-2 overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <caption className="mb-2 text-left text-muted-foreground">Error absoluto medio en tickets por día. Un valor menor indica un mejor resultado en esa ventana.</caption>
-                <thead><tr className="border-b border-border">
-                  <th scope="col" className="p-2">Método</th>
-                  <th scope="col" className="p-2">MAE</th>
-                  {(datos.tramos ?? []).map(tramo => (
-                    <th key={tramo.desde} scope="col" className="p-2">{fechaNumerica(tramo.desde)} al {fechaNumerica(tramo.hasta)}</th>
-                  ))}
-                </tr></thead>
-                <tbody>{Object.entries(datos.mae).sort((a, b) => a[1] - b[1]).map(([metodo, mae]) => (
-                  <tr key={metodo} className="border-b border-border">
-                    <th scope="row" className="p-2 font-medium">{METODOS_VOLUMEN[metodo] ?? metodo}</th>
-                    <td className="p-2 tabular-nums">{formatearError(mae)}</td>
-                    {(datos.tramos ?? []).map(tramo => <td key={tramo.desde} className="p-2 tabular-nums">
-                      {tramo.mae[metodo] === undefined ? '—' : formatearError(tramo.mae[metodo])}
-                    </td>)}
+            <div className="mt-2 overflow-x-auto rounded-lg border border-border">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-blue-600 text-white dark:bg-blue-950/90">
+                  <tr>
+                    <th scope="col" className="p-2">Método</th>
+                    <th scope="col" className="p-2">MAE</th>
+                    {(datos.tramos ?? []).map((tramo) => (
+                      <th key={tramo.desde} scope="col" className="p-2">
+                        {fechaNumerica(tramo.desde)} – {fechaNumerica(tramo.hasta)}
+                      </th>
+                    ))}
                   </tr>
-                ))}</tbody>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {Object.entries(datos.mae)
+                    .sort((a, b) => a[1] - b[1])
+                    .map(([metodo, mae]) => (
+                      <tr key={metodo}>
+                        <th scope="row" className="p-2 font-medium">{METODOS_VOLUMEN[metodo] ?? metodo}</th>
+                        <td className="cifra p-2 font-semibold">{formatearError(mae)}</td>
+                        {(datos.tramos ?? []).map((tramo) => (
+                          <td key={tramo.desde} className="cifra p-2">
+                            {tramo.mae[metodo] === undefined ? '—' : formatearError(tramo.mae[metodo])}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                </tbody>
               </table>
             </div>
           </details>
           <ul className="mt-2 grid gap-1 sm:grid-cols-2" aria-label="Tickets proyectados por día">
-            {datos.proyectado.map((punto) => <li key={punto.fecha}>{fechaNumerica(punto.fecha)} · {punto.valor} tickets</li>)}
+            {datos.proyectado.map((punto) => (
+              <li key={punto.fecha}>{fechaNumerica(punto.fecha)} · {punto.valor} tickets</li>
+            ))}
           </ul>
         </>
       ) : null}
@@ -267,8 +747,17 @@ function ProyeccionVolumen({ datos }: { datos?: PanelAnalitica['tendencia']['pro
 function lineaDelPanel(panel: { tendencia?: { serie?: { fecha?: string; valor?: number }[] } } | undefined) {
   return (panel?.tendencia?.serie ?? []).map((punto) => ({ etiqueta: punto.fecha ?? '', valor: Number(punto.valor ?? 0) }))
 }
-function GraficoBarrasInterno({ datos }: { datos: { etiqueta: string; valor: number }[] }) {
-  return <BarrasCampos datos={datos} unidad="casos" anchoEtiqueta="w-2/5" />
+
+function GraficoBarrasInterno({
+  datos,
+  tono = 'real',
+  iconoPorDefecto,
+}: {
+  datos: { etiqueta: string; valor: number }[]
+  tono?: TonoBarra
+  iconoPorDefecto?: React.ReactNode
+}) {
+  return <BarrasCampos datos={datos} unidad="casos" tono={tono} anchoEtiqueta="w-2/5" iconoPorDefecto={iconoPorDefecto} />
 }
 
 function etiquetaCausa(categoria: string, problema: string | null) {
@@ -287,11 +776,58 @@ function enlaceBandeja(campo: string, id: string, rango?: RangoBandeja) {
   return `/panel/tickets?${parametros}`
 }
 
-function RankingAnalisis({ titulo, destino, datos, rango }: { titulo: string; destino: 'oficinas' | 'zonas'; rango?: RangoBandeja; datos: { id?: string; etiqueta: string; valor: number; detalle?: string }[] }) {
+function RankingAnalisis({
+  titulo,
+  destino,
+  datos,
+  rango,
+  tono = 'real',
+}: {
+  titulo: string
+  destino: 'oficinas' | 'zonas'
+  rango?: RangoBandeja
+  tono?: TonoBarra
+  datos: { id?: string; etiqueta: string; valor: number; detalle?: string }[]
+}) {
   const navegar = useNavigate()
-  return <BloqueLectura significado={`Compara cuántos tickets se registraron en cada ${destino === 'oficinas' ? 'oficina' : 'zona'}.`} calculo="Agrupa por ubicación los tickets creados dentro del intervalo. Las barras muestran hasta ocho resultados; la tabla conserva el listado completo." limite="El tamaño de cada ubicación puede ser distinto. Más tickets no demuestra por sí solo peor desempeño."><ChartCard titulo={titulo} descripcion="Abre una barra para ver los tickets de ese mismo periodo." tabla={datos} sufijo="tickets">
-    <BarrasCampos datos={datos.slice(0, 8)} unidad="tickets" anchoEtiqueta="w-2/5" descripcionSeleccion="Ver tickets del mismo periodo." alSeleccionar={(fila) => {
-      if (fila.id) navegar(enlaceBandeja(destino === 'oficinas' ? 'oficina_id' : 'zona_id', fila.id, rango))
-    }} pie={`${numero(datos.reduce((suma, fila) => suma + fila.valor, 0))} tickets en total en este periodo.`} />
-  </ChartCard></BloqueLectura>
+  const esOficinas = destino === 'oficinas'
+
+  return (
+    <ChartCard
+      titulo={titulo}
+      descripcion="Haz clic en una fila para abrir los tickets de ese periodo."
+      icono={
+        esOficinas ? (
+          <Building2 size={16} className="text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+        ) : (
+          <MapPin size={16} className="text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+        )
+      }
+      etiquetaIa={esOficinas ? 'Isolation Forest' : 'DBSCAN · Zonas'}
+      columnaEtiqueta={esOficinas ? 'Oficina' : 'Zona'}
+      tabla={datos}
+      sufijo="tickets"
+      acciones={
+        <GuiaIndicador
+          titulo={titulo}
+          significado={`Compara cuántos tickets se registraron en cada ${esOficinas ? 'oficina' : 'zona'}.`}
+          calculo="Agrupa por ubicación los tickets creados dentro del periodo. Muestra el top 8 en barras y el total en la tabla."
+          limite="El tamaño de cada ubicación puede variar; más tickets no implica por sí solo peor desempeño."
+        />
+      }
+    >
+      <BarrasCampos
+        datos={datos.slice(0, 8)}
+        unidad="tickets"
+        tono={tono}
+        anchoEtiqueta="w-2/5"
+        iconoPorDefecto={esOficinas ? <Building2 size={13} aria-hidden="true" /> : <MapPin size={13} aria-hidden="true" />}
+        descripcionSeleccion="Ver tickets del mismo periodo."
+        alSeleccionar={(fila) => {
+          if (fila.id) navegar(enlaceBandeja(esOficinas ? 'oficina_id' : 'zona_id', fila.id, rango))
+        }}
+        pie={`${numero(datos.reduce((suma, fila) => suma + fila.valor, 0))} tickets en total en este periodo.`}
+      />
+    </ChartCard>
+  )
 }

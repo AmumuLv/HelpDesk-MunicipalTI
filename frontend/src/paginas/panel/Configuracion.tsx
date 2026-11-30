@@ -9,8 +9,25 @@
  * tocar algo que afecta a todo el equipo TI.
  */
 
-import { Save } from 'lucide-react'
+import {
+  ArrowRight,
+  Bell,
+  BrainCircuit,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  Clock3,
+  Database,
+  Globe,
+  Save,
+  Server,
+  ShieldCheck,
+  Sparkles,
+  Tag,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { api } from '../../api/cliente'
 import { useConfiguracion, useEstadoIa, useMatrizPermisos, usePermisosTecnicos } from '../../api/hooks'
@@ -18,16 +35,12 @@ import { EtiquetaIA } from '../../componentes/dominio/Badge'
 import { Button } from '../../componentes/base/Button'
 import { Checkbox, Input, SearchInput, Select, Switch, Textarea } from '../../componentes/base/Campo'
 import {
-  ContenidoTab,
   ErrorState,
-  ListaTabs,
   Nota,
   PageHeader,
   Panel,
   PantallaFormulario,
   SkeletonPanel,
-  Tab,
-  TabsPanel,
 } from '../../componentes/base/Estructura'
 import { useAvisos } from '../../estado/useAvisos'
 import { TEXTOS_IA } from '../../dominio/textos-ia'
@@ -35,13 +48,33 @@ import { useSesion } from '../../estado/useSesion'
 import { Paginacion } from '../../componentes/dominio/DataTable'
 import { ConfiguracionSla } from '../../componentes/dominio/ConfiguracionSla'
 
+type PestanaConfig = 'negocio' | 'ia' | 'sla' | 'notificaciones' | 'permisos' | 'sistema'
+
+const PESTANAS: { id: PestanaConfig; etiqueta: string; Icono: LucideIcon }[] = [
+  { id: 'negocio', etiqueta: 'Institución', Icono: Building2 },
+  { id: 'ia', etiqueta: 'Ayudas automáticas', Icono: Sparkles },
+  { id: 'sla', etiqueta: 'SLA y horarios', Icono: Clock3 },
+  { id: 'notificaciones', etiqueta: 'Notificaciones', Icono: Bell },
+  { id: 'permisos', etiqueta: 'Permisos por rol', Icono: ShieldCheck },
+  { id: 'sistema', etiqueta: 'Sistema', Icono: Server },
+]
+
+const DIAS_CORTOS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+
+function inicialesNombre(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean)
+  if (!partes.length) return 'T'
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase()
+  return `${partes[0][0]}${partes[1][0]}`.toUpperCase()
+}
+
 export function Configuracion() {
   const sesion = useSesion()
   const avisos = useAvisos()
   const config = useConfiguracion()
   const estadoIa = useEstadoIa()
 
-  const [pestana, setPestana] = useState('negocio')
+  const [pestana, setPestana] = useState<PestanaConfig>('negocio')
   const [institucion, setInstitucion] = useState('')
   const [iaGlobal, setIaGlobal] = useState(false)
   const [iaAprendizaje, setIaAprendizaje] = useState(false)
@@ -61,10 +94,18 @@ export function Configuracion() {
   useEffect(() => {
     if (!config.data) return
     const actual = formularioActual.current
-    const nuevo = JSON.stringify([config.data.institucion?.nombre ?? '', config.data.ia?.global_activa ?? false, config.data.ia?.aprendizaje_activo ?? false, config.data.ia?.recomendaciones_activas ?? false, String(config.data.ia?.confianza_minima ?? ''), config.data.notificaciones?.avisar_al_afectado ?? true, config.data.notificaciones?.avisar_al_reportante ?? true])
+    const nuevo = JSON.stringify([
+      config.data.institucion?.nombre ?? '',
+      config.data.ia?.global_activa ?? false,
+      config.data.ia?.aprendizaje_activo ?? false,
+      config.data.ia?.recomendaciones_activas ?? false,
+      String(config.data.ia?.confianza_minima ?? ''),
+      config.data.notificaciones?.avisar_al_afectado ?? true,
+      config.data.notificaciones?.avisar_al_reportante ?? true,
+    ])
     const editando = ultimoFormulario.current !== null && actual !== ultimoFormulario.current
     ultimoFormulario.current = nuevo
-    if (editando) return // Un aviso remoto nunca descarta lo que se está escribiendo.
+    if (editando) return
     setInstitucion(config.data.institucion?.nombre ?? '')
     setIaGlobal(config.data.ia?.global_activa ?? false)
     setIaAprendizaje(config.data.ia?.aprendizaje_activo ?? false)
@@ -112,6 +153,10 @@ export function Configuracion() {
     )
   }
 
+  const diasLaborables = new Set(config.data?.sla?.calendario?.dias_laborables ?? [])
+  const horarioTexto = (config.data?.sla?.calendario?.tramos ?? []).map((tramo) => `${tramo.entrada}–${tramo.salida}`).join(' y ') || 'Sin horario configurado'
+  const confianzaPct = Number.isFinite(Number(confianzaMinima)) ? Math.round(Math.max(0, Math.min(1, Number(confianzaMinima))) * 100) : null
+
   return (
     <PantallaFormulario>
       <PageHeader
@@ -129,152 +174,311 @@ export function Configuracion() {
       {config.isLoading ? (
         <SkeletonPanel filas={5} />
       ) : (
-        <TabsPanel valor={pestana} alCambiar={setPestana}>
-          <ListaTabs>
-            <Tab valor="negocio">Institución</Tab>
-            <Tab valor="ia">Ayudas automáticas</Tab>
-            <Tab valor="sla">SLA y horarios</Tab>
-            <Tab valor="notificaciones">Notificaciones</Tab>
-            <Tab valor="permisos">Permisos por rol</Tab>
-            <Tab valor="sistema">Sistema</Tab>
-          </ListaTabs>
+        <div className="space-y-5">
+          {/* ── Pestañas segmentadas limpias con iconos (distribuidas sin espacio vacío) ── */}
+          <div
+            role="tablist"
+            aria-label="Secciones de configuración"
+            className="grid grid-cols-2 gap-1.5 rounded-2xl border border-border bg-surface-2/70 p-1.5 sm:grid-cols-3 lg:grid-cols-6"
+          >
+            {PESTANAS.map(({ id, etiqueta, Icono }) => {
+              const activa = pestana === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activa}
+                  onClick={() => setPestana(id)}
+                  className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-all ${
+                    activa
+                      ? 'bg-surface text-primary-strong shadow-xs'
+                      : 'text-muted-foreground hover:bg-surface/60 hover:text-foreground'
+                  }`}
+                >
+                  <Icono size={15} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">{etiqueta}</span>
+                </button>
+              )
+            })}
+          </div>
 
-          <ContenidoTab valor="negocio">
-            <Panel titulo="Datos de la institución" descripcion="Aparecen en la pantalla de acceso y en los encabezados">
-              <div className="flex max-w-xl flex-col gap-4">
-                <Input
-                  etiqueta="Nombre de la institución"
-                  value={institucion}
-                  disabled={!puedeEditar}
-                  onChange={(evento) => setInstitucion(evento.target.value)}
-                />
-                <dl className="grid grid-cols-2 gap-3">
-                  <Campo etiqueta="Zona horaria" valor={config.data?.negocio?.zona_horaria ?? 'America/Lima'} />
-                  <Campo etiqueta="Horario de la institución" valor={(config.data?.sla?.calendario?.tramos ?? []).map((tramo) => `${tramo.entrada}–${tramo.salida}`).join(' y ') || 'Sin horario configurado'} />
-                </dl>
-                <p className="text-sm text-muted-foreground">Días de atención: {(config.data?.sla?.calendario?.dias_laborables ?? []).map(dia => ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'][dia]).join(', ')}. Las ausencias y horarios particulares se gestionan en Equipo TI.</p>
+          {pestana === 'negocio' ? (
+            <Panel titulo="Datos de la institución" descripcion="Aparecen en la pantalla de acceso, reportes y encabezados.">
+              <div className="space-y-5">
+                <div className="max-w-xl">
+                  <Input
+                    etiqueta="Nombre de la institución"
+                    value={institucion}
+                    disabled={!puedeEditar}
+                    onChange={(evento) => setInstitucion(evento.target.value)}
+                  />
+                </div>
+
+                <div className="grid gap-3.5 md:grid-cols-3">
+                  <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300" aria-hidden="true">
+                      <Globe size={17} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Zona horaria</p>
+                      <p className="mt-0.5 text-sm font-bold text-foreground">{config.data?.negocio?.zona_horaria ?? 'America/Lima'}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300" aria-hidden="true">
+                      <Clock3 size={17} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Horario institucional</p>
+                      <p className="mt-0.5 text-sm font-bold text-foreground">{horarioTexto}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300" aria-hidden="true">
+                      <Calendar size={17} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Días de atención</p>
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {DIAS_CORTOS.map((dia, idx) => {
+                          const activo = diasLaborables.has(idx)
+                          return (
+                            <span
+                              key={dia}
+                              className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                                activo
+                                  ? 'bg-primary-soft text-primary-strong'
+                                  : 'bg-surface text-muted-foreground/60'
+                              }`}
+                            >
+                              {dia}
+                            </span>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-xs text-muted-foreground">
+                  Los horarios particulares y ausencias de cada técnico se gestionan desde la sección <strong>Equipo TI</strong>.
+                </p>
               </div>
             </Panel>
-          </ContenidoTab>
+          ) : null}
 
-          <ContenidoTab valor="ia">
-            <div className="flex flex-col gap-4">
-              <Panel
-                titulo={
-                  <span className="flex items-center gap-2">
-                    Ayudas automáticas <EtiquetaIA />
+          {pestana === 'ia' ? (
+            <Panel
+              titulo={
+                <span className="flex items-center gap-2">
+                  <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 to-cyan-500 text-white shadow-xs" aria-hidden="true">
+                    <Sparkles size={14} />
                   </span>
-                }
-                descripcion="Clasificación, asignación, riesgo de SLA y resúmenes. Nunca es un requisito para trabajar."
-              >
-                {estadoIa.data ? (
-                  <Nota tono={estadoIa.data.disponible ? 'exito' : 'aviso'}>
-                    <p>{estadoIa.data.disponible ? TEXTOS_IA.disponible : TEXTOS_IA.basica}</p>
-                  </Nota>
-                ) : null}
+                  <span>Ayudas automáticas</span>
+                  <EtiquetaIA />
+                </span>
+              }
+              descripcion="Sugerencias de IA para clasificación, asignación, riesgo de SLA y resúmenes. Nunca es un requisito para trabajar."
+            >
+              <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]">
+                <div className="space-y-4">
+                  {estadoIa.data ? (
+                    <div className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm ${
+                      estadoIa.data.disponible
+                        ? 'border-indigo-200 bg-gradient-to-r from-indigo-50/80 via-cyan-50/40 to-transparent text-indigo-950 dark:border-indigo-800/60 dark:from-indigo-950/50 dark:text-indigo-100'
+                        : 'border-amber-200 bg-amber-50/70 text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-100'
+                    }`}>
+                      <Sparkles size={16} className="shrink-0 text-indigo-600 dark:text-indigo-300" aria-hidden="true" />
+                      <p className="font-medium">{estadoIa.data.disponible ? TEXTOS_IA.disponible : TEXTOS_IA.basica}</p>
+                    </div>
+                  ) : null}
 
-                <div className="mt-4 flex flex-col gap-4">
-                  <Switch
-                    etiqueta="Activar las ayudas automáticas"
-                    descripcion="Si se desactiva, nada cambia para el trabajo: solo deja de haber sugerencias."
-                    valor={iaGlobal}
-                    disabled={!puedeEditar}
-                    alCambiar={setIaGlobal}
-                  />
-                  <Switch
-                    etiqueta="Permitir recomendaciones al reportar"
-                    descripcion="El portal sugiere una categoría y artículos de ayuda al crear un ticket."
-                    valor={iaRecomendaciones}
-                    disabled={!puedeEditar || !iaGlobal}
-                    alCambiar={setIaRecomendaciones}
-                  />
-                  <Switch
-                    etiqueta="Aprender de las decisiones"
-                    descripcion="Permite utilizar las decisiones del equipo para mejorar futuras sugerencias."
-                    valor={iaAprendizaje}
-                    disabled={!puedeEditar || !iaGlobal}
-                    alCambiar={setIaAprendizaje}
-                  />
-                  <label className="flex max-w-xs flex-col gap-1.5">
-                    <span className="text-sm font-semibold">Confianza mínima para sugerir</span>
-                    <input
-                      value={confianzaMinima}
-                      disabled={!puedeEditar}
-                      onChange={(evento) => setConfianzaMinima(evento.target.value)}
-                      inputMode="decimal" type="number" min="0" max="1" step="0.05"
-                      className="h-[var(--spacing-control)] rounded-[var(--radius-control)] border border-input bg-surface px-3"
-                    />
-                    <span className="text-sm text-muted-foreground">
-                      Entre 0 y 1. Por debajo de este valor no se muestra ninguna sugerencia.
-                    </span>
-                  </label>
+                  <div className="flex flex-col divide-y divide-border/80 rounded-2xl border border-indigo-200/70 bg-gradient-to-b from-indigo-50/25 to-transparent px-4 dark:border-indigo-900/50 dark:from-indigo-950/20">
+                    <div className="py-3.5">
+                      <Switch
+                        etiqueta="Activar las ayudas automáticas de IA"
+                        descripcion="Si se desactiva, nada cambia para el trabajo: solo deja de haber sugerencias de IA."
+                        valor={iaGlobal}
+                        disabled={!puedeEditar}
+                        alCambiar={setIaGlobal}
+                      />
+                    </div>
+                    <div className="py-3.5">
+                      <Switch
+                        etiqueta="Permitir recomendaciones IA al reportar"
+                        descripcion="El portal sugiere una categoría y artículos de ayuda al crear un ticket."
+                        valor={iaRecomendaciones}
+                        disabled={!puedeEditar || !iaGlobal}
+                        alCambiar={setIaRecomendaciones}
+                      />
+                    </div>
+                    <div className="py-3.5">
+                      <Switch
+                        etiqueta="Aprender de las decisiones del equipo"
+                        descripcion="Permite que los modelos de IA usen las confirmaciones del equipo para mejorar futuras sugerencias."
+                        valor={iaAprendizaje}
+                        disabled={!puedeEditar || !iaGlobal}
+                        alCambiar={setIaAprendizaje}
+                      />
+                    </div>
+                    <div className="py-3.5">
+                      <label className="flex max-w-xs flex-col gap-1.5">
+                        <span className="flex items-center justify-between text-sm font-semibold">
+                          <span>Confianza mínima para sugerir</span>
+                          {confianzaPct !== null ? (
+                            <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">
+                              {confianzaPct}%
+                            </span>
+                          ) : null}
+                        </span>
+                        <input
+                          value={confianzaMinima}
+                          disabled={!puedeEditar}
+                          onChange={(evento) => setConfianzaMinima(evento.target.value)}
+                          inputMode="decimal"
+                          type="number"
+                          min="0"
+                          max="1"
+                          step="0.05"
+                          className="h-[var(--spacing-control)] rounded-[var(--radius-control)] border border-input bg-surface px-3 text-sm"
+                        />
+                        <span className="text-xs text-muted-foreground">
+                          Entre 0 y 1. Por debajo de este umbral la IA no muestra sugerencias.
+                        </span>
+                      </label>
+                    </div>
+                  </div>
                 </div>
-              </Panel>
 
-            </div>
-          </ContenidoTab>
+                {/* Tarjeta lateral: Resumen del motor IA local */}
+                <aside className="rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 via-surface to-cyan-50/40 p-4 dark:border-indigo-900/60 dark:from-indigo-950/35 dark:via-surface dark:to-cyan-950/20">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 text-white shadow-xs" aria-hidden="true">
+                      <BrainCircuit size={18} />
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-foreground">Motor de IA local</p>
+                      <p className="text-xs text-muted-foreground">6 modelos integrados en tu servidor</p>
+                    </div>
+                  </div>
 
-          <ContenidoTab valor="sla">
-            <ConfiguracionSla />
-          </ContenidoTab>
+                  <ul className="mt-4 space-y-2 text-xs">
+                    {[
+                      ['Clasificación de tickets', 'SVM (LinearSVC)'],
+                      ['Soluciones similares', 'KNN + TF-IDF'],
+                      ['Pronóstico de volumen', 'Regresión lineal'],
+                      ['Riesgo de falla (90d)', 'Regresión logística'],
+                      ['Fallas colectivas', 'DBSCAN'],
+                      ['Picos atípicos por oficina', 'Isolation Forest'],
+                    ].map(([funcion, modelo]) => (
+                      <li key={funcion} className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-surface/80 px-3 py-2">
+                        <span className="font-medium text-foreground">{funcion}</span>
+                        <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10.5px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                          {modelo}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
 
-          <ContenidoTab valor="notificaciones">
-            <Panel titulo="Avisos dentro de la página" descripcion="Las personas reciben avisos en la campana de notificaciones y pueden abrir su ticket para ver los cambios.">
-              <Nota tono="info">Estas opciones controlan las notificaciones dentro del sistema. El usuario también puede consultar siempre el estado y el historial en Mis tickets.</Nota>
-              <Checkbox
-                etiqueta="Avisar al afectado cuando cambia el estado de su ticket"
-                valor={avisarAfectado}
-                disabled={!puedeEditar}
-                alCambiar={setAvisarAfectado}
-              />
-              <Checkbox
-                etiqueta="Avisar a quien reportó, aunque no sea el afectado"
-                valor={avisarReportante}
-                disabled={!puedeEditar}
-                alCambiar={setAvisarReportante}
-              />
+                  {sesion.puede('analitica.ver') ? (
+                    <Link
+                      to="/panel/analisis"
+                      className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-surface px-3 py-2 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-50 dark:border-indigo-800/60 dark:text-indigo-300 dark:hover:bg-indigo-950/50"
+                    >
+                      Ver avance y entrenamiento en Análisis IA <ArrowRight size={13} aria-hidden="true" />
+                    </Link>
+                  ) : null}
+                </aside>
+              </div>
             </Panel>
-          </ContenidoTab>
+          ) : null}
 
-          <ContenidoTab valor="permisos">
-            <PermisosPorRol />
-          </ContenidoTab>
+          {pestana === 'sla' ? <ConfiguracionSla /> : null}
 
-          <ContenidoTab valor="sistema">
-            <Panel titulo="Información del sistema" descripcion="Solo lectura">
-              <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                <Campo etiqueta="Versión" valor={config.data?.sistema?.version ?? '—'} />
-                <Campo etiqueta="Primer arranque completo" valor={config.data?.sistema?.primer_arranque_completo ? 'Sí' : 'No'} />
-                <Campo etiqueta="Datos demo" valor={config.data?.sistema?.datos_demo ? 'Cargados' : 'No'} />
-              </dl>
-              <Nota tono="aviso">
-                <p>
-                  Los datos de demostración se borran con <code>python -m app.scripts.demo eliminar</code>.
-                </p>
-              </Nota>
+          {pestana === 'notificaciones' ? (
+            <Panel
+              titulo="Avisos dentro de la página"
+              descripcion="Las personas reciben avisos en la campana de notificaciones y pueden abrir su ticket para ver los cambios."
+            >
+              <div className="space-y-4">
+                <Nota tono="info">
+                  Estas opciones controlan las notificaciones dentro del sistema. El usuario también puede consultar siempre el estado y el historial en <strong>Mis tickets</strong>.
+                </Nota>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="rounded-xl border border-border bg-surface-2/40 p-3.5">
+                    <Checkbox
+                      etiqueta="Avisar al afectado cuando cambia el estado de su ticket"
+                      valor={avisarAfectado}
+                      disabled={!puedeEditar}
+                      alCambiar={setAvisarAfectado}
+                    />
+                  </div>
+                  <div className="rounded-xl border border-border bg-surface-2/40 p-3.5">
+                    <Checkbox
+                      etiqueta="Avisar a quien reportó, aunque no sea el afectado"
+                      valor={avisarReportante}
+                      disabled={!puedeEditar}
+                      alCambiar={setAvisarReportante}
+                    />
+                  </div>
+                </div>
+              </div>
             </Panel>
-          </ContenidoTab>
-        </TabsPanel>
+          ) : null}
+
+          {pestana === 'permisos' ? <PermisosPorRol /> : null}
+
+          {pestana === 'sistema' ? (
+            <Panel titulo="Información del sistema" descripcion="Estado técnico de solo lectura.">
+              <div className="space-y-4">
+                <div className="grid gap-3.5 sm:grid-cols-3">
+                  <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300" aria-hidden="true">
+                      <Tag size={17} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Versión</p>
+                      <p className="mt-0.5 text-sm font-bold text-foreground">{config.data?.sistema?.version ?? '—'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300" aria-hidden="true">
+                      <CheckCircle2 size={17} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Primer arranque</p>
+                      <p className="mt-0.5 text-sm font-bold text-foreground">{config.data?.sistema?.primer_arranque_completo ? 'Completado' : 'Pendiente'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300" aria-hidden="true">
+                      <Database size={17} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Datos de demostración</p>
+                      <p className="mt-0.5 text-sm font-bold text-foreground">{config.data?.sistema?.datos_demo ? 'Cargados' : 'No cargados'}</p>
+                    </div>
+                  </div>
+                </div>
+                <Nota tono="aviso">
+                  <p>
+                    Los datos de demostración se borran con <code>python -m app.scripts.demo eliminar</code>.
+                  </p>
+                </Nota>
+              </div>
+            </Panel>
+          ) : null}
+        </div>
       )}
     </PantallaFormulario>
   )
 }
 
-function Campo({ etiqueta, valor }: { etiqueta: string; valor: string }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-2xs text-muted-foreground uppercase">{etiqueta}</dt>
-      <dd className="break-words font-medium">{valor}</dd>
-    </div>
-  )
-}
-
 /**
  * Permisos delegables del equipo TI.
- *
- * La matriz viene del backend con todo apagado por defecto: nadie empieza con
- * permisos que no se le dieron. Cambiar algo afecta a todo el equipo, así que
- * hay confirmación antes de guardar.
  */
 function PermisosPorRol() {
   const [busqueda, setBusqueda] = useState('')
@@ -341,7 +545,14 @@ function PermisosPorRol() {
       titulo="Permisos por rol"
       descripcion="Los permisos amplían funciones del técnico; no cambian su rol. Guarda los cambios de cada persona por separado."
     >
-      <div className="mb-4"><SearchInput etiqueta="Buscar permisos, roles o personas" valor={busqueda} alCambiar={valor => { setBusqueda(valor); setPagina(1) }} /></div>
+      <div className="mb-4">
+        <SearchInput
+          etiqueta="Buscar permisos, roles o personas"
+          valor={busqueda}
+          alCambiar={valor => { setBusqueda(valor); setPagina(1) }}
+          placeholder="Buscar por nombre, rol o permiso…"
+        />
+      </div>
       {fichas.length === 0 ? (
         <p className="text-sm text-muted-foreground">No hay técnicos registrados.</p>
       ) : (
@@ -349,41 +560,66 @@ function PermisosPorRol() {
           {!fichasVisibles.length ? <li className="py-4 text-sm text-muted-foreground">No hay permisos, roles o personas que coincidan con la búsqueda.</li> : null}
           {fichasVisibles.slice((paginaActual - 1) * 2, paginaActual * 2).map((ficha) => {
             const yaAsignados = pendientes[ficha.usuario_id] ?? ficha.permisos ?? {}
+            const esAdminFicha = ficha.rol === 'administrador'
+            const hayCambios = Boolean(pendientes[ficha.usuario_id])
             return (
-              <li key={ficha.usuario_id} className="rounded-[var(--radius-panel)] border border-border p-3">
-                <p className="font-semibold">{ficha.nombre}</p>
-                {grupos.filter(g => coincide(ficha.nombre, ficha.rol, g.etiqueta) || g.permisos.some(p => coincide(p.etiqueta, p.clave, p.descripcion || ''))).map((grupo) => (
-                  <div key={grupo.grupo} className="mt-2">
-                    <p className="text-2xs font-semibold text-muted-foreground uppercase">{grupo.etiqueta}</p>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1">
-                      {grupo.permisos.filter(p => coincide(ficha.nombre, ficha.rol, grupo.etiqueta, p.etiqueta, p.clave, p.descripcion || '')).map((permiso) => (
-                        <label key={permiso.clave} className="flex items-center gap-1.5 text-sm">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(yaAsignados[permiso.clave])}
-                            disabled={guardando || ficha.rol === 'administrador' || !sesion.esAdmin}
-                            onChange={() => alternar(ficha.usuario_id, permiso.clave)}
-                            className="size-4 accent-primary"
-                          />
-                          <span title={permiso.descripcion}>{permiso.etiqueta}</span>
-                        </label>
-                      ))}
+              <li key={ficha.usuario_id} className="rounded-2xl border border-border bg-surface p-4 shadow-xs">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-strong">
+                      {inicialesNombre(ficha.nombre)}
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-foreground">{ficha.nombre}</p>
+                      <span className={`mt-0.5 inline-block rounded-full border px-2 py-0.2 text-[10.5px] font-semibold capitalize ${
+                        esAdminFicha
+                          ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300'
+                          : 'border-cyan-200 bg-cyan-50 text-cyan-800 dark:border-cyan-800/60 dark:bg-cyan-950/50 dark:text-cyan-300'
+                      }`}>
+                        {esAdminFicha ? 'Administrador' : 'Técnico TI'}
+                      </span>
                     </div>
                   </div>
-                ))}
-                {pendientes[ficha.usuario_id] ? (
-                  <div className="mt-2 flex justify-end">
-                    <Button tamano="sm" variante="primario" cargando={guardando} onClick={() => void guardar(ficha.usuario_id)}>
+                  {hayCambios ? (
+                    <Button tamano="sm" variante="primario" cargando={guardando} icono={<Save size={14} />} onClick={() => void guardar(ficha.usuario_id)}>
                       Guardar cambios de {ficha.nombre.split(' ')[0]}
                     </Button>
-                  </div>
-                ) : null}
+                  ) : null}
+                </div>
+
+                <div className="grid gap-3 md:grid-cols-2">
+                  {grupos
+                    .filter(g => coincide(ficha.nombre, ficha.rol, g.etiqueta) || g.permisos.some(p => coincide(p.etiqueta, p.clave, p.descripcion || '')))
+                    .map((grupo) => (
+                      <div key={grupo.grupo} className="rounded-xl border border-border/80 bg-surface-2/40 p-3">
+                        <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{grupo.etiqueta}</p>
+                        <div className="flex flex-col gap-1.5">
+                          {grupo.permisos
+                            .filter(p => coincide(ficha.nombre, ficha.rol, grupo.etiqueta, p.etiqueta, p.clave, p.descripcion || ''))
+                            .map((permiso) => (
+                              <label key={permiso.clave} className="flex cursor-pointer items-center gap-2 text-sm">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(yaAsignados[permiso.clave])}
+                                  disabled={guardando || esAdminFicha || !sesion.esAdmin}
+                                  onChange={() => alternar(ficha.usuario_id, permiso.clave)}
+                                  className="size-4 accent-primary"
+                                />
+                                <span title={permiso.descripcion} className="text-foreground">{permiso.etiqueta}</span>
+                              </label>
+                            ))}
+                        </div>
+                      </div>
+                    ))}
+                </div>
               </li>
             )
           })}
         </ul>
       )}
-      <Paginacion pagina={paginaActual} totalPaginas={totalPaginas} total={fichasVisibles.length} porPagina={2} alCambiar={setPagina} />
+      <div className="mt-4">
+        <Paginacion pagina={paginaActual} totalPaginas={totalPaginas} total={fichasVisibles.length} porPagina={2} alCambiar={setPagina} />
+      </div>
     </Panel>
   )
 }

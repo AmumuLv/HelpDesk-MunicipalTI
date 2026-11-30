@@ -337,3 +337,58 @@ async def listar_por_ticket(ticket_id: ObjectId) -> list[dict[str, Any]]:
         documento["id"] = documento.pop("_id")
         documento.pop("ruta", None)
     return documentos
+
+
+def borrar_archivo_en_disco(ruta_str: str | None) -> None:
+    if not ruta_str:
+        return
+    try:
+        base = Path(settings.upload_dir).resolve(strict=True)
+        ruta = Path(ruta_str).resolve()
+        if ruta.is_relative_to(base) and ruta.is_file():
+            ruta.unlink(missing_ok=True)
+    except (OSError, RuntimeError, ValueError):
+        pass
+
+
+async def eliminar(adjunto_id: ObjectId, *, usuario: dict[str, Any]) -> dict[str, Any]:
+    from app.services import ticket_service
+    from app.domain.constants import ESTADOS_CERRADOS
+
+    db = get_db()
+    documento = await obtener(adjunto_id)
+    es_tecnico = usuario.get("rol") in {"administrador", "tecnico"}
+    ticket_id = documento.get("ticket_id")
+    if ticket_id:
+        if not es_tecnico:
+            raise Prohibido("Solo el equipo TI puede eliminar evidencias de un ticket.")
+        ticket = await db["tickets"].find_one({"_id": ticket_id})
+        if ticket is None:
+            raise Prohibido("El ticket asociado ya no existe.")
+        if ticket.get("estado") in ESTADOS_CERRADOS and not ticket_service._puede_cerrar(ticket, usuario):
+            raise Prohibido("No tienes permiso para eliminar evidencias de este ticket cerrado.")
+    elif documento.get("subido_por") != usuario.get("_id") and not es_tecnico:
+        raise Prohibido("No tienes permiso para eliminar este archivo.")
+
+    await db["adjuntos"].delete_one({"_id": adjunto_id})
+    await run_in_threadpool(borrar_archivo_en_disco, documento.get("ruta"))
+
+    if ticket_id:
+        await db["tickets"].update_one(
+            {"_id": ticket_id},
+            {
+                "$pull": {"adjuntos_iniciales": str(adjunto_id)},
+                "$set": {"actualizado_en": utcnow()},
+            },
+        )
+        ticket_actual = await db["tickets"].find_one({"_id": ticket_id})
+        if ticket_actual:
+            await ticket_service._registrar_evento(
+                ticket_actual,
+                "actualizado",
+                f"{usuario.get('nombre')} eliminó la evidencia «{documento.get('nombre_original', 'archivo')}»",
+                actor=usuario,
+                detalle={"adjunto_eliminado": documento.get("nombre_original", "")},
+                visible_usuario=False,
+            )
+    return {"id": str(adjunto_id), "nombre": documento.get("nombre_original", "")}

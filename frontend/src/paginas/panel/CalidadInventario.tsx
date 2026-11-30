@@ -1,36 +1,101 @@
 /**
- * Calidad del inventario: cuánto está completo y qué falta.
+ * Calidad del inventario: avance del registro de datos técnicos y pendientes.
  *
- * El número global es el que se muestra arriba; debajo, el desglose por campo,
- * por zona y por tipo, que es donde está la acción. Los campos marcados como
- * «No aplica» ya no cuentan, por eso el total de faltantes puede bajar sin que
- * se escriba nada nuevo.
+ * Muestra un resumen ejecutivo claro (avance global, equipos evaluados, campos
+ * pendientes y fichas al 100 %), filtros ricos por zona y oficina, y desgloses
+ * accionables por campo, zona, tipo de equipo y oficina con acceso directo al
+ * inventario filtrado.
  */
 
-import { CircleCheck, Info, TriangleAlert } from 'lucide-react'
+import {
+  AlertTriangle,
+  Barcode,
+  Building2,
+  ChevronRight,
+  CircleCheck,
+  ClipboardList,
+  Cpu,
+  HardDrive,
+  Info,
+  Laptop,
+  Layers,
+  MapPin,
+  MemoryStick,
+  Monitor,
+  Network,
+  RotateCcw,
+  ShieldCheck,
+  Tag,
+  TriangleAlert,
+  Wifi,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useCalidadInventario, useCatalogoEquipos, useOficinas, useZonas } from '../../api/hooks'
 import type { FiltrosCalidad } from '../../api/tipos'
-import { KpiCard, KpiPorcentaje } from '../../componentes/dominio/KpiCard'
-import { BarrasCampos } from '../../componentes/graficos/Graficos'
-import { Select } from '../../componentes/base/Campo'
 import { Button } from '../../componentes/base/Button'
-import { EmptyState, ErrorState, Nota, PageHeader, Panel, SkeletonPanel } from '../../componentes/base/Estructura'
+import { EmptyState, ErrorState, PageHeader, Panel, SkeletonPanel } from '../../componentes/base/Estructura'
+import { SelectorOficinaRico, SelectorZonaRico } from '../../componentes/dominio/FiltrosRicos'
+import { IconoTipoEquipo } from '../../componentes/dominio/IconoTipoEquipo'
+import { KpiCard, KpiPorcentaje } from '../../componentes/dominio/KpiCard'
 import { numero, porcentaje } from '../../dominio/formato'
 
-/** Cuántas oficinas se muestran antes de que haya que pedir «ver todas». */
-const LIMITE_OFICINAS = 12
+/** Límites iniciales por bloque para evitar listas infinitas hacia abajo. */
+const LIMITE_ZONAS = 8
+const LIMITE_TIPOS = 8
+const LIMITE_OFICINAS = 10
+
+function etiquetaEquipos(cantidad: number): string {
+  return `${numero(cantidad)} ${cantidad === 1 ? 'equipo' : 'equipos'}`
+}
+
+const META_CAMPO: Record<string, { etiqueta: string; icono: LucideIcon }> = {
+  codigo_patrimonial: { etiqueta: 'Código patrimonial', icono: Barcode },
+  marca: { etiqueta: 'Marca', icono: Tag },
+  modelo: { etiqueta: 'Modelo', icono: Tag },
+  procesador: { etiqueta: 'Procesador', icono: Cpu },
+  memoria_ram: { etiqueta: 'Memoria RAM', icono: MemoryStick },
+  almacenamiento: { etiqueta: 'Almacenamiento', icono: HardDrive },
+  tamano_pantalla: { etiqueta: 'Tamaño de pantalla', icono: Monitor },
+  direccion_ip: { etiqueta: 'Dirección IP', icono: Network },
+  direccion_mac: { etiqueta: 'Dirección MAC', icono: Wifi },
+  nombre_equipo: { etiqueta: 'Nombre del equipo', icono: Laptop },
+  propiedad: { etiqueta: 'Propiedad', icono: Building2 },
+  estado: { etiqueta: 'Estado del equipo', icono: ShieldCheck },
+}
+
+function nombreCampo(clave: string): string {
+  return META_CAMPO[clave]?.etiqueta ?? clave.replace(/_/g, ' ')
+}
+
+function iconoCampo(clave: string): LucideIcon {
+  return META_CAMPO[clave]?.icono ?? ClipboardList
+}
+
+/** Color semántico de la barra de avance (0 % = rojo, 40–79 % = ámbar, ≥80 % = verde). */
+function colorAvance(valor: number): { barra: string; pill: string } {
+  if (valor >= 80) {
+    return {
+      barra: 'bg-emerald-500 dark:bg-emerald-400',
+      pill: 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+    }
+  }
+  if (valor >= 40) {
+    return {
+      barra: 'bg-amber-500 dark:bg-amber-400',
+      pill: 'bg-amber-500/12 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
+    }
+  }
+  return {
+    barra: 'bg-rose-500 dark:bg-rose-400',
+    pill: 'bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+  }
+}
 
 export function CalidadInventario() {
   const navegar = useNavigate()
-  /*
-    Los filtros van también en la URL. Se guardaban solo en el estado del
-    componente, así que la barra de direcciones no cambiaba nunca: el botón
-    «Atrás» no deshacía el filtro y la vista filtrada no se podía compartir ni
-    guardar. Es lo mismo que pasaba con el filtro por tipo del inventario.
-  */
   const [parametros, cambiarParametros] = useSearchParams()
   const filtros: FiltrosCalidad = useMemo(
     () => ({
@@ -39,6 +104,7 @@ export function CalidadInventario() {
     }),
     [parametros],
   )
+
   const fijarFiltros = (cambio: { zona_id?: string; oficina_id?: string }) => {
     const nuevos = new URLSearchParams(parametros)
     for (const clave of ['zona_id', 'oficina_id'] as const) {
@@ -56,43 +122,52 @@ export function CalidadInventario() {
   const catalogos = useCatalogoEquipos()
   const datos = calidad.data
 
-  /*
-    Los tipos que existen de verdad, para poder marcar los que no.
+  const tiposValidos = useMemo(
+    () => new Set((catalogos.data?.tipos_dispositivo ?? []).map((item) => item.valor.toLowerCase())),
+    [catalogos.data?.tipos_dispositivo],
+  )
 
-    El Excel traía más columnas que el tipo de equipo y acabaron dentro de ese
-    campo: «INOPERATIVO», «PERONAL», «SIN CONEXCION», «FALTAN», «FALTASTES»,
-    «LAPTO» y hasta un código de patrimonio. Son **33 equipos** repartidos en 8 de
-    las 16 filas del ranking: la mitad del panel eran tipos que no son tipos.
-
-    Marcar los que no están en el catálogo convierte ese ruido en una lista de
-    trabajo. Corregir el dato es cosa de alguien con criterio sobre qué es cada
-    máquina, así que aquí solo se señala.
-  */
-  const tiposValidos = new Set((catalogos.data?.tipos_dispositivo ?? []).map((item) => item.valor.toLowerCase()))
+  const colorPorZona = useMemo(() => {
+    const mapa = new Map<string, number>()
+    for (const z of zonas.data?.items ?? []) {
+      if (z.color_indice !== undefined) mapa.set(z.id, z.color_indice)
+    }
+    return mapa
+  }, [zonas.data?.items])
 
   const hayFiltro = Boolean(filtros.zona_id || filtros.oficina_id)
   const hayFiltroZona = Boolean(filtros.zona_id)
 
-  /*
-    Las oficinas, de peor a mejor y recortadas.
-
-    La API las trae ordenadas por cantidad de equipos, no por calidad: con eso la
-    lista empezaba por las oficinas más grandes —que no son las peores— y no había
-    forma de saber cuál de las 59 era la que había que ir a arreglar primero.
-  */
+  const [mostrarTodasLasZonas, setMostrarTodasLasZonas] = useState(false)
+  const [mostrarTodosLosTipos, setMostrarTodosLosTipos] = useState(false)
   const [mostrarTodasLasOficinas, setMostrarTodasLasOficinas] = useState(false)
+
+  const zonasLista = useMemo(() => datos?.por_zona ?? [], [datos?.por_zona])
+  const zonasVisibles = useMemo(
+    () => (mostrarTodasLasZonas ? zonasLista : zonasLista.slice(0, LIMITE_ZONAS)),
+    [zonasLista, mostrarTodasLasZonas],
+  )
+
+  const tiposLista = useMemo(() => datos?.por_tipo ?? [], [datos?.por_tipo])
+  const tiposVisibles = useMemo(
+    () => (mostrarTodosLosTipos ? tiposLista : tiposLista.slice(0, LIMITE_TIPOS)),
+    [tiposLista, mostrarTodosLosTipos],
+  )
+
   const oficinasOrdenadas = useMemo(
     () => [...(datos?.por_oficina ?? [])].sort((a, b) => b.faltantes - a.faltantes),
     [datos?.por_oficina],
   )
-  const oficinasVisibles = useMemo(() => {
-    const lista = mostrarTodasLasOficinas ? oficinasOrdenadas : oficinasOrdenadas.slice(0, LIMITE_OFICINAS)
-    const mitad = Math.ceil(lista.length / 2)
-    return [
-      { nombreLista: 'oficina', filas: lista.slice(0, mitad) },
-      { nombreLista: 'oficina-b', filas: lista.slice(mitad) },
-    ].filter((bloque) => bloque.filas.length)
-  }, [oficinasOrdenadas, mostrarTodasLasOficinas])
+  const oficinasVisibles = useMemo(
+    () => (mostrarTodasLasOficinas ? oficinasOrdenadas : oficinasOrdenadas.slice(0, LIMITE_OFICINAS)),
+    [oficinasOrdenadas, mostrarTodasLasOficinas],
+  )
+
+  const esperadosTotales = datos?.esperados_totales ?? 0
+  const faltantesTotales = datos?.faltantes_totales ?? 0
+  const completadosTotales = Math.max(0, esperadosTotales - faltantesTotales)
+  const pctAvance = esperadosTotales > 0 ? (100 * completadosTotales) / esperadosTotales : 0
+  const pctPendiente = esperadosTotales > 0 ? (100 * faltantesTotales) / esperadosTotales : 0
 
   useEffect(() => {
     document.title = 'Calidad del inventario · Mesa de Ayuda TI'
@@ -109,311 +184,428 @@ export function CalidadInventario() {
   }
 
   return (
-    <>
+    <div className="space-y-5">
       <PageHeader
         titulo="Calidad del inventario"
-        descripcion="Cuántos datos esperados están escritos y cuáles faltan."
+        descripcion="Avance de registro de datos técnicos por campo, zona, tipo de equipo y oficina."
       />
 
-      {/*
-        El porcentaje va de 0 a 100 y sus dos extremos significan una sola cosa:
+      {/* Barra de filtros rica + nota compacta */}
+      <div className="rounded-[var(--radius-panel)] border border-border bg-surface p-3.5 shadow-sm">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-xl">
+            <SelectorZonaRico
+              valor={filtros.zona_id ?? ''}
+              zonas={zonas.data?.items ?? []}
+              placeholder="Todas las zonas"
+              alCambiar={(zonaId) => fijarFiltros({ zona_id: zonaId || '', oficina_id: '' })}
+            />
+            <SelectorOficinaRico
+              valor={filtros.oficina_id ?? ''}
+              oficinas={oficinas.data?.items ?? []}
+              zonas={zonas.data?.items ?? []}
+              placeholder="Todas las oficinas"
+              alCambiar={(oficinaId) => fijarFiltros({ oficina_id: oficinaId || '' })}
+            />
+          </div>
 
-        - **0 %** = de estos equipos no hay **ningún** dato escrito.
-        - **100 %** = de estos equipos está **todo** escrito.
+          <div className="flex flex-wrap items-center gap-2">
+            {hayFiltro ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                  <Monitor size={13} aria-hidden />
+                  <span>{numero(datos?.total_activos ?? 0)} equipos filtrados</span>
+                </span>
+                <Button
+                  variante="secundario"
+                  tamano="sm"
+                  icono={<RotateCcw size={14} aria-hidden />}
+                  onClick={() => cambiarParametros(new URLSearchParams())}
+                >
+                  Quitar filtros
+                </Button>
+              </>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-surface-2/80 px-3 py-1 text-xs text-muted-foreground">
+                <Info size={13} className="shrink-0 text-primary" aria-hidden />
+                <span>«No aplica» y «No disponible» no cuentan como pendientes.</span>
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
 
-        No es «equipos completos»: un equipo al que le falta un solo campo ya no
-        cuenta, y por eso esa medida daba 0 % en grupos donde sí había casi todo
-        escrito, que es justo lo que no cuadra al leerlo. Con esta, un 0 % solo
-        puede significar que no hay nada, y un 100 % solo que no falta nada.
-
-        Por eso cada fila lleva **escritos de esperados** en vez de un «completo»:
-        «0 de 15 datos escritos» explica el 0 % sin pedirle nada a la cabeza,
-        mientras que un «0 completos» al lado de un 36 % parece una contradicción
-        aunque no lo sea.
-      */}
-      <Nota tono="info" titulo="Cómo se lee el porcentaje" icono={<Info size={16} aria-hidden="true" />}>
-        <p>
-          Las barras de datos escritos van de <strong>0 % a 100 %</strong>:{' '}
-          <strong>0 % es que no hay ningún dato escrito</strong> y{' '}
-          <strong>100 % es que no falta ninguno</strong>. Debajo de cada barra está
-          el detalle —«36 equipos · 54 de 150 datos escritos»— para poder
-          comprobarlo. Los campos marcados como «No aplica» o «No disponible» no
-          cuentan como faltantes. En «Datos que faltan», 0 % significa que no queda ningún dato pendiente.
-        </p>
-      </Nota>
-
+      {/* KPIs principales: lenguaje directo y porcentajes consistentes */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiPorcentaje
-          etiqueta="Datos escritos"
-          porcentaje={datos?.porcentaje_datos}
-          tono={
-            datos && datos.porcentaje_datos >= 90 ? 'exito' : datos && datos.porcentaje_datos >= 60 ? 'aviso' : 'peligro'
-          }
+          etiqueta="Avance de registro"
+          porcentaje={datos ? Math.round(pctAvance) : undefined}
+          tono={pctAvance >= 80 ? 'exito' : pctAvance >= 40 ? 'aviso' : 'peligro'}
           cargando={calidad.isLoading}
           detalle={
             datos
-              ? `${numero(datos.esperados_totales - datos.faltantes_totales)} de ${numero(datos.esperados_totales)} casillas`
+              ? `${numero(completadosTotales)} de ${numero(esperadosTotales)} campos completados`
               : undefined
           }
         />
         <KpiCard
-          etiqueta="Equipos registrados"
-          detalle="Total en el alcance seleccionado"
+          etiqueta="Equipos evaluados"
           valor={datos?.total_activos}
           cargando={calidad.isLoading}
+          icono={<Monitor size={16} aria-hidden />}
+          detalle={hayFiltro ? 'Dentro del filtro aplicado' : 'Total en el inventario activo'}
         />
         <KpiCard
-          etiqueta="Datos que faltan"
-          valor={datos ? porcentaje(datos.esperados_totales ? 100 * datos.faltantes_totales / datos.esperados_totales : 0, 1) : undefined}
+          etiqueta="Campos pendientes"
+          valor={datos ? numero(faltantesTotales) : undefined}
           tono="aviso"
           cargando={calidad.isLoading}
-          icono={<TriangleAlert size={16} aria-hidden="true" />}
-          detalle={datos ? `${numero(datos.faltantes_totales)} de ${numero(datos.esperados_totales)} casillas esperadas` : undefined}
+          icono={<TriangleAlert size={16} aria-hidden />}
+          detalle={
+            datos
+              ? `${porcentaje(pctPendiente, 1)} de ${numero(esperadosTotales)} campos requeridos`
+              : undefined
+          }
         />
         <KpiCard
-          etiqueta="Equipos con todo escrito"
+          etiqueta="Equipos al 100%"
           valor={datos?.con_datos_completos}
           tono="exito"
           cargando={calidad.isLoading}
-          icono={<CircleCheck size={16} aria-hidden="true" />}
+          icono={<CircleCheck size={16} aria-hidden />}
           detalle={
             datos
-              ? `Sin que les falte un solo campo · de ${numero(datos.total_activos)} equipos`
+              ? `Sin ningún campo pendiente · de ${numero(datos.total_activos)} equipos`
               : undefined
           }
         />
-      </div>
-
-      {/*
-        Los filtros y, a su lado, **cuántos equipos quedan**. Sin eso, al elegir una
-        zona los gráficos cambian de tamaño y no hay forma de saber si la zona
-        elegida tiene 4 equipos o 511: el mismo 19 % significa cosas muy distintas.
-        El botón de quitar aparece solo cuando hay algo puesto, que es cuando hace
-        falta.
-      */}
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 xl:max-w-2xl">
-          <Select
-            etiqueta="Zona"
-            value={filtros.zona_id ?? ''}
-            onChange={(evento) =>
-              fijarFiltros({
-                zona_id: evento.target.value || undefined,
-                // Al cambiar de zona la oficina de antes pertenece a otra, así que
-                // se suelta: si no, se quedarían juntas dos filtros que no encajan.
-                oficina_id: undefined,
-              })
-            }
-            placeholder="Todas"
-            opciones={(zonas.data?.items ?? []).map((zona) => ({ valor: zona.id, etiqueta: zona.nombre }))}
-          />
-          <Select
-            etiqueta="Oficina"
-            value={filtros.oficina_id ?? ''}
-            onChange={(evento) => fijarFiltros({ oficina_id: evento.target.value || undefined })}
-            placeholder="Todas"
-            opciones={(oficinas.data?.items ?? []).map((oficina) => ({ valor: oficina.id, etiqueta: oficina.nombre }))}
-          />
-        </div>
-        {hayFiltro ? (
-          <div className="flex flex-col items-start gap-1.5 pb-0.5">
-            <span className="text-sm text-muted-foreground">
-              {numero(datos?.total_activos ?? 0)} equipos en este filtro
-            </span>
-            <Button variante="secundario" tamano="sm" onClick={() => cambiarParametros(new URLSearchParams())}>
-              Quitar filtros
-            </Button>
-          </div>
-        ) : null}
       </div>
 
       {calidad.isLoading ? (
         <SkeletonPanel filas={5} />
       ) : (datos?.total_activos ?? 0) === 0 ? (
         <EmptyState
-          titulo="No hay equipos registrados"
-          descripcion="Registra equipos o importa el inventario para poder medir la calidad de los datos."
+          icono={<Monitor size={20} aria-hidden />}
+          titulo="No hay equipos en este alcance"
+          descripcion="Registra equipos, importa el inventario o quita los filtros activos para evaluar la calidad de los datos."
         />
       ) : (
-        <div className="flex flex-col gap-6">
-          {/*
-            Una rejilla de dos columnas obligaba a poner juntas dos paneles que no
-            miden lo mismo: «Por zona» tiene 6 entradas y «Por oficina» 59. La
-            columna izquierda se acababa a los 770 px y el hueco vacío de debajo llegaba
-            a 1.300 px al pie de la página.
-
-            Ahora los dos cortos van juntos arriba, y los dos largos —tipo y
-            oficina— van debajo a todo el ancho, que es lo que aprovechan las
-            barras. Oficina se reparte en dos columnas cuando hay sitio, que es lo
-            único que hacía falta para que 59 entradas no fueran una escalera.
-          */}
-          {/*
-            «Por zona» solo aparece si **no** hay filtro de zona. Con una zona
-            elegida, el gráfico queda con una única fila —la zona que acabas de
-            elegir—, que es lo mismo que ya dice el filtro de arriba. No es un
-            resumen: es un indicador que ya está encendido al lado.
-
-            No se pondría nada en su lugar: el gráfico de los datos que faltan ya
-            está al lado y, con el filtro puesto, dice exactamente lo mismo que
-            diría el de la zona.
-          */}
-          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
-            <Panel titulo="Datos pendientes de completar" descripcion={`Equipos a los que les falta cada dato, de los ${numero(datos?.total_activos ?? 0)} equipos seleccionados.`}>
-              <div className="flex flex-col gap-4">
-                {(datos?.por_campo ?? []).map(fila => {
-                  const nombres: Record<string, string> = { codigo_patrimonial: 'Código patrimonial', procesador: 'Procesador', memoria_ram: 'Memoria RAM', almacenamiento: 'Almacenamiento', direccion_ip: 'Dirección IP', direccion_mac: 'Dirección MAC', estado: 'Estado', tamano_pantalla: 'Tamaño de pantalla', marca: 'Marca', modelo: 'Modelo', nombre_equipo: 'Nombre del equipo', propiedad: 'Propiedad' }
-                  const nombre = nombres[fila.campo] || String(fila.campo).replace(/_/g, ' ')
-                  const valor = datos?.total_activos ? 100 * fila.faltantes / datos.total_activos : 0
-                  return <div key={fila.campo}>
-                    <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
-                      <span className="font-medium">{nombre}</span>
-                      <span className="flex flex-wrap gap-x-2"><span className="text-muted-foreground">{numero(fila.faltantes)} equipos</span><span className="font-semibold tabular-nums">{porcentaje(valor, 1)}</span></span>
+        <div className="flex flex-col gap-5">
+          {/* Fila 1: Campos más pendientes + Avance por zona */}
+          <div className={hayFiltroZona ? 'grid grid-cols-1 gap-5' : 'grid grid-cols-1 items-stretch gap-5 xl:grid-cols-2'}>
+            <Panel
+              titulo="Campos más pendientes"
+              descripcion={`Faltantes por dato técnico sobre los ${numero(datos?.total_activos ?? 0)} equipos evaluados.`}
+            >
+              <div className="flex flex-col gap-3.5">
+                {(datos?.por_campo ?? []).map((fila) => {
+                  const Icono = iconoCampo(fila.campo)
+                  const nombre = nombreCampo(fila.campo)
+                  const pct = datos?.total_activos ? (100 * fila.faltantes) / datos.total_activos : 0
+                  const colorBarra =
+                    pct >= 75
+                      ? 'bg-rose-500 dark:bg-rose-400'
+                      : pct >= 40
+                        ? 'bg-amber-500 dark:bg-amber-400'
+                        : 'bg-primary'
+                  return (
+                    <div key={fila.campo} className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span className="inline-flex items-center gap-2 font-medium text-foreground">
+                          <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <Icono size={13} aria-hidden />
+                          </span>
+                          <span>{nombre}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-2 text-xs">
+                          <span className="text-muted-foreground">
+                            {numero(fila.faltantes)} de {numero(datos?.total_activos ?? 0)} equipos
+                          </span>
+                          <span className="rounded-full bg-surface-2 px-2 py-0.5 font-bold tabular-nums text-foreground">
+                            {porcentaje(pct, 1)}
+                          </span>
+                        </span>
+                      </div>
+                      <div
+                        role="meter"
+                        aria-label={`Equipos sin ${nombre}`}
+                        aria-valuenow={Number(pct.toFixed(1))}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        className="h-2 overflow-hidden rounded-full bg-muted"
+                      >
+                        <div className={`h-full rounded-full transition-all ${colorBarra}`} style={{ width: `${Math.min(100, pct)}%` }} />
+                      </div>
                     </div>
-                    <div role="meter" aria-label={`Equipos sin ${nombre}`} aria-valuenow={Number(valor.toFixed(1))} aria-valuemin={0} aria-valuemax={100} aria-valuetext={`${numero(fila.faltantes)} de ${numero(datos?.total_activos ?? 0)} equipos: ${porcentaje(valor, 1)}`} className="h-2.5 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full" style={{ width: `${Math.min(100, valor)}%`, backgroundColor: 'var(--color-chart-real)' }} />
-                    </div>
-                  </div>
+                  )
                 })}
-                {!datos?.por_campo?.length ? <p className="text-sm text-success-strong">No hay datos pendientes de completar.</p> : null}
-                <p className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">Barra completa = falta ese dato en el 100% de los equipos. Un mismo equipo puede tener varios datos pendientes; los porcentajes no se suman. Los campos que no aplican no se cuentan como faltantes.</p>
+                {!datos?.por_campo?.length ? (
+                  <p className="inline-flex items-center gap-2 text-sm font-medium text-success-strong">
+                    <CircleCheck size={16} aria-hidden />
+                    <span>No hay campos pendientes en este alcance.</span>
+                  </p>
+                ) : null}
+                <p className="border-t border-border/70 pt-2.5 text-xs text-muted-foreground">
+                  Un mismo equipo puede tener varios campos pendientes a la vez.
+                </p>
               </div>
             </Panel>
 
-            {/*
-            Dos porcentajes por fila, porque no dicen lo mismo y usar solo uno
-            hacía que casi todo saliera a 0 %.
-
-            La barra es **el porcentaje de datos escritos**: «de 3.000 casillas hay
-            2.500», que es lo que se lee de un vistazo. El porcentaje de la derecha
-            es **el de equipos con todo completo**, que es más severo: en cuanto un
-            solo equipo del grupo tenga un hueco, ese grupo baja a 0. PISCINA
-            MUNICIPAL tiene 96 datos que faltan y estaba a 0 %, lo que parece decir
-            que no tiene nada escrito, y no es así.
-
-            Con los dos, ninguna cifra puede sorprender: si está a 0 % de
-            equipos completos pero la barra va llena, se entiende que lo que falta es
-            poco y está repartido.
-          */}
             {!hayFiltroZona ? (
               <Panel
-                titulo="Por zona"
-                descripcion="Datos escritos en cada zona. Al pulsar una se abre su inventario con lo que le falta."
+                titulo="Avance por zona"
+                descripcion={
+                  mostrarTodasLasZonas || zonasLista.length <= LIMITE_ZONAS
+                    ? 'Campos completados en cada zona. Pulsa una fila para ver sus pendientes.'
+                    : `Mostrando ${LIMITE_ZONAS} de ${numero(zonasLista.length)} zonas. Pulsa una fila para ver sus pendientes.`
+                }
               >
-            <BarrasCampos
-              nombreLista="zona"
-              datos={(datos?.por_zona ?? []).map((fila) => ({
-                etiqueta: fila.nombre,
-                valor: fila.porcentaje_datos,
-                detalle: `${numero(fila.total)} equipos · ${numero(fila.esperados - fila.faltantes)} de ${numero(fila.esperados)} datos escritos`,
-                id: fila.id ?? undefined,
-              }))}
-              sufijo="%"
-              maximo={100}
-              anchoEtiqueta="w-40"
-              alSeleccionar={(fila) => {
-                  if (fila.id) navegar(`/panel/equipos?zona_id=${encodeURIComponent(fila.id)}&solo_faltantes=1`)
-                }}
-                />
+                <div className="flex flex-col gap-3">
+                  <div
+                    className={
+                      mostrarTodasLasZonas
+                        ? 'flex max-h-[460px] flex-col gap-2 overflow-y-auto pr-1'
+                        : 'flex flex-col gap-2'
+                    }
+                  >
+                    {zonasVisibles.map((fila) => {
+                      const completados = Math.max(0, fila.esperados - fila.faltantes)
+                      const estilo = colorAvance(fila.porcentaje_datos)
+                      const colorIdx = fila.id ? colorPorZona.get(fila.id) : undefined
+                      const colorZona = colorIdx ? `var(--zona-${colorIdx})` : 'var(--color-primary)'
+                      return (
+                        <button
+                          key={fila.id ?? fila.nombre}
+                          type="button"
+                          onClick={() => {
+                            if (fila.id) navegar(`/panel/equipos?zona_id=${encodeURIComponent(fila.id)}&solo_faltantes=1`)
+                          }}
+                          className="group flex w-full flex-col gap-2 rounded-[var(--radius-control)] border border-border/70 bg-surface-2/40 px-3.5 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-primary/5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span
+                                className="size-2.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: colorZona }}
+                                aria-hidden
+                              />
+                              <span className="truncate text-sm font-semibold text-foreground">{fila.nombre}</span>
+                              <span className="shrink-0 text-xs text-muted-foreground">
+                                · {etiquetaEquipos(fila.total)}
+                              </span>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span className="text-xs text-muted-foreground tabular-nums">
+                                {numero(completados)}/{numero(fila.esperados)} campos
+                              </span>
+                              <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${estilo.pill}`}>
+                                {Math.round(fila.porcentaje_datos)}%
+                              </span>
+                              <ChevronRight size={14} className="text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+                            </div>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                            <div
+                              className={`h-full rounded-full ${estilo.barra}`}
+                              style={{ width: `${Math.min(100, fila.porcentaje_datos)}%` }}
+                            />
+                          </div>
+                        </button>
+                      )
+                    })}
+                    {!zonasLista.length ? (
+                      <p className="text-sm text-muted-foreground">Sin zonas registradas en este alcance.</p>
+                    ) : null}
+                  </div>
+                  {zonasLista.length > LIMITE_ZONAS ? (
+                    <div className="flex items-center justify-between border-t border-border/70 pt-2.5">
+                      <span className="text-xs text-muted-foreground">
+                        {mostrarTodasLasZonas
+                          ? `Mostrando todas las zonas (${numero(zonasLista.length)})`
+                          : `${numero(zonasLista.length - LIMITE_ZONAS)} zonas adicionales disponibles`}
+                      </span>
+                      <Button variante="secundario" tamano="sm" onClick={() => setMostrarTodasLasZonas((v) => !v)}>
+                        {mostrarTodasLasZonas ? `Ver solo ${LIMITE_ZONAS}` : `Ver las ${numero(zonasLista.length)} zonas`}
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
               </Panel>
             ) : null}
           </div>
 
+          {/* Fila 2: Avance por tipo de equipo (rejilla compacta de 2 columnas con límite) */}
           <Panel
-            titulo="Por tipo de equipo"
-            descripcion="Datos escritos en cada tipo. Al pulsar uno se abre su inventario con lo que le falta. Los que no están en el catálogo necesitan corregirse."
-          >
-            {/*
-              `fila.nombre`, no `fila.tipo`: `_agrupar` devuelve siempre la
-              etiqueta en `nombre`, y el nombre del tipo **nunca** venía en `tipo`.
-              Se leía una propiedad que no existía, salía la cadena vacía y el
-              panel enseñaba barras sueltas con un porcentaje y **sin decir de qué
-              equipo eran**: inútil de principio a fin.
-            */}
-            <BarrasCampos
-              nombreLista="tipo"
-              datos={(datos?.por_tipo ?? []).map((fila) => ({
-                etiqueta: fila.nombre,
-                valor: fila.porcentaje_datos,
-                detalle: [
-                  `${numero(fila.total)} equipos · ${numero(fila.esperados - fila.faltantes)} de ${numero(fila.esperados)} datos escritos`,
-                  // Los que no están en el catálogo llevan la marca, para que la
-                  // fila sea un aviso y no un dato más.
-                  tiposValidos.size && !tiposValidos.has(fila.nombre.toLowerCase())
-                    ? 'no está en el catálogo de tipos'
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
-                // El id de este ranking es el propio tipo: se agrupa por `tipo` y
-                // no hay ObjectId. Con eso la fila se puede pulsar y llevar al
-                // inventario ya filtrado, como hacen zona y oficina.
-                id: fila.nombre,
-              }))}
-              sufijo="%"
-              maximo={100}
-              anchoEtiqueta="w-40"
-              alSeleccionar={(fila) => {
-                if (fila.id) navegar(`/panel/equipos?tipo=${encodeURIComponent(fila.id)}&solo_faltantes=1`)
-              }}
-            />
-          </Panel>
-
-          <Panel
-            titulo="Por oficina"
+            titulo="Avance por tipo de equipo"
             descripcion={
-              mostrarTodasLasOficinas
-                ? 'Datos escritos en cada oficina, con los que más faltan. Pulsa una para abrir su inventario solo con lo que le falta.'
-                : `Datos escritos en cada oficina, de peor a mejor. Se muestran las ${LIMITE_OFICINAS} con más pendientes de ${numero(datos?.por_oficina?.length ?? 0)}.`
+              mostrarTodosLosTipos || tiposLista.length <= LIMITE_TIPOS
+                ? 'Porcentaje de campos completados según el tipo. Pulsa una tarjeta para ver los equipos con datos pendientes.'
+                : `Mostrando ${LIMITE_TIPOS} de ${numero(tiposLista.length)} tipos de equipo. Pulsa una tarjeta para ver sus pendientes.`
             }
             acciones={
-              (datos?.por_oficina?.length ?? 0) > LIMITE_OFICINAS ? (
-                <Button variante="secundario" tamano="sm" onClick={() => setMostrarTodasLasOficinas((v) => !v)}>
-                  {mostrarTodasLasOficinas ? 'Ver solo las peores' : `Ver las ${datos?.por_oficina?.length} oficinas`}
+              tiposLista.length > LIMITE_TIPOS ? (
+                <Button variante="secundario" tamano="sm" onClick={() => setMostrarTodosLosTipos((v) => !v)}>
+                  {mostrarTodosLosTipos ? `Ver solo ${LIMITE_TIPOS}` : `Ver los ${numero(tiposLista.length)} tipos`}
                 </Button>
               ) : null
             }
           >
-            {/*
-              59 oficinas son 59 filas y la página se convertía en una escalera de
-              dos pantallas: había que bajar para ver el final y no había forma de
-              saber cuántas quedaban. Se muestran las peores —las que más datos
-              tienen sin escribir—, que es lo que se va a ir a arreglar, y el resto
-              está a un botón.
+            <div
+              className={
+                mostrarTodosLosTipos
+                  ? 'grid max-h-[460px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2'
+                  : 'grid grid-cols-1 gap-3 md:grid-cols-2'
+              }
+            >
+              {tiposVisibles.map((fila) => {
+                const completados = Math.max(0, fila.esperados - fila.faltantes)
+                const estilo = colorAvance(fila.porcentaje_datos)
+                const fueraCatalogo = tiposValidos.size > 0 && !tiposValidos.has(fila.nombre.toLowerCase())
+                return (
+                  <button
+                    key={fila.nombre}
+                    type="button"
+                    onClick={() => navegar(`/panel/equipos?tipo=${encodeURIComponent(fila.nombre)}&solo_faltantes=1`)}
+                    className="group flex flex-col gap-2.5 rounded-[var(--radius-control)] border border-border/75 bg-surface-2/40 p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5"
+                  >
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <IconoTipoEquipo tipo={fila.nombre} tamano={18} conFondo />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-sm font-semibold text-foreground">{fila.nombre}</span>
+                            {fueraCatalogo ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                                <AlertTriangle size={10} aria-hidden />
+                                Fuera de catálogo
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="text-xs text-muted-foreground tabular-nums">
+                            {etiquetaEquipos(fila.total)} · {numero(completados)} de {numero(fila.esperados)} campos
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${estilo.pill}`}>
+                          {Math.round(fila.porcentaje_datos)}%
+                        </span>
+                        <ChevronRight size={14} className="text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+                      </div>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className={`h-full rounded-full ${estilo.barra}`}
+                        style={{ width: `${Math.min(100, fila.porcentaje_datos)}%` }}
+                      />
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </Panel>
 
-              Van en dos columnas porque en una sola ocupaban el doble de alto.
-            */}
-            <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-2">
-              {oficinasVisibles.map((bloque) => (
-                <BarrasCampos
-                  key={bloque.nombreLista}
-                  nombreLista={bloque.nombreLista}
-                  anchoEtiqueta="w-52"
-                  datos={bloque.filas.map((fila) => ({
-                    etiqueta: fila.nombre,
-                    valor: fila.porcentaje_datos,
-                    detalle: `${numero(fila.total)} equipos · ${numero(fila.esperados - fila.faltantes)} de ${numero(fila.esperados)} datos escritos${
-                      (fila.campos_faltantes ?? []).length
-                        ? ' · ' + fila.campos_faltantes.slice(0, 2).map((campo) => `${campo.campo.replace(/_/g, ' ')} (${numero(campo.faltantes)})`).join(' · ')
-                        : ''
-                    }`,
-                    id: fila.id ?? undefined,
-                  }))}
-                  sufijo="%"
-                  maximo={100}
-                  alSeleccionar={(fila) => {
-                    if (fila.id) navegar(`/panel/equipos?oficina_id=${encodeURIComponent(fila.id)}&solo_faltantes=1`)
-                  }}
-                />
-              ))}
+          {/* Fila 3: Avance por oficina (ordenado por más pendientes, en 2 columnas con altura acotada al expandir) */}
+          <Panel
+            titulo="Avance por oficina"
+            descripcion={
+              mostrarTodasLasOficinas
+                ? `Mostrando las ${numero(oficinasOrdenadas.length)} oficinas ordenadas por mayor cantidad de campos pendientes.`
+                : `Top ${Math.min(LIMITE_OFICINAS, oficinasOrdenadas.length)} oficinas con más campos pendientes (de ${numero(oficinasOrdenadas.length)}). Pulsa una para abrir su inventario.`
+            }
+            acciones={
+              oficinasOrdenadas.length > LIMITE_OFICINAS ? (
+                <Button variante="secundario" tamano="sm" onClick={() => setMostrarTodasLasOficinas((v) => !v)}>
+                  {mostrarTodasLasOficinas
+                    ? `Ver solo top ${LIMITE_OFICINAS}`
+                    : `Ver las ${numero(oficinasOrdenadas.length)} oficinas`}
+                </Button>
+              ) : null
+            }
+          >
+            <div
+              className={
+                mostrarTodasLasOficinas
+                  ? 'grid max-h-[520px] grid-cols-1 gap-3 overflow-y-auto pr-1 xl:grid-cols-2'
+                  : 'grid grid-cols-1 gap-3 xl:grid-cols-2'
+              }
+            >
+              {oficinasVisibles.map((fila) => {
+                const completados = Math.max(0, fila.esperados - fila.faltantes)
+                const estilo = colorAvance(fila.porcentaje_datos)
+                return (
+                  <button
+                    key={fila.id ?? fila.nombre}
+                    type="button"
+                    onClick={() => {
+                      if (fila.id) navegar(`/panel/equipos?oficina_id=${encodeURIComponent(fila.id)}&solo_faltantes=1`)
+                    }}
+                    className="group flex flex-col gap-2 rounded-[var(--radius-control)] border border-border/75 bg-surface-2/40 p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                          <Building2 size={14} aria-hidden />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-foreground">{fila.nombre}</p>
+                          <p className="text-xs text-muted-foreground tabular-nums">
+                            {etiquetaEquipos(fila.total)} · {numero(completados)} de {numero(fila.esperados)} campos
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${estilo.pill}`}>
+                          {Math.round(fila.porcentaje_datos)}%
+                        </span>
+                        <ChevronRight size={14} className="text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+                      </div>
+                    </div>
+
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className={`h-full rounded-full ${estilo.barra}`}
+                        style={{ width: `${Math.min(100, fila.porcentaje_datos)}%` }}
+                      />
+                    </div>
+
+                    {(fila.campos_faltantes ?? []).length > 0 ? (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <span className="text-[11px] text-muted-foreground">Más faltantes:</span>
+                        {fila.campos_faltantes.slice(0, 3).map((campo) => (
+                          <span
+                            key={campo.campo}
+                            className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-surface px-2 py-0.5 text-[11px] font-medium text-foreground"
+                          >
+                            <span>{nombreCampo(campo.campo)}</span>
+                            <span className="font-bold text-amber-700 dark:text-amber-300">
+                              ({numero(campo.faltantes)})
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </button>
+                )
+              })}
             </div>
           </Panel>
         </div>
       )}
 
-      <p className="text-sm text-muted-foreground">
-        Totalidad global actual: {porcentaje(datos?.porcentaje_global)}. Los campos marcados como «No aplica» o «No
-        disponible» no se cuentan como faltantes.
-      </p>
-    </>
+      {/* Pie discreto con indicador global */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <Layers size={13} className="text-primary" aria-hidden />
+          <span>
+            Totalidad global del inventario: <strong className="text-foreground">{porcentaje(datos?.porcentaje_global)}</strong>
+          </span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <MapPin size={13} className="text-primary" aria-hidden />
+          <span>Pulsa cualquier zona, tipo u oficina para ir directo a sus equipos pendientes.</span>
+        </span>
+      </div>
+    </div>
   )
 }

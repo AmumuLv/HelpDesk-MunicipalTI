@@ -310,8 +310,17 @@ export function useCatalogoEquipos() {
   })
 }
 
-export function useSugerenciasCampo(campo: string, marca: string | null, habilitado: boolean) {
-  const filtros: FiltrosSugerenciasCampo = { campo, ...(marca ? { marca } : {}) }
+export function useSugerenciasCampo(
+  campo: string,
+  marca: string | null,
+  habilitado: boolean,
+  tipo?: string | null,
+) {
+  const filtros: FiltrosSugerenciasCampo = {
+    campo,
+    ...(tipo ? { tipo } : {}),
+    ...(marca ? { marca } : {}),
+  }
   return useQuery({
     queryKey: ['sugerencias-campo', filtros],
     queryFn: () => api.obtener<SugerenciaCampo>(`/equipos/sugerencias${consulta(filtros)}`),

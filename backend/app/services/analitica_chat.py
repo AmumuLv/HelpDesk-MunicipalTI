@@ -30,14 +30,15 @@ from app.services import analisis_catalogo
 ROLES_CON_ACCESO = {"tecnico", "administrador"}
 
 PREGUNTAS_SUGERIDAS = [
+    "¿Cómo están trabajando mis 6 modelos de IA?",
+    "¿Hay incidencias colectivas o aumentos atípicos detectados?",
+    "¿Cuál es el pronóstico de tickets para los próximos días?",
+    "¿Puedes darme un resumen del servicio?",
     "¿Qué oficina tiene más incidencias en el periodo seleccionado?",
     "¿Qué zona tiene más tickets?",
     "¿Qué técnico está disponible ahora?",
     "¿Cuáles son las causas más frecuentes?",
     "¿Qué familias de equipos tienen más fallas?",
-    "¿Para qué sirve este asistente?",
-    "¿Qué significa el porcentaje de datos faltantes?",
-    "¿Puedes darme un resumen del servicio?",
     "¿Hay más tickets que en el periodo anterior?",
     "¿Cuántos tickets están abiertos y cerrados?",
     "¿Qué tickets tienen el plazo vencido?",
@@ -783,11 +784,18 @@ def preguntas_disponibles(usuario):
             grupos[pregunta] = grupo
     for nombre, pregunta in analisis_predictivo_chat.PREGUNTAS.items():
         if _permitida(nombre, usuario):
-            preguntas.append(pregunta)
-            grupos[pregunta] = 'Equipos' if nombre in {'equipos_revision', 'riesgo_equipo'} else 'Tickets'
+            if pregunta not in preguntas:
+                preguntas.append(pregunta)
+            if nombre in {'estado_modelos_ia', 'alertas_ia_prevencion', 'proyeccion_tickets', 'modelo_tickets'}:
+                grupos[pregunta] = 'Modelos IA'
+            elif nombre in {'equipos_revision', 'riesgo_equipo'}:
+                grupos[pregunta] = 'Equipos'
+            else:
+                grupos[pregunta] = 'Tickets'
     if _permitida('tickets_pendientes_detalle', usuario):
         pregunta = '¿Qué tickets están próximos a vencer?'
-        preguntas.append(pregunta)
+        if pregunta not in preguntas:
+            preguntas.append(pregunta)
         grupos[pregunta] = 'Tickets'
     return {'preguntas': preguntas, 'grupos': grupos}
 

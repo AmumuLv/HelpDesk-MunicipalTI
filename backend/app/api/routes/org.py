@@ -180,10 +180,30 @@ async def obtener_oficina(oficina_id: str, sesion: DependeUsuario, _: DependeVer
     desde, hasta = ticket_service.rango_30d()
     usuarios = await usuario_service.por_oficina(oficina_id_obj)
     activos = await (db["activos"].find({"oficina_id": oficina_id_obj, "activo": {"$ne": False}}).to_list(None))
+    # Si un conjunto (ej. Computadora N°01) tiene responsable en el CPU o en el propio conjunto,
+    # sus componentes hermanos sin responsable explícito (Monitor, Teclado, Mouse) se agrupan
+    # junto al responsable del conjunto en lugar de irse a «Uso común».
+    resp_por_conjunto: dict[Any, tuple[Any, str | None]] = {}
+    conjuntos_of = await db["conjuntos"].find(
+        {"oficina_id": oficina_id_obj, "activo": {"$ne": False}},
+        {"_id": 1, "responsable_id": 1, "responsable_nombre": 1},
+    ).to_list(None)
+    for conj in conjuntos_of:
+        if conj.get("responsable_id") or conj.get("responsable_nombre"):
+            resp_por_conjunto[conj["_id"]] = (conj.get("responsable_id"), conj.get("responsable_nombre"))
+    for activo in activos:
+        cid = activo.get("conjunto_id")
+        if cid and cid not in resp_por_conjunto and (activo.get("responsable_id") or activo.get("responsable_nombre")):
+            resp_por_conjunto[cid] = (activo.get("responsable_id"), activo.get("responsable_nombre"))
+
     uso_comun = []
     por_usuario: dict[str, dict[str, Any]] = {}
     for activo in activos:
         completeness = await inventario_service.calcular_completitud(activo)
+        resp_id = activo.get("responsable_id")
+        resp_nombre = activo.get("responsable_nombre")
+        if not resp_id and not resp_nombre and activo.get("conjunto_id") in resp_por_conjunto:
+            resp_id, resp_nombre = resp_por_conjunto[activo["conjunto_id"]]
         fila = {
             "id": activo["_id"],
             "nombre": activo.get("nombre_equipo") or activo.get("modelo") or activo.get("tipo"),
@@ -191,27 +211,19 @@ async def obtener_oficina(oficina_id: str, sesion: DependeUsuario, _: DependeVer
             "codigo_patrimonial": activo.get("codigo_patrimonial"),
             "estado": activo.get("estado"),
             "conjunto_nombre": activo.get("conjunto_nombre"),
-            "responsable_nombre": activo.get("responsable_nombre"),
-            'responsable_id': activo.get('responsable_id'),
+            "responsable_nombre": resp_nombre,
+            'responsable_id': resp_id,
             "faltantes": completeness["faltantes"],
         }
-        if not activo.get('responsable_id') and not activo.get('responsable_nombre'):
+        if not resp_id and not resp_nombre:
             uso_comun.append(fila)
         else:
-            # El grupo se forma por el **id** del responsable, no por su nombre.
-            #
-            # Con el nombre, dos personas que se llamen igual terminaban en la misma
-            # fila y sus equipos se sumaban como si fueran de una; y un nombre con un
-            # espacio de más o una tilde distinta partía el grupo en dos, dejando
-            # fuera a quien quedaba y que aparecía «sin equipo» teniendo equipos. El
-            # nombre va solo para poder leerlo, y únicamente si no hay id con el que
-            # agrupar.
-            clave = activo.get("responsable_id") or f"nombre:{activo.get('responsable_nombre')}"
+            clave = resp_id or f"nombre:{resp_nombre}"
             grupo = por_usuario.setdefault(
                 clave,
                 {
-                    "responsable_id": activo.get("responsable_id"),
-                    "responsable": activo.get("responsable_nombre") or "Sin responsable",
+                    "responsable_id": resp_id,
+                    "responsable": resp_nombre or "Sin responsable",
                     "equipos": [],
                 },
             )
@@ -472,12 +484,14 @@ async def obtener_foto(usuario_id: str, sesion: DependeUsuario):
     from app.core.ids import id_requerido
 
     objetivo = id_requerido(usuario_id, "usuario")
-    # Mismo límite que `GET /usuarios/{id}`: una cuenta normal solo se ve a sí misma.
-    if sesion.rol == "usuario" and objetivo != sesion.id:
-        raise Prohibido("Solo puedes ver tu propio perfil.")
     documento = await get_db()["usuarios"].find_one({"_id": objetivo})
     if documento is None:
         raise NoEncontrado("Usuario no encontrado.")
+    # Una cuenta normal puede ver su propia foto o la de compañeros activos de su misma oficina.
+    if sesion.rol == "usuario" and objetivo != sesion.id:
+        mi_oficina = sesion.usuario.get("oficina_id")
+        if not mi_oficina or documento.get("oficina_id") != mi_oficina or not documento.get("activo", True):
+            raise Prohibido("Solo puedes ver tu propio perfil o el de compañeros de tu oficina.")
     archivo = usuario_service.archivo_foto(documento)
     if archivo is None:
         raise NoEncontrado("Esta cuenta no tiene foto de perfil.")

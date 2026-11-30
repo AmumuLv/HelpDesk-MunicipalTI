@@ -34,7 +34,7 @@ export const CRITERIOS_TICKETS: Criterio[] = [
   { clave: 'codigo_patrimonial', etiqueta: 'Código patrimonial' },
   { clave: 'vinculacion', etiqueta: 'Vinculación de equipo', opciones: lista({ compartido: 'Equipo compartido de oficina', sin_identificar: 'Sin equipo identificado' }) },
   { clave: 'reporte_para', etiqueta: 'A quién se reportó', opciones: lista({ propio: 'Reporte propio', companero: 'Para un compañero', oficina: 'Incidencia general de oficina' }), multiple: true },
-  { clave: 'sistema_afectado', etiqueta: 'Programa o sistema' },
+  { clave: 'sistema_afectado', etiqueta: 'Programa específico' },
   { clave: 'origen', etiqueta: 'Origen del reporte', opciones: ORIGENES_EXPLORADOR, multiple: true },
   { clave: 'alcance', etiqueta: 'Alcance', opciones: lista({ equipo: 'Equipo', conjunto: 'Conjunto', programa: 'Programa o sistema', servicio: 'Servicio', pendiente: 'Por identificar' }), multiple: true },
   { clave: 'sin_asignar', etiqueta: 'Asignación', opciones: lista({ 1: 'Sin asignar' }) },

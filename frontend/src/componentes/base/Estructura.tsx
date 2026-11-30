@@ -6,7 +6,7 @@
  */
 
 import * as Tabs from '@radix-ui/react-tabs'
-import { ChevronRight, Crown, Info, Lock, RotateCw, User, Wrench } from 'lucide-react'
+import { ChevronRight, Crown, Info, Lock, RotateCw, Shield, User, Wrench } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -35,7 +35,7 @@ export function Panel({
   cuerpoClassName?: string
 } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <section className={cn('panel rounded-[var(--radius-panel)] border border-border bg-surface', className)} {...resto}>
+    <section className={cn('panel overflow-hidden rounded-[var(--radius-panel)] border border-border bg-surface', className)} {...resto}>
       {/*
         El encabezado del panel lleva un fondo apenas más oscuro que el cuerpo.
         Sin él, el título y el contenido están sobre el mismo blanco y separados
@@ -44,7 +44,7 @@ export function Panel({
         dos cosas se lean como una sola convención.
       */}
       {titulo ? (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 bg-surface-2/60 px-4 py-3.5">
+        <header className="flex flex-wrap items-start justify-between gap-3 rounded-t-[calc(var(--radius-panel)-1px)] border-b border-border/70 bg-surface-2/60 px-4 py-3.5">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold">{titulo}</h2>
             {descripcion ? <p className="mt-0.5 text-sm text-muted-foreground">{descripcion}</p> : null}
@@ -272,18 +272,26 @@ export function Avatar({
 
 /** Insignia de rol: identidad por color + icono + texto, nunca un permiso. */
 export function InsigniaRol({ rol, principal = false, className }: { rol: string | null | undefined; principal?: boolean; className?: string }) {
-  const icono = rol === 'administrador' ? Crown : rol === 'tecnico' ? Wrench : User
-  const Icono = icono
+  const esAdmin = rol === 'administrador'
+  const esTecnico = rol === 'tecnico'
+  const Icono = esAdmin ? (principal ? Crown : Shield) : esTecnico ? Wrench : User
+  const tono = esAdmin
+    ? principal
+      ? 'border-amber-500/55 bg-amber-500/20 text-amber-900 dark:border-amber-400/55 dark:bg-amber-500/25 dark:text-amber-200'
+      : 'border-amber-500/40 bg-amber-500/12 text-amber-800 dark:border-amber-400/45 dark:bg-amber-500/18 dark:text-amber-300'
+    : esTecnico
+      ? 'border-cyan-500/40 bg-cyan-500/12 text-cyan-800 dark:border-cyan-400/45 dark:bg-cyan-500/18 dark:text-cyan-200'
+      : 'border-blue-500/35 bg-blue-500/12 text-blue-700 dark:border-blue-400/40 dark:bg-blue-500/18 dark:text-blue-200'
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-2xs font-bold uppercase tracking-wide',
-        'border-primary-borde bg-primary-soft text-primary-strong',
+        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-2xs font-bold uppercase tracking-wide',
+        tono,
         className,
       )}
     >
       <Icono size={12} aria-hidden="true" className="shrink-0" />
-      {principal && rol === 'administrador' ? 'Administrador principal' : textoRol(rol)}
+      {principal && esAdmin ? 'Administrador principal' : textoRol(rol)}
     </span>
   )
 }

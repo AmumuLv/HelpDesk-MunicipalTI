@@ -108,9 +108,11 @@ function alPulsarFilaConTeclado(
  * Se pinta como `box-shadow` y no como `border-left` para no mover el ancho de
  * las columnas al cambiar de tono. Los tres tonos usan tokens del sistema.
  */
-const FRANJA: Record<'peligro' | 'aviso' | 'exito', string> = {
+const FRANJA: Record<Exclude<TonoUrgencia, null>, string> = {
   peligro: 'shadow-[inset_3px_0_0_var(--color-destructive)]',
   aviso: 'shadow-[inset_3px_0_0_var(--color-warning)]',
+  abierto: 'shadow-[inset_3px_0_0_var(--color-primary)]',
+  cerrado: 'shadow-[inset_3px_0_0_#64748B]',
   exito: 'shadow-[inset_3px_0_0_var(--color-success)]',
 }
 
@@ -150,6 +152,8 @@ export type PropsTabla<T> = {
    * guarda cuáles son; sin esto el botón prometería columnas que no se aplican.
    */
   columnasForzadas?: string[]
+  /** Aplica una cabecera azul institucional a la tabla. */
+  encabezadoAzul?: boolean
   className?: string
 }
 
@@ -181,6 +185,7 @@ export function DataTable<T>({
   tonoFila,
   alCambiarColumnas,
   columnasForzadas,
+  encabezadoAzul = true,
   className,
 }: PropsTabla<T>) {
   const [orden, setOrden] = useState<SortingState>([])
@@ -200,24 +205,37 @@ export function DataTable<T>({
    */
   const contenedorScroll = useRef<HTMLDivElement | null>(null)
   const pistaRef = useRef<HTMLDivElement | null>(null)
-  const arrastre = useRef<{ inicioX: number; inicioScroll: number } | null>(null)
-  const [medida, setMedida] = useState({ desborde: 0, visible: 1, scroll: 0 })
-  const { desborde, visible, scroll } = medida
-  /** Fracción de la tabla que se ve: el tirador ocupa esa parte de la pista. */
-  const fraccion = desborde > 4 ? visible / (visible + desborde) : 1
-  /** Cuánto lleva el tirador recorrido, de 0 a 1. */
-  const recorrido = desborde > 4 ? Math.min(1, Math.max(0, scroll / desborde)) : 0
+  const tiradorRef = useRef<HTMLDivElement | null>(null)
+  const arrastre = useRef<{ inicioX: number; inicioScroll: number; maxScroll: number; maxRecorrido: number } | null>(null)
+  const [hayDesborde, setHayDesborde] = useState(false)
+
+  /** Actualiza el ancho y la posición del tirador directo en el DOM sin re-renderizar la tabla. */
+  const sincronizarTirador = useCallback(() => {
+    const contenedor = contenedorScroll.current
+    const pista = pistaRef.current
+    const tirador = tiradorRef.current
+    if (!contenedor || !pista || !tirador) return
+    const total = Math.max(contenedor.scrollWidth, contenedor.clientWidth)
+    const maxScroll = Math.max(0, total - contenedor.clientWidth)
+    const anchoPista = Math.max(1, pista.clientWidth - 4)
+    if (maxScroll <= 4 || anchoPista <= 1) return
+    const anchoThumb = Math.max(48, Math.round(anchoPista * (contenedor.clientWidth / total)))
+    const maxRecorrido = Math.max(1, anchoPista - anchoThumb)
+    const proporcion = Math.min(1, Math.max(0, contenedor.scrollLeft / maxScroll))
+    tirador.style.width = `${anchoThumb}px`
+    tirador.style.transform = `translate3d(${Math.round(proporcion * maxRecorrido)}px, 0, 0)`
+  }, [])
 
   const medir = useCallback(() => {
     const contenedor = contenedorScroll.current
     if (!contenedor) return
-    const anchoTabla = contenedor.querySelector('table')?.scrollWidth ?? contenedor.clientWidth
-    setMedida({
-      desborde: Math.max(0, anchoTabla - contenedor.clientWidth),
-      visible: Math.max(1, contenedor.clientWidth),
-      scroll: contenedor.scrollLeft,
+    const desbordeActual = Math.max(0, contenedor.scrollWidth - contenedor.clientWidth)
+    setHayDesborde((prev) => {
+      const siguiente = desbordeActual > 4
+      return prev === siguiente ? prev : siguiente
     })
-  }, [])
+    sincronizarTirador()
+  }, [sincronizarTirador])
 
   useEffect(() => {
     const contenedor = contenedorScroll.current
@@ -230,31 +248,32 @@ export function DataTable<T>({
     return () => observador.disconnect()
   }, [medir])
 
-  const anchoTirador = useCallback(
-    (anchoPista: number) => {
-      const total = visible + desborde
-      return Math.max(36, Math.round(anchoPista * (visible / Math.max(1, total))))
-    },
-    [desborde, visible],
-  )
+  useEffect(() => {
+    if (hayDesborde) sincronizarTirador()
+  }, [hayDesborde, sincronizarTirador])
 
-  /** Mantiene pulsado y arrastrado: mueve la tabla, no la barra. */
+  /** Mantiene pulsado y arrastrado: mueve la tabla 1:1 con el recorrido real de la pista. */
   const moverTirador = useCallback(
     (evento: React.PointerEvent<HTMLDivElement>) => {
-      if (!arrastre.current) return
-      const ancho = anchoTirador(evento.currentTarget.offsetWidth)
-      const movimiento = evento.clientX - arrastre.current.inicioX
-      const total = contenedorScroll.current?.clientWidth ?? 1
-      const factor = total / Math.max(1, ancho)
-      if (contenedorScroll.current) {
-        contenedorScroll.current.scrollLeft = arrastre.current.inicioScroll + movimiento * factor
-      }
+      const estado = arrastre.current
+      const contenedor = contenedorScroll.current
+      if (!estado || !contenedor) return
+      const desplazamiento = evento.clientX - estado.inicioX
+      contenedor.scrollLeft = estado.inicioScroll + (desplazamiento / estado.maxRecorrido) * estado.maxScroll
+      sincronizarTirador()
     },
-    [anchoTirador],
+    [sincronizarTirador],
   )
 
-  const soltarTirador = useCallback(() => {
-    arrastre.current = null
+  const soltarTirador = useCallback((evento: React.PointerEvent<HTMLDivElement>) => {
+    if (arrastre.current) {
+      arrastre.current = null
+      try {
+        evento.currentTarget.releasePointerCapture(evento.pointerId)
+      } catch {
+        // El puntero ya se liberó
+      }
+    }
   }, [])
 
   /** Pulsar en la pista lleva a ese punto, como en cualquier barra. */
@@ -262,12 +281,14 @@ export function DataTable<T>({
     (evento: React.PointerEvent<HTMLDivElement>) => {
       const contenedor = contenedorScroll.current
       if (!contenedor) return
+      evento.preventDefault()
       const caja = evento.currentTarget.getBoundingClientRect()
-      const proporcion = (evento.clientX - caja.left) / caja.width
-      contenedor.scrollLeft = proporcion * (contenedor.clientWidth + desborde) - contenedor.clientWidth / 2
-      medir()
+      const maxScroll = Math.max(0, contenedor.scrollWidth - contenedor.clientWidth)
+      const proporcion = Math.min(1, Math.max(0, (evento.clientX - caja.left) / Math.max(1, caja.width)))
+      contenedor.scrollLeft = proporcion * maxScroll
+      sincronizarTirador()
     },
-    [desborde, medir],
+    [sincronizarTirador],
   )
   const [visibles, setVisibles] = useState<VisibilityState>(() => {
     const iniciales = Object.fromEntries(ocultasIniciales.map((id) => [id, false]))
@@ -350,40 +371,70 @@ export function DataTable<T>({
   }
   const cantidadSeleccionada = Object.keys(seleccionadas).length
   const ocultables = tabla.getAllLeafColumns().filter((columna) => columna.getCanHide())
+  const totalVisibles = ocultables.filter((c) => c.getIsVisible()).length
   const selectorColumnas = columnasConfigurables && ocultables.length > 0 ? (
-    <div className="no-imprimir hidden justify-end md:flex">
-      <PopoverSimple
-        ancho="w-64"
-        disparador={
-          <Button variante="secundario" tamano="sm" icono={<Settings2 size={14} aria-hidden="true" />}>
-            Columnas
-          </Button>
-        }
-        contenido={
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold">Columnas visibles</p>
-              <Button
-                variante="fantasma"
-                tamano="sm"
-                icono={<RotateCcw size={14} aria-hidden="true" />}
-                onClick={() => setVisibles(Object.fromEntries(ocultasIniciales.map((id) => [id, false])))}
-              >
-                Restablecer
-              </Button>
+    <PopoverSimple
+      ancho="w-80"
+      disparador={
+        <button
+          type="button"
+          className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-primary-borde hover:bg-primary-soft/60 hover:text-primary-strong"
+        >
+          <Settings2 size={13} aria-hidden="true" />
+          <span>Columnas</span>
+          <span className="cifra rounded-full bg-muted px-1.5 py-0.2 text-[10px] font-bold text-foreground">
+            {totalVisibles}/{ocultables.length}
+          </span>
+        </button>
+      }
+      contenido={
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-foreground">Columnas visibles</p>
+              <p className="text-[11px] text-muted-foreground">{totalVisibles} de {ocultables.length} activas</p>
             </div>
-            {ocultables.map((columna) => (
-              <Checkbox
-                key={columna.id}
-                etiqueta={typeof columna.columnDef.header === 'string' ? columna.columnDef.header : (columna.id ?? '')}
-                valor={columna.getIsVisible()}
-                alCambiar={(valor) => columna.toggleVisibility(valor)}
-              />
-            ))}
+            <button
+              type="button"
+              onClick={() => setVisibles(Object.fromEntries(ocultasIniciales.map((id) => [id, false])))}
+              className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] px-2 py-1 text-xs font-semibold text-primary-strong transition-colors hover:bg-primary-soft"
+            >
+              <RotateCcw size={12} aria-hidden="true" />
+              <span>Restablecer</span>
+            </button>
           </div>
-        }
-      />
-    </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {ocultables.map((columna) => {
+              const rawLabel = typeof columna.columnDef.header === 'string' ? columna.columnDef.header : (columna.id ?? '')
+              const etiqueta = rawLabel ? rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1) : ''
+              const activa = columna.getIsVisible()
+              return (
+                <button
+                  key={columna.id}
+                  type="button"
+                  aria-pressed={activa}
+                  onClick={() => columna.toggleVisibility(!activa)}
+                  className={cn(
+                    'flex items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-left text-xs font-medium transition-colors',
+                    activa
+                      ? 'border-primary/50 bg-primary-soft text-primary-strong font-semibold'
+                      : 'border-border bg-surface-2/60 text-muted-foreground hover:border-border-fuerte hover:text-foreground',
+                  )}
+                >
+                  <span className={cn(
+                    'grid size-4 shrink-0 place-items-center rounded-[4px] border text-[10px] transition-colors',
+                    activa ? 'border-primary bg-primary text-white' : 'border-input bg-surface',
+                  )}>
+                    {activa ? '✓' : ''}
+                  </span>
+                  <span className="truncate">{etiqueta}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      }
+    />
   ) : null
 
   /*
@@ -400,7 +451,9 @@ export function DataTable<T>({
 
   return (
     <div className={cn('flex flex-col gap-3', className)}>
-      {selectorColumnasArriba ? selectorColumnas : null}
+      {selectorColumnasArriba && selectorColumnas ? (
+        <div className="no-imprimir hidden justify-end md:flex">{selectorColumnas}</div>
+      ) : null}
       {/* Acciones sobre la selección: aparecen solo si hay algo seleccionado */}
       {seleccionable && cantidadSeleccionada > 0 && accionesSeleccion ? (
         <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-panel)] border border-primary/25 bg-primary-soft p-2">
@@ -478,7 +531,7 @@ export function DataTable<T>({
       <div className="hidden md:block">
       <div
         ref={contenedorScroll}
-        onScroll={medir}
+        onScroll={sincronizarTirador}
         /*
           `barra-oculta` y no `sin-barra`: la barra del navegador **no se quita a
           medias**. Este contenedor tiene siempre su propio tirador debajo —el
@@ -545,7 +598,14 @@ export function DataTable<T>({
           distinguan de un vistazo sin tener que leerlas enteras. Lo que le faltaba no
           eran las mayúsculas sino que no había nada detrás.
         */}
-        <thead className="sticky top-0 z-10 border-b border-border bg-surface-2">
+        <thead
+          className={cn(
+            'sticky top-0 z-10 border-b',
+            encabezadoAzul
+              ? 'border-blue-700/40 bg-blue-600 text-white dark:border-blue-500/35 dark:bg-blue-950/90 dark:text-blue-100'
+              : 'border-border bg-surface-2',
+          )}
+        >
           {tabla.getHeaderGroups().map((grupo) => (
               <tr key={grupo.id}>
                 {seleccionable ? (
@@ -573,25 +633,38 @@ export function DataTable<T>({
                           onClick={cabecera.column.getToggleSortingHandler()}
                           className={cn(
                             'group inline-flex items-center gap-1.5 rounded transition-colors',
-                            'text-xs font-semibold tracking-wide text-foreground/70 uppercase hover:text-foreground',
+                            encabezadoAzul
+                              ? 'text-xs font-bold tracking-wide text-white/95 uppercase hover:text-white dark:text-blue-100 dark:hover:text-white'
+                              : 'text-xs font-semibold tracking-wide text-foreground/70 uppercase hover:text-foreground',
                             'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
                           )}
                         >
                           {flexRender(cabecera.column.columnDef.header, cabecera.getContext())}
                           {ordenActual === 'asc' ? (
-                            <ArrowUp size={14} className="text-primary" aria-hidden="true" />
+                            <ArrowUp size={14} className={encabezadoAzul ? 'text-white' : 'text-primary'} aria-hidden="true" />
                           ) : ordenActual === 'desc' ? (
-                            <ArrowDown size={14} className="text-primary" aria-hidden="true" />
+                            <ArrowDown size={14} className={encabezadoAzul ? 'text-white' : 'text-primary'} aria-hidden="true" />
                           ) : (
                             <ChevronsUpDown
                               size={14}
                               aria-hidden="true"
-                              className="opacity-30 transition-opacity group-hover:opacity-70"
+                              className={
+                                encabezadoAzul
+                                  ? 'text-white/60 transition-opacity group-hover:text-white'
+                                  : 'opacity-30 transition-opacity group-hover:opacity-70'
+                              }
                             />
                           )}
                         </button>
                       ) : (
-                        <span className="text-xs font-semibold tracking-wide text-foreground/70 uppercase">
+                        <span
+                          className={cn(
+                            'text-xs tracking-wide uppercase',
+                            encabezadoAzul
+                              ? 'font-bold text-white/95 dark:text-blue-100'
+                              : 'font-semibold text-foreground/70',
+                          )}
+                        >
                           {flexRender(cabecera.column.columnDef.header, cabecera.getContext())}
                         </span>
                       )}
@@ -705,40 +778,49 @@ export function DataTable<T>({
         La barra pegada. Solo aparece si la tabla se sale de lado, y ocupa su
         sitio en el flujo: si la tabla no está a la vista, la barra se va con ella.
       */}
-      {desborde > 4 ? (
+      {hayDesborde ? (
         <div
           ref={pistaRef}
           onPointerDown={saltarEnLaPista}
-          className="no-imprimir sticky bottom-1 z-20 mt-1 hidden h-3 w-full cursor-pointer items-center rounded-full border border-border bg-surface-2/90 px-0.5 backdrop-blur-sm md:flex"
+          className="no-imprimir sticky bottom-1 z-20 mt-1 hidden h-4 w-full cursor-pointer select-none touch-none items-center rounded-full border border-border/90 bg-surface-2/95 p-0.5 shadow-sm backdrop-blur-sm md:flex"
           title="Arrastra para ver las columnas de la derecha"
         >
           <div
+            ref={tiradorRef}
             role="presentation"
             onPointerDown={(evento) => {
+              const contenedor = contenedorScroll.current
+              const pista = pistaRef.current
+              if (!contenedor || !pista) return
+              evento.preventDefault()
+              evento.stopPropagation()
+              const total = Math.max(contenedor.scrollWidth, contenedor.clientWidth)
+              const maxScroll = Math.max(1, total - contenedor.clientWidth)
+              const anchoPista = Math.max(1, pista.clientWidth - 4)
+              const anchoThumb = Math.max(48, Math.round(anchoPista * (contenedor.clientWidth / total)))
               arrastre.current = {
                 inicioX: evento.clientX,
-                inicioScroll: contenedorScroll.current?.scrollLeft ?? 0,
+                inicioScroll: contenedor.scrollLeft,
+                maxScroll,
+                maxRecorrido: Math.max(1, anchoPista - anchoThumb),
               }
-              ;(evento.target as HTMLElement).setPointerCapture(evento.pointerId)
-              evento.stopPropagation()
+              evento.currentTarget.setPointerCapture(evento.pointerId)
             }}
             onPointerMove={moverTirador}
             onPointerUp={soltarTirador}
             onPointerCancel={soltarTirador}
-            className="h-1.5 rounded-full bg-muted-foreground/45 transition-colors hover:bg-muted-foreground/70"
-            style={{
-              // El ancho es la parte visible de la tabla; el desplazamiento, la
-              // parte recorrida del hueco que queda. Todo en porcentajes del
-              // ancho de la pista, así no hay que medirla en píxeles.
-              width: `calc(${fraccion * 100}% - 4px)`,
-              marginLeft: `calc((1 - ${fraccion}) * 100% * ${recorrido})`,
-            }}
+            className="h-2.5 cursor-grab rounded-full bg-muted-foreground/50 transition-colors hover:bg-primary/70 active:cursor-grabbing active:bg-primary"
+            style={{ willChange: 'transform' }}
           />
         </div>
       ) : null}
+        {!selectorColumnasArriba && selectorColumnas ? (
+          <div className="no-imprimir hidden items-center justify-between gap-2 border-t border-border/70 bg-surface-2/40 px-3 py-1.5 md:flex">
+            <span className="text-[11px] text-muted-foreground">Personaliza las columnas visibles de esta tabla</span>
+            {selectorColumnas}
+          </div>
+        ) : null}
       </div>
-
-      {!selectorColumnasArriba ? selectorColumnas : null}
     </div>
   )
 }

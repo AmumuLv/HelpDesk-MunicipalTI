@@ -62,14 +62,14 @@ export function Stepper({
           const completado = indice < indiceActual || indice <= indiceAlcanzado
 
           return (
-            <li key={paso.clave} className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2">
+            <li key={paso.clave} className={cn('flex items-center gap-1.5 sm:gap-2', indice < pasos.length - 1 ? 'min-w-0 flex-1' : 'shrink-0')}>
               {/* Los pasos ya hechos se pueden volver a abrir; los futuros no */}
               <button
                 type="button"
                 disabled={!alIr || (!completado && !activo)}
                 onClick={() => alIr?.(paso.clave)}
                 aria-current={activo ? 'step' : undefined}
-                className="flex min-w-0 flex-1 items-center gap-2 rounded text-left disabled:cursor-default"
+                className="flex shrink-0 items-center gap-2 rounded text-left disabled:cursor-default"
               >
                 <span
                   aria-hidden="true"

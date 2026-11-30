@@ -11,31 +11,41 @@
  */
 
 import { useQueryClient } from '@tanstack/react-query'
-import { Bookmark, Check, Download, ChartNoAxesColumn, Filter, Inbox, Plus, RotateCw, X } from 'lucide-react'
+import { AlertTriangle, ArrowUpDown, Bookmark, BookmarkPlus, Check, ChevronDown, Clock, Download, ChartNoAxesColumn, Flame, Inbox, ListChecks, Plus, RotateCw, SlidersHorizontal, TicketCheck, Trash2, UserCheck, UserMinus, UserRound, Wrench, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { api } from '../../api/cliente'
-import { useCategoriasTicket, useSugerenciasTickets, useTickets, useVistasGuardadas, useZonas } from '../../api/hooks'
+import { useCategoriasTicket, useOficinas, usePanelEquipo, useSugerenciasTickets, useTickets, useVistasGuardadas, useZonas } from '../../api/hooks'
 import type { FiltrosTicket, TicketResumen, VistaGuardada } from '../../api/tipos'
 import { EstadoBadge, PrioridadBadge, SlaBadge } from '../../componentes/dominio/Badge'
 import { BarraProgreso } from '../../componentes/dominio/BarraProgreso'
 import { DataTable, Paginacion, type ColumnaTabla } from '../../componentes/dominio/DataTable'
 import { Button } from '../../componentes/base/Button'
-import { Select, Input } from '../../componentes/base/Campo'
+import { Input } from '../../componentes/base/Campo'
+import {
+  SelectorEstadoTicketRico,
+  SelectorOficinaRico,
+  SelectorPeriodoRico,
+  SelectorPrioridadRico,
+  SelectorTecnicoRico,
+  SelectorZonaRico,
+} from '../../componentes/dominio/FiltrosRicos'
 import { ConfirmDialog, DialogModal, PopoverSimple } from '../../componentes/base/Sobreposiciones'
 import { EmptyState, ErrorState, PageHeader } from '../../componentes/base/Estructura'
 import { AvatarTecnico } from '../../componentes/dominio/AvatarTecnico'
-import { BuscadorTickets, FacetasTickets, MenuFiltrosTickets, TicketEnVistaRapida } from '../../componentes/dominio/ExploradorTickets'
-import { CRITERIOS_TICKETS, CRITERIO_POR_CLAVE, REFERENCIAS_EXPLORADOR, claveScrollTickets, type RegresoExplorador } from '../../dominio/exploradorTickets'
+import { BuscadorTickets, FacetasTickets, PanelFiltroInline, TicketEnVistaRapida } from '../../componentes/dominio/ExploradorTickets'
+import { CRITERIOS_TICKETS, CRITERIO_POR_CLAVE, REFERENCIAS_EXPLORADOR, claveScrollTickets, fechaCalendario, type RegresoExplorador } from '../../dominio/exploradorTickets'
 import './Bandeja.css'
 import { DescargasTickets } from '../../componentes/dominio/DescargasTickets'
 import { EquipoTicket } from '../../componentes/dominio/EquipoTicket'
 import { FechasTicket } from '../../componentes/dominio/FechasTicket'
+import { IconoTipoEquipo } from '../../componentes/dominio/IconoTipoEquipo'
 import { desdeHace, fechaCorta, fechaHora } from '../../dominio/formato'
 import { tonoUrgenciaTicket } from '../../dominio/estados'
 import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
+import { cn } from '../../lib/cn'
 import { Ubicacion } from '../../componentes/dominio/Ubicacion'
 
 /**
@@ -191,9 +201,10 @@ function huellaDe(filtros: Partial<FiltrosTicket>, textoBusqueda = ''): string {
  * cola completa.
  */
 const LEYENDA = [
-  { clave: 'peligro', texto: 'Vencido, a punto de vencer o crítico', franja: 'h-3 w-1 rounded-full bg-destructive' },
-  { clave: 'aviso', texto: 'Queda poco, prioridad alta o sin asignar', franja: 'h-3 w-1 rounded-full bg-warning' },
-  { clave: 'exito', texto: 'Atendido o cerrado', franja: 'h-3 w-1 rounded-full bg-success' },
+  { clave: 'peligro', texto: 'Abierto · Prioridad crítica', franja: 'h-3 w-1 rounded-full bg-destructive' },
+  { clave: 'aviso', texto: 'Abierto · Prioridad alta', franja: 'h-3 w-1 rounded-full bg-warning' },
+  { clave: 'abierto', texto: 'Abierto · Media o baja', franja: 'h-3 w-1 rounded-full bg-primary' },
+  { clave: 'cerrado', texto: 'Cerrado', franja: 'h-3 w-1 rounded-full bg-slate-500' },
 ]
 
 /**
@@ -234,48 +245,37 @@ function CeldaEquipo({
   const conjuntoAporta = Boolean(conjunto) && !limpio.toLowerCase().startsWith(conjunto.toLowerCase())
   const detalle = tipo || (conjuntoAporta ? conjunto : '')
 
-  return (
-    <span className="block min-w-0" title={nombre}>
-      {/* `truncate` y no `line-clamp-1`. Antes se eligió `line-clamp-1` porque
-          `truncate` —que impide el ajuste— dejaba que el navegador ensanchara esta
-          columna por su cuenta y el ancho declarado no se cumplía. Eso ya no
-          pasa: con `table-fixed` y el `<colgroup>` manda el ancho, y un texto más
-          largo que la celda se corta con puntos en vez de ensancharla.
+  const iconoTipo = ticket.activo_tipo?.trim() || (ticket.conjunto_id ? 'Computadora' : undefined)
 
-          El cambio de verdad es porque `line-clamp-1` **no estaba recortando**:
-          «Mouse · Computadora N°2» salía partido en dos líneas —«Mouse ·
-          Computadora» y «N°2»— y descuadraba el alto de esa fila frente a las
-          demás. Las dos líneas de esta celda son una cosa cada una —el nombre y
-          el detalle—, así que cada una tiene que ocupar exactamente una. */}
-      <span className="block truncate">{limpio || nombre}</span>
-      {detalle ? (
-        <span className="block truncate text-2xs text-muted-foreground">
-          {detalle}
-          {tipo && conjuntoAporta ? ` · ${conjunto}` : ''}
-        </span>
-      ) : null}
+  return (
+    <span className="flex min-w-0 items-center gap-2" title={nombre}>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-muted/80">
+        <IconoTipoEquipo tipo={iconoTipo} tamano={17} />
+      </span>
+      <span className="block min-w-0 flex-1">
+        <span className="block truncate font-medium text-foreground">{limpio || nombre}</span>
+        {detalle ? (
+          <span className="block truncate text-2xs text-muted-foreground">
+            {detalle}
+            {tipo && conjuntoAporta ? ` · ${conjunto}` : ''}
+          </span>
+        ) : null}
+      </span>
     </span>
   )
 }
 
-/**
- * Un caso sin equipo enlazado, pero con el tipo anotado.
- *
- * Salía «Sin equipo» y con eso tiraba el dato: quien registra el caso elige
- * «Es un CPU» y al guardarlo la celda decía que no había equipo. El tipo estaba
- * guardado y no se enseñaba, que es peor que no tenerlo —parecía que al registrar
- * se hubiera perdido algo—.
- *
- * El tipo solo no lleva nombre ni zona porque es que no los tiene: no se sabe qué
- * máquina es. Por eso la segunda línea lo dice, en vez de dejar un «CPU» suelto que
- * parece el nombre de un equipo.
- */
 function CeldaEquipoSinEquipo({ tipo }: { tipo?: string | null }) {
   return (
-    <span className="block min-w-0" title={tipo ? `Es un ${tipo}, sin identificar` : undefined}>
-      <span className="block truncate font-medium text-foreground">{tipo ?? 'Sin equipo'}</span>
-      <span className="block truncate text-2xs text-muted-foreground">
-        {tipo ? 'Sin identificar' : 'No se eligió ninguno'}
+    <span className="flex min-w-0 items-center gap-2" title={tipo ? `Es un ${tipo}, sin identificar` : undefined}>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-muted/50 opacity-75">
+        <IconoTipoEquipo tipo={tipo} tamano={16} />
+      </span>
+      <span className="block min-w-0 flex-1">
+        <span className="block truncate font-medium text-foreground">{tipo ?? 'Sin equipo'}</span>
+        <span className="block truncate text-2xs text-muted-foreground">
+          {tipo ? 'Sin identificar' : 'No se eligió ninguno'}
+        </span>
       </span>
     </span>
   )
@@ -378,6 +378,9 @@ export function Bandeja() {
   const conteos = consultaAmbito.data?.resumen ??
     (vistaActiva === 'todos_estados' && !filtros.estado && !filtros.solo_abiertos ? tickets.data?.resumen : undefined)
   const zonas = useZonas()
+  const zonaUnica = parametros.getAll('zona_id').length === 1 ? parametros.get('zona_id') ?? undefined : undefined
+  const oficinas = useOficinas(zonaUnica ? { zona_id: zonaUnica } : {})
+  const equipoTi = usePanelEquipo()
   const referencias = [...new Set(REFERENCIAS_EXPLORADOR.flatMap(clave => parametros.getAll(clave)))]
     .filter(valor => /^[\da-f]{24}$/i.test(valor)).slice(0, 60)
   const etiquetas = useSugerenciasTickets({ ids: referencias }, Boolean(referencias.length))
@@ -427,8 +430,8 @@ export function Bandeja() {
   }
 
   function abrirEditor(clave: string | null) {
-    guardarFoco()
-    setEditor({ clave })
+    const destino = clave ?? '__mas__'
+    setEditor(actual => (actual?.clave === destino ? null : { clave: destino }))
   }
 
   function restaurarFoco() { foco.current?.focus({ preventScroll: true }) }
@@ -487,8 +490,8 @@ export function Bandeja() {
         meta: { ancho: '17%' },
         cell: ({ row }) => (
           <span className="block min-w-0">
-            <span className="block font-mono text-2xs font-bold">{row.original.codigo}</span>
-            <span className="line-clamp-2 font-medium" title={row.original.asunto}>{row.original.asunto}</span>
+            <span className="inline-block font-mono text-xs font-bold tracking-tight text-primary-strong">{row.original.codigo}</span>
+            <span className="mt-0.5 line-clamp-2 text-sm font-medium text-foreground" title={row.original.asunto}>{row.original.asunto}</span>
           </span>
         ),
       },
@@ -557,8 +560,8 @@ export function Bandeja() {
         header: 'SLA',
         sortUndefined: 'last',
         sortDescFirst: false,
-        meta: { ancho: '17%' },
-        cell: ({ row }) => row.original.sla ? <span className="block min-w-32 whitespace-nowrap">
+        meta: { celdaLibre: true, ancho: '17%' },
+        cell: ({ row }) => row.original.sla ? <span className="block min-w-0 space-y-1">
           <SlaBadge estado={row.original.sla.estado} minutos={row.original.sla.minutos_restantes} minutosTranscurridos={row.original.sla.minutos_transcurridos} activo={row.original.sla.activo} modo={row.original.sla.modo} tamano="sm" />
           <BarraProgreso etiqueta={row.original.sla.activo ? 'Parte del tiempo permitido ya usada' : 'Tiempo de trabajo que se tardó, sobre el que tenía'} valor={row.original.sla.progreso} tono={row.original.sla.activo ? 'carga' : 'neutro'} rotuloVisible={false} />
         </span> : <span className="text-sm text-muted-foreground">—</span>,
@@ -588,25 +591,30 @@ export function Bandeja() {
       {
         accessorKey: 'tecnico_nombre',
         header: 'Técnico',
-        meta: { celdaLibre: true, ancho: '11%' },
+        meta: { celdaLibre: true, ancho: '12%' },
         cell: ({ row }) =>
           row.original.tecnico_nombre ? (
             <span className="flex min-w-0 items-center gap-1.5">
               {row.original.tecnico_id ? <AvatarTecnico id={row.original.tecnico_id} nombre={row.original.tecnico_nombre} tieneFoto={row.original.tecnico_tiene_foto} tamano="sm" /> : null}
-              <span className="truncate">{row.original.tecnico_nombre}</span>
+              <Wrench size={12} className="shrink-0 text-primary" aria-hidden />
+              <span className="truncate font-medium text-foreground">{row.original.tecnico_nombre}</span>
             </span>
           ) : (
-            <span className="text-sm font-semibold text-warning-strong">Sin asignar</span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-warning-borde bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning-strong">
+              <UserMinus size={12} className="shrink-0" aria-hidden />
+              <span>Sin asignar</span>
+            </span>
           ),
       },
       {
         accessorKey: 'creado_en',
         header: 'Creado',
-        cell: ({ row }) => <span className="text-sm">{fechaHora(row.original.creado_en)}</span>,
+        cell: ({ row }) => <span className="cifra text-xs font-medium text-foreground">{fechaHora(row.original.creado_en)}</span>,
       },
       {
         accessorKey: 'cerrado_en',
         header: 'Cierre y tiempo',
+        meta: { celdaLibre: true },
         cell: ({ row }) => <FechasTicket ticket={row.original} soloCierre />,
       },
       {
@@ -818,96 +826,344 @@ export function Bandeja() {
           <Button variante="secundario" icono={<RotateCw size={16} aria-hidden />} onClick={() => void refrescar()}>Actualizar</Button>
           <Button variante="destacado" icono={<Plus size={16} aria-hidden />} onClick={() => navegar('/panel/tickets/nuevo')}>Registrar ticket</Button>
         </>} />
-      <div role="group" aria-label="Tickets con los filtros aplicados" className="grid max-w-2xl grid-cols-3 gap-2 sm:gap-3">
+      <div role="group" aria-label="Tickets con los filtros aplicados" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {([
-          ['todos_estados', 'Total de tickets', conteos?.tickets_total],
-          ['abiertos', 'Abiertos', conteos?.tickets_abiertos],
-          ['cerrados', 'Cerrados', conteos?.tickets_cerrados],
-        ] as const).map(([clave, etiqueta, cantidad]) => (
+          ['todos_estados', 'Total de tickets', conteos?.tickets_total, ListChecks, 'explorador-kpi-total', 'Todos los registros'],
+          ['abiertos', 'Abiertos', conteos?.tickets_abiertos, Inbox, 'explorador-kpi-abiertos', 'En atención o espera'],
+          ['cerrados', 'Cerrados', conteos?.tickets_cerrados, TicketCheck, 'explorador-kpi-cerrados', 'Resueltos y cerrados'],
+        ] as const).map(([clave, etiqueta, cantidad, Icono, claseTono, subtitulo]) => (
           <button key={clave} type="button" aria-pressed={vistaActiva === clave} aria-label={etiqueta}
             aria-describedby={`cantidad-vista-${clave}`}
-            className="explorador-tickets__indicador flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-surface px-3 py-2.5 text-left sm:px-4"
+            className={`explorador-kpi-card ${claseTono}`}
             onClick={() => cambiarVista(clave)}>
-            <span className="text-sm font-semibold">{etiqueta}</span>
-            <strong id={`cantidad-vista-${clave}`} data-cantidad className="text-2xl leading-tight tabular-nums sm:text-3xl">{cantidad?.toLocaleString('es-PE') ?? '—'}</strong>
-            {vistaActiva === clave ? <span className="inline-flex items-center gap-1 text-xs"><Check size={12} aria-hidden /> Seleccionado</span> : null}
+            <span className="flex w-full items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span className="explorador-kpi-icono">
+                  <Icono size={18} aria-hidden strokeWidth={2.2} />
+                </span>
+                <span className="explorador-kpi-etiqueta truncate text-sm font-bold">{etiqueta}</span>
+              </span>
+              {vistaActiva === clave ? (
+                <span className="explorador-kpi-activo-tag shrink-0">
+                  <Check size={12} aria-hidden /> Activa
+                </span>
+              ) : null}
+            </span>
+            <span className="flex items-center gap-2">
+              <strong id={`cantidad-vista-${clave}`} data-cantidad className="explorador-kpi-valor cifra text-[2rem] leading-none font-extrabold tracking-tight">
+                {cantidad?.toLocaleString('es-PE') ?? '—'}
+              </strong>
+              <span className="explorador-kpi-etiqueta text-xs opacity-75">· {subtitulo}</span>
+            </span>
           </button>
         ))}
       </div>
-      <section aria-label="Consulta de tickets" className="explorador-tickets__herramientas space-y-2.5 rounded-xl border border-border bg-surface-2 p-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button tamano="sm" variante={vistaActiva === 'mios' ? 'primario' : 'fantasma'} aria-pressed={vistaActiva === 'mios'}
-            onClick={() => cambiarVista('mios')}>Mis asignaciones</Button>
-          <PopoverSimple abierto={menuVistas} alCambiar={setMenuVistas} alineado="start"
-            disparador={<Button tamano="sm" variante="fantasma">Más vistas</Button>}
-            contenido={<ul className="space-y-1">{secundarias.map(item => (
-              <li key={item.clave}><button type="button" aria-pressed={vistaActiva === item.clave}
-                className="w-full rounded-md px-2 py-2 text-left text-sm hover:bg-muted" onClick={() => cambiarVista(item.clave)}>{item.texto}</button></li>
-            ))}</ul>} />
-          <div className="ml-auto">
-            <PopoverSimple abierto={menuGuardadas} alCambiar={setMenuGuardadas}
-              disparador={<Button tamano="sm" icono={<Bookmark size={15} aria-hidden />}>Vistas guardadas</Button>}
-              contenido={<div className="space-y-2">
-                <Button tamano="sm" variante="primario" onClick={() => { setMenuGuardadas(false); setVistaGuardada(true) }}>Guardar vista</Button>
-                {guardadas.data?.items.length ? <ul className="max-h-56 divide-y divide-border overflow-auto">{guardadas.data.items.map(item => (
-                  <li key={item.id} className="flex items-center gap-1 py-1">
-                    <button type="button" aria-current={vistaAplicada.includes(item.id) ? 'true' : undefined}
-                      className="min-w-0 flex-1 break-words rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
-                      onClick={() => { setMenuGuardadas(false); void aplicarVista(item) }}>{item.nombre}</button>
-                    {item.puede_editar ? <Button soloIcono tamano="sm" variante="fantasma" aria-label={`Eliminar la vista ${item.nombre}`}
-                      onClick={() => { setMenuGuardadas(false); setEliminandoVista(item.id) }}><X size={14} aria-hidden /></Button> : null}
-                  </li>
-                ))}</ul> : <p className="text-sm text-muted-foreground">Todavía no hay vistas guardadas.</p>}
-              </div>} />
+
+      <section aria-label="Consulta de tickets" className="explorador-tickets__herramientas space-y-3">
+        {/* Fila 1: Buscador principal + Vistas rápidas alineadas */}
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+          <div className="min-w-0 flex-1">
+            <BuscadorTickets texto={texto} parametros={parametros} buscar={valor => aplicarFiltros({ texto: valor ? [valor] : [] })}
+              seleccionar={seleccionar} verTicket={verRapido} />
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 lg:shrink-0">
+            <button type="button" aria-pressed={vistaActiva === 'mios'} data-activo={vistaActiva === 'mios' || undefined}
+              className="explorador-filtro-btn"
+              onClick={() => cambiarVista('mios')}>
+              <UserCheck size={14} className="text-ai" aria-hidden /> Mis asignaciones
+            </button>
+            <PopoverSimple abierto={menuVistas} alCambiar={setMenuVistas} alineado="end" ancho="w-64"
+              disparador={
+                <button type="button" className="explorador-filtro-btn"
+                  data-activo={secundarias.some(s => s.clave === vistaActiva) || undefined}>
+                  <span>Más vistas</span>
+                  <ChevronDown size={14} className="text-muted-foreground" aria-hidden />
+                </button>
+              }
+              contenido={
+                <div className="space-y-1.5">
+                  <p className="border-b border-border/70 px-2 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Vistas rápidas
+                  </p>
+                  <ul className="space-y-0.5">{secundarias.map(item => {
+                    const activa = vistaActiva === item.clave
+                    const visual = {
+                      sin_asignar: { Icono: UserMinus, color: '#D97706' },
+                      sla_riesgo: { Icono: Clock, color: '#D97706' },
+                      sla_vencido: { Icono: AlertTriangle, color: '#DC2626' },
+                      criticos: { Icono: Flame, color: '#DC2626' },
+                      reportados_por_mi: { Icono: UserRound, color: '#2563EB' },
+                    }[item.clave] ?? { Icono: Inbox, color: '#2563EB' }
+                    const IconoVista = visual.Icono
+                    return (
+                      <li key={item.clave}>
+                        <button type="button" aria-pressed={activa}
+                          className={cn(
+                            'flex w-full items-center justify-between gap-2.5 rounded-[var(--radius-control)] px-2 py-1.5 text-left text-xs transition-colors',
+                            activa
+                              ? 'bg-primary-soft font-semibold text-primary-strong'
+                              : 'font-medium text-foreground hover:bg-muted',
+                          )}
+                          onClick={() => cambiarVista(item.clave)}>
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span
+                              className="grid size-6 shrink-0 place-items-center rounded-full"
+                              style={{ backgroundColor: `color-mix(in srgb, ${visual.color} 18%, transparent)`, color: visual.color }}
+                              aria-hidden
+                            >
+                              <IconoVista size={12} />
+                            </span>
+                            <span className="truncate">{item.texto}</span>
+                          </span>
+                          {activa ? <Check size={13} className="shrink-0 text-primary-strong" aria-hidden /> : null}
+                        </button>
+                      </li>
+                    )
+                  })}</ul>
+                </div>
+              } />
+            <PopoverSimple abierto={menuGuardadas} alCambiar={setMenuGuardadas} alineado="end" ancho="w-72"
+              disparador={
+                <button type="button" className="explorador-filtro-btn"
+                  data-activo={vistaAplicada.length > 0 || undefined}>
+                  <Bookmark size={14} className="text-warning" aria-hidden />
+                  <span>Vistas guardadas</span>
+                  {guardadas.data?.items.length ? (
+                    <span className="cifra rounded-full bg-muted px-1.5 py-0.2 text-[11px] font-bold text-muted-foreground">
+                      {guardadas.data.items.length}
+                    </span>
+                  ) : null}
+                </button>
+              }
+              contenido={
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+                    <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      <Bookmark size={13} className="text-warning" aria-hidden />
+                      Vistas guardadas
+                    </span>
+                    <span className="cifra rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                      {guardadas.data?.items.length ?? 0}
+                    </span>
+                  </div>
+
+                  {guardadas.data?.items.length ? (
+                    <ul className="max-h-60 space-y-1 overflow-y-auto pr-0.5">
+                      {guardadas.data.items.map(item => {
+                        const activa = vistaAplicada.includes(item.id)
+                        return (
+                          <li key={item.id} className={cn(
+                            'group flex items-center gap-1.5 rounded-[var(--radius-control)] border px-2 py-1.5 transition-colors',
+                            activa
+                              ? 'border-primary-borde bg-primary-soft/80'
+                              : 'border-transparent hover:border-border hover:bg-muted/70',
+                          )}>
+                            <button type="button" aria-current={activa ? 'true' : undefined}
+                              className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm"
+                              onClick={() => { setMenuGuardadas(false); void aplicarVista(item) }}>
+                              {activa ? (
+                                <Check size={14} className="shrink-0 text-primary-strong" aria-hidden />
+                              ) : (
+                                <Bookmark size={13} className="shrink-0 text-muted-foreground group-hover:text-warning" aria-hidden />
+                              )}
+                              <span className={cn(
+                                'min-w-0 flex-1 truncate',
+                                activa ? 'font-semibold text-primary-strong' : 'font-medium text-foreground',
+                              )}>
+                                {item.nombre}
+                              </span>
+                            </button>
+                            {item.puede_editar ? (
+                              <button type="button"
+                                aria-label={`Eliminar la vista ${item.nombre}`}
+                                title="Eliminar vista"
+                                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--radius-badge)] text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive-strong"
+                                onClick={() => { setMenuGuardadas(false); setEliminandoVista(item.id) }}>
+                                <Trash2 size={13} aria-hidden />
+                              </button>
+                            ) : null}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  ) : (
+                    <div className="rounded-[var(--radius-control)] border border-dashed border-border bg-surface-2 px-3 py-4 text-center">
+                      <Bookmark size={18} className="mx-auto mb-1 text-muted-foreground/70" aria-hidden />
+                      <p className="text-xs font-medium text-muted-foreground">Todavía no hay vistas guardadas</p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground/80">Guarda tus filtros frecuentes para volver en 1 clic.</p>
+                    </div>
+                  )}
+
+                  <div className="border-t border-border pt-2">
+                    <Button tamano="sm" variante="primario" className="w-full justify-center"
+                      icono={<BookmarkPlus size={14} aria-hidden />}
+                      onClick={() => { setMenuGuardadas(false); setVistaGuardada(true) }}>
+                      Guardar vista actual
+                    </Button>
+                  </div>
+                </div>
+              } />
+            <button type="button" aria-expanded={Boolean(editor)} data-abierto={Boolean(editor) || undefined}
+              className="explorador-filtro-btn" onClick={() => abrirEditor(null)}>
+              <SlidersHorizontal size={13} className="text-muted-foreground" aria-hidden />
+              <span>Más filtros</span>
+            </button>
           </div>
         </div>
-        <BuscadorTickets texto={texto} parametros={parametros} buscar={valor => aplicarFiltros({ texto: valor ? [valor] : [] })}
-          seleccionar={seleccionar} verTicket={verRapido} />
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button tamano="sm" icono={<Filter size={15} aria-hidden />} onClick={() => abrirEditor(null)}>Añadir filtro</Button>
-          {([['oficina_id', 'Oficina'], ['zona_id', 'Zona'], ['activo_id', 'Equipo'], ['conjunto_id', 'Conjunto'],
-            ['afectado_id', 'Persona'], ['creacion', 'Fecha']] as const).filter(([clave]) =>
-            sesion.puede('equipos.ver') || !['activo_id', 'conjunto_id'].includes(clave),
-          ).map(([clave, etiqueta]) => <Button key={clave} tamano="sm" variante="fantasma" onClick={() => abrirEditor(clave)}>{etiqueta}</Button>)}
-          {hayFiltros ? <Button tamano="sm" variante="fantasma" onClick={limpiar}>Limpiar filtros</Button> : null}
-        </div>
-        {chips.length || texto ? <ul aria-label="Filtros activos" className="flex min-w-0 flex-wrap gap-1.5">
-          {texto ? <li className="flex min-w-0 items-center gap-2 rounded-md border border-border bg-surface px-2 py-1 text-sm">
-            <span className="min-w-0 break-words">Búsqueda · {texto}</span><button type="button" aria-label="Quitar búsqueda"
-              onClick={() => aplicarFiltros({ texto: [] })}><X size={14} aria-hidden /></button>
-          </li> : null}
-          {chips.map(chip => <li key={chip.clave} className="flex min-w-0 max-w-full items-center gap-2 rounded-md border border-border bg-surface px-2 py-1 text-sm">
-            {chip.clave === 'solo_abiertos' ? <span>{chip.nombre}</span> : <button type="button" className="min-w-0 break-words text-left hover:underline"
-              onClick={() => abrirEditor(chip.clave)}><strong>{chip.titulo}</strong> · {chip.nombre}</button>}
-            <button type="button" className="shrink-0 text-muted-foreground hover:text-destructive-strong" aria-label={`Quitar ${chip.titulo}`}
-              onClick={() => aplicarFiltros(Object.fromEntries(chip.campos.map(campo => [campo, []])))}><X size={14} aria-hidden /></button>
-          </li>)}
-        </ul> : null}
+
+        {/* Fila 2: 6 filtros directos de 1 clic (sin modales ni escribir para buscar) */}
+        {(() => {
+          const estadoActual = parametros.getAll('estado').length === 1 ? parametros.get('estado')! : ''
+          const prioridadActual = parametros.getAll('prioridad').length === 1 ? parametros.get('prioridad')! : ''
+          const zonaActual = parametros.getAll('zona_id').length === 1 ? parametros.get('zona_id')! : ''
+          const oficinaActual = parametros.getAll('oficina_id').length === 1 ? parametros.get('oficina_id')! : ''
+          const tecnicoActual = parametros.get('sin_asignar') === '1'
+            ? '__sin_asignar__'
+            : parametros.getAll('tecnico_id').length === 1
+              ? parametros.get('tecnico_id')!
+              : ''
+          const hoy = fechaCalendario()
+          const creadoDesde = parametros.get('creado_desde') ?? ''
+          const creadoHasta = parametros.get('creado_hasta') ?? ''
+          const fechaActual = !creadoDesde && !creadoHasta ? ''
+            : creadoDesde === hoy && creadoHasta === hoy ? 'hoy'
+            : creadoDesde === fechaCalendario(-6) && creadoHasta === hoy ? '7d'
+            : creadoDesde === fechaCalendario(-29) && creadoHasta === hoy ? '30d'
+            : creadoDesde === `${hoy.slice(0, 7)}-01` && creadoHasta === hoy ? 'mes'
+            : creadoDesde === `${hoy.slice(0, 4)}-01-01` && creadoHasta === hoy ? 'anio'
+            : '__personalizado__'
+
+          function cambiarFecha(valor: string) {
+            if (!valor) aplicarFiltros({ creado_desde: [], creado_hasta: [] })
+            else if (valor === 'hoy') aplicarFiltros({ creado_desde: [hoy], creado_hasta: [hoy] })
+            else if (valor === '7d') aplicarFiltros({ creado_desde: [fechaCalendario(-6)], creado_hasta: [hoy] })
+            else if (valor === '30d') aplicarFiltros({ creado_desde: [fechaCalendario(-29)], creado_hasta: [hoy] })
+            else if (valor === 'mes') aplicarFiltros({ creado_desde: [`${hoy.slice(0, 7)}-01`], creado_hasta: [hoy] })
+            else if (valor === 'anio') aplicarFiltros({ creado_desde: [`${hoy.slice(0, 4)}-01-01`], creado_hasta: [hoy] })
+          }
+
+          return (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+              <SelectorEstadoTicketRico
+                valor={estadoActual}
+                alCambiar={v => aplicarFiltros({ estado: v ? [v] : [] })}
+              />
+              <SelectorPrioridadRico
+                valor={prioridadActual}
+                alCambiar={v => aplicarFiltros({ prioridad: v ? [v] : [] })}
+              />
+              <SelectorZonaRico
+                valor={zonaActual}
+                zonas={zonas.data?.items ?? []}
+                alCambiar={v => aplicarFiltros({ zona_id: v ? [v] : [], oficina_id: [] })}
+              />
+              <SelectorOficinaRico
+                valor={oficinaActual}
+                oficinas={oficinas.data?.items ?? []}
+                zonas={zonas.data?.items ?? []}
+                mostrarZona={!zonaActual}
+                alCambiar={v => aplicarFiltros({ oficina_id: v ? [v] : [] })}
+              />
+              {vistaActiva !== 'mios' ? (
+                <SelectorTecnicoRico
+                  valor={tecnicoActual}
+                  tecnicos={(equipoTi.data?.items ?? []).map(t => ({
+                    id: t.tecnico_id,
+                    nombre: t.tecnico_nombre,
+                    tiene_foto: Boolean((t as { tiene_foto?: boolean }).tiene_foto),
+                  }))}
+                  alCambiar={v => {
+                    if (v === '__sin_asignar__') aplicarFiltros({ sin_asignar: ['1'], tecnico_id: [] })
+                    else aplicarFiltros({ sin_asignar: [], tecnico_id: v ? [v] : [] })
+                  }}
+                />
+              ) : null}
+              <SelectorPeriodoRico
+                etiqueta="Fecha"
+                valor={fechaActual === '__personalizado__' ? '' : fechaActual}
+                placeholder={fechaActual === '__personalizado__' ? 'Rango personalizado' : 'Todo el tiempo'}
+                alineacion="fin"
+                opciones={[
+                  { valor: 'hoy', etiqueta: 'Hoy' },
+                  { valor: '7d', etiqueta: 'Últimos 7 días' },
+                  { valor: '30d', etiqueta: 'Últimos 30 días' },
+                  { valor: 'mes', etiqueta: 'Este mes' },
+                  { valor: 'anio', etiqueta: 'Este año' },
+                ]}
+                alCambiar={cambiarFecha}
+              />
+            </div>
+          )
+        })()}
+
+        {/* Bandeja desplegable inline solo para "Más filtros" */}
+        {editor ? (
+          <PanelFiltroInline
+            clave={editor.clave}
+            parametros={parametros}
+            categorias={categorias.data?.items ?? []}
+            puedeVerEquipos={sesion.puede('equipos.ver')}
+            puedeVerUsuarios={sesion.puede('usuarios.ver')}
+            soloTecnico={vistaActiva === 'mios'}
+            cambiarCriterio={clave => setEditor(clave ? { clave } : null)}
+            aplicar={aplicarFiltros}
+            cerrar={() => setEditor(null)}
+          />
+        ) : null}
+
+        {chips.length || texto || hayFiltros ? <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2.5">
+          <ul aria-label="Filtros activos" className="flex min-w-0 flex-wrap gap-1.5">
+            {texto ? <li className="explorador-chip-activo">
+              <span className="min-w-0 break-words"><strong>Búsqueda:</strong> {texto}</span>
+              <button type="button" aria-label="Quitar búsqueda" className="shrink-0 hover:text-destructive-strong"
+                onClick={() => aplicarFiltros({ texto: [] })}><X size={13} aria-hidden /></button>
+            </li> : null}
+            {chips.map(chip => <li key={chip.clave} className="explorador-chip-activo">
+              {chip.clave === 'solo_abiertos' ? <span>{chip.nombre}</span> : <button type="button" className="min-w-0 break-words text-left hover:underline"
+                onClick={() => abrirEditor(chip.clave)}><strong>{chip.titulo}:</strong> {chip.nombre}</button>}
+              <button type="button" className="shrink-0 hover:text-destructive-strong" aria-label={`Quitar ${chip.titulo}`}
+                onClick={() => aplicarFiltros(Object.fromEntries(chip.campos.map(campo => [campo, []])))}><X size={13} aria-hidden /></button>
+            </li>)}
+          </ul>
+          <button type="button" className="explorador-filtro-limpiar shrink-0" onClick={limpiar}>
+            <X size={13} aria-hidden /> Limpiar filtros
+          </button>
+        </div> : null}
       </section>
-      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-2">
-        <div>
-          <h2 className="text-lg font-bold">{nombreVistaActiva}</h2>
-          <p aria-live="polite" className="text-sm text-muted-foreground">
-            {tickets.data ? `${tickets.data.total.toLocaleString('es-PE')} resultados` : 'Cargando resultados…'}
-          </p>
+
+      <div className="explorador-barra-resultados">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="text-base font-bold text-foreground">{nombreVistaActiva}</h2>
+          <span aria-live="polite" className="cifra inline-flex items-center rounded-[var(--radius-badge)] border border-primary-borde bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary-strong">
+            {tickets.data ? `${tickets.data.total.toLocaleString('es-PE')} resultados` : 'Cargando…'}
+          </span>
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <Select etiqueta="Ordenar resultados" value={`${ordenActual}:${direccionActual}`}
-            opciones={[
-              { valor: 'antiguedad:desc', etiqueta: 'Creación · recientes' }, { valor: 'antiguedad:asc', etiqueta: 'Creación · antiguos' },
-              { valor: 'cierre:desc', etiqueta: 'Cierre · recientes' }, { valor: 'cierre:asc', etiqueta: 'Cierre · antiguos' },
-              ...Object.entries({ actualizacion: 'Actualización', codigo: 'Código', afectado: 'Afectado', estado: 'Estado', sla: 'SLA', equipo: 'Equipo', tecnico: 'Técnico' })
-                .flatMap(([clave, etiqueta]) => ['desc', 'asc'].map(direccion => ({ valor: `${clave}:${direccion}`, etiqueta: `${etiqueta} · ${direccion === 'asc' ? '↑' : '↓'}` }))),
-            ]} onChange={e => {
-              const [orden, direccion] = e.target.value.split(':')
-              cambiarOrden(orden as OrdenTicket, direccion === 'asc' ? 'asc' : 'desc')
-            }} />
-          <Button icono={<ChartNoAxesColumn size={16} aria-hidden />} onClick={() => { guardarFoco(); setExplorar(true) }}>Explorar resultados</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="explorador-orden-inline">
+            <ArrowUpDown size={14} className="shrink-0 text-muted-foreground" aria-hidden />
+            <span className="sr-only">Ordenar por</span>
+            <select
+              aria-label="Ordenar por"
+              value={`${ordenActual}:${direccionActual}`}
+              className="bg-transparent text-xs font-semibold text-foreground outline-none cursor-pointer"
+              onChange={e => {
+                const [orden, direccion] = e.target.value.split(':')
+                cambiarOrden(orden as OrdenTicket, direccion === 'asc' ? 'asc' : 'desc')
+              }}
+            >
+              <option value="antiguedad:desc">Más recientes</option>
+              <option value="antiguedad:asc">Más antiguos</option>
+              <option value="urgencia:desc">Mayor prioridad / urgencia</option>
+              <option value="sla:asc">SLA más próximo a vencer</option>
+              <option value="estado:asc">Por estado operativo</option>
+              <option value="actualizacion:desc">Última actualización</option>
+              <option value="cierre:desc">Cierre más reciente</option>
+            </select>
+          </label>
+          <Button tamano="sm" variante="secundario" icono={<ChartNoAxesColumn size={15} aria-hidden />}
+            onClick={() => { guardarFoco(); setExplorar(true) }}>Explorar distribución</Button>
         </div>
       </div>
-      <MenuFiltrosTickets abierto={Boolean(editor)} clave={editor?.clave ?? null} parametros={parametros}
-        categorias={categorias.data?.items ?? []} puedeVerEquipos={sesion.puede('equipos.ver')} puedeVerUsuarios={sesion.puede('usuarios.ver')} soloTecnico={vistaActiva === 'mios'}
-        cambiarCriterio={clave => setEditor({ clave })} aplicar={aplicarFiltros} cerrar={() => setEditor(null)} restaurarFoco={restaurarFoco} />
       {puedeDescargar ? <DescargasTickets abierto={mostrarDescargas} cerrar={() => setMostrarDescargas(false)} restaurarFoco={restaurarFoco} /> : null}
       <FacetasTickets abierto={explorar} filtros={filtros} cerrar={() => setExplorar(false)} restaurarFoco={restaurarFoco}
         seleccionar={(campo, valor) => aplicarFiltros({ [campo]: [valor] })} />
@@ -993,12 +1249,17 @@ export function Bandeja() {
               </>
             )}
           />
-          <details className="text-sm text-muted-foreground">
-            <summary className="cursor-pointer">Leyenda de urgencia</summary>
-            <ul className="mt-1 flex flex-wrap gap-3">{LEYENDA.map(item => <li key={item.clave} className="flex items-center gap-1">
-              <span aria-hidden className={item.franja} />{item.texto}
-            </li>)}</ul>
-          </details>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-border/70 bg-surface px-3 py-2 text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground/80">Indicador lateral de fila:</span>
+            <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              {LEYENDA.map(item => (
+                <li key={item.clave} className="flex items-center gap-1.5">
+                  <span aria-hidden className={item.franja} />
+                  <span>{item.texto}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
           <Paginacion
             pagina={tickets.data?.pagina ?? 1}
             totalPaginas={tickets.data?.total_paginas ?? 1}

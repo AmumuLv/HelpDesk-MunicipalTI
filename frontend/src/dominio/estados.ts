@@ -387,14 +387,14 @@ export function slaDe(clave: string | null | undefined): DefinicionEstado {
 
 /* ── Urgencia de un ticket ──────────────────────────────────── */
 
-export type TonoUrgencia = 'peligro' | 'aviso' | 'exito' | null
+export type TonoUrgencia = 'peligro' | 'aviso' | 'abierto' | 'cerrado' | 'exito' | null
 
 /**
- * Tono de la franja lateral de un ticket: rojo, ámbar o verde.
- *
- * Es la única fuente de ese color, como el resto del archivo. El orden importa:
- * un caso ya cerrado se pinta verde aunque llegara crítico, porque lo que hay que
- * ver de un vistazo es qué sigue pidiendo atención.
+ * Tono de la franja lateral de un ticket:
+ * - Cerrado / resuelto → gris pizarra ('cerrado')
+ * - Abierto prioridad crítica → rojo ('peligro')
+ * - Abierto prioridad alta → dorado/ámbar ('aviso')
+ * - Abierto prioridad media o baja → azul institucional ('abierto')
  */
 export function tonoUrgenciaTicket(ticket: {
   estado?: string | null
@@ -402,11 +402,12 @@ export function tonoUrgenciaTicket(ticket: {
   sla?: { estado?: string | null } | null
   tecnico_id?: string | null
 }): TonoUrgencia {
-  if (ticket.estado === 'cerrado') return 'exito'
-  const sla = ticket.sla?.estado
-  if (sla === 'vencido' || sla === 'critico' || ticket.prioridad === 'critica') return 'peligro'
-  if (sla === 'atencion' || ticket.prioridad === 'alta' || !ticket.tecnico_id) return 'aviso'
-  return null
+  const estado = (ticket.estado ?? '').toLowerCase()
+  if (estado === 'cerrado' || estado === 'resuelto') return 'cerrado'
+  const prioridad = (ticket.prioridad ?? '').toLowerCase()
+  if (prioridad === 'critica' || prioridad === 'urgente') return 'peligro'
+  if (prioridad === 'alta') return 'aviso'
+  return 'abierto'
 }
 
 /* ── Campos del inventario ─────────────────────────────────── */

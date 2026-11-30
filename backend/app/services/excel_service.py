@@ -11,7 +11,7 @@ from typing import Any
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.cell import Cell
-from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -330,26 +330,60 @@ def escribir_tablas(
         usados.add(titulo.casefold())
         hoja = libro.create_sheet(titulo)
         _encabezado(hoja, columnas)
+        hoja.freeze_panes = 'A2'
+        borde_suave = Border(
+            left=Side(style='thin', color='E2E8F0'),
+            right=Side(style='thin', color='E2E8F0'),
+            top=Side(style='thin', color='E2E8F0'),
+            bottom=Side(style='thin', color='E2E8F0'),
+        )
+        fill_cebra = PatternFill('solid', fgColor='F8FAFC')
+        estilos_semaforo = {
+            'sí': (PatternFill('solid', fgColor='FEE2E2'), Font(color='B91C1C', bold=True)),
+            'crítica': (PatternFill('solid', fgColor='FEE2E2'), Font(color='B91C1C', bold=True)),
+            'critica': (PatternFill('solid', fgColor='FEE2E2'), Font(color='B91C1C', bold=True)),
+            'alta': (PatternFill('solid', fgColor='FEF3C7'), Font(color='B45309', bold=True)),
+            'en espera': (PatternFill('solid', fgColor='FEF3C7'), Font(color='B45309', bold=True)),
+            'en progreso': (PatternFill('solid', fgColor='E0F2FE'), Font(color='0369A1', bold=True)),
+            'nuevo': (PatternFill('solid', fgColor='EFF6FF'), Font(color='1D4ED8', bold=True)),
+            'media': (PatternFill('solid', fgColor='EFF6FF'), Font(color='1D4ED8')),
+            'baja': (PatternFill('solid', fgColor='ECFDF5'), Font(color='047857')),
+            'cerrado': (PatternFill('solid', fgColor='F1F5F9'), Font(color='475569', bold=True)),
+            'no': (PatternFill('solid', fgColor='ECFDF5'), Font(color='047857')),
+        }
+        cols_semaforo = {
+            idx for idx, col in enumerate(columnas, 1)
+            if col.lower() in {'estado', 'prioridad', 'incumplió sla', 'resultado'}
+        }
         for fila in filas:
             hoja.append([_valor_tabular(fila.get(columna)) for columna in columnas])
         hoja.auto_filter.ref = hoja.dimensions
         hoja.print_title_rows = '1:1'
-        hoja.sheet_view.showGridLines = False
+        hoja.sheet_view.showGridLines = True
         hoja.sheet_properties.pageSetUpPr.fitToPage = True
         hoja.page_setup.orientation = 'landscape'
         hoja.page_setup.paperSize = hoja.PAPERSIZE_A4
         hoja.page_setup.fitToWidth = 1
         hoja.page_setup.fitToHeight = 0
-        for celdas in hoja.iter_rows(min_row=2):
-            for celda in celdas:
+        for num_fila, celdas in enumerate(hoja.iter_rows(min_row=2), start=2):
+            es_par = num_fila % 2 == 0
+            for num_col, celda in enumerate(celdas, start=1):
+                celda.border = borde_suave
                 celda.alignment = Alignment(vertical='top', wrap_text=True)
+                if es_par:
+                    celda.fill = fill_cebra
+                if num_col in cols_semaforo and isinstance(celda.value, str):
+                    estilo = estilos_semaforo.get(celda.value.strip().lower())
+                    if estilo:
+                        celda.fill, celda.font = estilo
+                        celda.alignment = Alignment(horizontal='center', vertical='top', wrap_text=True)
                 if isinstance(celda.value, datetime):
                     celda.number_format = 'dd/mm/yyyy hh:mm'
                 elif isinstance(celda.value, date):
                     celda.number_format = 'dd/mm/yyyy'
         for indice, columna in enumerate(columnas, 1):
-            ancho = max([len(columna)] + [min(45, len(str(fila.get(columna) or ''))) for fila in filas[:200]]) + 2
-            hoja.column_dimensions[get_column_letter(indice)].width = max(14, min(ancho, 45))
+            ancho = max([len(columna)] + [min(45, len(str(fila.get(columna) or ''))) for fila in filas[:200]]) + 3
+            hoja.column_dimensions[get_column_letter(indice)].width = max(14, min(ancho, 46))
     if not hojas:
         libro.create_sheet("vacio")
     buffer = io.BytesIO()

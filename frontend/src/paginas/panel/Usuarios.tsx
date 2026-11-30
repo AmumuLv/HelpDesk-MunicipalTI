@@ -26,7 +26,26 @@ import { puedeEditarCuenta, puedeRestablecerCuenta, puedeCambiarEstadoCuenta } f
  * sin tilde y con otro nombre. `capitalize` pone mayúscula, no tilde.
  */
 
-import { ArrowUpRight, Building2, ChevronDown, KeyRound, Plus, Users } from 'lucide-react'
+import {
+  Archive,
+  ArrowUpRight,
+  Ban,
+  Building2,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Crown,
+  Eye,
+  KeyRound,
+  Plus,
+  RotateCcw,
+  Shield,
+  Sparkles,
+  UserRound,
+  Users,
+  Wrench,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -37,20 +56,200 @@ import { useOficinas, useUsuarios, useZonas } from '../../api/hooks'
 import type { FiltrosUsuarios } from '../../api/tipos'
 import { DataTable, Paginacion, type ColumnaTabla } from '../../componentes/dominio/DataTable'
 import { Button } from '../../componentes/base/Button'
-import { Input, SearchInput, Select } from '../../componentes/base/Campo'
+import { Input, SearchInput } from '../../componentes/base/Campo'
 import { CampoPassword } from '../../componentes/base/CampoPassword'
 import { RestablecerPassword } from '../../componentes/dominio/RestablecerPassword'
-import { ConfirmDialog, DialogModal } from '../../componentes/base/Sobreposiciones'
+import { ConfirmDialog, DialogModal, PopoverSimple } from '../../componentes/base/Sobreposiciones'
 import { Avatar, EmptyState, ErrorState, Nota, PageHeader } from '../../componentes/base/Estructura'
 import { ControlFoto } from '../../componentes/dominio/ControlFoto'
 import { CuerpoPerfilUsuario } from '../../componentes/dominio/CuerpoPerfilUsuario'
-import { EtiquetaEstadoActivo } from '../../componentes/dominio/EtiquetaActivo'
 import { ImpactoBajaCuenta } from '../../componentes/dominio/EstadoCuentaUsuario'
+import { SelectorOficinaRico, SelectorZonaRico } from '../../componentes/dominio/FiltrosRicos'
 import { ROLES, etiquetaRol, numero } from '../../dominio/formato'
 import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
 import { Ubicacion } from '../../componentes/dominio/Ubicacion'
+import { cn } from '../../lib/cn'
 import type { MiPerfil, UsuarioResumen } from '../../api/tipos'
+
+function estiloRol(rolValor: string, esPrincipal?: boolean): { icono: LucideIcon; clase: string; texto: string } {
+  if (esPrincipal) {
+    return {
+      icono: Crown,
+      clase: 'border-amber-500/55 bg-amber-500/20 text-amber-900 dark:border-amber-400/55 dark:bg-amber-500/25 dark:text-amber-200',
+      texto: 'Admin principal',
+    }
+  }
+  if (rolValor === 'administrador') {
+    return {
+      icono: Shield,
+      clase: 'border-amber-500/45 bg-amber-500/14 text-amber-800 dark:border-amber-400/45 dark:bg-amber-500/20 dark:text-amber-300',
+      texto: etiquetaRol(rolValor),
+    }
+  }
+  if (rolValor === 'tecnico') {
+    return {
+      icono: Wrench,
+      clase: 'border-cyan-500/40 bg-cyan-500/15 text-cyan-800 dark:border-cyan-400/45 dark:bg-cyan-500/20 dark:text-cyan-200',
+      texto: etiquetaRol(rolValor),
+    }
+  }
+  if (rolValor === 'solo_lectura') {
+    return {
+      icono: Eye,
+      clase: 'border-slate-500/40 bg-slate-500/15 text-slate-700 dark:border-slate-400/45 dark:bg-slate-500/20 dark:text-slate-200',
+      texto: etiquetaRol(rolValor),
+    }
+  }
+  return {
+    icono: UserRound,
+    clase: 'border-blue-500/35 bg-blue-500/12 text-blue-700 dark:border-blue-400/40 dark:bg-blue-500/20 dark:text-blue-200',
+    texto: etiquetaRol(rolValor),
+  }
+}
+
+function PillRol({ rol, principal }: { rol: string; principal?: boolean }) {
+  const { icono: Icono, clase, texto } = estiloRol(rol, principal)
+  return (
+    <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold', clase)}>
+      <Icono size={12} className="shrink-0" aria-hidden="true" />
+      <span className="truncate">{texto}</span>
+    </span>
+  )
+}
+
+function PillEstadoCuenta({ activo, archivado }: { activo: boolean; archivado?: boolean }) {
+  if (archivado) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-500/35 bg-slate-500/15 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:border-slate-400/40 dark:bg-slate-500/20 dark:text-slate-200">
+        <Archive size={12} aria-hidden="true" />
+        <span>Archivado</span>
+      </span>
+    )
+  }
+  if (activo) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-400/45 dark:bg-emerald-500/20 dark:text-emerald-200">
+        <CheckCircle2 size={12} aria-hidden="true" />
+        <span>Activo</span>
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:border-rose-400/45 dark:bg-rose-500/20 dark:text-rose-200">
+      <Ban size={12} aria-hidden="true" />
+      <span>Desactivado</span>
+    </span>
+  )
+}
+
+function PillAyudaIA({ activada }: { activada?: boolean }) {
+  return activada ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:border-indigo-400/45 dark:bg-indigo-500/20 dark:text-indigo-200">
+      <Sparkles size={12} aria-hidden="true" />
+      <span>Activada</span>
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+      <span>Desactivada</span>
+    </span>
+  )
+}
+
+function SelectorRolRico({
+  etiqueta = 'Rol',
+  valor,
+  opciones,
+  incluirTodos = false,
+  alCambiar,
+  error,
+}: {
+  etiqueta?: string
+  valor: string
+  opciones: { valor: string; etiqueta: string }[]
+  incluirTodos?: boolean
+  alCambiar: (v: string) => void
+  error?: string
+}) {
+  const [abierto, setAbierto] = useState(false)
+  const actual = valor ? estiloRol(valor) : null
+  const IconoActual = actual?.icono ?? Users
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <span className="text-sm font-medium text-foreground">{etiqueta}</span>
+      <PopoverSimple
+        abierto={abierto}
+        alCambiar={setAbierto}
+        ancho="w-60"
+        disparador={
+          <button
+            type="button"
+            className={cn(
+              'flex h-10 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border bg-surface px-3 text-sm transition-colors hover:border-primary/50',
+              error ? 'border-destructive' : 'border-border',
+            )}
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <IconoActual size={14} className={valor ? 'shrink-0 text-primary' : 'shrink-0 text-muted-foreground'} aria-hidden="true" />
+              <span className={cn('truncate', valor ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
+                {valor ? etiquetaRol(valor) : 'Todos los roles'}
+              </span>
+            </span>
+            <ChevronDown size={15} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
+        }
+        contenido={
+          <div className="-m-1.5 flex flex-col gap-0.5 p-1">
+            {incluirTodos ? (
+              <button
+                type="button"
+                onClick={() => {
+                  alCambiar('')
+                  setAbierto(false)
+                }}
+                className={cn(
+                  'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors',
+                  !valor ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted',
+                )}
+              >
+                <span className="flex items-center gap-2">
+                  <Users size={13} aria-hidden="true" />
+                  <span>Todos los roles</span>
+                </span>
+                {!valor ? <Check size={13} aria-hidden="true" /> : null}
+              </button>
+            ) : null}
+            {opciones.map((op) => {
+              const { icono: Icono } = estiloRol(op.valor)
+              const activo = valor === op.valor
+              return (
+                <button
+                  key={op.valor}
+                  type="button"
+                  onClick={() => {
+                    alCambiar(op.valor)
+                    setAbierto(false)
+                  }}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors',
+                    activo ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted',
+                  )}
+                >
+                  <span className="flex items-center gap-2">
+                    <Icono size={13} aria-hidden="true" />
+                    <span>{op.etiqueta}</span>
+                  </span>
+                  {activo ? <Check size={13} aria-hidden="true" /> : null}
+                </button>
+              )
+            })}
+          </div>
+        }
+      />
+      {error ? <span className="text-xs text-destructive-strong">{error}</span> : null}
+    </div>
+  )
+}
 
 export function Usuarios() {
   const sesion = useSesion()
@@ -63,8 +262,8 @@ export function Usuarios() {
 
   const [texto, setTexto] = useState('')
   const [rol, setRol] = useState('')
-  const [zonaId, setZonaId] = useState('')
-  const [oficinaId, setOficinaId] = useState('')
+  const [zonaId, setZonaId] = useState(() => parametros.get('zona_id') ?? '')
+  const [oficinaId, setOficinaId] = useState(() => parametros.get('oficina_id') ?? '')
   const [pagina, setPagina] = useState(1)
   const [estadoCuenta, setEstadoCuenta] = useState<NonNullable<FiltrosUsuarios["estado"]>>("activos")
   const [creando, setCreando] = useState(Boolean(parametros.get('crear')))
@@ -159,15 +358,13 @@ export function Usuarios() {
     {
       accessorKey: 'rol',
       header: 'Rol',
-      meta: { ancho: '11%' },
-      cell: ({ row }) => <span>{row.original.administrador_principal ? 'Administrador principal' : etiquetaRol(row.original.rol)}</span>,
+      meta: { celdaLibre: true, ancho: '15%' },
+      cell: ({ row }) => <PillRol rol={row.original.rol} principal={row.original.administrador_principal} />,
     },
     {
       id: 'ubicacion',
       header: 'Ubicación',
-      // Sin recorte: lleva la insignia de zona, que con el recorte automático de la
-      // tabla quedaba partida por la mitad.
-      meta: { celdaLibre: true, ancho: '30%' },
+      meta: { celdaLibre: true, ancho: '29%' },
       cell: ({ row }) => (
         <Ubicacion
           zonaId={row.original.zona_id}
@@ -181,22 +378,14 @@ export function Usuarios() {
       accessorKey: 'recomendaciones_ia',
       header: 'Ayuda IA',
       enableSorting: false,
-      meta: { ancho: '13%' },
-      // El encabezado de esta página promete que cada fila dice si tiene activa la
-      // ayuda automática, y solo lo decía la tarjeta del móvil. Es la columna que
-      // explica por qué a alguien no le salen sugerencias.
-      cell: ({ row }) =>
-        row.original.recomendaciones_ia ? (
-          <span className="text-sm text-muted-foreground">Activada</span>
-        ) : (
-          <span className="text-sm text-muted-foreground">Desactivada</span>
-        ),
+      meta: { celdaLibre: true, ancho: '14%' },
+      cell: ({ row }) => <PillAyudaIA activada={row.original.recomendaciones_ia} />,
     },
     {
       accessorKey: 'activo',
       header: 'Estado',
-      meta: { celdaLibre: true, ancho: '16%' },
-      cell: ({ row }) => row.original.archivado ? <span className="text-sm text-muted-foreground">Archivado</span> : <EtiquetaEstadoActivo activo={row.original.activo} />,
+      meta: { celdaLibre: true, ancho: '12%' },
+      cell: ({ row }) => <PillEstadoCuenta activo={row.original.activo} archivado={row.original.archivado} />,
     },
   ]
 
@@ -311,65 +500,101 @@ export function Usuarios() {
         }
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Select etiqueta="Estado de las cuentas" value={estadoCuenta} onChange={(evento) => {
-          setEstadoCuenta(evento.target.value as NonNullable<FiltrosUsuarios['estado']>)
-          setPagina(1)
-        }} opciones={[
-          { valor: 'activos', etiqueta: 'Activos' },
-          { valor: 'desactivados', etiqueta: 'Desactivados' },
-          { valor: 'archivados', etiqueta: 'Archivados' },
-          { valor: 'todos', etiqueta: 'Todos' },
-        ]} />
-        <span className="text-sm text-muted-foreground">
-          {numero(usuarios.data?.total ?? 0)} {usuarios.data?.total === 1 ? 'cuenta' : 'cuentas'}
-        </span>
-      </div>
+      {/* Barra de filtros unificada con pastillas de estado, iconos y selectores ricos */}
+      <div className="space-y-3 rounded-[var(--radius-panel)] border border-border bg-surface p-3.5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 pb-3">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Estado de las cuentas">
+            {(
+              [
+                { valor: 'activos' as const, etiqueta: 'Activos', icono: CheckCircle2 },
+                { valor: 'desactivados' as const, etiqueta: 'Desactivados', icono: Ban },
+                { valor: 'archivados' as const, etiqueta: 'Archivados', icono: Archive },
+                { valor: 'todos' as const, etiqueta: 'Todos', icono: Users },
+              ] as const
+            ).map(({ valor, etiqueta, icono: Icono }) => {
+              const activo = estadoCuenta === valor
+              return (
+                <button
+                  key={valor}
+                  type="button"
+                  aria-pressed={activo}
+                  onClick={() => {
+                    setEstadoCuenta(valor)
+                    setPagina(1)
+                  }}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all',
+                    activo
+                      ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                      : 'border-border bg-surface-2/60 text-foreground hover:border-primary/40 hover:bg-primary/5',
+                  )}
+                >
+                  <Icono size={13} aria-hidden="true" />
+                  <span>{etiqueta}</span>
+                </button>
+              )
+            })}
+          </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <SearchInput
-          etiqueta="Buscar personas"
-          bloqueado={Boolean(seleccionado) || creando}
-          valor={texto}
-          alCambiar={(valor) => {
-            setTexto(valor)
-            setPagina(1)
-          }}
-          placeholder="Escribe para filtrar…"
-        />
-        <Select
-          etiqueta="Rol"
-          value={rol}
-          onChange={(evento) => {
-            setRol(evento.target.value)
-            setPagina(1)
-          }}
-          placeholder="Todos"
-          opciones={ROLES}
-        />
-        <Select
-          etiqueta="Zona"
-          value={zonaId}
-          onChange={(evento) => {
-            setZonaId(evento.target.value)
-            // La oficina se suelta al cambiar de zona: si no, se queda la anterior y
-            // el filtro acaba pidiendo dos zonas a la vez.
-            setOficinaId('')
-            setPagina(1)
-          }}
-          placeholder="Todas"
-          opciones={(zonas.data?.items ?? []).map((zona) => ({ valor: zona.id, etiqueta: zona.nombre }))}
-        />
-        <Select
-          etiqueta="Oficina"
-          value={oficinaId}
-          onChange={(evento) => {
-            setOficinaId(evento.target.value)
-            setPagina(1)
-          }}
-          placeholder={zonaElegida ? `Todas de ${zonaElegida.nombre}` : 'Todas'}
-          opciones={oficinasDeLaZona.map((oficina) => ({ valor: oficina.id, etiqueta: oficina.nombre }))}
-        />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary tabular-nums">
+              <Users size={13} aria-hidden="true" />
+              <span>
+                {numero(usuarios.data?.total ?? 0)} {usuarios.data?.total === 1 ? 'cuenta' : 'cuentas'}
+              </span>
+            </span>
+            {hayFiltros ? (
+              <Button variante="secundario" tamano="sm" icono={<RotateCcw size={13} aria-hidden="true" />} onClick={quitarFiltros}>
+                Limpiar
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <SearchInput
+            etiqueta="Buscar personas"
+            bloqueado={Boolean(seleccionado) || creando}
+            valor={texto}
+            alCambiar={(valor) => {
+              setTexto(valor)
+              setPagina(1)
+            }}
+            placeholder="Nombre, correo o cargo…"
+          />
+          <SelectorRolRico
+            etiqueta="Rol"
+            valor={rol}
+            opciones={ROLES}
+            incluirTodos
+            alCambiar={(valor) => {
+              setRol(valor)
+              setPagina(1)
+            }}
+          />
+          <SelectorZonaRico
+            etiqueta="Zona"
+            valor={zonaId}
+            zonas={zonas.data?.items ?? []}
+            placeholder="Todas las zonas"
+            alCambiar={(valor) => {
+              setZonaId(valor)
+              setOficinaId('')
+              setPagina(1)
+            }}
+          />
+          <SelectorOficinaRico
+            etiqueta="Oficina"
+            valor={oficinaId}
+            oficinas={oficinasDeLaZona}
+            zonas={zonas.data?.items ?? []}
+            placeholder={zonaElegida ? `Todas de ${zonaElegida.nombre}` : 'Todas las oficinas'}
+            alCambiar={(valor) => {
+              setOficinaId(valor)
+              setPagina(1)
+            }}
+          />
+        </div>
       </div>
 
       {/* La combinación imposible ya no se puede marcar, pero si llegara por la URL
@@ -425,6 +650,7 @@ export function Usuarios() {
             claveFila={(fila) => fila.id}
             cargando={usuarios.isLoading}
             columnasConfigurables
+            encabezadoAzul
             alPulsarFila={(fila) => { setMostrarPassword(false); setSeleccionado(fila.id) }}
             etiquetaVacia="No hay personas con estos filtros."
             tarjeta={(usuario) => (
@@ -439,11 +665,10 @@ export function Usuarios() {
                 <p className="mt-1.5 text-sm text-muted-foreground">
                   {usuario.administrador_principal ? 'Administrador principal' : etiquetaRol(usuario.rol)} · {usuario.oficina_nombre ?? 'Sin oficina'}
                 </p>
-                <div className="mt-2 flex items-center gap-1.5">
-                  {usuario.archivado ? <span>Archivado</span> : <EtiquetaEstadoActivo activo={usuario.activo} />}
-                  <span className="text-2xs text-muted-foreground">
-                    Ayuda IA: {usuario.recomendaciones_ia ? 'activada' : 'desactivada'}
-                  </span>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <PillRol rol={usuario.rol} principal={usuario.administrador_principal} />
+                  <PillEstadoCuenta activo={usuario.activo} archivado={usuario.archivado} />
+                  <PillAyudaIA activada={usuario.recomendaciones_ia} />
                 </div>
               </>
             )}
@@ -586,10 +811,13 @@ export function Usuarios() {
         <form id="crear-usuario" className="flex flex-col gap-4" autoComplete="off" onSubmit={(evento) => { evento.preventDefault(); void crear() }}>
           <fieldset disabled={guardando} className="flex min-w-0 flex-col gap-4">
           {errorGeneral ? <Nota tono="peligro" titulo="No se pudo crear la cuenta">{errorGeneral}</Nota> : null}
-          <div className="flex min-w-0 items-center gap-3 rounded-xl border border-info-borde bg-info-soft/40 p-4">
+          <div className="flex min-w-0 items-center gap-3 rounded-xl border border-primary/25 bg-primary/[0.06] p-4">
             <Avatar nombre={nombre.trim() || 'Nueva cuenta'} tamano="md" />
-            <div className="min-w-0 flex-1"><p className="truncate font-bold">{nombre.trim() || 'Nueva cuenta'}</p><p className="truncate text-sm text-muted-foreground">{email.trim() || 'Completa los datos de acceso'}</p></div>
-            <span className="rounded-full border border-info-borde bg-surface px-2 py-1 text-2xs font-semibold text-info-strong">{etiquetaRol(rolNuevo)}</span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bold text-foreground">{nombre.trim() || 'Nueva cuenta'}</p>
+              <p className="truncate text-xs text-muted-foreground">{email.trim() || 'Completa los datos de acceso'}</p>
+            </div>
+            <PillRol rol={rolNuevo} />
           </div>
           <section className="rounded-xl border border-border p-4">
           <h3 className="mb-4 flex items-center gap-2 font-semibold"><Users size={18} className="text-info-strong" />Datos personales</h3>
@@ -653,36 +881,32 @@ export function Usuarios() {
             error={confirmacionPassword && password !== confirmacionPassword ? 'Las contraseñas no coinciden.' : undefined} />
           </div></section>
           <section className="rounded-xl border border-border p-4">
-          <h3 className="mb-4 flex items-center gap-2 font-semibold"><Building2 size={18} className="text-info-strong" />Rol y ubicación</h3>
+          <h3 className="mb-4 flex items-center gap-2 font-semibold"><Building2 size={18} className="text-primary" />Rol y ubicación</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Select
+            <SelectorRolRico
               etiqueta="Rol"
-              value={rolNuevo}
+              valor={rolNuevo}
               error={errores.rol}
-              onChange={(evento) => setRolNuevo(evento.target.value)}
+              alCambiar={setRolNuevo}
               opciones={ROLES.filter((opcion) => sesion.esAdmin ? opcion.valor !== 'administrador' || sesion.usuario?.administrador_principal : opcion.valor === 'usuario')}
             />
-            <Select
+            <SelectorZonaRico
               etiqueta="Zona"
-              value={zonaNueva}
-              error={errores.zona_id}
-              onChange={(evento) => {
-                setZonaNueva(evento.target.value)
+              valor={zonaNueva}
+              zonas={zonas.data?.items ?? []}
+              placeholder="Sin zona asignada"
+              alCambiar={(valor) => {
+                setZonaNueva(valor)
                 setOficinaNueva('')
               }}
-              placeholder="Sin zona asignada"
-              opciones={(zonas.data?.items ?? []).map((zona) => ({ valor: zona.id, etiqueta: zona.nombre }))}
             />
-            <Select
+            <SelectorOficinaRico
               etiqueta="Oficina del usuario"
-              value={oficinaNueva}
-              error={errores.oficina_id}
-              onChange={(evento) => setOficinaNueva(evento.target.value)}
+              valor={oficinaNueva}
+              oficinas={(oficinas.data?.items ?? []).filter((oficina) => !zonaNueva || oficina.zona_id === zonaNueva)}
+              zonas={zonas.data?.items ?? []}
               placeholder="Sin oficina asignada"
-              opciones={(oficinas.data?.items ?? [])
-                .filter((oficina) => !zonaNueva || oficina.zona_id === zonaNueva)
-                .map((oficina) => ({ valor: oficina.id, etiqueta: oficina.nombre }))}
-              ayuda="La zona se toma de la oficina elegida."
+              alCambiar={setOficinaNueva}
             />
           </div>
           </section>

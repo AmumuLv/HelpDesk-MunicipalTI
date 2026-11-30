@@ -26,7 +26,8 @@
  *    menú por fila, como en Inventario y en el resto de la aplicación.
  */
 
-import { Building2, Check, EyeOff, MoreHorizontal, Network, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Building2, Check, EyeOff, MapPin, Monitor, MoreHorizontal, Network, Palette, Pencil, Plus, Trash2, Users, X } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -46,7 +47,18 @@ import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
 
 type Elemento = { id: string; nombre: string }
-type AEditar = Elemento & { tipo: 'zona' | 'oficina'; activa: boolean }
+type AEditar = Elemento & { tipo: 'zona' | 'oficina'; activa: boolean; colorIndice?: number }
+
+const COLORES_ZONA = [
+  { indice: 1, nombre: 'Azul' },
+  { indice: 2, nombre: 'Naranja' },
+  { indice: 3, nombre: 'Esmeralda' },
+  { indice: 4, nombre: 'Violeta' },
+  { indice: 5, nombre: 'Cian' },
+  { indice: 6, nombre: 'Rosa' },
+  { indice: 7, nombre: 'Índigo' },
+  { indice: 8, nombre: 'Dorado' },
+] as const
 
 /**
  * Lo que hay detrás de una zona u oficina y si se puede borrar.
@@ -107,11 +119,16 @@ export function Organizacion() {
 
   const [creandoZona, setCreandoZona] = useState(false)
   const [nombreZona, setNombreZona] = useState('')
+  const [descripcionZona, setDescripcionZona] = useState('')
+  const [colorZona, setColorZona] = useState<number>(1)
+  const [oficinaBorrador, setOficinaBorrador] = useState('')
+  const [oficinasIniciales, setOficinasIniciales] = useState<string[]>([])
   const [creandoOficina, setCreandoOficina] = useState<string | null>(null)
   const [nombreOficina, setNombreOficina] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [edicion, setEdicion] = useState<AEditar | null>(null)
   const [nombreEditado, setNombreEditado] = useState('')
+  const [colorEditado, setColorEditado] = useState<number>(1)
   const [cambiando, setCambiando] = useState<(AEditar & { activar: boolean }) | null>(null)
   /** El que está a punto de borrarse. Es un diálogo aparte del de desactivar: son
       cosas muy distintas y una es irreversible. */
@@ -151,15 +168,64 @@ export function Organizacion() {
     }
   }
 
+  const abrirNuevaZona = () => {
+    const siguienteColor = ((zonas.data?.items.length ?? 0) % 8) + 1
+    setNombreZona('')
+    setDescripcionZona('')
+    setColorZona(siguienteColor)
+    setOficinaBorrador('')
+    setOficinasIniciales([])
+    setCreandoZona(true)
+  }
+
+  const agregarOficinaInicial = () => {
+    const limpia = oficinaBorrador.trim()
+    if (!limpia) return
+    if (oficinasIniciales.some((o) => o.toLocaleLowerCase('es') === limpia.toLocaleLowerCase('es'))) {
+      setOficinaBorrador('')
+      return
+    }
+    setOficinasIniciales((prev) => [...prev, limpia])
+    setOficinaBorrador('')
+  }
+
   const crearZona = async () => {
     if (!nombreZona.trim()) return
     setGuardando(true)
     try {
-      await api.crear('/zonas', { nombre: nombreZona.trim() })
-      avisos.exito('Zona creada', nombreZona.trim())
+      const creada = await api.crear<{ id: string }>('/zonas', {
+        nombre: nombreZona.trim(),
+        descripcion: descripcionZona.trim() || undefined,
+        color_indice: colorZona,
+      })
+      const oficinasPendientes = [
+        ...oficinasIniciales,
+        ...(oficinaBorrador.trim() &&
+        !oficinasIniciales.some((o) => o.toLocaleLowerCase('es') === oficinaBorrador.trim().toLocaleLowerCase('es'))
+          ? [oficinaBorrador.trim()]
+          : []),
+      ]
+      let creadasCount = 0
+      for (const nombreOf of oficinasPendientes) {
+        try {
+          await api.crear('/oficinas', { nombre: nombreOf, zona_id: creada.id })
+          creadasCount += 1
+        } catch {
+          // Si alguna oficina falla, la zona igual queda creada y avisamos al final
+        }
+      }
+      avisos.exito(
+        'Zona creada',
+        creadasCount > 0
+          ? `${nombreZona.trim()} · con ${plural(creadasCount, 'oficina inicial')}`
+          : nombreZona.trim(),
+      )
       setCreandoZona(false)
       setNombreZona('')
-      await zonas.refetch()
+      setDescripcionZona('')
+      setOficinaBorrador('')
+      setOficinasIniciales([])
+      await Promise.all([zonas.refetch(), oficinas.refetch()])
     } catch (fallo) {
       avisos.desdeError(fallo)
     } finally {
@@ -189,8 +255,11 @@ export function Organizacion() {
     if (!edicion || !nombreEditado.trim()) return
     setGuardando(true)
     try {
-      await api.editar(`/${edicion.tipo === 'zona' ? 'zonas' : 'oficinas'}/${edicion.id}`, { nombre: nombreEditado.trim() })
-      avisos.exito('Nombre actualizado', nombreEditado.trim())
+      await api.editar(`/${edicion.tipo === 'zona' ? 'zonas' : 'oficinas'}/${edicion.id}`, {
+        nombre: nombreEditado.trim(),
+        ...(edicion.tipo === 'zona' ? { color_indice: colorEditado } : {}),
+      })
+      avisos.exito(edicion.tipo === 'zona' ? 'Zona actualizada' : 'Nombre actualizado', nombreEditado.trim())
       setEdicion(null)
       await Promise.all([zonas.refetch(), oficinas.refetch()])
     } catch (fallo) {
@@ -341,7 +410,7 @@ export function Organizacion() {
         descripcion="Cómo está organizada la institución. Cada equipo, persona y ticket cuelga de aquí."
         acciones={
           puedeEditar ? (
-            <Button variante="destacado" icono={<Plus size={16} aria-hidden="true" />} onClick={() => setCreandoZona(true)}>
+            <Button variante="destacado" icono={<Plus size={16} aria-hidden="true" />} onClick={abrirNuevaZona}>
               Nueva zona
             </Button>
           ) : null
@@ -376,6 +445,53 @@ export function Organizacion() {
         ) : null}
       </div>
 
+      {/* Conteo discreto del total de zonas y oficinas registradas */}
+      {!zonas.isLoading && !oficinas.isLoading ? (
+        (() => {
+          const totalZonasReg = todasZonas.length
+          const totalOficinasReg = listaOficinas.length
+          const zonasMostradas = listaZonas.length
+          const oficinasMostradas = busqueda.trim()
+            ? listaZonas.reduce(
+                (acc, z) =>
+                  acc +
+                  oficinasVisibles(
+                    z.id,
+                    listaOficinas.filter((o) => o.zona_id === z.id && (verInactivas || o.activa)),
+                  ).length,
+                0,
+              )
+            : listaOficinas.filter((o) => verInactivas || o.activa).length
+          return (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-1.5">
+                  <Network size={13} className="text-primary-strong/80" aria-hidden="true" />
+                  <strong className="font-semibold tabular-nums text-foreground">
+                    {numero(busqueda.trim() ? zonasMostradas : totalZonasReg)}
+                  </strong>
+                  <span>
+                    {(busqueda.trim() ? zonasMostradas : totalZonasReg) === 1 ? 'zona' : 'zonas'}
+                    {busqueda.trim() ? ` de ${numero(totalZonasReg)}` : ' registradas'}
+                  </span>
+                </span>
+                <span className="text-border" aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Building2 size={13} className="text-primary-strong/80" aria-hidden="true" />
+                  <strong className="font-semibold tabular-nums text-foreground">
+                    {numero(busqueda.trim() ? oficinasMostradas : totalOficinasReg)}
+                  </strong>
+                  <span>
+                    {(busqueda.trim() ? oficinasMostradas : totalOficinasReg) === 1 ? 'oficina' : 'oficinas'}
+                    {busqueda.trim() ? ` de ${numero(totalOficinasReg)}` : ' registradas'}
+                  </span>
+                </span>
+              </div>
+            </div>
+          )
+        })()
+      ) : null}
+
       {zonas.isLoading ? (
         <SkeletonPanel filas={5} />
       ) : listaZonas.length === 0 ? (
@@ -407,7 +523,7 @@ export function Organizacion() {
             return (
               <Panel
                 key={zona.id}
-                titulo={<ZonaBadge id={zona.id} nombre={zona.nombre} />}
+                titulo={<ZonaBadge id={zona.id} nombre={zona.nombre} colorIndice={zona.color_indice} />}
                 descripcion={zona.descripcion ?? undefined}
                 acciones={
                   puedeEditar ? (
@@ -421,8 +537,15 @@ export function Organizacion() {
                         zona={{ id: zona.id, nombre: zona.nombre, tipo: 'zona', activa: zona.activa }}
                         zonasConInactivas={inactivasZona}
                         alRenombrar={() => {
-                          setEdicion({ id: zona.id, nombre: zona.nombre, tipo: 'zona', activa: zona.activa })
+                          setEdicion({
+                            id: zona.id,
+                            nombre: zona.nombre,
+                            tipo: 'zona',
+                            activa: zona.activa,
+                            colorIndice: zona.color_indice,
+                          })
                           setNombreEditado(zona.nombre)
+                          setColorEditado(zona.color_indice ?? 1)
                         }}
                         alCambiarActiva={(activar) =>
                           setCambiando({ id: zona.id, nombre: zona.nombre, tipo: 'zona', activa: zona.activa, activar })
@@ -459,10 +582,10 @@ export function Organizacion() {
                   </Nota>
                 ) : null}
 
-                <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
-                  <Contador etiqueta="Oficinas" valor={zona.total_oficinas} />
-                  <Contador etiqueta="Personas" valor={zona.total_usuarios} />
-                  <Contador etiqueta="Equipos" valor={zona.total_equipos} />
+                <dl className="mt-1 grid grid-cols-3 gap-2.5">
+                  <Contador etiqueta="Oficinas" valor={zona.total_oficinas} icono={Building2} tono="primario" />
+                  <Contador etiqueta="Personas" valor={zona.total_usuarios} icono={Users} tono="violeta" />
+                  <Contador etiqueta="Equipos" valor={zona.total_equipos} icono={Monitor} tono="cian" />
                 </dl>
 
                 {oficinasZona.length === 0 ? (
@@ -476,43 +599,61 @@ export function Organizacion() {
                   </div>
                 ) : (
                   <>
-                    {/*
-                      Una zona con 27 oficinas —PALACIO— hacía la página de cinco
-                      pantallas, y el 80 % de lo que se veía eran oficinas de una zona
-                      que no se estaba tocando. Van por páginas de diez: se avanza de
-                      diez en diez, se sabe cuántas quedan y se vuelve sin buscar.
-                    */}
-                    <ul className="mt-3 divide-y divide-border">
-                      {oficinasVisibles(zona.id, oficinasZona).map((oficina) => (
-                      <li key={oficina.id} className="flex flex-wrap items-center gap-2 py-3 transition-colors hover:bg-muted/40">
-                        <Building2
-                          size={16}
-                          className={oficina.activa ? 'shrink-0 text-info-strong' : 'shrink-0 text-muted-foreground/50'}
-                          aria-hidden="true"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="flex min-w-0 items-center gap-2">
-                            <EnlaceOficina
-                              id={oficina.id}
-                              nombre={oficina.nombre}
-                              zonaId={oficina.zona_id}
-                              colorIndice={zona.color_indice}
+                    <ul className="mt-3 divide-y divide-border/70">
+                      {oficinasVisibles(zona.id, oficinasZona).map((oficina) => {
+                        const colorZona = zona.color_indice ? `var(--zona-${zona.color_indice})` : 'var(--color-primary)'
+                        return (
+                        <li
+                          key={oficina.id}
+                          className="flex flex-wrap items-center gap-2.5 rounded-lg px-2 py-2.5 transition-colors hover:bg-primary/5"
+                        >
+                          <span
+                            className="flex size-7 shrink-0 items-center justify-center rounded-lg"
+                            style={
+                              oficina.activa
+                                ? {
+                                    backgroundColor: `color-mix(in srgb, ${colorZona} 14%, transparent)`,
+                                    color: colorZona,
+                                  }
+                                : undefined
+                            }
+                          >
+                            <Building2
+                              size={14}
+                              className={!oficina.activa ? 'text-muted-foreground/50' : undefined}
+                              aria-hidden="true"
                             />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex min-w-0 items-center gap-2">
+                              <EnlaceOficina
+                                id={oficina.id}
+                                nombre={oficina.nombre}
+                                zonaId={oficina.zona_id}
+                                colorIndice={zona.color_indice}
+                              />
+                              {!oficina.activa ? (
+                                <span className="shrink-0 rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                                  Desactivada
+                                </span>
+                              ) : null}
+                            </span>
                             {!oficina.activa ? (
-                              <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
-                                Desactivada
+                              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                                No se ofrece al asignar responsables ni al elegir zona.
                               </span>
                             ) : null}
                           </span>
-                          {!oficina.activa ? (
-                            <span className="text-2xs text-muted-foreground">
-                              No se ofrece al asignar responsables ni al elegir zona.
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-surface-2/80 px-2 py-0.5 font-medium text-muted-foreground tabular-nums">
+                              <Users size={11} className="text-violet-600 dark:text-violet-400" aria-hidden="true" />
+                              <span>{plural(oficina.total_usuarios, 'persona')}</span>
                             </span>
-                          ) : null}
-                        </span>
-                        <span className="text-sm text-muted-foreground">
-                          {plural(oficina.total_usuarios, 'persona')} · {plural(oficina.total_equipos, 'equipo')}
-                        </span>
+                            <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-surface-2/80 px-2 py-0.5 font-medium text-muted-foreground tabular-nums">
+                              <Monitor size={11} className="text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+                              <span>{plural(oficina.total_equipos, 'equipo')}</span>
+                            </span>
+                          </div>
                         {puedeEditar ? (
                           <MenuOficina
                             oficina={{ id: oficina.id, nombre: oficina.nombre, tipo: 'oficina', activa: oficina.activa }}
@@ -544,8 +685,9 @@ export function Organizacion() {
                             }
                           />
                         ) : null}
-                      </li>
-                    ))}
+                        </li>
+                        )
+                      })}
                     </ul>
                     {oficinasZona.length > OFICINAS_POR_ZONA && !busqueda.trim() ? (
                       <div className="mt-2 border-t border-border pt-2">
@@ -569,19 +711,146 @@ export function Organizacion() {
       <DialogModal
         abierto={creandoZona}
         alCerrar={() => setCreandoZona(false)}
-        titulo="Nueva zona"
-        descripcion="Una zona agrupa oficinas. El nombre es el de la hoja en los archivos de Excel."
-        tamano="sm"
+        titulo="Registrar nueva zona"
+        descripcion="Agrupa oficinas bajo una misma sede o bloque. El nombre coincide con la hoja de tu Excel."
+        tamano="md"
         pie={
           <>
-            <Button onClick={() => setCreandoZona(false)}>Cancelar</Button>
-            <Button variante="primario" cargando={guardando} disabled={!nombreZona.trim()} onClick={() => void crearZona()}>
-              Crear zona
+            <Button variante="secundario" onClick={() => setCreandoZona(false)}>Cancelar</Button>
+            <Button
+              variante="primario"
+              icono={<Plus size={15} aria-hidden="true" />}
+              cargando={guardando}
+              disabled={!nombreZona.trim()}
+              onClick={() => void crearZona()}
+            >
+              {oficinasIniciales.length > 0
+                ? `Crear zona y ${plural(oficinasIniciales.length, 'oficina')}`
+                : 'Crear zona'}
             </Button>
           </>
         }
       >
-        <Input etiqueta="Nombre de la zona" value={nombreZona} onChange={(evento) => setNombreZona(evento.target.value)} />
+        <div className="space-y-4">
+          {/* Vista previa en vivo del distintivo de zona */}
+          <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-border/80 bg-surface-2/60 px-3.5 py-2.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <MapPin size={14} className="text-primary" aria-hidden="true" />
+              <span>Vista previa en el sistema</span>
+            </span>
+            <ZonaBadge nombre={nombreZona.trim() || 'NUEVA ZONA'} colorIndice={colorZona} />
+          </div>
+
+          <Input
+            etiqueta="Nombre de la zona"
+            requerido
+            value={nombreZona}
+            onChange={(evento) => setNombreZona(evento.target.value)}
+            placeholder="Ej.: PALACIO MUNICIPAL"
+            maxLength={120}
+          />
+
+          {/* Selector de color identificativo */}
+          <div className="space-y-2">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+              <Palette size={13} className="text-primary" aria-hidden="true" />
+              <span>Color identificativo</span>
+            </label>
+            <div className="grid grid-cols-4 gap-2">
+              {COLORES_ZONA.map((c) => {
+                const activo = colorZona === c.indice
+                const varColor = `var(--zona-${c.indice})`
+                return (
+                  <button
+                    key={c.indice}
+                    type="button"
+                    onClick={() => setColorZona(c.indice)}
+                    aria-pressed={activo}
+                    className={cn(
+                      'flex items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-xs font-semibold transition-all',
+                      activo
+                        ? 'border-primary bg-primary/8 text-foreground shadow-xs ring-1 ring-primary/30'
+                        : 'border-border bg-surface text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                    )}
+                  >
+                    <span
+                      className="flex size-4 shrink-0 items-center justify-center rounded-full text-white shadow-xs"
+                      style={{ backgroundColor: varColor }}
+                    >
+                      {activo ? <Check size={10} strokeWidth={3} aria-hidden="true" /> : null}
+                    </span>
+                    <span className="truncate">{c.nombre}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <Input
+            etiqueta="Descripción o dirección (opcional)"
+            value={descripcionZona}
+            onChange={(evento) => setDescripcionZona(evento.target.value)}
+            placeholder="Ej.: Sede principal · Jr. Bolognesi 250"
+            maxLength={250}
+          />
+
+          {/* Oficinas iniciales opcionales */}
+          <div className="space-y-2 rounded-[var(--radius-control)] border border-border/80 bg-surface-2/40 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="oficina-inicial-input" className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                <Building2 size={13} className="text-primary" aria-hidden="true" />
+                <span>Oficinas iniciales (opcional)</span>
+              </label>
+              <span className="text-[11px] text-muted-foreground">Puedes añadirlas ahora o después</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                id="oficina-inicial-input"
+                type="text"
+                value={oficinaBorrador}
+                onChange={(evento) => setOficinaBorrador(evento.target.value)}
+                onKeyDown={(evento) => {
+                  if (evento.key === 'Enter') {
+                    evento.preventDefault()
+                    agregarOficinaInicial()
+                  }
+                }}
+                placeholder="Ej.: OFICINA DE PLANIFICACIÓN"
+                className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-border bg-surface px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+              <Button
+                variante="secundario"
+                tamano="sm"
+                icono={<Plus size={14} aria-hidden="true" />}
+                disabled={!oficinaBorrador.trim()}
+                onClick={agregarOficinaInicial}
+              >
+                Agregar
+              </Button>
+            </div>
+            {oficinasIniciales.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {oficinasIniciales.map((ofNombre) => (
+                  <span
+                    key={ofNombre}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-foreground"
+                  >
+                    <Building2 size={11} className="text-primary" aria-hidden="true" />
+                    <span>{ofNombre}</span>
+                    <button
+                      type="button"
+                      aria-label={`Quitar ${ofNombre}`}
+                      onClick={() => setOficinasIniciales((prev) => prev.filter((item) => item !== ofNombre))}
+                      className="rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                      <X size={11} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </div>
       </DialogModal>
 
       <DialogModal
@@ -611,23 +880,66 @@ export function Organizacion() {
       <DialogModal
         abierto={Boolean(edicion)}
         alCerrar={() => setEdicion(null)}
-        titulo={`Renombrar ${edicion?.tipo === 'zona' ? 'zona' : 'oficina'}`}
+        titulo={edicion?.tipo === 'zona' ? 'Editar zona' : 'Renombrar oficina'}
         descripcion={
           edicion?.tipo === 'zona'
-            ? 'El nombre nuevo también reemplaza al que aparece junto a sus oficinas, personas y tickets.'
+            ? 'Actualiza el nombre o el color identificativo con el que aparece esta zona en todo el sistema.'
             : undefined
         }
-        tamano="sm"
+        tamano={edicion?.tipo === 'zona' ? 'md' : 'sm'}
         pie={
           <>
-            <Button onClick={() => setEdicion(null)}>Cancelar</Button>
+            <Button variante="secundario" onClick={() => setEdicion(null)}>Cancelar</Button>
             <Button variante="primario" cargando={guardando} disabled={!nombreEditado.trim()} onClick={() => void guardarNombre()}>
-              Guardar
+              Guardar cambios
             </Button>
           </>
         }
       >
-        <Input etiqueta="Nombre" value={nombreEditado} onChange={(evento) => setNombreEditado(evento.target.value)} maxLength={120} />
+        <div className="space-y-4">
+          {edicion?.tipo === 'zona' ? (
+            <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-border/80 bg-surface-2/60 px-3.5 py-2.5">
+              <span className="text-xs font-medium text-muted-foreground">Vista previa</span>
+              <ZonaBadge nombre={nombreEditado.trim() || edicion.nombre} colorIndice={colorEditado} />
+            </div>
+          ) : null}
+          <Input etiqueta="Nombre" value={nombreEditado} onChange={(evento) => setNombreEditado(evento.target.value)} maxLength={120} />
+          {edicion?.tipo === 'zona' ? (
+            <div className="space-y-2">
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                <Palette size={13} className="text-primary" aria-hidden="true" />
+                <span>Color identificativo</span>
+              </label>
+              <div className="grid grid-cols-4 gap-2">
+                {COLORES_ZONA.map((c) => {
+                  const activo = colorEditado === c.indice
+                  return (
+                    <button
+                      key={c.indice}
+                      type="button"
+                      onClick={() => setColorEditado(c.indice)}
+                      aria-pressed={activo}
+                      className={cn(
+                        'flex items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-xs font-semibold transition-all',
+                        activo
+                          ? 'border-primary bg-primary/8 text-foreground shadow-xs ring-1 ring-primary/30'
+                          : 'border-border bg-surface text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                      )}
+                    >
+                      <span
+                        className="flex size-4 shrink-0 items-center justify-center rounded-full text-white shadow-xs"
+                        style={{ backgroundColor: `var(--zona-${c.indice})` }}
+                      >
+                        {activo ? <Check size={10} strokeWidth={3} aria-hidden="true" /> : null}
+                      </span>
+                      <span className="truncate">{c.nombre}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ) : null}
+        </div>
       </DialogModal>
 
       {/*
@@ -783,7 +1095,7 @@ function MenuZona({
         <div className="-m-1.5 flex flex-col gap-0.5">
           <button type="button" onClick={alRenombrar} className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted">
             <Pencil size={14} aria-hidden="true" />
-            Renombrar
+            Editar nombre y color
           </button>
           <button
             type="button"
@@ -882,11 +1194,31 @@ function DetalleBorrado({ etiqueta, valor }: { etiqueta: string; valor: number }
   )
 }
 
-function Contador({ etiqueta, valor }: { etiqueta: string; valor: number | null | undefined }) {
+function Contador({
+  etiqueta,
+  valor,
+  icono: Icono,
+  tono = 'primario',
+}: {
+  etiqueta: string
+  valor: number | null | undefined
+  icono: LucideIcon
+  tono?: 'primario' | 'violeta' | 'cian'
+}) {
+  const estiloIcono = {
+    primario: 'bg-primary/10 text-primary',
+    violeta: 'bg-violet-500/12 text-violet-600 dark:text-violet-400',
+    cian: 'bg-cyan-500/12 text-cyan-600 dark:text-cyan-400',
+  }[tono]
   return (
-    <div className="rounded-lg border border-border bg-surface-2/60 px-2 py-3">
-      <dt className="text-2xs text-muted-foreground">{etiqueta}</dt>
-      <dd className="text-lg font-bold">{numero(valor ?? 0)}</dd>
+    <div className="flex items-center gap-2.5 rounded-[var(--radius-control)] border border-border/80 bg-surface-2/60 px-3 py-2.5">
+      <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-xl', estiloIcono)}>
+        <Icono size={15} aria-hidden="true" />
+      </span>
+      <div className="min-w-0 text-left">
+        <dt className="truncate text-[11px] font-medium text-muted-foreground">{etiqueta}</dt>
+        <dd className="text-base font-extrabold leading-tight tabular-nums text-foreground">{numero(valor ?? 0)}</dd>
+      </div>
     </div>
   )
 }

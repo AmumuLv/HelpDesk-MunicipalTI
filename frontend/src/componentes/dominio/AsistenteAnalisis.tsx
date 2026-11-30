@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Activity, ArrowDown, ArrowRight, BarChart3, Building2, Check, Clock3, Copy, Database, Download, Layers3, ListChecks, MapPin, MessageSquarePlus, Monitor, PanelLeft, Pencil, RotateCcw, Search, Send, ShieldCheck, Sparkles, Square, Trash2, Wrench } from 'lucide-react'
+import { Activity, ArrowDown, ArrowRight, BarChart3, BrainCircuit, Building2, Check, Clock3, Copy, Cpu, Database, Download, HardDrive, HelpCircle, Keyboard, Laptop, Layers3, ListChecks, MapPin, MessageSquarePlus, Monitor, Mouse, PanelLeft, Pencil, Printer, Radar, RotateCcw, Router, Search, Send, ShieldCheck, Sparkles, Square, Table2, Trash2, TrendingUp, Wrench } from 'lucide-react'
 import { api, ErrorPeticion } from '../../api/cliente'
 import { useConversaciones, usePreguntasAsistente } from '../../api/hooks'
 import { Button } from '../base/Button'
 import { Textarea } from '../base/Campo'
 import { ErrorState, Nota, SkeletonPanel } from '../base/Estructura'
-import { ConfirmDialog, DialogModal } from '../base/Sobreposiciones'
+import { ConfirmDialog, DialogModal, PopoverSimple, Sheet } from '../base/Sobreposiciones'
 import { TextoChat } from './TextoChat'
 import { useScrollChat } from './useScrollChat'
 import './AsistenteAnalisis.css'
@@ -30,7 +30,8 @@ const FUENTES: Record<string, string> = {
   tickets_pendientes_detalle: 'Listado de tickets', resumen_equipo_ti: 'Carga, tiempos y valoraciones de TI', horarios_manana: 'Horarios y ausencias registrados',
   guias_consultadas: 'Lecturas de guías', guias_valoradas: 'Valoraciones de guías', brechas_guias: 'Categorías de tickets y guías visibles',
   riesgo_equipo: 'Historial y modelo de tickets por equipo', modelo_tickets: 'Validación del modelo publicado',
-  proyeccion_tickets: 'Volumen observado y evaluación retrospectiva', equipos_revision: 'Regla de incidencias repetidas',
+  estado_modelos_ia: 'Estado de los 6 modelos de IA locales', alertas_ia_prevencion: 'Alertas DBSCAN e Isolation Forest',
+  proyeccion_tickets: 'Volumen observado y Regresión lineal', equipos_revision: 'Regla de incidencias repetidas',
   equipos_oficina: 'Inventario por oficina', oficinas_en_aumento: 'Comparación de periodos por oficina',
   auditoria_cambios: 'Registro de auditoría', auditoria_responsables: 'Cambios de responsable registrados',
 }
@@ -46,6 +47,9 @@ function textoVisible(texto: string) {
   return texto.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$3/$2/$1')
 }
 function presentarPregunta(texto: string) {
+  if (/6 modelos|modelos.*ia|trabajando.*ia/i.test(texto)) return { titulo: 'Estado de mis 6 modelos de IA', subtitulo: 'Qué IA trabaja hoy y cuánto le falta por aprender.', Icono: BrainCircuit }
+  if (/colectivas|at[ií]picos|anomal[ií]as/i.test(texto)) return { titulo: 'Alertas de DBSCAN e Isolation Forest', subtitulo: 'Detecta fallas colectivas o picos inusuales.', Icono: Radar }
+  if (/pron[oó]stico|proyecci[oó]n.*tickets/i.test(texto)) return { titulo: 'Pronóstico de tickets (Regresión lineal)', subtitulo: 'Demanda estimada y avance del historial.', Icono: TrendingUp }
   if (/inventarios.*(?:guardados|disponibles)|años.*inventario/i.test(texto)) return { titulo: 'Qué años tenemos guardados', subtitulo: texto, Icono: Layers3 }
   if (/compara.*inventario|cambi[oó].*inventario/i.test(texto)) return { titulo: 'Comparar inventarios anuales', subtitulo: texto, Icono: BarChart3 }
   if (/oficina.*(?:datos|completar|faltantes)/i.test(texto)) return { titulo: 'Dónde faltan más datos', subtitulo: texto, Icono: Building2 }
@@ -79,6 +83,7 @@ function presentarPregunta(texto: string) {
   return { titulo: texto, subtitulo: texto, Icono: BarChart3 }
 }
 function grupoPregunta(texto: string) {
+  if (/modelos.*ia|colectivas|at[ií]picos|pron[oó]stico|proyecci[oó]n|modelo predictivo|riesgo/i.test(texto)) return 'Modelos IA'
   if (/para qué|qué significa|explica/i.test(texto)) return 'Entender'
   if (/técnico|equipo TI/i.test(texto)) return 'Equipo TI'
   if (/equipos|inventario|computadoras|familias/i.test(texto)) return 'Equipos'
@@ -107,12 +112,12 @@ function TextoProgresivo({ texto, animar, alProgresar, alTerminar }: { texto: st
     if (!animar || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setLongitud(texto.length); return }
     let posicion = 0
     setLongitud(0)
-    const paso = Math.max(6, Math.ceil(texto.length / 80))
+    const paso = Math.max(4, Math.ceil(texto.length / 95))
     const reloj = window.setInterval(() => {
       posicion = Math.min(texto.length, posicion + paso)
       setLongitud(posicion)
       if (posicion === texto.length) window.clearInterval(reloj)
-    }, 30)
+    }, 18)
     return () => window.clearInterval(reloj)
   }, [texto, animar])
   useEffect(() => { if (animar) alProgresar() }, [longitud, animar, alProgresar])
@@ -121,21 +126,264 @@ function TextoProgresivo({ texto, animar, alProgresar, alTerminar }: { texto: st
   return <div className="datos-answer" aria-busy={escribiendo}><TextoChat texto={animar ? texto.slice(0, longitud) : texto} />{escribiendo ? <span className="datos-writing-cursor" aria-hidden="true">▍</span> : null}</div>
 }
 
-function VistaDatos({ tabla }: { tabla: Tabla }) {
-  if (tabla.columnas.some(c => c.clave === 'fecha') && tabla.columnas.some(c => c.clave === 'valor') && tabla.filas.length) {
-    const valores = tabla.filas.map(f => Math.max(0, Number(f.valor) || 0))
-    const maximo = Math.max(1, ...valores)
-    const puntos = valores.map((v, i) => `${15 + i / Math.max(1, valores.length - 1) * 570},${145 - v / maximo * 125}`).join(' ')
-    return <figure className="datos-ranking datos-timeline"><figcaption><Activity size={15} aria-hidden="true" />Tickets creados por día</figcaption><svg viewBox="0 0 600 165" role="img" aria-label={`Actividad de ${valores.length} días. Máximo: ${Math.max(...valores)} tickets por día.`}><line x1="15" x2="585" y1="145" y2="145" /><polyline points={puntos} fill="none" />{valores.length === 1 ? <circle cx="15" cy={145 - valores[0] / maximo * 125} r="4" /> : null}</svg><div className="datos-timeline-dates"><span>{textoVisible(String(tabla.filas[0].fecha))}</span><span>{textoVisible(String(tabla.filas[tabla.filas.length - 1].fecha))}</span></div><p>Escala: 0 a {Math.max(...valores)} tickets por día. Es actividad registrada, no una predicción.</p></figure>
-  }
-  const medida = ['faltantes', 'total', 'tickets_12m', 'resueltos', 'carga_asignados'].find(c => tabla.columnas.some(col => col.clave === c))
-  const etiqueta = ['nombre', 'campo', 'oficina', 'zona', 'tipo', 'tecnico', 'categoria', 'intervalo', 'estado', 'fecha'].find(c => tabla.columnas.some(col => col.clave === c))
-  if (!medida || !etiqueta) return null
-  const filas = tabla.filas.slice(0, 5)
-  const maximo = Math.max(1, ...filas.map(f => Number(f[medida]) || 0))
-  return <figure className="datos-ranking" aria-label="Comparación de resultados"><figcaption><BarChart3 size={14} />Comparación · {tabla.columnas.find(c => c.clave === medida)?.titulo}</figcaption>{filas.map((fila, i) => <div className="datos-ranking-row" key={i}><span className="datos-ranking-name">{String(fila[etiqueta] ?? 'Sin identificar')}</span><strong>{Number(fila[medida]).toLocaleString('es-PE')}</strong><span className="datos-ranking-track"><span style={{ width: `${Math.max(0, Number(fila[medida]) || 0) / maximo * 100}%` }} /></span></div>)}<p>La barra más larga muestra la cantidad más alta. Se muestran hasta 5 resultados.</p></figure>
+const FASES_PENSAMIENTO = [
+  'Consultando registros reales del sistema…',
+  'Evaluando modelos locales de IA…',
+  'Preparando respuesta clara…',
+] as const
+
+function PensamientoIA() {
+  const [fase, setFase] = useState(0)
+  useEffect(() => {
+    const reloj = window.setInterval(() => setFase(f => (f + 1) % FASES_PENSAMIENTO.length), 1400)
+    return () => window.clearInterval(reloj)
+  }, [])
+  return (
+    <p role="status" className="datos-thinking">
+      <span className="datos-thinking-dot" aria-hidden="true" />
+      <span>{FASES_PENSAMIENTO[fase]}</span>
+    </p>
+  )
 }
 
+function VistaDatos({ tabla }: { tabla: Tabla }) {
+  const [activo, setActivo] = useState<number | null>(null)
+  if (tabla.columnas.some(c => c.clave === 'fecha') && tabla.columnas.some(c => c.clave === 'valor') && tabla.filas.length) {
+    const valores = tabla.filas.map(f => Math.max(0, Number(f.valor) || 0))
+    const fechas = tabla.filas.map(f => textoVisible(String(f.fecha)))
+    const maximo = Math.max(1, ...valores)
+    const maxReal = Math.max(...valores)
+    const n = valores.length
+    const coords = valores.map((v, i) => [24 + (i / Math.max(1, n - 1)) * 552, 146 - (v / maximo) * 116] as const)
+    const puntos = coords.map(([x, y]) => `${x},${y}`).join(' ')
+    const area = `24,146 ${puntos} ${coords[coords.length - 1][0]},146`
+    const anchoPaso = n > 1 ? 552 / (n - 1) : 552
+    const puntoActivo = activo !== null && activo >= 0 && activo < n ? activo : null
+    const tipX = puntoActivo !== null ? coords[puntoActivo][0] : 0
+    const tipY = puntoActivo !== null ? coords[puntoActivo][1] : 0
+    const tipLeftPct = Math.min(82, Math.max(18, (tipX / 600) * 100))
+    return (
+      <figure className="datos-ranking datos-timeline">
+        <figcaption>
+          <span>Evolución diaria de tickets</span>
+          <span className={puntoActivo !== null ? 'datos-timeline-badge-active' : ''}>
+            {puntoActivo !== null
+              ? `${fechas[puntoActivo]} · ${valores[puntoActivo]} ${valores[puntoActivo] === 1 ? 'ticket' : 'tickets'}`
+              : `Máx: ${maxReal} / día`}
+          </span>
+        </figcaption>
+        <div className="datos-timeline-stage" onMouseLeave={() => setActivo(null)}>
+          {puntoActivo !== null ? (
+            <div className="datos-timeline-tooltip" style={{ left: `${tipLeftPct}%`, top: `${Math.max(4, (tipY / 168) * 100 - 10)}%` }}>
+              <strong>{valores[puntoActivo]} {valores[puntoActivo] === 1 ? 'ticket' : 'tickets'}</strong>
+              <span>{fechas[puntoActivo]}</span>
+            </div>
+          ) : null}
+          <svg className="datos-timeline-svg" viewBox="0 0 600 168" role="img" aria-label={`Actividad de ${n} días. Máximo: ${maxReal} tickets por día.`}>
+            <defs>
+              <linearGradient id="datos-area-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--datos-accent)" stopOpacity="0.24" />
+                <stop offset="100%" stopColor="var(--datos-cyan)" stopOpacity="0.02" />
+              </linearGradient>
+            </defs>
+            <line className="datos-timeline-grid" x1="24" x2="576" y1="30" y2="30" />
+            <line className="datos-timeline-grid" x1="24" x2="576" y1="88" y2="88" />
+            <line className="datos-timeline-axis" x1="24" x2="576" y1="146" y2="146" />
+            {n > 1 ? <polygon points={area} fill="url(#datos-area-grad)" /> : null}
+            {n > 1 ? <polyline className="datos-timeline-line" points={puntos} fill="none" /> : null}
+            {puntoActivo !== null ? (
+              <line className="datos-timeline-guide" x1={tipX} x2={tipX} y1="22" y2="146" />
+            ) : null}
+            {coords.map(([x, y], i) => {
+              const esActivo = puntoActivo === i
+              if (!esActivo && valores[i] === 0 && n > 14) return null
+              return (
+                <circle
+                  key={i}
+                  cx={x}
+                  cy={y}
+                  r={esActivo ? 5.5 : 3}
+                  className={esActivo ? 'datos-timeline-dot-active' : 'datos-timeline-dot'}
+                />
+              )
+            })}
+            {coords.map(([x], i) => (
+              <rect
+                key={`hit-${i}`}
+                x={Math.max(0, x - anchoPaso / 2)}
+                y={0}
+                width={Math.max(12, anchoPaso)}
+                height={168}
+                fill="transparent"
+                className="datos-timeline-hit"
+                onMouseEnter={() => setActivo(i)}
+                onClick={() => setActivo(i)}
+              />
+            ))}
+          </svg>
+        </div>
+        <div className="datos-timeline-dates">
+          <span>{fechas[0]}</span>
+          <span>Pasa el cursor sobre el gráfico para ver cada día</span>
+          <span>{fechas[fechas.length - 1]}</span>
+        </div>
+        <p>Actividad real registrada día por día (0 a {maxReal} tickets).</p>
+      </figure>
+    )
+  }
+  const medida = ['faltantes', 'total', 'tickets_12m', 'resueltos', 'carga_asignados', 'aumento'].find(c => tabla.columnas.some(col => col.clave === c))
+  const etiqueta = ['nombre', 'campo', 'oficina', 'zona', 'tipo', 'tecnico', 'categoria', 'ubicacion', 'intervalo', 'estado', 'fecha'].find(c => tabla.columnas.some(col => col.clave === c))
+  if (!medida || !etiqueta) return null
+  const filas = tabla.filas.slice(0, 6)
+  const maximo = Math.max(1, ...filas.map(f => Number(f[medida]) || 0))
+  return (
+    <figure className="datos-ranking" aria-label="Comparación de resultados">
+      <figcaption>
+        <span><BarChart3 size={14} aria-hidden="true" />Comparativa visual · {tabla.columnas.find(c => c.clave === medida)?.titulo}</span>
+        <span>Top {filas.length}</span>
+      </figcaption>
+      {filas.map((fila, i) => (
+        <div className="datos-ranking-row" key={i}>
+          <span className="datos-ranking-idx">#{i + 1}</span>
+          <span className="datos-ranking-name">{String(fila[etiqueta] ?? 'Sin identificar')}</span>
+          <strong>{Number(fila[medida]).toLocaleString('es-PE')}</strong>
+          <span className="datos-ranking-track">
+            <span style={{ width: `${Math.max(4, Math.max(0, Number(fila[medida]) || 0) / maximo * 100)}%` }} />
+          </span>
+        </div>
+      ))}
+      <p>La barra más larga representa la mayor cantidad dentro de los resultados consultados.</p>
+    </figure>
+  )
+}
+function tonoEstadoDato(valor: string): 'verde' | 'ambar' | 'rojo' | 'azul' {
+  const v = valor.toLowerCase()
+  if (/trabajando|en vivo|validado|resuelto|cerrado|disponible|complet[oa]|bajo|normal|sin alertas/.test(v)) return 'verde'
+  if (/aprendizaje|aprendiendo|proceso|media|pendiente|parcial|medio|reuniendo/.test(v)) return 'ambar'
+  if (/vencido|cr[ií]tic|alta|urgente|alerta|alto|sin asignar|incomplet|falla/.test(v)) return 'rojo'
+  return 'azul'
+}
+
+function estiloTipoDatos(columnas: { clave: string; titulo: string }[]) {
+  const claves = columnas.map(c => c.clave.toLowerCase())
+  if (claves.some(c => /modelo|ia/.test(c))) return { Icono: BrainCircuit, tono: 'indigo', etiqueta: 'Modelos de IA' }
+  if (claves.some(c => /codigo|asunto|prioridad|reapertura/.test(c))) return { Icono: ListChecks, tono: 'azul', etiqueta: 'Tickets' }
+  if (claves.some(c => /oficina|ubicacion/.test(c))) return { Icono: Building2, tono: 'azul', etiqueta: 'Oficinas' }
+  if (claves.some(c => /zona/.test(c))) return { Icono: MapPin, tono: 'cian', etiqueta: 'Zonas' }
+  if (claves.some(c => /tecnico|responsable|usuario/.test(c))) return { Icono: Wrench, tono: 'teal', etiqueta: 'Equipo TI' }
+  if (claves.some(c => /equipo|tipo|familia|patrimonio|inventario/.test(c))) return { Icono: Monitor, tono: 'violeta', etiqueta: 'Equipos' }
+  if (claves.some(c => /fecha/.test(c))) return { Icono: Clock3, tono: 'indigo', etiqueta: 'Serie temporal' }
+  return { Icono: Database, tono: 'azul', etiqueta: 'Registros' }
+}
+
+function iconoEquipoPorNombre(texto: string) {
+  const t = texto.toLowerCase()
+  if (/\b(?:cpu|pc|computadora|torre|gabinete|desktop|estaci[oó]n)\b/.test(t)) return { Icono: Cpu, tono: 'indigo' }
+  if (/\b(?:laptop|port[aá]til|notebook)\b/.test(t)) return { Icono: Laptop, tono: 'cian' }
+  if (/\b(?:monitor|pantalla|display)\b/.test(t)) return { Icono: Monitor, tono: 'ambar' }
+  if (/\b(?:teclado|keyboard)\b/.test(t)) return { Icono: Keyboard, tono: 'verde' }
+  if (/\b(?:mouse|rat[oó]n)\b/.test(t)) return { Icono: Mouse, tono: 'violeta' }
+  if (/\b(?:impresora|esc[aá]ner|scanner|multifuncional|plotter)\b/.test(t)) return { Icono: Printer, tono: 'naranja' }
+  if (/\b(?:router|switch|red|wifi|access point|m[oó]dem|antena)\b/.test(t)) return { Icono: Router, tono: 'azul' }
+  if (/\b(?:ups|estabilizador|disco|servidor|nas|proyector)\b/.test(t)) return { Icono: HardDrive, tono: 'teal' }
+  return null
+}
+
+function formatearValorCampo(col: { clave: string; titulo: string }, bruto: unknown): string {
+  if (bruto === null || bruto === undefined || bruto === '') return '—'
+  if (typeof bruto === 'number') {
+    if (col.titulo.includes('%') || /porcentaje|tasa|pct/.test(col.clave.toLowerCase())) {
+      return `${Number(bruto.toFixed(1))}%`
+    }
+    if (Number.isInteger(bruto)) return bruto.toLocaleString('es-PE')
+    return bruto.toLocaleString('es-PE', { maximumFractionDigits: 3 })
+  }
+  const s = textoVisible(String(bruto))
+  if ((col.titulo.includes('%') || /porcentaje|tasa|pct/.test(col.clave.toLowerCase())) && !s.includes('%') && !Number.isNaN(Number(s))) {
+    return `${s}%`
+  }
+  return s
+}
+
+function TarjetasDatosSheet({ tabla }: { tabla: Tabla }) {
+  const { columnas, filas } = tabla
+  const { Icono, tono, etiqueta } = estiloTipoDatos(columnas)
+  const esEquipos = etiqueta === 'Equipos'
+  const colTitulo = columnas.find(c => ['modelo', 'asunto', 'nombre', 'oficina', 'zona', 'tecnico', 'nombre_equipo', 'equipo', 'categoria', 'tipo', 'campo', 'titulo', 'codigo', 'fecha'].includes(c.clave)) || columnas[0]
+  const colCodigo = columnas.find(c => c.clave === 'codigo' && c.clave !== colTitulo?.clave)
+  const colEstado = columnas.find(c => ['estado', 'prioridad', 'riesgo', 'nivel'].includes(c.clave) && c.clave !== colTitulo?.clave)
+  const colMetrica = columnas.find(c => ['total', 'valor', 'faltantes', 'tickets_12m', 'aumento', 'carga_asignados', 'resueltos', 'actual', 'abiertos', 'cantidad'].includes(c.clave) && c.clave !== colTitulo?.clave)
+  const maxMetrica = colMetrica ? Math.max(1, ...filas.map(f => Math.max(0, Number(f[colMetrica.clave]) || 0))) : 0
+  const clavesUsadas = new Set([colTitulo?.clave, colCodigo?.clave, colEstado?.clave, colMetrica?.clave].filter(Boolean))
+  const colsDetalle = columnas.filter(c => !clavesUsadas.has(c.clave))
+
+  return (
+    <div className="datos-sheet-table-wrap">
+      <div className="datos-sheet-table-meta">
+        <span className={`datos-sheet-chip datos-sheet-chip-${tono}`}>
+          <Icono size={13} aria-hidden="true" />
+          {etiqueta} · {filas.length} {filas.length === 1 ? 'registro' : 'registros'}
+        </span>
+        <span className="datos-sheet-readonly">Solo lectura · Datos del sistema</span>
+      </div>
+      <div className="datos-sheet-cards">
+        {filas.map((fila, i) => {
+          const tituloVal = colTitulo ? textoVisible(String(fila[colTitulo.clave] ?? 'Sin dato')) : `Registro ${i + 1}`
+          const tipoEquipoStr = String(fila.tipo ?? fila.familia ?? tituloVal)
+          const eqVisual = esEquipos ? iconoEquipoPorNombre(tipoEquipoStr) : null
+          const FilaIcono = eqVisual ? eqVisual.Icono : Icono
+          const filaTono = eqVisual ? eqVisual.tono : tono
+          const codigoVal = colCodigo && fila[colCodigo.clave] ? String(fila[colCodigo.clave]) : null
+          const estadoVal = colEstado && fila[colEstado.clave] ? String(fila[colEstado.clave]) : null
+          const metricaNum = colMetrica ? Number(fila[colMetrica.clave]) : NaN
+          const tieneMetrica = colMetrica && Number.isFinite(metricaNum)
+          return (
+            <article key={i} className={`datos-sheet-card datos-sheet-card-${filaTono}`}>
+              <div className="datos-sheet-card-head">
+                <span className={`datos-sheet-card-ico datos-sheet-ico-${filaTono}`} aria-hidden="true">
+                  <FilaIcono size={17} />
+                </span>
+                <div className="datos-sheet-card-title-wrap">
+                  {codigoVal ? <span className="datos-sheet-code">{codigoVal}</span> : null}
+                  <div className="datos-sheet-title-row">
+                    {tieneMetrica && filas.length > 1 ? <span className={`datos-sheet-rank datos-sheet-rank-${filaTono}`}>#{i + 1}</span> : null}
+                    <h4>{tituloVal}</h4>
+                  </div>
+                </div>
+                {estadoVal ? (
+                  <span className={`datos-sheet-status datos-sheet-status-${tonoEstadoDato(estadoVal)}`}>
+                    {estadoVal}
+                  </span>
+                ) : null}
+                {tieneMetrica ? (
+                  <span className={`datos-sheet-metric datos-sheet-metric-${filaTono}`} title={colMetrica.titulo}>
+                    <strong>{metricaNum.toLocaleString('es-PE')}</strong>
+                    <small>{colMetrica.titulo}</small>
+                  </span>
+                ) : null}
+              </div>
+              {tieneMetrica && maxMetrica > 0 ? (
+                <div className="datos-sheet-bar" aria-hidden="true">
+                  <span className={`datos-sheet-bar-fill-${filaTono}`} style={{ width: `${Math.max(4, Math.min(100, (Math.max(0, metricaNum) / maxMetrica) * 100))}%` }} />
+                </div>
+              ) : null}
+              {colsDetalle.length ? (
+                <dl className="datos-sheet-fields">
+                  {colsDetalle.map(col => (
+                    <div key={col.clave} className="datos-sheet-field">
+                      <dt>{col.titulo}</dt>
+                      <dd>{formatearValorCampo(col, fila[col.clave])}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+            </article>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 export function AsistenteAnalisis({ periodo }: { periodo: string }) {
   const [parametros, setParametros] = useSearchParams()
   const id = parametros.get('conversacion') || ''
@@ -145,7 +393,7 @@ export function AsistenteAnalisis({ periodo }: { periodo: string }) {
   const conversacion = useQuery({ queryKey: ['asistente-conversacion', id], enabled: Boolean(id), placeholderData: undefined,
     queryFn: () => api.obtener<Conversacion>(`/ia/asistente/conversaciones/${id}`), retry: false })
   const [pregunta, setPregunta] = useState(() => parametros.get('pregunta')?.slice(0, 1000) || '')
-  const [grupo, setGrupo] = useState('Tickets')
+  const [grupo, setGrupo] = useState('Modelos IA')
   const [mostrarTodas, setMostrarTodas] = useState(false)
   const [busquedaPreguntas, setBusquedaPreguntas] = useState('')
   const [busqueda, setBusqueda] = useState('')
@@ -162,6 +410,7 @@ export function AsistenteAnalisis({ periodo }: { periodo: string }) {
   const [errorGestion, setErrorGestion] = useState<string | null>(null)
   const [copiada, setCopiada] = useState<number | null>(null)
   const [aviso, setAviso] = useState('')
+  const [tablaAbierta, setTablaAbierta] = useState<{ titulo: string; tabla: Tabla } | null>(null)
   const ocupado = useRef(false)
   const presente = useRef(true)
   const vistaActual = useRef(id)
@@ -300,16 +549,20 @@ export function AsistenteAnalisis({ periodo }: { periodo: string }) {
   const todas = preguntas.data?.preguntas ?? []
   const agrupar = todas.length > 7
   const buscando = normalizarBusqueda(busquedaPreguntas.trim())
-  const delGrupo = todas.filter(texto => buscando ? normalizarBusqueda(texto).includes(buscando) : !agrupar || (preguntas.data?.grupos?.[texto] || grupoPregunta(texto)) === grupo).sort((a, b) => Number(/resumen.*servicio/.test(b)) - Number(/resumen.*servicio/.test(a)))
+  const categoriasDisponibles = ['Modelos IA', 'Tickets', 'Equipos', 'Equipo TI', 'Entender'].filter(cat =>
+    todas.some(texto => (preguntas.data?.grupos?.[texto] || grupoPregunta(texto)) === cat),
+  )
+  const grupoActivo = categoriasDisponibles.includes(grupo) ? grupo : (categoriasDisponibles[0] ?? 'Tickets')
+  const delGrupo = todas.filter(texto => buscando ? normalizarBusqueda(texto).includes(buscando) : !agrupar || (preguntas.data?.grupos?.[texto] || grupoPregunta(texto)) === grupoActivo).sort((a, b) => Number(/modelos.*ia|resumen.*servicio/.test(b)) - Number(/modelos.*ia|resumen.*servicio/.test(a)))
   const visibles = agrupar && !mostrarTodas && !buscando ? delGrupo.slice(0, 4) : delGrupo
   const chats = (historial.data?.items ?? []).filter(c => c.titulo.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()))
-  const opciones = preguntas.isPending ? <SkeletonPanel filas={3} /> : preguntas.isError ? <ErrorState compacto mensaje="No pudimos cargar las preguntas." alReintentar={() => void preguntas.refetch()} /> : <>{agrupar ? <><div className="datos-categories" role="group" aria-label="Tipo de consulta">{['Tickets', 'Equipos', 'Equipo TI', 'Entender'].map(tipo => <Button key={tipo} tamano="sm" disabled={Boolean(enviada)} aria-pressed={!buscando && grupo === tipo} onClick={() => { setGrupo(tipo); setMostrarTodas(false); setBusquedaPreguntas('') }}>{tipo}</Button>)}</div><div className="datos-question-search"><Search size={16} aria-hidden="true" /><input aria-label="Buscar preguntas" type="search" value={busquedaPreguntas} onChange={e => setBusquedaPreguntas(e.target.value)} placeholder="Busca: patrimonio, vencidos, guías…" />{busquedaPreguntas ? <button type="button" onClick={() => setBusquedaPreguntas('')}>Limpiar</button> : null}</div></> : null}<div className="datos-options">{visibles.map(texto => {
+  const opciones = preguntas.isPending ? <SkeletonPanel filas={3} /> : preguntas.isError ? <ErrorState compacto mensaje="No pudimos cargar las preguntas." alReintentar={() => void preguntas.refetch()} /> : <>{agrupar ? <><div className="datos-categories" role="group" aria-label="Tipo de consulta">{categoriasDisponibles.map(tipo => <Button key={tipo} tamano="sm" disabled={Boolean(enviada)} aria-pressed={!buscando && grupoActivo === tipo} onClick={() => { setGrupo(tipo); setMostrarTodas(false); setBusquedaPreguntas('') }}>{tipo}</Button>)}</div><div className="datos-question-search"><Search size={16} aria-hidden="true" /><input aria-label="Buscar preguntas" type="search" value={busquedaPreguntas} onChange={e => setBusquedaPreguntas(e.target.value)} placeholder="Busca: modelos IA, vencidos, patrimonio, guías…" />{busquedaPreguntas ? <button type="button" onClick={() => setBusquedaPreguntas('')}>Limpiar</button> : null}</div></> : null}<div className="datos-options">{visibles.map(texto => {
     const { titulo, subtitulo, Icono } = presentarPregunta(texto)
-    return <Button key={texto} aria-label={texto} disabled={bloqueado} onClick={() => void preguntar(texto)} className="datos-suggestion"><span className="datos-suggestion-icon" aria-hidden="true"><Icono size={20} /></span><span><strong>{titulo}</strong><small>{subtitulo !== titulo ? subtitulo : 'Ver la respuesta en tus registros.'}</small></span><ArrowRight size={15} aria-hidden="true" /></Button>
-  })}</div>{buscando && !visibles.length ? <p className="datos-search-empty">No hay preguntas con ese texto. Prueba con «equipos», «guías» o «tickets».</p> : null}{agrupar && delGrupo.length > 4 && !buscando ? <button type="button" className="datos-text-button" onClick={() => setMostrarTodas(!mostrarTodas)}>{mostrarTodas ? 'Ver menos preguntas' : 'Ver más preguntas'}</button> : null}</>
+    return <Button key={texto} aria-label={texto} disabled={bloqueado} onClick={() => void preguntar(texto)} className="datos-suggestion"><span className="datos-suggestion-icon" aria-hidden="true"><Icono size={17} /></span><span><strong>{titulo}</strong><small>{subtitulo !== titulo ? subtitulo : 'Consultar en tus registros reales.'}</small></span><ArrowRight size={15} aria-hidden="true" /></Button>
+  })}</div>{buscando && !visibles.length ? <p className="datos-search-empty">No hay preguntas con ese texto. Prueba con «modelos IA», «equipos» o «tickets».</p> : null}{agrupar && delGrupo.length > 4 && !buscando ? <button type="button" className="datos-text-button" onClick={() => setMostrarTodas(!mostrarTodas)}>{mostrarTodas ? 'Ver menos preguntas' : 'Ver más preguntas'}</button> : null}</>
   return <div className="datos-lab">
     <aside className={'datos-sidebar' + (historialAbierto ? ' datos-sidebar-open' : '')} aria-label="Tus conversaciones">
-      <div className="datos-history-title"><Layers3 size={20} aria-hidden="true" /><h2>Consultas de datos</h2></div>
+      <div className="datos-history-title"><span className="datos-history-title-orb" aria-hidden="true"><BrainCircuit size={16} /></span><h2>Asistente IA Local</h2></div>
       <label className="datos-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Buscar conversaciones</span><input type="search" placeholder="Buscar conversación" value={busqueda} onChange={e => setBusqueda(e.target.value)} /></label>
       <div className="datos-history-list">
         <p className="datos-history-caption">Tus conversaciones</p>
@@ -341,21 +594,20 @@ export function AsistenteAnalisis({ periodo }: { periodo: string }) {
         {sugerenciasAbiertas ? <section id="datos-sugerencias" className="datos-suggestions-panel" role="region" aria-label="Preguntas sugeridas"><header><h3>Elige qué quieres consultar</h3><button type="button" aria-label="Cerrar preguntas sugeridas" onClick={() => { setSugerenciasAbiertas(false); selectorPreguntas.current?.focus() }}>Cerrar</button></header>{opciones}</section> : null}
         <div ref={registro} inert={sugerenciasAbiertas} onScroll={alDesplazar} onWheel={interrumpir} onTouchMove={interrumpir} onPointerDown={interrumpir} onKeyDown={e => { if (['ArrowUp', 'PageUp', 'Home'].includes(e.key)) interrumpir() }} role="log" aria-label="Conversación con el asistente" aria-live="polite" aria-busy={Boolean(enviada) || Boolean(animada)} className="datos-log">
           {id && conversacion.isPending ? <SkeletonPanel filas={3} /> : conversacion.isError ? <ErrorState compacto mensaje="No pudimos abrir la conversación." alReintentar={() => void conversacion.refetch()} /> : null}
-          {!id && !enviada ? <div className="datos-empty"><span className="datos-empty-symbol" aria-hidden="true"><Sparkles size={28} /></span><h2>Tus datos, fáciles de entender</h2><p className="datos-welcome">Pregunta, compara y encuentra qué necesita atención.</p><h3 className="datos-suggestion-heading">Empieza con un clic</h3>{opciones}<p className="datos-empty-note">O escribe lo que necesitas saber.</p></div> : null}
+          {!id && !enviada ? <div className="datos-empty"><span className="datos-empty-symbol" aria-hidden="true"><Sparkles size={26} /></span><h2>Tu IA local de datos municipales</h2><p className="datos-welcome">Consulta tus 6 modelos de IA, tickets, inventario y rendimiento TI con respuestas claras y verificables.</p><h3 className="datos-suggestion-heading">Consultas rápidas</h3>{opciones}<p className="datos-empty-note">Elige una consulta o escribe lo que necesitas saber.</p></div> : null}
           {mensajes.map((mensaje, indice) => { const escribiendo = mensaje.rol === 'assistant' && animada?.id === id && animada.indice === indice; return <article key={indice} className={mensaje.rol === 'user' ? 'datos-question' : 'datos-result'}>
-            {mensaje.rol === 'user' ? <p className="datos-question-label">Tú</p> : <div className="datos-result-header"><span><Sparkles size={17} aria-hidden="true" />{mensaje.fuentes?.includes('guia_analisis') ? 'Asistente interno' : 'Asistente de datos'}</span>{alcance(mensaje) ? <span className="datos-periodo">{alcance(mensaje)}</span> : null}</div>}
+            {mensaje.rol === 'user' ? <p className="datos-question-label">Tú</p> : <div className="datos-result-header"><span><span className="datos-ai-orb" aria-hidden="true"><Sparkles size={13} /></span>{mensaje.fuentes?.includes('guia_analisis') ? 'Asistente interno' : 'IA Local · Mesa TI'}</span><div className="flex items-center gap-1.5">{alcance(mensaje) ? <span className="datos-periodo">{alcance(mensaje)}</span> : null}{mensaje.analisis ? <PopoverSimple ancho="w-72" alineado="end" disparador={<button type="button" aria-label="Entender este resultado" title="Entender este resultado" className="inline-flex size-6 items-center justify-center rounded-full border border-border bg-surface text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary-strong"><HelpCircle size={13} aria-hidden="true" /></button>} contenido={<div className="space-y-2 text-xs"><p className="font-bold text-foreground">Entender este resultado</p><p className="text-muted-foreground">{mensaje.analisis.significado}</p><dl className="space-y-1.5 border-t border-border pt-2"><div><dt className="font-bold text-foreground">Qué revisar</dt><dd className="text-muted-foreground">{mensaje.analisis.revision}</dd></div><div><dt className="font-bold text-foreground">Ten en cuenta</dt><dd className="text-muted-foreground">{mensaje.analisis.limite}</dd></div></dl></div>} /> : null}</div></div>}
             {mensaje.alcance_consulta ? <p className="datos-query-scope"><Building2 size={12} aria-hidden="true" />{mensaje.alcance_consulta}</p> : null}
             {edicion?.indice === indice ? <div className="datos-edit-question"><Textarea etiqueta="Editar tu pregunta" value={edicion.texto} maxLength={1000} filas={3} disabled={bloqueado} onChange={e => setEdicion({ ...edicion, texto: e.target.value })} /><small>Al enviar se reemplazan esta pregunta y las respuestas posteriores.</small><div><Button tamano="sm" disabled={bloqueado} onClick={() => setEdicion(null)}>Cancelar edición</Button><Button tamano="sm" variante="primario" disabled={bloqueado || edicion.texto.trim().length < 2} onClick={() => void ejecutar({ texto: edicion.texto, tipo: 'editar', indice })}>Guardar y enviar</Button></div></div> : <TextoProgresivo key={escribiendo ? 'escribiendo' : 'guardado'} texto={textoVisible(mensaje.texto)} animar={escribiendo} alProgresar={seguirEscritura} alTerminar={terminarEscritura} />}
             {mensaje.rol === 'assistant' ? !escribiendo ? <>
-              {mensaje.analisis ? <details className="datos-reading"><summary><Sparkles size={14} aria-hidden="true" />Entender este resultado</summary><p>{mensaje.analisis.significado}</p><dl><div><dt>Qué revisar</dt><dd>{mensaje.analisis.revision}</dd></div><div><dt>Ten en cuenta</dt><dd>{mensaje.analisis.limite}</dd></div></dl></details> : null}
-              {mensaje.tabla?.filas.length ? <><VistaDatos tabla={mensaje.tabla} /><details className="datos-data"><summary>Ver datos de la respuesta</summary><div className="datos-table-scroll"><table><thead><tr>{mensaje.tabla.columnas.map(c => <th scope="col" key={c.clave}>{c.titulo}</th>)}</tr></thead><tbody>{mensaje.tabla.filas.map((fila, i) => <tr key={i}>{mensaje.tabla!.columnas.map(c => <td key={c.clave}>{fila[c.clave] == null ? 'Sin datos' : typeof fila[c.clave] === 'object' ? 'Ver detalle' : textoVisible(String(fila[c.clave]))}</td>)}</tr>)}</tbody></table></div></details></> : null}
+              {mensaje.tabla?.filas.length ? <><VistaDatos tabla={mensaje.tabla} /><div className="mt-3"><button type="button" onClick={() => setTablaAbierta({ titulo: mensajes[indice - 1]?.texto || 'Datos de la respuesta', tabla: mensaje.tabla! })} className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/35 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-500/20 dark:border-indigo-400/35 dark:bg-indigo-500/20 dark:text-indigo-200"><Table2 size={13} aria-hidden="true" /><span>Ver datos de la respuesta ({mensaje.tabla.filas.length})</span></button></div></> : null}
               {mensaje.enlaces?.length ? <div className="datos-links">{mensaje.enlaces.filter(e => enlaceDeDatosSeguro(e.href)).map(e => <Link key={e.href} to={e.href}>{e.texto} ↗</Link>)}</div> : null}
               {mensaje.fuentes?.length || mensaje.explicacion ? <details className="datos-proof"><summary>De dónde sale esta respuesta</summary><div className="datos-sources">{mensaje.fuentes?.map(f => <span key={f}><Database size={12} aria-hidden="true" />{FUENTES[f] || f}</span>)}</div>{mensaje.explicacion ? <p>{mensaje.explicacion}</p> : null}</details> : null}
               <div className="datos-message-actions"><button type="button" aria-label="Copiar respuesta" title={copiada === indice ? 'Copiada' : 'Copiar respuesta'} onClick={() => void copiar(mensaje, indice)}>{copiada === indice ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}</button>{indice === mensajes.length - 1 && mensajes[indice - 1]?.rol === 'user' ? <button type="button" aria-label="Regenerar respuesta" title="Volver a consultar los datos" disabled={bloqueado} onClick={() => void ejecutar({ texto: mensajes[indice - 1].texto, tipo: 'regenerar' })}><RotateCcw size={15} aria-hidden="true" /></button> : null}</div>
               {indice === mensajes.length - 1 && mensaje.seguimientos?.length ? <div className="datos-followups" role="group" aria-label="Seguir consultando">{mensaje.analisis ? <Button disabled={bloqueado} tamano="sm" onClick={() => void preguntar('Explícame eso')}>Explícame este resultado</Button> : null}{mensaje.seguimientos.map(texto => <Button key={texto} disabled={bloqueado} tamano="sm" onClick={() => void preguntar(texto)}>{texto}</Button>)}</div> : null}
             </> : null : !edicion ? <button type="button" className="datos-edit-button" aria-label="Editar pregunta" title="Editar pregunta" disabled={bloqueado} onClick={() => setEdicion({ indice, texto: mensaje.texto })}><Pencil size={14} aria-hidden="true" /></button> : null}
           </article> })}
-          {enviada ? <><div className="datos-question"><p>{enviada}</p></div><p role="status" className="datos-thinking"><span className="datos-thinking-dot" />Consultando tus registros…</p></> : null}
+          {enviada ? <><div className="datos-question"><p className="datos-question-label">Tú</p><p className="datos-answer">{enviada}</p></div><PensamientoIA /></> : null}
         </div>
         {lejosDelFinal && !sugerenciasAbiertas ? <button type="button" className="datos-jump" aria-label="Ir al último mensaje" title="Ir al último mensaje" onClick={irAlFinal}><ArrowDown size={18} aria-hidden="true" /></button> : null}
       </div>
@@ -372,5 +624,18 @@ export function AsistenteAnalisis({ periodo }: { periodo: string }) {
       {errorGestion ? <p role="alert" className="mt-3 text-sm text-destructive-strong">{errorGestion}</p> : null}
     </DialogModal>
     <ConfirmDialog abierto={Boolean(porEliminar)} alCerrar={() => { if (!guardando) setPorEliminar(null) }} alConfirmar={() => void eliminar()} titulo="Eliminar conversación" mensaje={<><p>{'Se eliminará «' + (porEliminar?.titulo || '') + '» de tu historial.'}</p>{errorGestion ? <p role="alert" className="mt-3 text-destructive-strong">{errorGestion}</p> : null}</>} textoConfirmar="Eliminar conversación" peligro cargando={guardando} />
+    {tablaAbierta ? (
+      <Sheet
+        abierto
+        alCerrar={() => setTablaAbierta(null)}
+        ancho="lg"
+        lado="derecha"
+        titulo="Datos de la respuesta"
+        descripcion={tablaAbierta.titulo || `${tablaAbierta.tabla.filas.length} registro${tablaAbierta.tabla.filas.length === 1 ? '' : 's'} consultados`}
+        pie={<Button variante="primario" onClick={() => setTablaAbierta(null)}>Cerrar</Button>}
+      >
+        <TarjetasDatosSheet tabla={tablaAbierta.tabla} />
+      </Sheet>
+    ) : null}
   </div>
 }

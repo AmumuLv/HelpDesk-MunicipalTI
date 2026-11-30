@@ -5,8 +5,9 @@ export const TEXTOS_IA = {
   disponible: 'La ayuda automática está disponible.',
 } as const
 
-export function limitarTextoIA(texto: string, limite = 90): string {
+export function limitarTextoIA(texto: string, limite = 220): string {
   if (texto.length <= limite) return texto
-  const corte = Math.max(0, limite - 3)
-  return `${texto.slice(0, corte).trimEnd()}...`
+  const recorte = texto.slice(0, Math.max(0, limite - 1))
+  const ultimoEspacio = recorte.lastIndexOf(' ')
+  return `${(ultimoEspacio > 40 ? recorte.slice(0, ultimoEspacio) : recorte).trimEnd()}…`
 }

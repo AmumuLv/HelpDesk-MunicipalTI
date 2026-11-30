@@ -10,9 +10,9 @@ import { etiquetaPropiedad } from '../../dominio/propiedad'
  * registro, para no sacar a nadie del contexto de la lista.
  */
 
-import { Boxes, Download, MoreHorizontal, Plus, Wrench } from 'lucide-react'
+import { Boxes, Building2, Download, Layers, Monitor, MoreHorizontal, Plus, UserRound, Wrench } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { disponibilidadDe, type TonoUrgencia } from '../../dominio/estados'
 import { useActivos, useZonas } from '../../api/hooks'
@@ -23,15 +23,19 @@ import type { ItemActivo, FiltrosActivos } from '../../api/tipos'
 import { CompletitudBadge, DisponibilidadBadge, EstadoCampoBadge } from '../../componentes/dominio/Badge'
 import { DataTable, Paginacion, CeldaVacia, type ColumnaTabla } from '../../componentes/dominio/DataTable'
 import { FiltrosEquipos } from '../../componentes/dominio/FiltrosEquipos'
+import { SelectorAgruparRico } from '../../componentes/dominio/FiltrosRicos'
 import { RegistroEquipo } from '../../componentes/dominio/RegistroEquipo'
 import { Button } from '../../componentes/base/Button'
-import { Select } from '../../componentes/base/Campo'
 import { PopoverSimple, Sheet } from '../../componentes/base/Sobreposiciones'
 import { EmptyState, ErrorState, PageHeader } from '../../componentes/base/Estructura'
 import { useSesion } from '../../estado/useSesion'
 import { ZonaBadge } from '../../componentes/dominio/ZonaBadge'
 import { EnlaceOficina } from '../../componentes/dominio/EnlaceOficina'
 import { IconoTipoEquipo } from '../../componentes/dominio/IconoTipoEquipo'
+import { AvatarTecnico } from '../../componentes/dominio/AvatarTecnico'
+import { EquipoEnVistaRapida } from '../../componentes/dominio/EquipoEnVistaRapida'
+import { UsuarioEnVistaRapida } from '../../componentes/dominio/UsuarioEnVistaRapida'
+import { numero, plural } from '../../dominio/formato'
 
 /**
  * Celda del equipo: siempre se ve **qué es**, aunque el nombre no lo diga.
@@ -131,7 +135,8 @@ function tonoDeFila(estado: string | null | undefined): TonoUrgencia {
 
 export function Equipos() {
   const sesion = useSesion()
-  const navegar = useNavigate()
+  const [equipoRapido, setEquipoRapido] = useState<ItemActivo | undefined>(undefined)
+  const [usuarioRapidoId, setUsuarioRapidoId] = useState<string | undefined>(undefined)
   const [parametros, cambiarParametros] = useSearchParams()
   const consultaActual = useRef(parametros)
   useLayoutEffect(() => { consultaActual.current = parametros }, [parametros])
@@ -281,7 +286,36 @@ export function Equipos() {
             </span>
           },
         },
-        { accessorKey: 'responsable_nombre', header: 'Responsable', enableSorting: false, cell: ({ row }) => row.original.responsable_id ? <Link to={`/panel/usuarios/${row.original.responsable_id}`} className="font-medium text-info-strong hover:underline">{row.original.responsable_nombre || 'Ver perfil'}</Link> : <span className="font-medium">Uso común</span> },
+        {
+          accessorKey: 'responsable_nombre',
+          header: 'Responsable',
+          enableSorting: false,
+          meta: { celdaLibre: true },
+          cell: ({ row }) =>
+            row.original.responsable_id ? (
+              <button
+                type="button"
+                onClick={(evento) => {
+                  evento.stopPropagation()
+                  setUsuarioRapidoId(row.original.responsable_id ?? undefined)
+                }}
+                className="inline-flex min-w-0 max-w-full items-center gap-2 font-medium text-info-strong hover:underline"
+              >
+                <AvatarTecnico
+                  id={row.original.responsable_id}
+                  nombre={row.original.responsable_nombre || 'Usuario'}
+                  tieneFoto={row.original.responsable_tiene_foto}
+                  tamano="sm"
+                />
+                <span className="truncate">{row.original.responsable_nombre || 'Ver perfil'}</span>
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 text-[12px] font-medium text-cyan-800 dark:border-cyan-400/35 dark:bg-cyan-500/15 dark:text-cyan-200">
+                <Building2 size={12} className="shrink-0" aria-hidden="true" />
+                <span>Uso común</span>
+              </span>
+            ),
+        },
         {
           accessorKey: 'estado',
           header: 'Estado',
@@ -300,9 +334,54 @@ export function Equipos() {
             <CompletitudBadge porcentaje={row.original.completitud} faltantes={row.original.faltantes} />
           ),
         },
-        { accessorKey: 'tipo', header: 'Tipo', meta: { soloEscritorio: true }, cell: ({ row }) => row.original.tipo || <CeldaVacia /> },
-        { accessorKey: 'conjunto_nombre', header: 'Conjunto', meta: { soloEscritorio: true }, cell: ({ row }) => row.original.conjunto_nombre || <CeldaVacia texto="Este equipo no pertenece a ningún conjunto" /> },
-        { accessorKey: 'propiedad', header: 'Propiedad', meta: { soloEscritorio: true }, cell: ({ row }) => etiquetaPropiedad(row.original.propiedad || '') || <CeldaVacia /> },
+        {
+          accessorKey: 'tipo',
+          header: 'Tipo',
+          meta: { soloEscritorio: true },
+          cell: ({ row }) =>
+            row.original.tipo ? (
+              <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                <IconoTipoEquipo tipo={row.original.tipo} tamano={14} />
+                <span className="truncate">{row.original.tipo}</span>
+              </span>
+            ) : (
+              <CeldaVacia />
+            ),
+        },
+        {
+          accessorKey: 'conjunto_nombre',
+          header: 'Conjunto',
+          meta: { soloEscritorio: true },
+          cell: ({ row }) =>
+            row.original.conjunto_nombre ? (
+              <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                <Layers size={13} className="shrink-0 text-primary" aria-hidden="true" />
+                <span className="truncate">{row.original.conjunto_nombre}</span>
+              </span>
+            ) : (
+              <CeldaVacia texto="Este equipo no pertenece a ningún conjunto" />
+            ),
+        },
+        {
+          accessorKey: 'propiedad',
+          header: 'Propiedad',
+          meta: { soloEscritorio: true },
+          cell: ({ row }) => {
+            const prop = etiquetaPropiedad(row.original.propiedad || '')
+            if (!prop) return <CeldaVacia />
+            const esPersonal = (row.original.propiedad || '').trim().toLocaleLowerCase('es') === 'personal'
+            return (
+              <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                {esPersonal ? (
+                  <UserRound size={13} className="shrink-0 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+                ) : (
+                  <Building2 size={13} className="shrink-0 text-primary" aria-hidden="true" />
+                )}
+                <span className="truncate">{prop}</span>
+              </span>
+            )
+          },
+        },
         { accessorKey: 'tamano_pantalla', header: 'Pantalla', meta: { soloEscritorio: true }, cell: ({ row }) => row.original.tamano_pantalla || <CeldaVacia /> },
         { accessorKey: 'procesador', header: 'Procesador', meta: { soloEscritorio: true }, cell: ({ row }) => row.original.procesador || <CeldaVacia /> },
         { accessorKey: 'memoria_ram', header: 'RAM', meta: { soloEscritorio: true }, cell: ({ row }) => row.original.memoria_ram || <CeldaVacia /> },
@@ -328,7 +407,28 @@ export function Equipos() {
           meta: { ancho: '68px' },
           cell: ({ row }) => <PopoverSimple
             disparador={<Button tamano="sm" soloIcono variante="fantasma" aria-label={`Acciones de ${row.original.nombre_equipo || row.original.tipo}`} onClick={(evento) => evento.stopPropagation()}><MoreHorizontal size={18} /></Button>}
-            contenido={<Link onClick={(evento) => evento.stopPropagation()} className="block rounded px-2 py-1 text-sm hover:bg-muted" to={`/panel/equipos/${row.original.id}`} state={{ volverInventario }}>Abrir ficha</Link>}
+            contenido={
+              <div className="flex flex-col gap-0.5">
+                <button
+                  type="button"
+                  onClick={(evento) => {
+                    evento.stopPropagation()
+                    setEquipoRapido(row.original)
+                  }}
+                  className="block w-full rounded px-2 py-1 text-left text-sm hover:bg-muted"
+                >
+                  Vista rápida
+                </button>
+                <Link
+                  onClick={(evento) => evento.stopPropagation()}
+                  className="block rounded px-2 py-1 text-sm hover:bg-muted"
+                  to={`/panel/equipos/${row.original.id}`}
+                  state={{ volverInventario }}
+                >
+                  Abrir ficha completa
+                </Link>
+              </div>
+            }
           />,
         },
       ],
@@ -378,13 +478,12 @@ export function Equipos() {
           const agrupacion = consultaActual.current.get('agrupar')
           escribirConsulta(new URLSearchParams(agrupacion ? { agrupar: agrupacion } : {}))
         }}
-        agrupamiento={<Select etiqueta="Agrupar por" value={agruparPor}
-          onChange={evento => actualizarFiltros({ agrupar: evento.target.value === 'oficina' ? '' : evento.target.value })}
-          opciones={[
-            { valor: 'oficina', etiqueta: 'Oficina' },
-            { valor: 'zona', etiqueta: 'Zona' },
-            { valor: 'ninguno', etiqueta: 'Sin agrupar' },
-          ]} />}
+        agrupamiento={
+          <SelectorAgruparRico
+            valor={agruparPor}
+            alCambiar={valor => actualizarFiltros({ agrupar: valor === 'oficina' ? '' : valor })}
+          />
+        }
       />
 
       {activos.isError ? (
@@ -427,6 +526,24 @@ export function Equipos() {
         )
       ) : (
         <>
+          {typeof activos.data?.total === 'number' ? (
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <Monitor size={13} className="text-primary" aria-hidden="true" />
+                <span>
+                  <strong className="font-bold text-foreground tabular-nums">{numero(activos.data.total)}</strong>{' '}
+                  {hayFiltroPuesto
+                    ? plural(activos.data.total, 'equipo encontrado', 'equipos encontrados').replace(/^\d+\s+/, '')
+                    : plural(activos.data.total, 'equipo registrado', 'equipos registrados').replace(/^\d+\s+/, '')}
+                </span>
+              </span>
+              {activos.data.total_paginas > 1 ? (
+                <span className="tabular-nums">
+                  Página {activos.data.pagina} de {activos.data.total_paginas}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
           <DataTable
             columnas={columnas}
             datos={activos.data?.items ?? []}
@@ -445,7 +562,7 @@ export function Equipos() {
               pero no son una baja.
             */
             tonoFila={(equipo) => tonoDeFila(equipo.estado)}
-            alPulsarFila={(fila) => navegar(`/panel/equipos/${fila.id}`, { state: { volverInventario } })}
+            alPulsarFila={(fila) => setEquipoRapido(fila)}
             etiquetaVacia="No hay equipos con estos filtros."
             tarjeta={(equipo) => (
               <>
@@ -471,6 +588,18 @@ export function Equipos() {
           />
         </>
       )}
+
+      <EquipoEnVistaRapida
+        equipo={equipoRapido}
+        zonaColorIndice={zonas.data?.items.find((zona) => zona.id === equipoRapido?.zona_id)?.color_indice}
+        volverInventario={volverInventario}
+        cerrar={() => setEquipoRapido(undefined)}
+      />
+
+      <UsuarioEnVistaRapida
+        id={usuarioRapidoId}
+        cerrar={() => setUsuarioRapidoId(undefined)}
+      />
 
       <Sheet abierto={registrando} alCerrar={() => setRegistrando(false)} titulo="Registrar equipo" ancho="md" cerrarFuera={false}>
         <RegistroEquipo

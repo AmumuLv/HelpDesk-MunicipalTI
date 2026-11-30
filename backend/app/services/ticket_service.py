@@ -842,6 +842,9 @@ def consulta_listado(
         consulta.setdefault("$and", []).append({
             "afectado_id": _igual_o_lista(filtros["afectado_id"]), "reporte_para": {"$ne": "oficina"},
         })
+    if filtros.get("usuario_id"):
+        uid = _igual_o_lista(filtros["usuario_id"])
+        consulta.setdefault("$and", []).append({"$or": [{"afectado_id": uid}, {"reportante_id": uid}]})
     if filtros.get("activo_id") or filtros.get("equipo_id"):
         consulta["activo_id"] = _igual_o_lista(filtros.get("activo_id") or filtros["equipo_id"])
     if filtros.get("conjunto_id"):
@@ -966,7 +969,33 @@ async def consulta_lectura(
 
 ORDEN_TICKETS_DIRECTO = {
     "antiguedad": "creado_en", "actualizacion": "actualizado_en", "codigo": "codigo",
-    "afectado": "afectado_nombre", "estado": "estado", "tecnico": "tecnico_nombre",
+    "afectado": "afectado_nombre", "tecnico": "tecnico_nombre",
+}
+
+_PESO_PRIORIDAD = {
+    "$switch": {
+        "branches": [
+            {"case": {"$in": ["$prioridad", ["critica", "urgente"]]}, "then": 4},
+            {"case": {"$eq": ["$prioridad", "alta"]}, "then": 3},
+            {"case": {"$eq": ["$prioridad", "media"]}, "then": 2},
+            {"case": {"$eq": ["$prioridad", "baja"]}, "then": 1},
+        ],
+        "default": 0,
+    }
+}
+
+_PESO_ESTADO = {
+    "$switch": {
+        "branches": [
+            {"case": {"$eq": ["$estado", "nuevo"]}, "then": 1},
+            {"case": {"$eq": ["$estado", "asignado"]}, "then": 2},
+            {"case": {"$in": ["$estado", ["en_progreso", "en_curso"]]}, "then": 3},
+            {"case": {"$in": ["$estado", ["en_espera", "esperando_usuario"]]}, "then": 4},
+            {"case": {"$eq": ["$estado", "resuelto"]}, "then": 5},
+            {"case": {"$eq": ["$estado", "cerrado"]}, "then": 6},
+        ],
+        "default": 9,
+    }
 }
 
 
@@ -982,12 +1011,16 @@ def _etapas_orden(orden, direccion):
     elif orden == "equipo":
         calculados = {"_orden_equipo": {"$ifNull": ["$activo_nombre", "$conjunto_nombre", ""]}}
         orden_mongo = {"_orden_equipo": direccion, "_id": direccion}
+    elif orden == "estado":
+        calculados = {"_peso_estado": _PESO_ESTADO}
+        orden_mongo = {"_peso_estado": direccion, "creado_en": -1, "_id": -1}
     else:
         calculados = {"_orden_plazo": sla_service.expresion_plazo_activo()}
         if orden == "sla":
             orden_mongo = {"_sin_plazo": 1, "_orden_plazo": direccion, "_id": direccion}
-        else:  # Se preserva la precedencia de urgencia del listado.
-            orden_mongo = {"prioridad": -1, "_sin_plazo": 1, "_orden_plazo": 1, "creado_en": -1, "_id": -1}
+        else:  # Mayor prioridad real (Crítica -> Alta -> Media -> Baja) y plazo más próximo.
+            calculados["_peso_prioridad"] = _PESO_PRIORIDAD
+            orden_mongo = {"_peso_prioridad": -1, "_sin_plazo": 1, "_orden_plazo": 1, "creado_en": -1, "_id": -1}
     pipeline = [{"$set": calculados}]
     if "_orden_plazo" in calculados:
         pipeline.append({"$set": {"_sin_plazo": {"$eq": ["$_orden_plazo", None]}}})
@@ -1053,8 +1086,30 @@ async def _consulta_explorador(filtros, consulta, ahora, pagina, por_pagina, ord
     if filtros.get("incluir_resumen"):
         salida["resumen"] = {"tickets_total": total, "tickets_cerrados": total_cerrados, "tickets_abiertos": total - total_cerrados}
     if filtros.get("explorar"):
+        detalles_entidad: dict[tuple[str, str], str] = {}
+        for clave_ent, coleccion in (("conjunto_id", "conjuntos"), ("activo_id", "activos")):
+            ids_ent = [fila["_id"] for fila in resultado.get(clave_ent, []) if isinstance(fila["_id"], ObjectId)]
+            if ids_ent:
+                docs_ent = await get_db()[coleccion].find(
+                    {"_id": {"$in": ids_ent}},
+                    {"responsable_nombre": 1, "uso_comun": 1, "oficina_nombre": 1},
+                ).to_list(length=len(ids_ent))
+                for doc in docs_ent:
+                    responsable = doc.get("responsable_nombre") or ("Uso común" if doc.get("uso_comun") else None)
+                    oficina = doc.get("oficina_nombre")
+                    partes = [p for p in (responsable, oficina) if p]
+                    if partes:
+                        detalles_entidad[(clave_ent, str(doc["_id"]))] = " · ".join(partes)
         salida["facetas"] = {
-            clave: [{"valor": str(fila["_id"]), "nombre": fila["nombre"] or str(fila["_id"]), "total": fila["total"]} for fila in resultado[clave]]
+            clave: [
+                {
+                    "valor": str(fila["_id"]),
+                    "nombre": fila["nombre"] or str(fila["_id"]),
+                    "total": fila["total"],
+                    **({"detalle": detalles_entidad[(clave, str(fila["_id"]))]} if (clave, str(fila["_id"])) in detalles_entidad else {}),
+                }
+                for fila in resultado[clave]
+            ]
             for clave in dimensiones
         }
     return salida
@@ -1565,8 +1620,14 @@ async def actualizar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dic
             cambios['reporte_para'] = 'oficina'
         elif ticket.get('reporte_para') == 'oficina':
             cambios['reporte_para'] = 'propio' if ticket.get('reportante_id') == ticket.get('afectado_id') else 'companero'
+    adjuntos_agregar = list(datos.get("adjuntos_agregar") or [])
+    adjuntos_eliminar = list(datos.get("adjuntos_eliminar") or [])
+    if (adjuntos_agregar or adjuntos_eliminar) and not es_tecnico:
+        raise Prohibido("Solo el equipo TI puede modificar evidencias al editar el ticket.")
+    rutas_a_borrar: list[str] = []
+
     cambios = {campo: nuevo for campo, nuevo in cambios.items() if nuevo != ticket.get(campo)}
-    if not cambios and (not es_tecnico or not datos.get("decision_categoria_ia")):
+    if not cambios and not adjuntos_agregar and not adjuntos_eliminar and (not es_tecnico or not datos.get("decision_categoria_ia")):
         return await obtener(ticket_id, usuario=usuario)
     if es_tecnico and any(campo in cambios for campo in ("asunto", "descripcion", "categoria")) and "reporte_original" not in ticket:
         cambios["reporte_original"] = {campo: ticket.get(campo) for campo in ("asunto", "descripcion", "categoria")}
@@ -1584,9 +1645,29 @@ async def actualizar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dic
         resultado = await db.tickets.update_one(filtro, {"$set": cambios}, session=session)
         if not resultado.matched_count:
             raise Conflicto("Este ticket cambió mientras lo editabas. Revisa los datos actualizados antes de guardar.")
+        if adjuntos_agregar:
+            await _vincular_adjuntos_de_alta(ticket_id, adjuntos_agregar, usuario, session=session)
+        if adjuntos_eliminar:
+            ids_borrar = [id_requerido(valor, "adjunto") for valor in adjuntos_eliminar]
+            docs = await db.adjuntos.find(
+                {"_id": {"$in": ids_borrar}, "ticket_id": ticket_id, "nota_id": None, "mensaje_id": None},
+                session=session,
+            ).to_list(None)
+            if docs:
+                rutas_a_borrar.extend(doc.get("ruta") for doc in docs if doc.get("ruta"))
+                ids_encontrados = [doc["_id"] for doc in docs]
+                await db.adjuntos.delete_many({"_id": {"$in": ids_encontrados}}, session=session)
+                await db.tickets.update_one(
+                    {"_id": ticket_id},
+                    {"$pull": {"adjuntos_iniciales": {"$in": [str(i) for i in ids_encontrados]}}},
+                    session=session,
+                )
+        campos_evento = list(despues)
+        if adjuntos_agregar or adjuntos_eliminar:
+            campos_evento.append("adjuntos")
         await _registrar_evento(
             {**ticket, **cambios}, "actualizado", f"{usuario.get('nombre')} actualizó la incidencia",
-            actor=usuario, detalle={"campos": list(despues), "antes": antes, "despues": despues},
+            actor=usuario, detalle={"campos": campos_evento, "antes": antes, "despues": despues},
             visible_usuario=False, session=session,
         )
         await registrar(
@@ -1599,6 +1680,11 @@ async def actualizar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dic
 
     async with db.client.start_session() as session:
         await session.with_transaction(guardar, write_concern=WriteConcern("majority"), max_commit_time_ms=10_000)
+    if rutas_a_borrar:
+        from starlette.concurrency import run_in_threadpool
+        from app.services.adjuntos_service import borrar_archivo_en_disco
+        for ruta in rutas_a_borrar:
+            await run_in_threadpool(borrar_archivo_en_disco, ruta)
     if {"afectado_id", "oficina_id", "activo_id", "conjunto_id"}.intersection(cambios):
         await notificaciones_service.avisar_participantes(
             {**ticket, **cambios}, titulo=f"Incidencia actualizada: {ticket['codigo']}",
@@ -1855,8 +1941,6 @@ async def _guardar_intervencion(ticket, datos, usuario, cambios=None):
         resultado = await db.tickets.update_one(filtro, {"$set": {**actualizacion, **campos}}, session=session)
         if not resultado.matched_count:
             raise Conflicto("El ticket cambió durante el guardado.")
-        if datos.get("estado_equipo") == "Dado de baja":
-            await inventario_service.eliminar_activo(detalle["equipo"]["id"], usuario=usuario, motivo=datos["trabajo"], session=session)
         await _registrar_evento(ticket, "intervencion", "Intervención registrada por TI", actor=usuario, detalle=detalle, session=session)
         if detalle.get("equipo"):
             await registrar(

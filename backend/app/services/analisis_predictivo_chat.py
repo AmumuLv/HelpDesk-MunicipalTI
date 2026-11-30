@@ -129,22 +129,170 @@ async def proyeccion_tickets(filtros, argumentos, *, usuario):
     proy = datos['proyeccion']
     desde, hasta, _, _ = analitica_service.resolver_periodo(filtros)
     ref = min(hasta, local_date() - timedelta(days=1))
-    texto = f"Historial observado: {datos['total_periodo']} tickets creados del {_intervalo(desde, hasta)}."
+    texto = f"En el periodo del {_intervalo(desde, hasta)} se registraron {datos['total_periodo']} tickets."
     filas = None
     if proy['estado'] == 'validado':
         metodo = proy['metodo']
         siguientes = proy['proyectado']
-        faltantes = sum(d['valor'] for d in siguientes)
-        texto += (f" Proyección validada retrospectivamente: {faltantes:.1f} tickets estimados del "
-                  f"{_intervalo(proy['desde_proyeccion'], proy['hasta_proyeccion'])}. "
-                  f"Método: {metodo.replace('_', ' ')}. MAE: {proy['mae'][metodo]:.2f} tickets/día en cuatro tramos.")
+        estimados = sum(d['valor'] for d in siguientes)
+        texto += (
+            f" Según el pronóstico validado (Regresión lineal y comparativa histórica), se estiman alrededor de "
+            f"{estimados:.0f} tickets entre el {_intervalo(proy['desde_proyeccion'], proy['hasta_proyeccion'])}, "
+            f"con un margen promedio de {proy['mae'][metodo]:.1f} tickets por día."
+        )
         filas = analisis_consultas.tabla([('fecha', 'Fecha'), ('valor', 'Tickets estimados')], siguientes)
     else:
-        texto += f" Datos insuficientes para proyectar: {proy['mensaje']} Días completos disponibles: {proy['muestras']}."
-    texto += f" Fecha de referencia: {_fecha(ref)}. Objetivo: estimar el volumen de tickets nuevos durante {proy['horizonte_dias']} días. {proy['limitacion']}"
-    return _lectura(texto, f'Corte {_fecha(ref)} · horizonte {proy["horizonte_dias"]} días',
-                    naturaleza='Volumen observado y proyección retrospectiva del volumen de tickets.',
-                    limite=proy['limitacion'], suficiente=proy['estado'] == 'validado', tabla=filas)
+        muestras = int(proy.get('muestras') or 0)
+        requerido = int(proy.get('minimo_requerido') or 180)
+        faltan = max(0, requerido - muestras)
+        meses = max(1, round(faltan / 30))
+        texto += (
+            f" Todavía no se puede proyectar el futuro con confianza: el modelo de Regresión lineal lleva "
+            f"{muestras} de {requerido} días continuos registrados. Faltan aproximadamente {faltan} días "
+            f"(unos {meses} {'mes' if meses == 1 else 'meses'}) de uso continuo para activar el pronóstico automático."
+        )
+    return _lectura(
+        texto,
+        f'Corte {_fecha(ref)} · horizonte {proy["horizonte_dias"]} días',
+        naturaleza='Pronóstico de demanda futura de tickets basado en Regresión lineal.',
+        limite='Los pronósticos ayudan a planificar turnos, pero no anticipan fallas imprevistas como cortes de luz o red.',
+        suficiente=proy['estado'] == 'validado',
+        tabla=filas,
+        siguiente='¿Cómo están trabajando mis 6 modelos de IA?',
+    )
+
+
+async def estado_modelos_ia(filtros, argumentos, *, usuario):
+    from app.services import prevencion_local
+
+    prevencion = await prevencion_local.panel(filtros, usuario=usuario)
+    tendencia = await analitica_service.tendencia(filtros)
+    proy = tendencia['proyeccion']
+    estado_log = await versiones_predictivas.estado_publicacion()
+
+    clasif = prevencion.get('clasificador') or {}
+    similitud = prevencion.get('similitud') or {}
+    colectivas = prevencion.get('colectivas') or {}
+    atipicos = prevencion.get('atipicos') or {}
+
+    dias_proy = int(proy.get('muestras') or 0)
+    req_proy = int(proy.get('minimo_requerido') or 180)
+    pct_proy = min(100, round(100 * dias_proy / max(1, req_proy)))
+
+    filas = [
+        {
+            'modelo': '1. SVM (LinearSVC) · Categorías',
+            'estado': 'Trabajando (ML)' if clasif.get('estado') == 'validado' else 'Activo con reglas',
+            'avance': 'Publicado' if clasif.get('estado') == 'validado' else 'Reuniendo categorías confirmadas',
+            'accion': 'Confirmar categorías al cerrar tickets',
+        },
+        {
+            'modelo': '2. KNN + TF-IDF · Soluciones similares',
+            'estado': 'Trabajando en vivo',
+            'avance': f"{similitud.get('utiles', 0)}/{similitud.get('revisiones', 0)} útiles" if similitud.get('revisiones') else 'Operativo desde el día 1',
+            'accion': 'Documentar soluciones claras al cerrar',
+        },
+        {
+            'modelo': '3. Regresión lineal · Pronóstico',
+            'estado': 'Proyectando' if proy.get('estado') == 'validado' else 'En aprendizaje',
+            'avance': f'{dias_proy} de {req_proy} días ({pct_proy}%)',
+            'accion': 'Seguir registrando tickets día a día',
+        },
+        {
+            'modelo': '4. Regresión logística · Riesgo 90d',
+            'estado': 'Prediciendo' if estado_log.get('estado') == 'validado' else 'En aprendizaje',
+            'avance': 'Validado por equipo' if estado_log.get('estado') == 'validado' else 'Tasas históricas por familia',
+            'accion': 'Vincular el equipo afectado en cada ticket',
+        },
+        {
+            'modelo': '5. DBSCAN · Incidencias colectivas',
+            'estado': 'Trabajando en vivo',
+            'avance': f"{colectivas.get('tickets_analizados', 0)} tickets revisados · {len(colectivas.get('items') or [])} alertas",
+            'accion': 'Registrar zona, oficina y problema claros',
+        },
+        {
+            'modelo': '6. Isolation Forest · Anomalías',
+            'estado': 'Trabajando en vivo' if atipicos.get('suficientes') else 'Aprendiendo ritmo base',
+            'avance': f"{atipicos.get('suficientes', 0)} oficinas monitoreadas · {len(atipicos.get('items') or [])} picos",
+            'accion': 'Mantener 56 días de historial por oficina',
+        },
+    ]
+
+    en_vivo = sum(1 for f in filas if f['estado'] in ('Trabajando en vivo', 'Trabajando (ML)', 'Proyectando', 'Prediciendo'))
+    texto = (
+        f"Tienes **6 modelos de IA locales** integrados en el servidor: **{en_vivo} están trabajando en vivo hoy** "
+        f"y **{6 - en_vivo} siguen reuniendo historial** para validarse por completo.\n\n"
+        f"- **Listos desde el día 1:** KNN + TF-IDF (sugiere soluciones similares) y DBSCAN (detecta fallas colectivas).\n"
+        f"- **En aprendizaje automático:** Regresión lineal lleva **{dias_proy} de {req_proy} días ({pct_proy}%)**, "
+        f"SVM (LinearSVC) apoya hoy con reglas mientras acumula categorías confirmadas y Regresión logística mide "
+        f"tasas por familia de equipos hasta reunir suficientes fallas individuales."
+    )
+    return _lectura(
+        texto,
+        f'Estado al {_fecha(local_date())} · IA 100% local',
+        naturaleza='Resumen comprensible del entrenamiento y operación de tus 6 algoritmos locales.',
+        limite='Los modelos predictivos no adivinan sin base: solo activan predicciones cuando superan sus pruebas de validación.',
+        tabla=analisis_consultas.tabla(
+            [('modelo', 'Modelo IA'), ('estado', 'Estado hoy'), ('avance', 'Avance / Resultado'), ('accion', 'Cómo ayudarlo')],
+            filas,
+        ),
+        siguiente='¿Hay incidencias colectivas o aumentos atípicos detectados?',
+    )
+
+
+async def alertas_ia_prevencion(filtros, argumentos, *, usuario):
+    from app.services import prevencion_local
+
+    datos = await prevencion_local.panel(filtros, usuario=usuario)
+    colectivas = datos.get('colectivas', {}).get('items') or []
+    atipicos = datos.get('atipicos', {}).get('items') or []
+    revisados = datos.get('colectivas', {}).get('tickets_analizados', 0)
+    oficinas_eval = datos.get('atipicos', {}).get('suficientes', 0)
+
+    if not colectivas and not atipicos:
+        texto = (
+            f"Todo en calma: **DBSCAN** revisó {revisados} tickets recientes y no encontró fallas colectivas simultáneas; "
+            f"**Isolation Forest** monitoreó {oficinas_eval} oficinas con historial suficiente y no detectó picos inusuales."
+        )
+        return _lectura(
+            texto,
+            f'Revisión al {_fecha(local_date())}',
+            naturaleza='Vigilancia automática de fallas colectivas (DBSCAN) y picos anómalos (Isolation Forest).',
+            limite='Que no haya alertas significa comportamiento dentro del rango habitual, no ausencia de tickets pendientes.',
+            siguiente='¿Qué tickets tienen el plazo vencido?',
+        )
+
+    filas = []
+    for c in colectivas:
+        filas.append({
+            'tipo': 'Falla colectiva (DBSCAN)',
+            'ubicacion': f"{c.get('zona', 'Zona')} · {', '.join(c.get('oficinas') or [])}",
+            'detalle': c.get('categoria', 'Incidencia'),
+            'total': c.get('total', 0),
+        })
+    for a in atipicos:
+        filas.append({
+            'tipo': 'Aumento atípico (Isolation Forest)',
+            'ubicacion': a.get('oficina', 'Oficina'),
+            'detalle': f"El {_fecha(a.get('dia'))} (habitual: {a.get('referencia_mediana', 0)})",
+            'total': a.get('total', 0),
+        })
+    texto = (
+        f"Se detectaron **{len(colectivas)} posibles incidencias colectivas** (DBSCAN) y "
+        f"**{len(atipicos)} aumentos atípicos por oficina** (Isolation Forest). "
+        f"Conviene revisar primero los casos con mayor cantidad de tickets agrupados."
+    )
+    return _lectura(
+        texto,
+        f'Revisión al {_fecha(local_date())}',
+        naturaleza='Alertas preventivas generadas por DBSCAN e Isolation Forest.',
+        limite='Las alertas señalan coincidencias estadísticas; un técnico debe confirmar si comparten la misma causa raíz.',
+        tabla=analisis_consultas.tabla(
+            [('tipo', 'Detector IA'), ('ubicacion', 'Ubicación'), ('detalle', 'Detalle'), ('total', 'Tickets')],
+            filas,
+        ),
+        siguiente='¿Qué oficina tiene más incidencias en el periodo seleccionado?',
+    )
 
 
 async def equipos_revision(filtros, argumentos, *, usuario):
@@ -240,6 +388,8 @@ async def oficinas_en_aumento(filtros, argumentos, *, usuario):
 
 
 HERRAMIENTAS = {
+    'estado_modelos_ia': (estado_modelos_ia, 'analitica.ver'),
+    'alertas_ia_prevencion': (alertas_ia_prevencion, 'analitica.ver'),
     'modelo_tickets': (modelo_tickets, 'analitica.ver'),
     'riesgo_equipo': (riesgo_equipo, 'equipos.ver'),
     'proyeccion_tickets': (proyeccion_tickets, 'analitica.ver'),
@@ -248,9 +398,11 @@ HERRAMIENTAS = {
     'oficinas_en_aumento': (oficinas_en_aumento, 'analitica.ver'),
 }
 PREGUNTAS = {
+    'estado_modelos_ia': '¿Cómo están trabajando mis 6 modelos de IA?',
+    'alertas_ia_prevencion': '¿Hay incidencias colectivas o aumentos atípicos detectados?',
     'modelo_tickets': '¿Cuál es la calidad y la fecha del modelo predictivo?',
     'riesgo_equipo': '¿Cuál es el riesgo de un equipo?',
-    'proyeccion_tickets': '¿Cuál es la proyección de tickets?',
+    'proyeccion_tickets': '¿Cuál es el pronóstico de tickets para los próximos días?',
     'equipos_revision': '¿Qué equipos conviene revisar primero?',
     'oficinas_en_aumento': '¿Qué oficinas tuvieron un aumento de tickets?',
 }
@@ -258,6 +410,10 @@ PREGUNTAS = {
 
 def detectar(pregunta):
     texto = clave(pregunta).lower()
+    if re.search(r'\b(?:modelos? de ia|6 modelos|mis ia|como.*trabajando.*ia|entrenamiento.*ia|estado.*ia)\b', texto):
+        return 'estado_modelos_ia', {}
+    if re.search(r'\b(?:colectivas?|atipic[oa]s?|anomali[ao]s?|dbscan|isolation forest)\b', texto):
+        return 'alertas_ia_prevencion', {}
     if re.search(r'\b(?:modelo predictivo|modelo de prediccion|modelo de tickets)\b', texto):
         return 'modelo_tickets', {}
     if re.search(r'\b(?:proyeccion|pronostico|prevision|proyecta).*\btickets?\b', texto):

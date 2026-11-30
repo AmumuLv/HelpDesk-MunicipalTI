@@ -383,6 +383,7 @@ export function SearchInput({
   autoFocus,
   onEnter,
   bloqueado = false,
+  ocultarEtiqueta = false,
 }: {
   valor: string
   alCambiar: (valor: string) => void
@@ -395,6 +396,8 @@ export function SearchInput({
   onEnter?: () => void
   /** Mantiene el filtro sin admitir cambios mientras hay un diálogo abierto. */
   bloqueado?: boolean
+  /** Oculta visualmente el rótulo manteniendo la accesibilidad para alinear con pastillas. */
+  ocultarEtiqueta?: boolean
 }) {
   const id = useId()
   const idAyuda = ayuda ? `${id}-ayuda` : undefined
@@ -459,7 +462,7 @@ export function SearchInput({
         texto, el peso y el sitio son los mismos: así se lee igual en toda la
         aplicación.
       */}
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className={ocultarEtiqueta ? 'sr-only' : 'text-sm font-medium'}>
         {etiqueta}
       </label>
       <div className="relative">

@@ -116,13 +116,36 @@ async def perfil_tecnico_asignado(ticket_id: str, sesion: DependeUsuario):
         raise NoEncontrado('Este reporte todavía no tiene un técnico asignado.')
     tecnico_id = id_requerido(str(ticket['tecnico_id']), 'tecnico')
     db = get_db()
-    tecnico = await db.usuarios.find_one({'_id': tecnico_id, 'rol': {'$in': ['tecnico', 'administrador']}}, {'nombre': 1, 'cargo': 1, 'oficina_id': 1})
+    tecnico = await db.usuarios.find_one(
+        {'_id': tecnico_id, 'rol': {'$in': ['tecnico', 'administrador']}},
+        {'nombre': 1, 'cargo': 1, 'oficina_id': 1, 'rol': 1, 'administrador_principal': 1},
+    )
     if not tecnico:
         raise NoEncontrado('El perfil del técnico no está disponible.')
-    perfil = await db.tecnicos_perfil.find_one({'usuario_id': tecnico_id}, {'especialidades': 1}) or {}
+    perfil = await db.tecnicos_perfil.find_one({'usuario_id': tecnico_id}, {'especialidades': 1, 'disponibilidad': 1}) or {}
     oficina = await db.oficinas.find_one({'_id': tecnico['oficina_id']}, {'nombre': 1}) if tecnico.get('oficina_id') else None
-    return {'nombre': tecnico.get('nombre') or ticket.get('tecnico_nombre'), 'cargo': tecnico.get('cargo') or 'Soporte TI',
-            'oficina': oficina.get('nombre') if oficina else None, 'especialidades': perfil.get('especialidades') or []}
+    from app.domain.constants import ESTADOS_CERRADOS
+
+    resueltos = await db.tickets.count_documents({'tecnico_id': tecnico_id, 'estado': {'$in': list(ESTADOS_CERRADOS)}})
+    cursor_rating = await db.tickets.aggregate([
+        {'$match': {'tecnico_id': tecnico_id, 'satisfaccion': {'$gte': 1, '$lte': 5}}},
+        {'$group': {'_id': None, 'promedio': {'$avg': '$satisfaccion'}, 'total': {'$sum': 1}}},
+    ])
+    stats_rating = await cursor_rating.to_list(1)
+    calificacion_promedio = round(float(stats_rating[0]['promedio']), 1) if stats_rating else None
+    total_calificaciones = int(stats_rating[0]['total']) if stats_rating else 0
+    return {
+        'nombre': tecnico.get('nombre') or ticket.get('tecnico_nombre'),
+        'rol': tecnico.get('rol') or 'tecnico',
+        'administrador_principal': bool(tecnico.get('administrador_principal')),
+        'cargo': tecnico.get('cargo') or ('Administrador de soporte' if tecnico.get('rol') == 'administrador' else 'Técnico de soporte TI'),
+        'oficina': oficina.get('nombre') if oficina else None,
+        'especialidades': perfil.get('especialidades') or [],
+        'disponibilidad': perfil.get('disponibilidad') or 'disponible',
+        'tickets_resueltos': resueltos,
+        'calificacion_promedio': calificacion_promedio,
+        'total_calificaciones': total_calificaciones,
+    }
 
 
 def _tiempo_esperado(detalle: dict[str, Any]) -> str:
@@ -477,6 +500,12 @@ async def descargar_adjunto(adjunto_id: str, sesion: DependeUsuario):
     await adjuntos_service.exigir_descarga(documento, usuario=sesion.usuario)
     ruta, nombre, mime = adjuntos_service.archivo_para_descarga(documento)
     return FileResponse(ruta, media_type=mime, filename=nombre, headers={"Cache-Control": "private, no-store"})
+
+
+@router.delete("/adjuntos/{adjunto_id}")
+async def eliminar_adjunto(adjunto_id: str, sesion: DependeUsuarioCsrf):
+    resultado = await adjuntos_service.eliminar(id_requerido(adjunto_id, "adjunto"), usuario=sesion.usuario)
+    return {"mensaje": "Evidencia eliminada.", **resultado}
 
 
 # ── IA en el ticket ──────────────────────────────────────────

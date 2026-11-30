@@ -378,44 +378,53 @@ async def sugerir_asignacion(ticket: dict[str, Any], *, usuario: dict[str, Any])
 
         perfil = await hs.obtener_perfil(tecnico["tecnico_id"])
         puntos = 100.0
-        razones: list[str] = []
+        razones_favor: list[str] = []
+        notas_carga: list[str] = []
         if tecnico["estado"] == "disponible":
             puntos += 30
-            razones.append("esta disponible ahora")
+            razones_favor.append("está disponible ahora")
         elif tecnico["estado"] == "ocupado":
             puntos -= 25
-            razones.append("esta ocupado con otro ticket")
+            notas_carga.append("actualmente atiende otro ticket")
         else:
             puntos += 10
-            razones.append("tiene la cola en espera")
+            razones_favor.append("tiene su cola en espera")
         carga = tecnico["porcentaje_carga"]
         if carga >= 100:
             puntos -= 30
-            razones.append(f"ya tiene {carga:.0f}% de su carga")
+            notas_carga.append(f"carga al {carga:.0f}%")
         elif carga >= 60:
             puntos -= 12
         else:
             puntos += 12
-            razones.append(f"carga baja ({carga:.0f}%)")
+            razones_favor.append(f"tiene carga baja ({carga:.0f}%)")
         if perfil.get("categorias") and categoria in perfil["categorias"]:
             puntos += 18
-            razones.append(f"atiende la categoria '{categoria}'")
+            razones_favor.append(f"atiende la categoría «{categoria}»")
         if perfil.get("zonas_pref") and zona in perfil["zonas_pref"]:
             puntos += 10
-            razones.append(f"trabaja en {zona}")
+            razones_favor.append(f"cubre la zona {zona}")
         if perfil.get("especialidades"):
             equipment = (ticket.get("activo_nombre") or "").lower()
             for especialidad in perfil["especialidades"]:
                 if especialidad.lower() in equipment or equipment in especialidad.lower():
                     puntos += 10
-                    razones.append(f"especialidad en {especialidad}")
+                    razones_favor.append(f"tiene especialidad en {especialidad}")
                     break
         metricas = tecnico.get("metricas") or {}
         if metricas.get("cumplimiento_sla") is not None:
             puntos += max(min((metricas["cumplimiento_sla"] - 80) / 5, 10), -10)
         if metricas.get("satisfaccion") is not None:
             puntos += max(min((metricas["satisfaccion"] - 3.5) * 4, 8), -8)
-        puntuaciones.append((puntos, tecnico, "; ".join(razones) or "sin datos adicionales"))
+        if razones_favor:
+            texto_base = razones_favor[0][0].upper() + razones_favor[0][1:]
+            if len(razones_favor) > 1:
+                texto_base += ", " + ", ".join(razones_favor[1:-1] + [f"y {razones_favor[-1]}"]) if len(razones_favor) > 2 else f" y {razones_favor[1]}"
+        else:
+            texto_base = "Es la mejor opción disponible en este turno"
+        if notas_carga:
+            texto_base += f" ({', '.join(notas_carga)})"
+        puntuaciones.append((puntos, tecnico, f"{texto_base}."))
     puntuaciones.sort(key=lambda item: item[0], reverse=True)
     mejor_puntos, mejor, razon = puntuaciones[0]
     alternativas = [
@@ -430,7 +439,7 @@ async def sugerir_asignacion(ticket: dict[str, Any], *, usuario: dict[str, Any])
         "disponible": True,
         "tecnico_id": mejor["tecnico_id"],
         "tecnico_nombre": mejor["tecnico_nombre"],
-        "explicacion": _limitar_explicacion(f"Sugerido porque {razon}."),
+        "explicacion": razon,
         "confianza": round(confianza, 2),
         "alternativas": alternativas,
         "estado_destino": mejor["etiqueta"],

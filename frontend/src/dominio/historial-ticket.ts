@@ -28,7 +28,7 @@ export function hitosDelTicket(eventos: EventoTicket[]): HitoTicket[] {
       titulo = reabierto ? 'Ticket reabierto' : estado === 'cerrado' || estado === 'resuelto' ? 'Ticket finalizado' : estados[estado] ? `Estado: ${estados[estado]}` : 'Estado del ticket actualizado'
       tono = reabierto || estado === 'en_espera' ? 'aviso' : estado === 'cerrado' || estado === 'resuelto' ? 'exito' : 'info'
     } else if (evento.tipo === 'intervencion') {
-      titulo = detalle.evaluacion_obsolescencia ? 'Evaluación de obsolescencia recomendada'
+      titulo = detalle.evaluacion_obsolescencia ? 'Recomendación de baja registrada'
         : detalle.equipo ? 'Estado del equipo actualizado' : 'Avance registrado'
     } else if (evento.tipo === 'actualizado') {
       const antes = detalle.antes as Record<string, unknown> | undefined

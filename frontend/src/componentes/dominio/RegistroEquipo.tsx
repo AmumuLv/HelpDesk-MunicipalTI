@@ -20,7 +20,7 @@ import { DisponibilidadConjuntos } from './DisponibilidadConjuntos'
  * registro.
  */
 
-import { Monitor, Sparkles } from 'lucide-react'
+import { Building2, Cpu, Hash, Layers, MapPin, Monitor, Sparkles, UserRound } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -43,7 +43,10 @@ import { PiePasos, Stepper } from '../base/Stepper'
 import { Nota, Panel } from '../base/Estructura'
 import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
+import { DisponibilidadBadge } from './Badge'
+import { SelectorOficinaRico, SelectorZonaRico } from './FiltrosRicos'
 import { IconoTipoEquipo } from './IconoTipoEquipo'
+import { ZonaBadge } from './ZonaBadge'
 
 const PASOS = [
   { clave: 'equipo', titulo: 'Equipo' },
@@ -146,8 +149,8 @@ export function RegistroEquipo({ alGuardar }: { alCerrar: () => void; alGuardar:
   }, [sugerenciaNombre.data, nombreConjunto])
 
   // Las marcas se piden al backend; los modelos dependen de la marca elegida
-  const marcas = useSugerenciasCampo('marca', null, Boolean(tipo))
-  const modelos = useSugerenciasCampo('modelo', marca, Boolean(tipo && marca))
+  const marcas = useSugerenciasCampo('marca', null, Boolean(tipo), tipo || null)
+  const modelos = useSugerenciasCampo('modelo', marca, Boolean(tipo && marca), tipo || null)
   const esquema = useEsquemaEquipo(tipo || null)
   const camposDinamicos = [...(esquema.data?.esperados ?? []), ...(esquema.data?.opcionales ?? [])]
     .filter((campo, indice, todos) => todos.indexOf(campo) === indice && !CAMPOS_REGISTRO_FIJOS.has(campo) && ETIQUETAS_CAMPOS[campo])
@@ -326,7 +329,16 @@ export function RegistroEquipo({ alGuardar }: { alCerrar: () => void; alGuardar:
                       etiqueta: item.etiqueta || item.valor,
                     }))}
                   />
-                ) : ['procesador', 'memoria_ram', 'almacenamiento', 'tamano_pantalla'].includes(campo) ? (<CampoTecnicoSugerido key={campo} campo={campo} etiqueta={ETIQUETAS_CAMPOS[campo]} valor={campos[campo] || ''} alCambiar={valor => setCampos(actual => ({ ...actual, [campo]: valor }))} />) : (
+                ) : ['procesador', 'memoria_ram', 'almacenamiento', 'tamano_pantalla'].includes(campo) ? (
+                  <CampoTecnicoSugerido
+                    key={`${tipo}-${campo}`}
+                    campo={campo}
+                    tipo={tipo}
+                    etiqueta={ETIQUETAS_CAMPOS[campo]}
+                    valor={campos[campo] || ''}
+                    alCambiar={valor => setCampos(actual => ({ ...actual, [campo]: valor }))}
+                  />
+                ) : (
                   <Input
                     key={campo}
                     etiqueta={ETIQUETAS_CAMPOS[campo]}
@@ -386,50 +398,49 @@ export function RegistroEquipo({ alGuardar }: { alCerrar: () => void; alGuardar:
         <div className="flex flex-col gap-4">
           {zonas.isError ? <Nota tono="peligro" titulo="No pudimos cargar las zonas"><Button tamano="sm" onClick={() => void zonas.refetch()}>Reintentar zonas</Button></Nota> : null}
           {zonas.data && zonasActivas.length === 0 ? <AltaUbicacion tipo="zona" alCrear={id => { setZonaId(id); setOficinaId(''); setResponsableId(''); setConjuntoId(''); setNombreConjunto('') }} /> : null}
-          <Select
-            etiqueta="Zona"
-            requerido
-            disabled={zonas.isPending || zonas.isError}
-            value={zonaId}
-            onChange={(evento) => {
-              setZonaId(evento.target.value)
-              // Cambiar de zona deja sin sentido la oficina y el conjunto que
-              // estaban elegidos, así que se sueltan: si no, se guardaría un
-              // equipo en PALACIO con un conjunto de MERCADO y el backend lo
-              // rechazaría con «el conjunto pertenece a otra oficina».
-              setOficinaId('')
-              setResponsableId('')
-              setConjuntoId('')
-              setNombreConjunto('')
-            }}
-            placeholder="Elige la zona"
-            opciones={zonasActivas
-              .map((zona) => ({ valor: zona.id, etiqueta: `${zona.nombre} · ${zona.total_oficinas} oficinas` }))}
-            ayuda="El equipo queda en la zona de la oficina que elijas. La zona sale de la oficina, no al revés."
-          />
+          <div className="space-y-1">
+            <SelectorZonaRico
+              etiqueta="Zona *"
+              valor={zonaId}
+              zonas={zonasActivas}
+              placeholder="Elige la zona"
+              alCambiar={(nuevaZona) => {
+                setZonaId(nuevaZona)
+                setOficinaId('')
+                setResponsableId('')
+                setConjuntoId('')
+                setNombreConjunto('')
+              }}
+            />
+            <p className="text-xs text-muted-foreground">
+              El equipo queda en la zona de la oficina que elijas.
+            </p>
+          </div>
 
           {zonaId && oficinas.isError ? <Nota tono="peligro" titulo="No pudimos cargar las oficinas"><Button tamano="sm" onClick={() => void oficinas.refetch()}>Reintentar oficinas</Button></Nota> : null}
           {zonaId && oficinas.data?.items.length === 0 ? <AltaUbicacion key={zonaId} tipo="oficina" zonaId={zonaId} alCrear={id => { setOficinaId(id); setResponsableId(''); setConjuntoId(''); setNombreConjunto('') }} /> : null}
 
-          <Select
-            etiqueta="Oficina"
-            requerido
-            disabled={!zonaId || oficinas.isFetching || oficinas.isError}
-            value={oficinaId}
-            onChange={(evento) => {
-              setOficinaId(evento.target.value)
-              setResponsableId('')
-              setConjuntoId('')
-              setNombreConjunto('')
-            }}
-            placeholder={zonaId ? 'Elige la oficina' : 'Antes, elige la zona'}
-            opciones={(oficinas.data?.items ?? []).map((oficina) => ({ valor: oficina.id, etiqueta: oficina.nombre }))}
-            ayuda={
-              zonaId
+          <div className={zonaId ? 'space-y-1' : 'pointer-events-none space-y-1 opacity-60'}>
+            <SelectorOficinaRico
+              etiqueta="Oficina *"
+              valor={oficinaId}
+              oficinas={oficinas.data?.items ?? []}
+              zonas={zonasActivas}
+              mostrarZona={false}
+              placeholder={zonaId ? 'Elige la oficina' : 'Antes, elige la zona'}
+              alCambiar={(nuevaOficina) => {
+                setOficinaId(nuevaOficina)
+                setResponsableId('')
+                setConjuntoId('')
+                setNombreConjunto('')
+              }}
+            />
+            <p className="text-xs text-muted-foreground">
+              {zonaId
                 ? `Solo las oficinas de ${nombreZona ?? 'la zona elegida'}.`
-                : 'Se elige después de la zona, para no bajar entre 59 oficinas.'
-            }
-          />
+                : 'Se elige después de la zona.'}
+            </p>
+          </div>
 
           <Checkbox
             etiqueta="Es parte de una PC de escritorio"
@@ -540,7 +551,7 @@ export function RegistroEquipo({ alGuardar }: { alCerrar: () => void; alGuardar:
             onChange={(evento) => { setPropiedad(evento.target.value); setDuplicados([]); setDuplicadosConfirmados('') }}
             placeholder="Sin definir"
             opciones={[
-              { valor: 'Propiedad de la municipalidad', etiqueta: 'MUNICIPALIDAD' },
+              { valor: 'Propiedad de la municipalidad', etiqueta: 'Propiedad MPC' },
               { valor: 'Personal', etiqueta: 'Personal' },
               { valor: 'Alquilado', etiqueta: 'Alquilado' },
               { valor: 'En comodato', etiqueta: 'En comodato' },
@@ -573,44 +584,109 @@ export function RegistroEquipo({ alGuardar }: { alCerrar: () => void; alGuardar:
               <p>Si es un equipo distinto, puedes continuar: el registro no se bloqueará.</p>
             </Nota>
           ) : null}
-          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-            <Dato etiqueta="Tipo" valor={tipo || '—'} />
-            <Dato etiqueta="Marca" valor={marca ?? '—'} />
-            <Dato etiqueta="Modelo" valor={modelo ?? '—'} />
-            <Dato etiqueta="Nombre" valor={nombreEquipo || '—'} />
-            <Dato etiqueta="Zona" valor={nombreZona ?? '—'} />
-            <Dato etiqueta="Oficina" valor={oficinas.data?.items.find((o) => o.id === oficinaId)?.nombre ?? '—'} />
-            {/*
-              * Cuando la casilla está desmarcada sale «No aplica» sin mirar nada
-              * más. Antes se miraba el nombre guardado, así que con la casilla
-              * desmarcada pero el nombre puesto —que es lo que pasa al desmarcar,
-              * porque la sugerencia lo rellena solo— la confirmación anunciaba un
-              * conjunto que no se iba a guardar. Ahora la revisión no puede
-              * contradecir lo que está marcado arriba.
-              */}
-            <Dato
-              etiqueta="Conjunto"
-              valor={
-                !comoConjunto
-                  ? 'No aplica'
-                  : (nombreConjuntoElegido
-                      ?? (conjuntoId ? 'Elegido' : (nombreConjunto.trim() || 'Sin elegir')))
-              }
-            />
-            <Dato etiqueta="Responsable" valor={usuarios.data?.items.find((u) => u.id === responsableId)?.nombre ?? 'Sin asignar'} />
-            <Dato etiqueta="Propiedad" valor={etiquetaPropiedad(propiedad) || 'Sin definir'} />
-            <Dato etiqueta="Código" valor={esPersonal ? 'No aplica' : codigo || 'Sin código'} />
-            {camposDinamicos.map((campo) => (
-              <Dato key={campo} etiqueta={ETIQUETAS_CAMPOS[campo]} valor={campos[campo] || 'Sin definir'} />
-            ))}
-          </dl>
+          <div className="space-y-4">
+            {/* Cabecera de identidad del equipo */}
+            <div className="relative flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-[var(--radius-control)] border border-border bg-surface-2/70 p-3.5 pl-4">
+              <span className="absolute inset-y-0 left-0 w-1 bg-primary" aria-hidden />
+              <div className="flex min-w-0 items-center gap-3">
+                <IconoTipoEquipo tipo={tipo} tamano={22} conFondo />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-foreground">
+                    {nombreEquipo.trim() || [tipo, marca, modelo].filter(Boolean).join(' · ') || 'Nuevo equipo'}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {[tipo, marca, modelo].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {campos.estado ? <DisponibilidadBadge estado={campos.estado} /> : null}
+                {propiedad ? (
+                  <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
+                    {etiquetaPropiedad(propiedad)}
+                  </span>
+                ) : null}
+              </div>
+            </div>
 
-          <Nota tono="info" titulo="Los datos que faltan no bloquean" icono={<Monitor size={16} aria-hidden="true" />}>
-            <p>
-              El equipo se registra con lo que escribiste. Los campos vacíos quedan como «Pendiente» y se pueden
-              completar después desde la ficha del equipo.
-            </p>
-          </Nota>
+            {/* Bloque 1: Ubicación y asignación */}
+            <div className="space-y-2.5 rounded-[var(--radius-control)] border border-border bg-surface p-3.5">
+              <h4 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <MapPin size={12} className="text-primary" aria-hidden />
+                <span>Ubicación y asignación</span>
+              </h4>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="rounded-[var(--radius-control)] border border-border/70 bg-surface-2/45 px-3 py-2">
+                  <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <MapPin size={10} aria-hidden />
+                    <span>Zona</span>
+                  </span>
+                  <div className="mt-1">
+                    {nombreZona ? <ZonaBadge id={zonaId} nombre={nombreZona} /> : <span className="text-xs italic text-muted-foreground">Sin definir</span>}
+                  </div>
+                </div>
+                <div className="rounded-[var(--radius-control)] border border-border/70 bg-surface-2/45 px-3 py-2">
+                  <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <Building2 size={10} aria-hidden />
+                    <span>Oficina</span>
+                  </span>
+                  <p className="mt-1 truncate text-xs font-semibold text-foreground" title={oficinas.data?.items.find((o) => o.id === oficinaId)?.nombre}>
+                    {oficinas.data?.items.find((o) => o.id === oficinaId)?.nombre ?? '—'}
+                  </p>
+                </div>
+                <div className="rounded-[var(--radius-control)] border border-border/70 bg-surface-2/45 px-3 py-2">
+                  <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <Layers size={10} aria-hidden />
+                    <span>Conjunto</span>
+                  </span>
+                  <p className="mt-1 truncate text-xs font-semibold text-foreground">
+                    {!comoConjunto
+                      ? 'Equipo independiente'
+                      : (nombreConjuntoElegido ?? (conjuntoId ? 'Elegido' : (nombreConjunto.trim() || 'Sin elegir')))}
+                  </p>
+                </div>
+                <div className="rounded-[var(--radius-control)] border border-border/70 bg-surface-2/45 px-3 py-2">
+                  <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <UserRound size={10} aria-hidden />
+                    <span>Responsable</span>
+                  </span>
+                  <p className="mt-1 truncate text-xs font-semibold text-foreground">
+                    {usuarios.data?.items.find((u) => u.id === responsableId)?.nombre ?? (
+                      <span className="font-normal italic text-muted-foreground">Sin asignar (uso común)</span>
+                    )}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Bloque 2: Identificación y especificaciones */}
+            <div className="space-y-2.5 rounded-[var(--radius-control)] border border-border bg-surface p-3.5">
+              <h4 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <Cpu size={12} className="text-primary" aria-hidden />
+                <span>Identificación y especificaciones</span>
+              </h4>
+              <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                <Dato etiqueta="Código patrimonial" valor={esPersonal ? 'No aplica' : codigo || ''} mono icono={<Hash size={10} aria-hidden />} />
+                <Dato etiqueta="Marca" valor={marca || ''} />
+                <Dato etiqueta="Modelo" valor={modelo || ''} />
+                {camposDinamicos.filter(c => c !== 'estado').map((campo) => (
+                  <Dato
+                    key={campo}
+                    etiqueta={ETIQUETAS_CAMPOS[campo]}
+                    valor={campos[campo] || ''}
+                    mono={campo === 'direccion_ip' || campo === 'direccion_mac'}
+                  />
+                ))}
+              </dl>
+            </div>
+
+            <div className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-primary-borde/60 bg-primary-soft/50 px-3 py-2.5 text-xs text-primary-strong">
+              <Monitor size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <p>
+                <strong>Los datos vacíos no bloquean el registro:</strong> quedarán marcados como <em>Pendiente</em> y podrás completarlos luego desde la ficha del equipo.
+              </p>
+            </div>
+          </div>
         </Panel>
       ) : null}
 
@@ -664,11 +740,20 @@ function AltaUbicacion({ tipo, zonaId, alCrear }: { tipo: 'zona' | 'oficina'; zo
   </Nota>
 }
 
-function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+function Dato({ etiqueta, valor, mono, icono }: { etiqueta: string; valor: string; mono?: boolean; icono?: React.ReactNode }) {
+  const vacio = !valor.trim()
   return (
-    <div className="min-w-0">
-      <dt className="text-2xs text-muted-foreground uppercase">{etiqueta}</dt>
-      <dd className="truncate font-medium">{valor}</dd>
+    <div className="min-w-0 rounded-[var(--radius-control)] border border-border/70 bg-surface-2/45 px-3 py-2">
+      <dt className="flex items-center gap-1 truncate text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+        {icono}
+        <span className="truncate">{etiqueta}</span>
+      </dt>
+      <dd
+        className={`mt-1 truncate text-xs ${vacio ? 'italic text-muted-foreground/75' : 'font-semibold text-foreground'} ${mono && !vacio ? 'cifra' : ''}`}
+        title={valor || 'Pendiente'}
+      >
+        {vacio ? 'Pendiente' : valor}
+      </dd>
     </div>
   )
 }

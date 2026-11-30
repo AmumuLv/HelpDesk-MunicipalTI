@@ -34,8 +34,8 @@ export function IconoTipoEquipo({ tipo, tamano = 26, conFondo = false }: { tipo?
   const Icono = ICONOS[token] ?? ICONOS['--icono-default']
 
   const dibujo = <Icono size={tamano} aria-hidden="true" className="shrink-0" style={{ color: `var(${token})` }} />
-  return conFondo ? <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-xl border"
-    style={{ backgroundColor: `color-mix(in srgb, var(${token}) 12%, transparent)`, borderColor: `color-mix(in srgb, var(${token}) 25%, transparent)` }}>{dibujo}</span> : dibujo
+  return conFondo ? <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl"
+    style={{ backgroundColor: `color-mix(in srgb, var(${token}) 15%, transparent)` }}>{dibujo}</span> : dibujo
 }
 
 /**

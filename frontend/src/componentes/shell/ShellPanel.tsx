@@ -1,10 +1,10 @@
 /**
  * Shell del panel TI.
  *
- * Barra lateral y superior en azul marino institucional; el contenido vive sobre
- * un fondo gris azulado. Tres estados de escritorio: expandida (iconos y texto),
- * contraída (solo iconos con tooltip y submenús flotantes) y oculta (un botón
- * fijo devuelve el menú). En móvil/tableta es un cajón con fondo atenuado.
+ * Marco institucional de estilo ERP: barra lateral y cabecera sólidas con divisores
+ * de 1px sobre lienzo técnico neutro. Tres estados en escritorio: expandida (iconos
+ * y texto), contraída (solo iconos con tooltip y submenús flotantes) y oculta.
+ * En móvil/tableta funciona como cajón con fondo atenuado.
  *
  * El menú sale de los permisos: lo que el backend no autoriza, no se ve.
  */
@@ -44,6 +44,7 @@ import { PopoverSimple } from '../base/Sobreposiciones'
 import { BotonTema } from '../base/BotonTema'
 import { LogoMesa } from '../base/LogoMesa'
 import { CampanaNotificaciones } from '../dominio/CampanaNotificaciones'
+import { AnuncioGlobalModal } from '../dominio/AnuncioGlobalModal'
 import { ChatbotTI } from '../dominio/ChatbotTI'
 import './NavegacionTI.css'
 
@@ -61,7 +62,6 @@ type Entrada = {
 type ModoBarra = 'expandida' | 'contraida' | 'oculta'
 
 const CLAVE_BARRA = 'ma.barra'
-const COLOR_ICONOS: Record<string, string> = { resumen: '#7dd3fc', tickets: '#facc15', equipos: '#67e8f9', organizacion: '#c4b5fd', usuarios: '#86efac', 'equipo-ti': '#fdba74', analisis: '#f0abfc', reportes: '#5eead4', mas: '#fda4af' }
 
 /** El menú, en el orden en que se recorre trabajando. */
 function menuDelPanel(permisos: string[], esAdmin: boolean, contadores: Record<string, number> = {}): Entrada[] {
@@ -197,76 +197,75 @@ export function ShellPanel({ children }: { children: ReactNode }) {
         ref={navRef}
         aria-label="Navegación del panel"
         className={cn(
-          'ti-navegacion fixed inset-y-0 left-0 z-40 flex flex-col border-r border-nav-foreground/20 bg-nav shadow-nav transition-[width] duration-[var(--transition-ui-slow)]',
-          'w-64 lg:w-64',
-          contraida ? 'lg:w-[72px]' : 'lg:w-64',
+          'ti-navegacion fixed inset-y-0 left-0 z-40 flex flex-col transition-[width,transform] duration-[var(--transition-ui-slow)]',
+          'w-56',
+          contraida ? 'lg:w-14' : 'lg:w-56',
           oculta && 'lg:hidden',
           cajonAbierto ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         )}
       >
-          <div className="flex h-14 shrink-0 items-center gap-2 border-b border-nav-foreground/20 bg-nav-deep/35 px-3">
+        <div className={cn('flex h-12 shrink-0 items-center gap-2.5 px-3', contraida && 'lg:justify-center lg:px-0')}>
+          <span className="inline-flex size-7 shrink-0 items-center justify-center overflow-hidden">
             <LogoMesa />
-            {!contraida ? (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-nav-foreground">Mesa de Ayuda</p>
-                <p className="truncate text-2xs text-nav-muted">{sesion.nombreInstitucion}</p>
-              </div>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setCajonAbierto(false)}
-              className="rounded p-1 text-nav-muted hover:bg-nav-foreground/10 lg:hidden"
-              aria-label="Cerrar el menú"
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
-          </div>
+          </span>
+          {!contraida ? (
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate text-[13px] font-bold tracking-tight text-nav-foreground">Mesa de Ayuda TI</p>
+              <p className="truncate text-[11px] text-nav-muted">{sesion.nombreInstitucion}</p>
+            </div>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setCajonAbierto(false)}
+            className="rounded-[var(--radius-badge)] p-1 text-nav-muted hover:bg-nav-foreground/10 hover:text-nav-foreground lg:hidden"
+            aria-label="Cerrar el menú"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
 
-          <ul className="sin-barra flex-1 overflow-y-auto p-2">
-            {menu.map((entrada) => (
-              <EntradaMenu key={entrada.clave} entrada={entrada} contraida={contraida} />
-            ))}
-          </ul>
+        <ul className="sin-barra flex-1 overflow-y-auto">
+          {menu.map((entrada) => (
+            <EntradaMenu key={entrada.clave} entrada={entrada} contraida={contraida} />
+          ))}
+        </ul>
 
-          {/* Colapsar: en móvil no aplica, la barra ya es un cajón */}
-          <div className="shrink-0 border-t border-nav-foreground/20 bg-nav-deep/35 p-2">
-            <button
-              type="button"
-              onClick={() => guardarModo(contraida ? 'expandida' : 'contraida')}
-              className={cn(
-                'hidden h-10 w-full items-center gap-2 rounded-[var(--radius-control)] text-sm text-nav-muted hover:bg-nav-foreground/10 lg:flex',
-                contraida && 'justify-center',
-              )}
-              aria-label={contraida ? 'Ampliar el menú' : 'Reducir el menú a iconos'}
-              aria-pressed={contraida}
-              aria-expanded={!contraida}
-            >
-              <PanelLeftClose size={16} aria-hidden="true" className={cn('transition-transform', contraida && 'rotate-180')} />
-              {!contraida ? 'Contraer' : null}
-            </button>
-          </div>
+        {/* Colapsar: en móvil no aplica, la barra ya es un cajón */}
+        <div className="shrink-0">
+          <button
+            type="button"
+            onClick={() => guardarModo(contraida ? 'expandida' : 'contraida')}
+            className={cn(
+              'hidden w-full items-center gap-2 lg:flex',
+              contraida && 'justify-center px-0',
+            )}
+            aria-label={contraida ? 'Ampliar el menú' : 'Reducir el menú a iconos'}
+            aria-pressed={contraida}
+            aria-expanded={!contraida}
+          >
+            <PanelLeftClose size={18} aria-hidden="true" className={cn('shrink-0 transition-transform', contraida && 'rotate-180')} />
+            {!contraida ? <span>Contraer barra</span> : null}
+          </button>
+        </div>
       </nav>
 
       {/* ══ Columna principal ═════════════════════════════════════ */}
       <div
         className={cn(
           'flex min-h-dvh flex-col transition-[padding] duration-[var(--transition-ui-slow)]',
-          oculta ? 'lg:pl-0' : contraida ? 'lg:pl-[72px]' : 'lg:pl-64',
+          oculta ? 'lg:pl-0' : contraida ? 'lg:pl-14' : 'lg:pl-56',
         )}
       >
-        <header
-          className="ti-barra-superior sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-nav px-4 text-nav-foreground sm:px-6"
-          style={{ boxShadow: 'var(--shadow-nav)' }}
-        >
+        <header className="ti-barra-superior sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2.5 px-3 sm:px-4 lg:px-5">
           <Button
             variante="fantasma"
             soloIcono
             tamano="sm"
-            className="lg:hidden"
+            className="lg:hidden text-nav-foreground hover:bg-nav-foreground/10"
             onClick={() => setCajonAbierto(true)}
             aria-label="Abrir el menú"
           >
-            <Menu size={20} aria-hidden="true" />
+            <Menu size={18} aria-hidden="true" />
           </Button>
           {oculta ? (
             <Button
@@ -278,83 +277,96 @@ export function ShellPanel({ children }: { children: ReactNode }) {
               aria-label="Mostrar el menú"
               aria-expanded={false}
             >
-              <PanelLeftOpen size={20} aria-hidden="true" />
+              <PanelLeftOpen size={18} aria-hidden="true" />
             </Button>
           ) : null}
 
-          <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{sesion.nombreInstitucion}</h1>
+          <h1 className="min-w-0 flex-1 truncate text-sm font-semibold">{sesion.nombreInstitucion}</h1>
 
-          <CampanaNotificaciones />
+          <div className="flex items-center gap-1.5">
+            <CampanaNotificaciones />
+            <AnuncioGlobalModal />
 
-          <BotonTema compacto />
+            <BotonTema compacto />
 
-          <PopoverSimple
-            alineado="end"
-            ancho="w-64"
-            disparador={
-              <button
-                type="button"
-                className="flex items-center gap-2 rounded-[var(--radius-control)] px-1.5 py-1 hover:bg-nav-foreground/10"
-                aria-label="Abrir el menú de la cuenta"
-              >
-                <AvatarCuenta tamano="sm" />
-                <span className="hidden min-w-0 text-left sm:block">
-                  <span className="block truncate text-sm font-semibold">{sesion.usuario?.nombre}</span>
-                  <span className="block truncate text-2xs text-nav-muted">{sesion.usuario?.administrador_principal ? 'Administrador principal' : textoRol(sesion.rol)}</span>
-                </span>
-              </button>
-            }
-contenido={
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-3 border-b border-border pb-3">
-                  <AvatarCuenta tamano="lg" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-base font-semibold text-foreground">{sesion.usuario?.nombre}</p>
-                    <p className="truncate text-xs text-muted-foreground">{sesion.usuario?.email}</p>
-                    <div className="mt-1.5">
-                      <InsigniaRol rol={sesion.rol} principal={sesion.usuario?.administrador_principal} />
+            <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-nav-foreground/15 sm:block" />
+
+            <PopoverSimple
+              alineado="end"
+              ancho="w-72"
+              disparador={
+                <button
+                  type="button"
+                  className="flex items-center gap-2 rounded-[var(--radius-control)] px-2 py-1 transition-colors hover:bg-nav-foreground/10"
+                  aria-label="Abrir el menú de la cuenta"
+                >
+                  <AvatarCuenta tamano="sm" />
+                  <span className="hidden min-w-0 text-left leading-tight sm:block">
+                    <span className="block max-w-40 truncate text-xs font-semibold text-nav-foreground">{sesion.usuario?.nombre}</span>
+                    <span className="block truncate text-[11px] text-nav-muted">
+                      {sesion.usuario?.administrador_principal ? 'Administrador principal' : textoRol(sesion.rol)}
+                    </span>
+                  </span>
+                </button>
+              }
+              contenido={
+                <div className="flex flex-col gap-2">
+                  {/* Cabecera compacta de identidad sin cortes de línea */}
+                  <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-surface-2/60 p-3">
+                    <AvatarCuenta tamano="md" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-foreground">{sesion.usuario?.nombre}</p>
+                      <p className="truncate text-xs text-muted-foreground">{sesion.usuario?.email}</p>
+                      <div className="mt-1.5 [&_span]:whitespace-nowrap [&_span]:px-2 [&_span]:py-0.5 [&_span]:text-[10.5px]">
+                        <InsigniaRol rol={sesion.rol} principal={sesion.usuario?.administrador_principal} />
+                      </div>
                     </div>
                   </div>
+
+                  {/* Opciones de la cuenta */}
+                  <ul className="flex flex-col gap-0.5">
+                    <OpcionMenu icono={<User size={15} aria-hidden="true" />} texto="Mi perfil" onClick={() => irA('/panel/perfil')} />
+                    {sesion.puede('tickets.operar') ? (
+                      <OpcionMenu
+                        icono={<ClipboardList size={15} aria-hidden="true" />}
+                        texto="Mis asignaciones"
+                        onClick={() => irA('/panel/tickets?vista=mios')}
+                      />
+                    ) : null}
+                    {sesion.puede('configuracion.ver') ? (
+                      <OpcionMenu
+                        icono={<Settings size={15} aria-hidden="true" />}
+                        texto="Configuración"
+                        onClick={() => irA('/panel/configuracion')}
+                      />
+                    ) : null}
+                    {sesion.puede('usuarios.ver') ? (
+                      <OpcionMenu icono={<Users size={15} aria-hidden="true" />} texto="Usuarios" onClick={() => irA('/panel/usuarios')} />
+                    ) : null}
+                  </ul>
+
+                  <div className="border-t border-border/70 pt-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void salir()}
+                      className="group flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left text-[13px] font-semibold text-destructive-strong transition-colors hover:bg-destructive-soft"
+                    >
+                      <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-destructive-soft text-destructive-strong transition-colors group-hover:bg-destructive/15">
+                        <LogOut size={14} />
+                      </span>
+                      Cerrar sesión
+                    </button>
+                  </div>
                 </div>
-
-                {/* Opciones de la cuenta. Antes el menú solo tenía «Cerrar
-                    sesión», así que abrirlo no llevaba a ninguna parte. */}
-                <ul className="mt-1 flex flex-col gap-0.5">
-                  <OpcionMenu icono={<User size={16} aria-hidden="true" />} texto="Mi perfil" onClick={() => irA('/panel/perfil')} />
-                  {sesion.puede('tickets.operar') ? (
-                    <OpcionMenu icono={<ClipboardList size={16} aria-hidden="true" />} texto="Mis asignaciones"
-                      onClick={() => irA('/panel/tickets?vista=mios')} />
-                  ) : null}
-                  {sesion.puede('configuracion.ver') ? (
-                    <OpcionMenu
-                      icono={<Settings size={16} aria-hidden="true" />}
-                      texto="Configuración"
-                      onClick={() => irA('/panel/configuracion')}
-                    />
-                  ) : null}
-                  {sesion.puede('usuarios.ver') ? (
-                    <OpcionMenu icono={<Users size={16} aria-hidden="true" />} texto="Usuarios" onClick={() => irA('/panel/usuarios')} />
-                  ) : null}
-                </ul>
-
-                <Button
-                  variante="fantasma"
-                  anchoCompleto
-                  className="mt-1 justify-start text-destructive-strong hover:bg-destructive-soft"
-                  icono={<LogOut size={16} aria-hidden="true" />}
-                  onClick={() => void salir()}
-                >
-                  Cerrar sesión
-                </Button>
-              </div>
-            }
-            abierto={cuentaAbierta}
-            alCambiar={setCuentaAbierta}
-          />
+              }
+              abierto={cuentaAbierta}
+              alCambiar={setCuentaAbierta}
+            />
+          </div>
         </header>
 
-        <main className="min-w-0 flex-1 p-3 sm:p-4 lg:p-6">
-          <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4">{children}</div>
+        <main className="min-w-0 flex-1 px-3 py-3 sm:px-4 sm:py-4 lg:px-5 lg:py-4">
+          <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-3.5">{children}</div>
         </main>
         <ChatbotTI />
       </div>
@@ -371,69 +383,106 @@ function EntradaMenu({ entrada, contraida }: { entrada: Entrada; contraida: bool
   const [submenuAbierto, setSubmenuAbierto] = useState(false)
   const esGrupo = Boolean(entrada.hijos?.length)
   const plegable = (entrada.hijos?.length ?? 0) >= 3
-  useEffect(() => { if (activo) setExtendido(true) }, [pathname, activo])
-  const controlGrupo = plegable ? <button type="button" className="ti-nav-toggle" aria-label={`${extendido ? 'Contraer' : 'Extender'} ${entrada.texto}`} aria-expanded={extendido} aria-controls={grupoId} onClick={() => setExtendido(valor => !valor)}><ChevronDown size={15} className={extendido ? '' : '-rotate-90'} aria-hidden="true" /></button> : null
 
-  // Grupo contraído en escritorio: icono + submenú flotante al pasar el mouse.
-  // En móvil la barra siempre es un cajón expandido, así que esta variante se
-  // oculta y se muestra la lista completa más abajo.
+  useEffect(() => {
+    if (activo) setExtendido(true)
+  }, [pathname, activo])
+
+  const controlGrupo = plegable ? (
+    <button
+      type="button"
+      className="ti-nav-toggle"
+      aria-label={`${extendido ? 'Contraer' : 'Extender'} ${entrada.texto}`}
+      aria-expanded={extendido}
+      aria-controls={grupoId}
+      onClick={() => setExtendido((valor) => !valor)}
+    >
+      <ChevronDown size={16} className={extendido ? '' : '-rotate-90'} aria-hidden="true" />
+    </button>
+  ) : null
+
+  // Grupo contraído en escritorio: icono + submenú flotante.
+  // En móvil la barra siempre es un cajón expandido.
   if (contraida && esGrupo) {
     return (
       <>
         <li className="relative hidden lg:block">
           <Tooltip.Provider delayDuration={150}>
-          <Tooltip.Root>
-          <Popover.Root open={submenuAbierto} onOpenChange={setSubmenuAbierto}>
-            <Tooltip.Trigger asChild>
-            <Popover.Trigger asChild>
-              <button
-                type="button"
-                aria-label={entrada.texto}
-                data-activo={activo || undefined}
-                className={cn(
-                  'mb-0.5 flex min-h-10 w-full items-center justify-center gap-2.5 rounded-[var(--radius-control)] px-0 text-nav-foreground',
-                  'transition-colors duration-[var(--transition-ui)] hover:bg-nav-foreground/10',
-                  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                  activo && 'bg-nav-foreground/15 text-nav-foreground',
-                )}
-              >
-                <entrada.icono size={18} style={{ color: COLOR_ICONOS[entrada.clave] || '#a5b4fc' }} className="ti-nav-icono shrink-0" aria-hidden="true" />
-                {entrada.contador ? <span className="absolute top-0.5 right-1.5 flex size-4 items-center justify-center rounded-full bg-destructive text-2xs font-bold text-primary-foreground">{entrada.contador}</span> : null}
-              </button>
-            </Popover.Trigger>
-            </Tooltip.Trigger>
-            <Popover.Portal>
-              <Popover.Content
-                side="right"
-                sideOffset={8}
-                aria-label={`Opciones de ${entrada.texto}`}
-                className="ti-nav-flotante z-50 min-w-56 rounded-[var(--radius-panel)] border border-border-fuerte bg-surface-elevated p-2 text-foreground shadow-dialogo"
-              >
-                <p className="mb-1 border-b border-border px-2.5 pt-1.5 pb-2 text-xs font-bold text-foreground">{entrada.texto}</p>
-                {entrada.hijos!.map((hijo) => (
-                  <NavLink
-                    key={hijo.clave}
-                    to={hijo.ruta}
-                    onClick={() => setSubmenuAbierto(false)}
-                    end
-                    className={({ isActive }) =>
-                      cn(
-                        'block rounded-[var(--radius-control)] px-2.5 py-1.5 text-sm',
-                        isActive ? 'border-l-2 border-info bg-info-soft font-semibold text-info-strong' : 'text-foreground hover:bg-muted',
-                      )
-                    }
+            <Tooltip.Root>
+              <Popover.Root open={submenuAbierto} onOpenChange={setSubmenuAbierto}>
+                <Tooltip.Trigger asChild>
+                  <Popover.Trigger asChild>
+                    <button
+                      type="button"
+                      aria-label={entrada.texto}
+                      data-activo={activo || undefined}
+                      className="flex w-full items-center justify-center px-0"
+                    >
+                      <entrada.icono size={20} data-modulo={entrada.clave} className="ti-nav-icono shrink-0" aria-hidden="true" />
+                      {entrada.contador ? (
+                        <span className="cifra absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-[var(--radius-badge)] bg-destructive px-1 text-[10px] font-bold text-primary-foreground">
+                          {entrada.contador}
+                        </span>
+                      ) : null}
+                    </button>
+                  </Popover.Trigger>
+                </Tooltip.Trigger>
+                <Popover.Portal>
+                  <Popover.Content
+                    side="right"
+                    sideOffset={6}
+                    aria-label={`Opciones de ${entrada.texto}`}
+                    className="ti-nav-flotante z-50 min-w-48 rounded-[var(--radius-panel)] p-1.5"
                   >
-                    {hijo.texto}
-                  </NavLink>
-                ))}
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover.Root>
-          <Tooltip.Portal><Tooltip.Content side="right" sideOffset={10} className="z-50 rounded-[var(--radius-control)] border border-nav-foreground/25 bg-nav px-3 py-2 text-sm font-semibold text-nav-foreground shadow-dialogo">{entrada.texto}</Tooltip.Content></Tooltip.Portal>
-          </Tooltip.Root>
+                    <p className="mb-1 border-b border-border px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+                      {entrada.texto}
+                    </p>
+                    {entrada.hijos!.map((hijo) => (
+                      <NavLink
+                        key={hijo.clave}
+                        to={hijo.ruta}
+                        onClick={() => setSubmenuAbierto(false)}
+                        end
+                        className={({ isActive }) =>
+                          cn(
+                            'block rounded-[var(--radius-badge)] px-2.5 py-1.5 text-[13px]',
+                            isActive
+                              ? 'border-l-2 border-primary bg-primary-soft font-semibold text-primary-strong'
+                              : 'text-foreground hover:bg-muted',
+                          )
+                        }
+                      >
+                        {hijo.texto}
+                      </NavLink>
+                    ))}
+                  </Popover.Content>
+                </Popover.Portal>
+              </Popover.Root>
+              <Tooltip.Portal>
+                <Tooltip.Content
+                  side="right"
+                  sideOffset={8}
+                  className="z-50 rounded-[var(--radius-badge)] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground shadow-popover"
+                >
+                  {entrada.texto}
+                </Tooltip.Content>
+              </Tooltip.Portal>
+            </Tooltip.Root>
           </Tooltip.Provider>
         </li>
-        <li className="relative lg:hidden"><NavLink to={entrada.ruta} aria-label={entrada.texto} data-activo={activo || undefined} className="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 pr-10 text-sm"><entrada.icono size={18} style={{ color: COLOR_ICONOS[entrada.clave] || '#a5b4fc' }} className="ti-nav-icono" />{entrada.texto}</NavLink>{controlGrupo}{extendido || !plegable ? <GrupoExpandido entrada={entrada} id={grupoId} /> : null}</li>
+        <li className="relative lg:hidden">
+          <NavLink
+            to={entrada.ruta}
+            aria-label={entrada.texto}
+            data-activo={activo || undefined}
+            className="flex items-center gap-2.5 px-2.5 pr-9"
+          >
+            <entrada.icono size={20} data-modulo={entrada.clave} className="ti-nav-icono shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">{entrada.texto}</span>
+          </NavLink>
+          {controlGrupo}
+          {extendido || !plegable ? <GrupoExpandido entrada={entrada} id={grupoId} /> : null}
+        </li>
       </>
     )
   }
@@ -445,23 +494,20 @@ function EntradaMenu({ entrada, contraida }: { entrada: Entrada; contraida: bool
       data-activo={activo || undefined}
       end={entrada.ruta === '/panel'}
       className={cn(
-          'mb-0.5 flex min-h-10 items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 text-sm font-medium text-nav-foreground',
-          'transition-colors duration-[var(--transition-ui)]',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-          activo ? 'bg-nav-foreground/15 font-semibold text-nav-foreground' : 'hover:bg-nav-foreground/10 hover:text-nav-foreground',
-          contraida && 'lg:justify-center lg:px-0',
-          plegable && 'pr-10',
-        )}
+        'flex items-center gap-2.5 px-2.5',
+        contraida && 'lg:justify-center lg:px-0',
+        plegable && 'pr-9',
+      )}
     >
-      <entrada.icono size={18} style={{ color: COLOR_ICONOS[entrada.clave] || '#a5b4fc' }} className="ti-nav-icono shrink-0" aria-hidden="true" />
+      <entrada.icono size={20} data-modulo={entrada.clave} className="ti-nav-icono shrink-0" aria-hidden="true" />
       <span className={cn('min-w-0 flex-1 truncate', contraida && 'lg:hidden')}>{entrada.texto}</span>
       {entrada.contador ? (
-        <span className="shrink-0 rounded-full bg-destructive px-1.5 py-0.5 text-2xs font-bold text-primary-foreground lg:hidden">
+        <span className="cifra shrink-0 rounded-[var(--radius-badge)] bg-destructive px-1.5 py-0.5 text-[11px] font-semibold text-primary-foreground lg:hidden">
           {entrada.contador}
         </span>
       ) : null}
       {contraida && entrada.contador ? (
-        <span className="absolute top-0.5 right-1.5 hidden size-4 items-center justify-center rounded-full bg-destructive text-2xs font-bold text-primary-foreground lg:flex">
+        <span className="cifra absolute top-1 right-1 hidden min-w-4 items-center justify-center rounded-[var(--radius-badge)] bg-destructive px-1 text-[10px] font-bold text-primary-foreground lg:flex">
           {entrada.contador}
         </span>
       ) : null}
@@ -469,13 +515,17 @@ function EntradaMenu({ entrada, contraida }: { entrada: Entrada; contraida: bool
   )
 
   return (
-    <li className={cn('relative', entrada.separadorAntes && 'mt-3 border-t border-nav-deep/40 pt-3')}>
+    <li className={cn('relative', entrada.separadorAntes && 'mt-2 border-t border-nav-foreground/10 pt-2')}>
       {contraida && !esGrupo ? (
         <Tooltip.Provider delayDuration={200}>
           <Tooltip.Root>
             <Tooltip.Trigger asChild>{enlace}</Tooltip.Trigger>
             <Tooltip.Portal>
-              <Tooltip.Content side="right" sideOffset={8} className="z-50 rounded-[var(--radius-control)] border border-nav-foreground/25 bg-nav px-3 py-2 text-sm font-semibold text-nav-foreground shadow-dialogo">
+              <Tooltip.Content
+                side="right"
+                sideOffset={8}
+                className="z-50 rounded-[var(--radius-badge)] border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground shadow-popover"
+              >
                 {entrada.texto}
               </Tooltip.Content>
             </Tooltip.Portal>
@@ -493,19 +543,10 @@ function EntradaMenu({ entrada, contraida }: { entrada: Entrada; contraida: bool
 /** La lista de hijos de un grupo, en su forma expandida. */
 function GrupoExpandido({ entrada, soloMovil, id }: { entrada: Entrada; soloMovil?: boolean; id?: string }) {
   return (
-    <ul id={id} className={cn('mb-2 ml-7 border-l border-nav-foreground/25 pl-2', soloMovil && 'lg:hidden')}>
+    <ul id={id} className={cn(soloMovil && 'lg:hidden')}>
       {entrada.hijos!.map((hijo) => (
         <li key={hijo.clave}>
-          <NavLink
-            to={hijo.ruta}
-            end
-            className={({ isActive }) =>
-              cn(
-                'block rounded px-2 py-1.5 text-sm',
-                isActive ? 'font-semibold text-nav-foreground' : 'text-nav-muted hover:bg-nav-foreground/10 hover:text-nav-foreground',
-              )
-            }
-          >
+          <NavLink to={hijo.ruta} end>
             {hijo.texto}
           </NavLink>
         </li>
@@ -516,9 +557,6 @@ function GrupoExpandido({ entrada, soloMovil, id }: { entrada: Entrada; soloMovi
 
 /**
  * `true` si la entrada o alguno de sus hijos es la ruta activa.
- *
- * Es un hook (llama a `useLocation`), así que el nombre lleva el prefijo `use`
- * que exige la regla `react-hooks/rules-of-hooks`; el resto va en español.
  */
 function useActivo(entrada: Entrada): boolean {
   const { pathname } = useLocation()
@@ -549,9 +587,9 @@ function OpcionMenu({
       <button
         type="button"
         onClick={onClick}
-        className="flex w-full items-center gap-2.5 rounded-[var(--radius-control)] px-2 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted"
+        className="group flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left text-[13px] font-semibold text-foreground transition-colors hover:bg-surface-2/80"
       >
-        <span aria-hidden="true" className="shrink-0 text-muted-foreground">
+        <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted-foreground transition-colors group-hover:bg-primary-soft group-hover:text-primary-strong">
           {icono}
         </span>
         {texto}

@@ -1,0 +1,285 @@
+/* Registrar ticket manual — diseño ejecutivo coherente en modo claro y oscuro. */
+
+/* ── Stepper horizontal de 3 pasos ── */
+.registro-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  padding: 0.5rem;
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.registro-paso {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  width: 100%;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  padding: 0.45rem 0.75rem;
+  text-align: left;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-muted-foreground);
+  background-color: transparent;
+  transition: background-color var(--transition-ui), border-color var(--transition-ui), color var(--transition-ui);
+}
+
+.registro-paso[data-estado='activo'] {
+  border-color: var(--color-primary-borde);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+.registro-paso[data-estado='completado'] {
+  color: var(--color-foreground);
+  cursor: pointer;
+}
+.registro-paso[data-estado='completado']:hover {
+  background-color: var(--color-muted);
+}
+
+.registro-paso-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-border);
+  background-color: var(--color-surface-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-muted-foreground);
+}
+
+.registro-paso[data-estado='activo'] .registro-paso-num {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+}
+
+.registro-paso[data-estado='completado'] .registro-paso-num {
+  border-color: var(--color-success);
+  background-color: var(--color-success);
+  color: #FFFFFF;
+}
+
+/* ── Tarjetas seleccionables (Destino / Asignación) ── */
+.registro-opcion-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.5rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  padding: 0.625rem 0.875rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition-ui), background-color var(--transition-ui), box-shadow var(--transition-ui);
+}
+
+.registro-opcion-card:hover {
+  border-color: var(--color-primary-borde);
+  background-color: var(--color-surface-2);
+}
+
+.registro-opcion-card[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.registro-opcion-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface-2);
+  color: var(--color-muted-foreground);
+  transition: background-color var(--transition-ui), color var(--transition-ui);
+}
+
+.registro-opcion-card[aria-pressed='true'] .registro-opcion-icono {
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+}
+
+/* ── Bloques internos de formulario (Paso 2) ── */
+.registro-seccion {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface-2);
+  padding: 0.875rem 1rem;
+}
+
+.registro-seccion-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted-foreground);
+}
+
+/* ── Selector visual de prioridad (4 tarjetas semánticas) ── */
+.registro-prioridad-btn {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 3.5rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  padding: 0.5rem 0.75rem 0.5rem 0.9rem;
+  text-align: left;
+  color: var(--color-foreground);
+  cursor: pointer;
+  transition: border-color var(--transition-ui), background-color var(--transition-ui), color var(--transition-ui), box-shadow var(--transition-ui);
+}
+
+.registro-prioridad-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+  background-color: var(--prio-color, var(--color-border));
+  opacity: 0.45;
+  transition: opacity var(--transition-ui), width var(--transition-ui);
+}
+
+.registro-prioridad-btn:hover {
+  background-color: var(--color-surface);
+  border-color: var(--prio-color, var(--color-primary-borde));
+}
+.registro-prioridad-btn:hover::before,
+.registro-prioridad-btn[aria-pressed='true']::before {
+  opacity: 1;
+  width: 4px;
+}
+
+.registro-prioridad-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.registro-prio-baja    { --prio-color: #059669; }
+.registro-prio-media   { --prio-color: #1D4ED8; }
+.registro-prio-alta    { --prio-color: #D97706; }
+.registro-prio-critica { --prio-color: #DC2626; }
+
+.registro-prio-baja[aria-pressed='true']    { border-color: #059669; background-color: #ECFDF5; color: #047857; }
+.registro-prio-media[aria-pressed='true']   { border-color: #1D4ED8; background-color: #EFF6FF; color: #1E40AF; }
+.registro-prio-alta[aria-pressed='true']    { border-color: #D97706; background-color: #FFFBEB; color: #B45309; }
+.registro-prio-critica[aria-pressed='true'] { border-color: #DC2626; background-color: #FEF2F2; color: #B91C1C; }
+
+/* ── Tarjeta de persona/usuario seleccionado ── */
+.registro-persona-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-primary-borde);
+  background-color: var(--color-primary-soft);
+  padding: 0.75rem 0.875rem;
+}
+
+/* ── Caja de incidencia en el resumen lateral ── */
+.registro-resumen-asunto {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
+  background-color: var(--color-surface-2);
+  padding: 0.75rem 0.875rem;
+}
+
+.registro-resumen-fila {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 0.55rem;
+}
+.registro-resumen-fila:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* ── Zona de adjuntos ── */
+.registro-adjuntos-box {
+  border-radius: var(--radius-control);
+  border: 1px dashed var(--color-input);
+  background-color: var(--color-surface-2);
+  padding: 0.75rem;
+}
+
+/* ── Modo oscuro dedicado ── */
+[data-tema='oscuro'] .registro-paso[data-estado='activo'] {
+  background-color: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93C5FD;
+}
+[data-tema='oscuro'] .registro-opcion-card {
+  background-color: #131D30;
+  border-color: #26354E;
+}
+[data-tema='oscuro'] .registro-opcion-card:hover {
+  background-color: #19263D;
+  border-color: #3B5580;
+}
+[data-tema='oscuro'] .registro-opcion-card[aria-pressed='true'] {
+  background-color: rgba(59, 130, 246, 0.16);
+  border-color: #3B82F6;
+}
+[data-tema='oscuro'] .registro-opcion-icono {
+  background-color: #1B2942;
+  color: #94A3B8;
+}
+[data-tema='oscuro'] .registro-seccion {
+  background-color: #0E1626;
+  border-color: #24334B;
+}
+[data-tema='oscuro'] .registro-prioridad-btn {
+  background-color: #141F33;
+  border-color: #2A3B56;
+  color: #E2E8F0;
+}
+[data-tema='oscuro'] .registro-prio-baja[aria-pressed='true']    { border-color: #10B981; background-color: rgba(16, 185, 129, 0.18); color: #6EE7B7; }
+[data-tema='oscuro'] .registro-prio-media[aria-pressed='true']   { border-color: #3B82F6; background-color: rgba(59, 130, 246, 0.2);  color: #93C5FD; }
+[data-tema='oscuro'] .registro-prio-alta[aria-pressed='true']    { border-color: #F59E0B; background-color: rgba(245, 158, 11, 0.2);  color: #FCD34D; }
+[data-tema='oscuro'] .registro-prio-critica[aria-pressed='true'] { border-color: #EF4444; background-color: rgba(239, 68, 68, 0.2);   color: #FCA5A5; }
+[data-tema='oscuro'] .registro-persona-card {
+  background-color: rgba(59, 130, 246, 0.14);
+  border-color: rgba(96, 165, 250, 0.4);
+}
+[data-tema='oscuro'] .registro-resumen-asunto {
+  background-color: #141F33;
+  border-color: #283852;
+  border-left-color: #3B82F6;
+}
+[data-tema='oscuro'] .registro-adjuntos-box {
+  background-color: #121B2D;
+  border-color: #334766;
+}

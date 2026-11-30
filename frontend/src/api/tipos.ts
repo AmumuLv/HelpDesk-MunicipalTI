@@ -124,7 +124,7 @@ export type ResumenTickets = Respuestas.RespuestaTicketsResumen & {
 export type ListaTickets = Omit<Respuestas.RespuestaTickets, 'items'> & {
   items: TicketResumen[]
   resumen?: { tickets_total: number; tickets_abiertos: number; tickets_cerrados: number }
-  facetas?: Record<string, { valor: string; nombre: string; total: number }[]>
+  facetas?: Record<string, { valor: string; nombre: string; total: number; detalle?: string }[]>
 }
 export type SugerenciaTicket = {
   id: string
@@ -249,6 +249,7 @@ export type ActivoDetalle = Omit<Respuestas.RespuestaActivosPoractivo_id, 'predi
   version?: number
   numero_equipo?: number | null
   detalle_avanzado?: Record<string, unknown> | null
+  responsable_tiene_foto?: boolean
 }
 export type ItemActivo = ActivoDetalle
 export type ListaActivos = Envoltura<ItemActivo>
@@ -344,7 +345,12 @@ export type PersonaBuscada = NonNullable<BuscarUsuarioRespuesta['items']>[number
 /* ══ Equipo TI ═════════════════════════════════════════════ */
 
 type IdentidadTI = Pick<UsuarioResumen, 'email' | 'telefono' | 'anexo' | 'cargo' | 'oficina_nombre' | 'oficina_id' | 'zona_id' | 'zona_nombre' | 'rol' | 'tiene_foto'>
-type ValoracionesAtencion = { satisfaccion_atencion?: number | null; valoraciones_atencion?: number }
+type ValoracionesAtencion = {
+  satisfaccion_atencion?: number | null
+  valoraciones_atencion?: number
+  en_progreso_count?: number
+  ticket_actual_asunto?: string | null
+}
 export type PanelEquipo = Omit<Respuestas.RespuestaEquipoTiPanel, 'items'> & {
   items: (Respuestas.RespuestaEquipoTiPanel['items'][number] & IdentidadTI & ValoracionesAtencion)[]
 }

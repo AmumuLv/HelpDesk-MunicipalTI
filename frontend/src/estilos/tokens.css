@@ -1,46 +1,105 @@
 /**
- * Tokens de diseño — Gobierno digital moderno (Municipalidad de Casma).
+ * Tokens de diseño — Gobierno digital corporativo (Municipalidad de Casma).
  *
- * Un solo lugar para todo el color, la tipografía, el espaciado, los bordes y
- * las sombras. Los componentes solo usan nombres de token; nunca escriben un
- * color suelto (lo verifica `tools/verificar-colores.mjs`).
+ * Sistema visual sobrio orientado a software institucional/ERP (IBM Carbon / Stripe):
+ * superficies sólidas, bordes nítidos de 1px, elevación mínima, paleta pizarra
+ * con un único color institucional principal y estados semánticos apagados.
  *
- * Temas: claro y oscuro, ambos corporativos. Se alternan con `data-tema` en la
- * raíz del documento; los dos redefinen LOS MISMOS tokens, así que ningún
- * componente necesita saber en qué tema está.
- *
- * Roles: `data-rol="administrador|tecnico|usuario"` cambia únicamente el acento
- * de identidad (dorado, azul, cobre). El color distingue el rol, no concede
- * acceso: los permisos los decide el backend.
+ * Temas: claro y oscuro mediante `data-tema` en la raíz del documento.
+ * Roles: `data-rol="administrador|tecnico|usuario"` ajusta sutilmente el acento
+ * de identidad sin perder sobriedad institucional.
  */
 
 @import 'tailwindcss';
+@custom-variant dark (&:where([data-tema='oscuro'], [data-tema='oscuro'] *));
 @import '@fontsource/atkinson-hyperlegible/400.css';
 @import '@fontsource/atkinson-hyperlegible/700.css';
 
-/* El acceso principal del portal debe conservar contraste en ambos temas,
-   incluso al combinarse con las variantes del botón compartido. */
+/* El botón de pánico del portal conserva rojo de urgencia con contraste AA en ambos temas. */
 a.portal-boton-ayuda,
 a.portal-boton-ayuda:visited {
-  background-color: #b72d3f;
-  border-color: #b72d3f;
-  color: #fff;
+  background-color: var(--t-error);
+  border-color: var(--t-error);
+  color: #ffffff;
 }
 a.portal-boton-ayuda:hover,
 a.portal-boton-ayuda:active {
-  background-color: #982335;
-  border-color: #982335;
-  color: #fff;
+  background-color: var(--t-error-fuerte);
+  border-color: var(--t-error-fuerte);
+  color: #ffffff;
 }
 
-.portal-opcion-ayuda { --acento-ayuda: var(--t-info); background: linear-gradient(120deg, color-mix(in srgb, var(--acento-ayuda) 13%, var(--t-panel)), var(--t-panel)); border-color: color-mix(in srgb, var(--acento-ayuda) 55%, var(--t-borde)); box-shadow: inset 3px 0 var(--acento-ayuda), 0 4px 15px color-mix(in srgb, var(--acento-ayuda) 12%, transparent); }
+/* Botón físico de pánico 3D en el inicio del portal */
+.portal-panico-domo {
+  position: relative;
+  background: radial-gradient(circle at 35% 25%, #ff5c6c 0%, #dc2626 48%, #991b1b 100%);
+  box-shadow:
+    0 10px 0 #7f1d1d,
+    0 18px 30px rgba(185, 28, 28, 0.42),
+    inset 0 3px 6px rgba(255, 255, 255, 0.42),
+    inset 0 -4px 8px rgba(127, 29, 29, 0.45);
+  transition: transform 110ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 110ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 150ms ease;
+}
+.portal-panico-domo::before {
+  content: '';
+  position: absolute;
+  top: 7%;
+  left: 18%;
+  width: 64%;
+  height: 32%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+.portal-panico-domo:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow:
+    0 11px 0 #7f1d1d,
+    0 22px 36px rgba(185, 28, 28, 0.5),
+    inset 0 3px 7px rgba(255, 255, 255, 0.46),
+    inset 0 -4px 8px rgba(127, 29, 29, 0.45);
+}
+.portal-panico-domo:active {
+  transform: translateY(7px);
+  box-shadow:
+    0 3px 0 #7f1d1d,
+    0 6px 14px rgba(185, 28, 28, 0.36),
+    inset 0 2px 5px rgba(255, 255, 255, 0.28),
+    inset 0 -2px 5px rgba(127, 29, 29, 0.5);
+}
+@keyframes portal-panico-onda {
+  0% { transform: scale(0.95); opacity: 0.55; }
+  75%, 100% { transform: scale(1.26); opacity: 0; }
+}
+.portal-panico-onda {
+  animation: portal-panico-onda 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-panico-onda { animation: none; opacity: 0.22; }
+  .portal-panico-domo { transition: none; }
+}
+
+.portal-opcion-ayuda {
+  --acento-ayuda: var(--t-info);
+  background-color: var(--t-panel);
+  border: 1px solid var(--t-borde);
+  border-left: 3px solid var(--acento-ayuda);
+  box-shadow: var(--sombra-tarjeta);
+}
 .portal-opcion-ayuda[data-color="1"] { --acento-ayuda: var(--t-ai); }
 .portal-opcion-ayuda[data-color="2"] { --acento-ayuda: var(--t-info); }
 .portal-opcion-ayuda[data-color="3"] { --acento-ayuda: var(--t-exito); }
-.portal-opcion-ayuda:hover { border-color: var(--borde-seleccion); box-shadow: inset 3px 0 var(--borde-seleccion), 0 5px 22px color-mix(in srgb, var(--acento-ayuda) 22%, transparent); }
-.portal-opcion-ayuda svg { filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 25%, transparent)); }
-.portal-resultado { background: linear-gradient(115deg, color-mix(in srgb, var(--t-exito) 13%, var(--t-panel)), var(--t-panel)); border-left: 4px solid var(--t-exito); }
-
+.portal-opcion-ayuda:hover {
+  border-color: var(--borde-seleccion);
+  border-left-color: var(--borde-seleccion);
+  background-color: var(--t-panel-2);
+}
+.portal-resultado {
+  background-color: var(--t-exito-suave);
+  border: 1px solid var(--t-exito-borde);
+  border-left: 3px solid var(--t-exito);
+}
 
 /* ═══════════════════════════════════════════════════════════
  * 1. Variables de ejecución por tema
@@ -49,260 +108,264 @@ a.portal-boton-ayuda:active {
 :root {
   color-scheme: light;
 
-  /* Superficies y texto */
-  --t-fondo: #EDF1F7;
-  --borde-seleccion: #D6A007;
+  /* Superficies y neutros pizarra con contraste fuerte */
+  --t-fondo: #F8FAFC;
+  --borde-seleccion: #1D4ED8;
   --t-panel: #FFFFFF;
-  --t-panel-2: #E9EFF7;
+  --t-panel-2: #F1F5F9;
   --t-superficie-elevada: #FFFFFF;
-  --t-muted: #EEF2F8;
-  /* El borde de una caja decorativa va más claro que el de un control: los
-     campos de formulario necesitan contorno firme, una tarjeta no. */
-  --t-borde: #ADBDD1;
-  --t-input: #8194AE;
-  --t-borde-fuerte: #9FAEC3;
-  --t-texto: #162033;
-  --t-texto-2: #40516A;
+  --t-muted: #F1F5F9;
+  --t-borde: #E2E8F0;
+  --t-input: #CBD5E1;
+  --t-borde-fuerte: #94A3B8;
+  --t-texto: #0F172A;
+  --t-texto-2: #334155;
+  --t-texto-3: #475569;
 
-  /* Navegación institucional */
-  --t-nav: #0F2747;
-  --t-nav-profundo: #0A1B33;
-  --t-nav-texto: #F2F6FB;
-  --t-nav-texto-2: #D2DEEF;
+  /* Navegación institucional (azul marino institucional marcado) */
+  --t-nav: #0F2B5B;
+  --t-nav-profundo: #0A1E42;
+  --t-nav-texto: #F8FAFC;
+  --t-nav-texto-2: #D6E4F7;
 
-  /* Acción primaria. El azul se oscureció un punto para que el texto blanco
-     encima llegue a 4.5:1 (WCAG AA) en cuerpo de texto normal. */
-  --t-accion: #2A61F2;
-  --t-accion-suave: #E3ECFF;
-  --t-accion-fuerte: #1B3F99;
-  --t-accion-borde: #7EA2F5;
-  /* Texto que va ENCIMA de la acción: blanco en claro, oscuro en oscuro,
-     porque el azul de la acción cambia de luminosidad con el tema. */
+  /* Color institucional principal: azul corporativo vivo y sólido */
+  --t-accion: #1D4ED8;
+  --t-accion-suave: #EFF6FF;
+  --t-accion-fuerte: #1E40AF;
+  --t-accion-borde: #93C5FD;
   --t-accion-texto: #FFFFFF;
 
-  /* IA */
-  --t-ai: #0D8A8A;
-  --t-ai-suave: #DDF0F0;
-  --t-ai-fuerte: #0A5F5F;
-  --t-ai-borde: #63B4B4;
+  /* IA / Analítica (cian petróleo corporativo) */
+  --t-ai: #0E7490;
+  --t-ai-suave: #ECFEFF;
+  --t-ai-fuerte: #155E75;
+  --t-ai-borde: #67E8F9;
 
-  /* Éxito */
-  --t-exito: #178A55;
-  --t-exito-suave: #E0F2E9;
-  --t-exito-fuerte: #0E5C37;
-  --t-exito-borde: #6FB893;
+  /* Éxito / SLA cumplido (verde esmeralda) */
+  --t-exito: #059669;
+  --t-exito-suave: #ECFDF5;
+  --t-exito-fuerte: #047857;
+  --t-exito-borde: #6EE7B7;
 
-  /* Advertencia */
-  --t-advertencia: #C87900;
-  --t-advertencia-suave: #FBEED8;
-  --t-advertencia-fuerte: #8A5600;
-  --t-advertencia-borde: #DCA64E;
+  /* Advertencia / Alertas (ámbar) */
+  --t-advertencia: #D97706;
+  --t-advertencia-suave: #FFFBEB;
+  --t-advertencia-fuerte: #B45309;
+  --t-advertencia-borde: #FCD34D;
 
-  /* Error */
-  --t-error: #C43D4B;
-  --t-error-suave: #F7E3E5;
-  --t-error-fuerte: #8E2833;
-  --t-error-borde: #D97883;
+  /* Error / Críticos / Vencidos (rojo) */
+  --t-error: #DC2626;
+  --t-error-suave: #FEF2F2;
+  --t-error-fuerte: #B91C1C;
+  --t-error-borde: #FCA5A5;
 
-  /* Informativo (azul de datos, distinto del acento de rol) */
-  --t-info: #2F6BFF;
-  --t-info-suave: #E3ECFF;
-  --t-info-fuerte: #1B3F99;
-  --t-info-borde: #7EA2F5;
-  --t-info-profundo: #14336E;
-  --t-info-profundo-suave: #DDE6FA;
-  --t-info-profundo-fuerte: #10285C;
+  /* Informativo (azul institucional) */
+  --t-info: #1D4ED8;
+  --t-info-suave: #EFF6FF;
+  --t-info-fuerte: #1E40AF;
+  --t-info-borde: #93C5FD;
+  --t-info-profundo: #1E3A8A;
+  --t-info-profundo-suave: #DBEAFE;
+  --t-info-profundo-fuerte: #172554;
 
-  /* Acento del rol (tecnico por defecto) */
-  --rol-relleno: #2F6BFF;
-  --rol-suave: #E3ECFF;
-  --rol-fuerte: #1B3F99;
-  --rol-borde: #7EA2F5;
-  --rol-borde-suave: rgba(47, 107, 255, 0.28);
-  --rol-suave-2: rgba(47, 107, 255, 0.10);
-  --rol-brillo: rgba(47, 107, 255, 0.18);
+  /* Acento del rol (técnico / institucional por defecto) */
+  --rol-relleno: #1D4ED8;
+  --rol-suave: #EFF6FF;
+  --rol-fuerte: #1E40AF;
+  --rol-borde: #93C5FD;
+  --rol-borde-suave: rgba(29, 78, 216, 0.25);
+  --rol-suave-2: rgba(29, 78, 216, 0.08);
+  --rol-brillo: transparent;
 
-  /* Sombras suaves y azuladas, por niveles. En el tema claro la sombra es la
-     que despega la caja blanca del fondo: por eso el borde puede ser discreto. */
-  --sombra-sm: 0 1px 2px rgba(16, 26, 51, 0.05), 0 2px 4px rgba(16, 26, 51, 0.06);
-  --sombra-md: 0 2px 5px rgba(16, 26, 51, 0.08), 0 8px 22px rgba(16, 26, 51, 0.14);
-  --sombra-lg: 0 8px 20px rgba(16, 26, 51, 0.10), 0 18px 44px rgba(16, 26, 51, 0.14);
-  /* Relieve propio de las cajas pequeñas (indicadores, fichas): dos niveles,
-     sin marco pesado, para que el borde deje de ser lo único que se ve. */
-  --sombra-tarjeta: 0 1px 3px rgba(16, 26, 51, 0.08), 0 5px 14px rgba(16, 26, 51, 0.12);
-  --sombra-nav: 0 1px 0 rgba(15, 39, 71, 0.08), 0 4px 16px rgba(15, 39, 71, 0.08);
-  --sombra-atenuacion: rgba(10, 27, 51, 0.45);
+  /* Sombras mínimas y nítidas (sin halos) */
+  --sombra-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --sombra-md: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --sombra-lg: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --sombra-tarjeta: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --sombra-nav: 0 1px 0 #E2E8F0;
+  --sombra-atenuacion: rgba(15, 23, 42, 0.45);
 }
 
 [data-tema='oscuro'] {
-  --borde-seleccion: #F5CE4F;
   color-scheme: dark;
 
-  --t-fondo: #0F1724;
-  --t-panel: #17212F;
-  --t-panel-2: #1E2A3B;
-  --t-superficie-elevada: #1E2A3B;
-  --t-muted: #1E2A3B;
-  --t-borde: #4B607B;
-  --t-input: #7084A0;
-  --t-borde-fuerte: #4A5C78;
-  --t-texto: #E8EDF5;
-  --t-texto-2: #BFCCDE;
+  /* Superficies y neutros pizarra (oscuro con alto contraste) */
+  --t-fondo: #0B1120;
+  --borde-seleccion: #3B82F6;
+  --t-panel: #111827;
+  --t-panel-2: #162032;
+  --t-superficie-elevada: #162032;
+  --t-muted: #1E293B;
+  --t-borde: #1E293B;
+  --t-input: #334155;
+  --t-borde-fuerte: #475569;
+  --t-texto: #F8FAFC;
+  --t-texto-2: #CBD5E1;
+  --t-texto-3: #94A3B8;
 
-  --t-nav: #0A1220;
-  --t-nav-profundo: #060C16;
-  --t-nav-texto: #E8EDF5;
-  --t-nav-texto-2: #A9B6C8;
+  --t-nav: #0C234B;
+  --t-nav-profundo: #081835;
+  --t-nav-texto: #F8FAFC;
+  --t-nav-texto-2: #CFE0F5;
 
-  --t-accion: #5D8BFF;
-  --t-accion-suave: #14284F;
-  --t-accion-fuerte: #9DBBFF;
-  --t-accion-borde: #35508A;
-  /* El azul de la acción es claro aquí, así que el texto encima va oscuro. */
-  --t-accion-texto: #0A1220;
+  /* Color institucional principal en oscuro */
+  --t-accion: #3B82F6;
+  --t-accion-suave: #172554;
+  --t-accion-fuerte: #60A5FA;
+  --t-accion-borde: #1D4ED8;
+  --t-accion-texto: #FFFFFF;
 
-  --t-ai: #2AA8A8;
-  --t-ai-suave: #0F2E2E;
-  --t-ai-fuerte: #7FD8D8;
-  --t-ai-borde: #1E6B6B;
+  /* IA / Analítica en oscuro */
+  --t-ai: #06B6D4;
+  --t-ai-suave: #083344;
+  --t-ai-fuerte: #22D3EE;
+  --t-ai-borde: #0E7490;
 
-  --t-exito: #2BA26B;
-  --t-exito-suave: #0F2A1D;
-  --t-exito-fuerte: #8BD6B0;
-  --t-exito-borde: #1F5C3E;
+  /* Éxito (verde esmeralda en oscuro) */
+  --t-exito: #10B981;
+  --t-exito-suave: #064E3B;
+  --t-exito-fuerte: #34D399;
+  --t-exito-borde: #059669;
 
-  --t-advertencia: #D99A2B;
-  --t-advertencia-suave: #33230B;
-  --t-advertencia-fuerte: #F2D27A;
-  --t-advertencia-borde: #6B4B18;
+  /* Advertencia (ámbar en oscuro) */
+  --t-advertencia: #F59E0B;
+  --t-advertencia-suave: #451A03;
+  --t-advertencia-fuerte: #FBBF24;
+  --t-advertencia-borde: #D97706;
 
-  --t-error: #D95C66;
-  --t-error-suave: #341519;
-  --t-error-fuerte: #F2A1A9;
-  --t-error-borde: #6E2C33;
+  /* Error (rojo en oscuro) */
+  --t-error: #EF4444;
+  --t-error-suave: #450A0A;
+  --t-error-fuerte: #F87171;
+  --t-error-borde: #DC2626;
 
-  --t-info: #5D8BFF;
-  --t-info-suave: #14284F;
-  --t-info-fuerte: #9DBBFF;
-  --t-info-borde: #35508A;
-  --t-info-profundo: #27467F;
-  --t-info-profundo-suave: #12213D;
-  --t-info-profundo-fuerte: #B7CCFF;
+  /* Informativo en oscuro */
+  --t-info: #3B82F6;
+  --t-info-suave: #172554;
+  --t-info-fuerte: #60A5FA;
+  --t-info-borde: #1D4ED8;
+  --t-info-profundo: #1E40AF;
+  --t-info-profundo-suave: #172554;
+  --t-info-profundo-fuerte: #93C5FD;
 
-  /* Acento del rol en oscuro (tecnico por defecto) */
-  --rol-relleno: #5D8BFF;
-  --rol-suave: #14284F;
-  --rol-fuerte: #9DBBFF;
-  --rol-borde: #35508A;
-  --rol-borde-suave: rgba(93, 139, 255, 0.35);
-  --rol-suave-2: rgba(93, 139, 255, 0.12);
-  --rol-brillo: rgba(93, 139, 255, 0.22);
+  /* Acento del rol en oscuro */
+  --rol-relleno: #3B82F6;
+  --rol-suave: #172554;
+  --rol-fuerte: #60A5FA;
+  --rol-borde: #1D4ED8;
+  --rol-borde-suave: rgba(59, 130, 246, 0.35);
+  --rol-suave-2: rgba(59, 130, 246, 0.14);
+  --rol-brillo: transparent;
 
-  --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.40), 0 1px 3px rgba(0, 0, 0, 0.30);
-  --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
-  --sombra-lg: 0 12px 32px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.40);
-  /* En oscuro la sombra casi no se ve, así que el relieve lo da también el
-     contraste de la superficie con el fondo, un pelín más claro. */
-  --sombra-tarjeta: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.42);
-  --sombra-nav: 0 1px 0 rgba(0, 0, 0, 0.35), 0 4px 16px rgba(0, 0, 0, 0.30);
-  --sombra-atenuacion: rgba(0, 0, 0, 0.55);
+  --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.20);
+  --sombra-md: 0 2px 6px rgba(0, 0, 0, 0.28);
+  --sombra-lg: 0 8px 20px rgba(0, 0, 0, 0.36);
+  --sombra-tarjeta: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --sombra-nav: 0 1px 0 #1E293B;
+  --sombra-atenuacion: rgba(0, 0, 0, 0.60);
 }
 
-/* Acento del rol: administrador (dorado) */
+/* Acento del rol: administrador (azul institucional) */
 [data-rol='administrador'] {
-  --rol-relleno: #E2B23C;
-  --rol-suave: #FBF1D2;
-  --rol-fuerte: #6B4F00;
-  --rol-borde: #C79A2B;
-  --rol-borde-suave: rgba(226, 178, 60, 0.35);
-  --rol-suave-2: rgba(226, 178, 60, 0.14);
-  --rol-brillo: rgba(226, 178, 60, 0.20);
+  --rol-relleno: #1D4ED8;
+  --rol-suave: #EFF6FF;
+  --rol-fuerte: #1E40AF;
+  --rol-borde: #93C5FD;
+  --rol-borde-suave: rgba(29, 78, 216, 0.25);
+  --rol-suave-2: rgba(29, 78, 216, 0.08);
+  --rol-brillo: transparent;
 }
 [data-tema='oscuro'][data-rol='administrador'] {
-  --rol-relleno: #E2B23C;
-  --rol-suave: #3A2F10;
-  --rol-fuerte: #F2D27A;
-  --rol-borde: #8A6A1B;
-  --rol-borde-suave: rgba(226, 178, 60, 0.40);
-  --rol-suave-2: rgba(226, 178, 60, 0.14);
-  --rol-brillo: rgba(226, 178, 60, 0.25);
+  --rol-relleno: #3B82F6;
+  --rol-suave: #172554;
+  --rol-fuerte: #60A5FA;
+  --rol-borde: #1D4ED8;
+  --rol-borde-suave: rgba(59, 130, 246, 0.35);
+  --rol-suave-2: rgba(59, 130, 246, 0.14);
+  --rol-brillo: transparent;
 }
 
-/* Acento del rol: usuario (cobre) */
+/* Acento del rol: usuario (azul institucional unificado con el equipo TI) */
 [data-rol='usuario'] {
-  --rol-relleno: #C2703D;
-  --rol-suave: #F8E7DB;
-  --rol-fuerte: #7A3E17;
-  --rol-borde: #B06A3A;
-  --rol-borde-suave: rgba(194, 112, 61, 0.35);
-  --rol-suave-2: rgba(194, 112, 61, 0.14);
-  --rol-brillo: rgba(194, 112, 61, 0.20);
+  --rol-relleno: #1D4ED8;
+  --rol-suave: #EFF6FF;
+  --rol-fuerte: #1E40AF;
+  --rol-borde: #93C5FD;
+  --rol-borde-suave: rgba(29, 78, 216, 0.25);
+  --rol-suave-2: rgba(29, 78, 216, 0.08);
+  --rol-brillo: transparent;
 }
 [data-tema='oscuro'][data-rol='usuario'] {
-  --rol-relleno: #C2703D;
-  --rol-suave: #3A2314;
-  --rol-fuerte: #EDB48C;
-  --rol-borde: #7A4A28;
-  --rol-borde-suave: rgba(194, 112, 61, 0.40);
-  --rol-suave-2: rgba(194, 112, 61, 0.14);
-  --rol-brillo: rgba(194, 112, 61, 0.25);
+  --rol-relleno: #3B82F6;
+  --rol-suave: #172554;
+  --rol-fuerte: #60A5FA;
+  --rol-borde: #1D4ED8;
+  --rol-borde-suave: rgba(59, 130, 246, 0.35);
+  --rol-suave-2: rgba(59, 130, 246, 0.14);
+  --rol-brillo: transparent;
 }
 
 /* ═══════════════════════════════════════════════════════════
  * 2. Paleta de zonas y de iconos
  * ═══════════════════════════════════════════════════════════
  *
- * Estas NO van en `@theme`: se leen siempre como `var(--zona-4)` desde un
- * `style` en línea, nunca como una clase de Tailwind. Tailwind v4 solo emite las
- * variables de `@theme` que alguna clase usa, así que aquí nunca llegaron al
- * navegador: el punto de color de la zona salía transparente y todas las zonas
- * se veían igual. Como son las mismas en los dos temas, van en `:root`. */
+ * Se leen como `var(--zona-N)` desde `style` en línea; permanecen en `:root`
+ * para estar disponibles en ambos temas. */
 
 :root {
-  /*
-   * Los seis tonos que usa la municipalidad están repartidos en la rueda de
-   * color con al menos 32° entre vecinos, y los dos que quedan libres van a los
-   * índices altos, que nadie usa.
-   *
-   * Lo que había antes fallaba por dos motivos. Uno era que COMPLEJO llevaba un
-   * ocre apagado que, mezclado con blanco para pintar la pastilla, salía
-   * **arena**: era el único tono terroso de la lista y parecía un tono neutro
-   * por error. Otro era que MERCADO y COMPLEJO eran los dos naranjas y PALACIO
-   * y PISCINA los dos azules, así que había que leer el nombre para saber cuál
-   * era cuál. Aquí ya no hay ningún tono terroso y los seis se distinguen de un
-   * vistazo.
-   *
-   * Los índices los asigna una migración y no se tocan: solo cambia el color al
-   * que apuntan.
-   */
-  --zona-1: #2563eb; /* azul      · PALACIO */
-  --zona-2: #ea580c; /* naranja   · SEGURIDAD CIUDADANA */
-  --zona-3: #16a34a; /* verde     · MERCADO */
-  --zona-4: #7c3aed; /* violeta   · COMPLEJO */
-  --zona-5: #0d9488; /* turquesa  · PISCINA MUNICIPAL */
-  --zona-6: #db2777; /* rosa      · LEYVA */
-  --zona-7: #0891b2; /* cian      · libre */
-  --zona-8: #f59e0b; /* ámbar     · libre */
+  /* Colores vivos y bien diferenciados para zonas municipales */
+  --zona-1: #2563EB; /* azul real    · PALACIO */
+  --zona-2: #F97316; /* naranja vivo · SEGURIDAD CIUDADANA */
+  --zona-3: #10B981; /* esmeralda    · MERCADO */
+  --zona-4: #8B5CF6; /* violeta      · COMPLEJO */
+  --zona-5: #06B6D4; /* cian         · PISCINA MUNICIPAL */
+  --zona-6: #EC4899; /* rosa fucsia  · LEYVA */
+  --zona-7: #6366F1; /* índigo       · libre */
+  --zona-8: #EAB308; /* dorado       · libre */
 
-  /* Un color por tipo de equipo. Son de identidad, no de estado: el mismo equipo
-     tiene el mismo color en Inventario, en la ficha y en la ficha de oficina.
-     Los catorce tipos del catálogo tienen color propio, para que dos equipos
-     distintos no se confundan solo por tener el mismo icono genérico. */
-  --icono-cpu: #2F6BFF;
-  --icono-laptop: #0D8A8A;
-  --icono-monitor: #C87900;
-  --icono-impresora: #C2703D;
-  --icono-router: #35548F;
-  --icono-switch: #5B82BE;
-  --icono-teclado: #178A55;
-  --icono-mouse: #6D5ACF;
-  --icono-tablet: #8A5CF6;
-  --icono-celular: #B5477A;
-  --icono-servidor: #1D7A8C;
-  --icono-ups: #9A6B00;
-  --icono-disco: #55606E;
-  --icono-audio: #7A3FA8;
-  --icono-default: #4D5B70;
+  /* Un color vivo y distinguible por tipo de equipo. */
+  --icono-cpu: #2563EB;
+  --icono-laptop: #0891B2;
+  --icono-monitor: #D97706;
+  --icono-impresora: #EA580C;
+  --icono-router: #0284C7;
+  --icono-switch: #4F46E5;
+  --icono-teclado: #059669;
+  --icono-mouse: #7C3AED;
+  --icono-tablet: #9333EA;
+  --icono-celular: #DB2777;
+  --icono-servidor: #0D9488;
+  --icono-ups: #CA8A04;
+  --icono-disco: #475569;
+  --icono-audio: #C026D3;
+  --icono-default: #64748B;
+}
+
+[data-tema='oscuro'] {
+  --zona-1: #60A5FA;
+  --zona-2: #FB923C;
+  --zona-3: #34D399;
+  --zona-4: #A78BFA;
+  --zona-5: #22D3EE;
+  --zona-6: #F472B6;
+  --zona-7: #818CF8;
+  --zona-8: #FACC15;
+
+  --icono-cpu: #60A5FA;
+  --icono-laptop: #22D3EE;
+  --icono-monitor: #FBBF24;
+  --icono-impresora: #FB923C;
+  --icono-router: #38BDF8;
+  --icono-switch: #818CF8;
+  --icono-teclado: #34D399;
+  --icono-mouse: #A78BFA;
+  --icono-tablet: #C084FC;
+  --icono-celular: #F472B6;
+  --icono-servidor: #2DD4BF;
+  --icono-ups: #FACC15;
+  --icono-disco: #94A3B8;
+  --icono-audio: #E879F9;
+  --icono-default: #94A3B8;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -385,47 +448,56 @@ a.portal-boton-ayuda:active {
   --color-sla-warning: var(--t-advertencia);
   --color-sla-critical: var(--t-error);
 
-  /* Gráficos */
-  --color-chart-real: #2F6BFF;
-  --color-chart-ai: #0D8A8A;
-  --color-chart-ok: #178A55;
-  --color-chart-warn: #C87900;
-  --color-chart-critical: #C43D4B;
-  --color-chart-neutral: var(--t-texto-2);
+  /* Gráficos (paleta corporativa bien diferenciada) */
+  --color-chart-real: var(--t-accion);
+  --color-chart-ai: var(--t-ai);
+  --color-chart-ok: var(--t-exito);
+  --color-chart-warn: var(--t-advertencia);
+  --color-chart-critical: var(--t-error);
+  --color-chart-purple: #4338CA;
+  --color-chart-neutral: #475569;
   --color-chart-grid: var(--t-borde);
 
-  /* Radios, sombras, movimiento */
+  /* Radios contenidos (ERP / Carbon) */
+  --radius-badge: 4px;
   --radius-control: 6px;
   --radius-panel: 8px;
 
+  /* Sombras mínimas */
   --shadow-tarjeta: var(--sombra-tarjeta);
-  --shadow-panel: var(--sombra-md);
+  --shadow-panel: var(--sombra-sm);
   --shadow-popover: var(--sombra-md);
   --shadow-dialogo: var(--sombra-lg);
   --shadow-float: var(--sombra-md);
   --shadow-nav: var(--sombra-nav);
 
-  --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
-  --font-heading: 'Atkinson Hyperlegible', system-ui, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Mono', monospace;
+  /* Tipografía y jerarquía de pesos */
+  --font-sans: 'Atkinson Hyperlegible', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Atkinson Hyperlegible', system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', monospace;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
 
   --text-2xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
-  --text-lg: 1.25rem;
-  --text-xl: 1.5rem;
-  --text-2xl: 1.875rem;
-  --text-3xl: 2.25rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.125rem;
 
-  --transition-ui: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-ui-slow: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-ui: 140ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-ui-slow: 180ms cubic-bezier(0.2, 0, 0, 1);
 
   --spacing-control: 40px;
   --spacing-control-touch: 48px;
 }
 
 /* ═══════════════════════════════════════════════════════════
- * 3. Estilos base
+ * 4. Estilos base y utilidades tipográficas
  * ═══════════════════════════════════════════════════════════ */
 
 @layer base {
@@ -443,6 +515,7 @@ a.portal-boton-ayuda:active {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-weight: var(--font-weight-regular);
     font-size: var(--text-sm);
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -451,20 +524,30 @@ a.portal-boton-ayuda:active {
 
   h1, h2, h3, h4 {
     font-family: var(--font-heading);
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
+    letter-spacing: -0.015em;
     margin: 0;
   }
 
   .titulo-pagina {
     font-family: var(--font-heading);
     font-size: var(--text-xl);
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
     line-height: 1.25;
-    letter-spacing: 0.01em;
+    letter-spacing: -0.015em;
   }
 
   .texto-operativo {
     font-size: var(--text-sm);
+  }
+
+  /* Cifras y datos tabulares alineados verticalmente */
+  .cifra,
+  .tabular-nums,
+  [data-cifra],
+  table td,
+  table th {
+    font-variant-numeric: tabular-nums;
   }
 
   :focus-visible {
@@ -489,7 +572,7 @@ a.portal-boton-ayuda:active {
 
   .sin-barra::-webkit-scrollbar-thumb {
     background-color: var(--color-border-fuerte);
-    border-radius: 4px;
+    border-radius: var(--radius-badge);
   }
 
   .sin-barra::-webkit-scrollbar-track {
@@ -503,16 +586,7 @@ a.portal-boton-ayuda:active {
     con el pulgar del tamaño de la parte visible— para poder arrastrar hacia las
     columnas de la derecha. Es el patrón que usa toda la aplicación.
 
-    El problema: por encima de él seguía apareciendo la barra del navegador, y en
-    el inventario se veían **dos barras para lo mismo**: una gris con flechitas y
-    otra azul debajo. En el inventario la tabla tiene muchas columnas y se desborda
-    siempre; en las tablas cortas el desborde no llega y solo se ve una.
-
-    Aquí no se esconde el tirador propio —que es el que está diseñado para esto—,
-    sino el que estorba por duplicar el mismo mando dos veces.
-
-    La rueda y el trackpad siguen desplazando el elemento: `scrollbar-width: none`
-    oculta el dibujo, no el desplazamiento.
+    Aquí no se esconde el tirador propio, sino la barra duplicada del navegador.
   */
   .barra-oculta {
     scrollbar-width: none;
@@ -548,8 +622,9 @@ a.portal-boton-ayuda:active {
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-panel);
-    box-shadow: var(--shadow-panel);
+    box-shadow: var(--shadow-tarjeta);
     position: relative;
+    overflow: hidden;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -562,17 +637,112 @@ a.portal-boton-ayuda:active {
   }
 }
 
+/* Cuadros de datos (Panel y ChartCard): encabezado limpio con esquinas redondeadas */
+.panel,
+.chart-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+}
+
+.panel > header,
+.chart-card > header {
+  min-height: 4.5rem;
+  align-items: center;
+  background-color: #EFF6FF;
+  border-left: 0;
+  border-bottom: 1px solid #BFDBFE;
+  border-top-left-radius: calc(var(--radius-panel) - 1px);
+  border-top-right-radius: calc(var(--radius-panel) - 1px);
+  color: #0F172A;
+}
+
+.panel > header h1,
+.panel > header h2,
+.panel > header h3,
+.chart-card > header h2,
+.chart-card > header h3 {
+  color: #0F172A;
+}
+
+.panel > header p,
+.chart-card > header p {
+  color: #334155;
+}
+
+/* Variantes claras */
+.panel.panel-tema-cian, .chart-card.panel-tema-cian { --panel-acento: #0891B2; }
+.panel-tema-cian > header { background-color: #ECFEFF; border-bottom-color: #A5F3FC; }
+
+.panel.panel-tema-esmeralda, .chart-card.panel-tema-esmeralda { --panel-acento: #059669; }
+.panel-tema-esmeralda > header { background-color: #ECFDF5; border-bottom-color: #A7F3D0; }
+
+.panel.panel-tema-violeta, .chart-card.panel-tema-violeta { --panel-acento: #7C3AED; }
+.panel-tema-violeta > header { background-color: #F5F3FF; border-bottom-color: #DDD6FE; }
+
+.panel.panel-tema-ambar, .chart-card.panel-tema-ambar { --panel-acento: #D97706; }
+.panel-tema-ambar > header { background-color: #FFFBEB; border-bottom-color: #FDE68A; }
+
+.panel.panel-tema-rojo, .chart-card.panel-tema-rojo { --panel-acento: #DC2626; }
+.panel-tema-rojo > header { background-color: #FEF2F2; border-bottom-color: #FECACA; }
+
+.panel.panel-tema-pizarra, .chart-card.panel-tema-pizarra { --panel-acento: #475569; }
+.panel-tema-pizarra > header { background-color: #F1F5F9; border-bottom-color: #CBD5E1; }
+
+/* Variantes oscuras */
+[data-tema='oscuro'] .panel,
+[data-tema='oscuro'] .chart-card {
+  --panel-acento: #3B82F6;
+}
+
+[data-tema='oscuro'] .panel > header,
+[data-tema='oscuro'] .chart-card > header {
+  background-color: #12274A;
+  border-bottom-color: #1E3A6E;
+  color: #F8FAFC;
+}
+
+[data-tema='oscuro'] .panel > header h1,
+[data-tema='oscuro'] .panel > header h2,
+[data-tema='oscuro'] .panel > header h3,
+[data-tema='oscuro'] .chart-card > header h2,
+[data-tema='oscuro'] .chart-card > header h3 {
+  color: #F8FAFC;
+}
+
+[data-tema='oscuro'] .panel > header p,
+[data-tema='oscuro'] .chart-card > header p {
+  color: #CBD5E1;
+}
+
+[data-tema='oscuro'] .panel.panel-tema-cian, [data-tema='oscuro'] .chart-card.panel-tema-cian { --panel-acento: #22D3EE; }
+[data-tema='oscuro'] .panel-tema-cian > header { background-color: #0D2D3A; border-bottom-color: #164E63; }
+
+[data-tema='oscuro'] .panel.panel-tema-esmeralda, [data-tema='oscuro'] .chart-card.panel-tema-esmeralda { --panel-acento: #34D399; }
+[data-tema='oscuro'] .panel-tema-esmeralda > header { background-color: #0B2A21; border-bottom-color: #14533E; }
+
+[data-tema='oscuro'] .panel.panel-tema-violeta, [data-tema='oscuro'] .chart-card.panel-tema-violeta { --panel-acento: #A78BFA; }
+[data-tema='oscuro'] .panel-tema-violeta > header { background-color: #211842; border-bottom-color: #4C1D95; }
+
+[data-tema='oscuro'] .panel.panel-tema-ambar, [data-tema='oscuro'] .chart-card.panel-tema-ambar { --panel-acento: #FBBF24; }
+[data-tema='oscuro'] .panel-tema-ambar > header { background-color: #332008; border-bottom-color: #6B4411; }
+
+[data-tema='oscuro'] .panel.panel-tema-rojo, [data-tema='oscuro'] .chart-card.panel-tema-rojo { --panel-acento: #F87171; }
+[data-tema='oscuro'] .panel-tema-rojo > header { background-color: #361217; border-bottom-color: #6B212A; }
+
+[data-tema='oscuro'] .panel.panel-tema-pizarra, [data-tema='oscuro'] .chart-card.panel-tema-pizarra { --panel-acento: #94A3B8; }
+[data-tema='oscuro'] .panel-tema-pizarra > header { background-color: #182234; border-bottom-color: #334155; }
+
 @media (hover: hover) {
   :where(button:not(:disabled), a[href], [role='button'], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)):hover {
-    outline: 2px solid var(--borde-seleccion);
-    outline-offset: 2px;
-  }
-  .panel:hover:not(:has(button:hover, a:hover, input:hover, select:hover, textarea:hover)) {
     outline: 1px solid var(--borde-seleccion);
     outline-offset: 1px;
   }
+  .panel:hover:not(:has(button:hover, a:hover, input:hover, select:hover, textarea:hover)) {
+    border-color: var(--color-border-fuerte);
+  }
   tbody tr:hover {
-    box-shadow: inset 0 0 0 1px var(--borde-seleccion);
+    background-color: var(--color-surface-2);
   }
 }
 

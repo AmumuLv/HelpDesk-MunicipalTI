@@ -2,7 +2,7 @@ import { ICONOS_DATOS, estadoDatoEquipo } from '../../dominio/datosEquipo'
     /** Ficha editable del inventario OTIC, con disponibilidad de cada dato. */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowLeft, Check, CircleAlert, Copy, Pencil, Save, Trash2, Layers, UserRound } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowUpRight, Building2, Calendar, Check, CheckCircle2, ChevronDown, CircleAlert, Clock, Copy, HelpCircle, Layers, MinusCircle, Pencil, Save, Sparkles, Trash2, UserRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
@@ -10,12 +10,21 @@ import { api } from '../../api/cliente'
 import { useActivo, useCatalogoEquipos, useConjuntos, useEsquemaEquipo, useOficinas, useUsuarios, useZonas } from '../../api/hooks'
 import { HistorialConjunto } from '../../componentes/dominio/HistorialConjunto'
 import { DisponibilidadConjuntos } from '../../componentes/dominio/DisponibilidadConjuntos'
+import { AvatarTecnico } from '../../componentes/dominio/AvatarTecnico'
+import { CampoTecnicoSugerido } from '../../componentes/dominio/CampoTecnicoSugerido'
+import {
+  SelectorEstadoEquipoRico,
+  SelectorOficinaRico,
+  SelectorPropiedadRico,
+  SelectorResponsableRico,
+  SelectorTipoEquipoRico,
+} from '../../componentes/dominio/FiltrosRicos'
 import type { ActivoDetalle, CuerpoActivoActualizar } from '../../api/tipos'
 import { CompletitudBadge, DisponibilidadBadge } from '../../componentes/dominio/Badge'
 import { AdvancedSection } from '../../componentes/dominio/AdvancedSection'
 import { Button } from '../../componentes/base/Button'
 import { Input, Select, Textarea } from '../../componentes/base/Campo'
-import { ConfirmDialog } from '../../componentes/base/Sobreposiciones'
+import { ConfirmDialog, PopoverSimple } from '../../componentes/base/Sobreposiciones'
 import { ErrorState, Nota, PageHeader, Panel, PantallaFormulario, SkeletonPanel } from '../../componentes/base/Estructura'
 import { fechaCorta } from '../../dominio/formato'
 import { useAvisos } from '../../estado/useAvisos'
@@ -381,11 +390,12 @@ export function FichaEquipo() {
     un enlace.
   */
   const bloqueTickets = ticketsEquipo.isLoading ? (
-    <p className="text-sm text-muted-foreground">Buscando los tickets de este equipo…</p>
+    <p className="text-xs text-muted-foreground">Buscando los tickets de este equipo…</p>
   ) : !conteo?.total ? (
-    <p className="text-sm text-muted-foreground">
-      Este equipo no tiene ningún ticket, que es lo normal: la mayor parte del inventario nunca ha generado uno.
-    </p>
+    <div className="flex items-center gap-2 rounded-[var(--radius-control)] border border-emerald-500/25 bg-emerald-500/8 px-3 py-2 text-xs font-medium text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-950/40 dark:text-emerald-300">
+      <CheckCircle2 size={14} className="shrink-0" aria-hidden />
+      <span>Sin tickets registrados en este equipo.</span>
+    </div>
   ) : (
     <div className="flex flex-col gap-2">
       {conteo.abiertos ? (
@@ -438,42 +448,6 @@ export function FichaEquipo() {
     () => new Map((zonas.data?.items ?? []).map((zona) => [zona.id, zona])),
     [zonas.data],
   )
-
-  const oficinasAgrupadas = useMemo(() => {
-    const grupos = new Map<string, { etiqueta: string; color?: string; opciones: { valor: string; etiqueta: string }[] }>()
-    grupos.set('', { etiqueta: 'Sin zona', opciones: [] })
-    for (const oficina of oficinas.data?.items ?? []) {
-      const zona = zonasPorId.get(oficina.zona_id)
-      const clave = zona?.id ?? ''
-      if (!grupos.has(clave)) {
-        grupos.set(clave, {
-          etiqueta: zona?.nombre || 'Sin zona',
-          color: zona?.color_indice ? `var(--zona-${zona.color_indice})` : undefined,
-          opciones: [],
-        })
-      }
-      grupos.get(clave)!.opciones.push({ valor: oficina.id, etiqueta: oficina.nombre })
-    }
-    for (const grupo of grupos.values()) {
-      grupo.opciones.sort((a, b) => a.etiqueta.localeCompare(b.etiqueta, 'es'))
-    }
-    return [...grupos.values()].filter((grupo) => grupo.opciones.length)
-  }, [oficinas.data, zonasPorId])
-
-  const opcionesOficinas = useMemo(() => {
-    if (!formulario.oficina_id || oficinasAgrupadas.some((g) => g.opciones.some((o) => o.valor === formulario.oficina_id))) {
-      return oficinasAgrupadas
-    }
-    const zona = zonasPorId.get(datos?.zona_id ?? '')
-    return [
-      ...oficinasAgrupadas,
-      {
-        etiqueta: zona?.nombre || 'Oficina actual',
-        color: zona?.color_indice ? `var(--zona-${zona.color_indice})` : undefined,
-        opciones: [{ valor: formulario.oficina_id, etiqueta: datos?.oficina_nombre || 'Oficina actual' }],
-      },
-    ]
-  }, [oficinasAgrupadas, zonasPorId, formulario.oficina_id, datos])
 
   /*
     La pastilla de zona sigue a la **oficina elegida**, no a la que está
@@ -541,11 +515,11 @@ export function FichaEquipo() {
         metricas={[
           { etiqueta: 'Tipo', valor: datos.tipo },
           { etiqueta: 'Estado', valor: <DisponibilidadBadge estado={datos.estado} /> },
-          { etiqueta: 'Completitud', valor: <CompletitudBadge porcentaje={datos.completitud} faltantes={datos.faltantes} /> },
+          { etiqueta: 'Totalidad', valor: <CompletitudBadge porcentaje={datos.completitud} faltantes={datos.faltantes} /> },
           { etiqueta: 'Responsable', valor: datos.responsable_id && sesion.puede('usuarios.ver') ? <Link to={`/panel/usuarios/${datos.responsable_id}`} className="text-info-strong hover:underline">{datos.responsable_nombre || 'Ver responsable'}</Link> : datos.responsable_nombre || 'Uso común' },
         ]}
       />
-      <BarraProgreso etiqueta="Completitud del inventario" valor={datos.completitud} />
+      <BarraProgreso etiqueta="Totalidad del inventario" valor={datos.completitud} />
       <DisponibilidadConjuntos equipoActualId={datos.id} oficinaId={formulario.oficina_id || datos.oficina_id} conjuntoId={formulario.conjunto_id || undefined} />
 
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -587,62 +561,118 @@ export function FichaEquipo() {
                   </span>
                 </p>
               ) : null}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Select etiqueta="Tipo de equipo" requerido value={formulario.tipo} disabled={guardando}
-                  onChange={(evento) => cambiar('tipo', evento.target.value)}
-                  opciones={opcionesConActual(catalogos.data?.tipos_dispositivo ?? [], formulario.tipo)} />
-                {/*
-                  La zona va debajo de su propio selector, no suelta en una celda
-                  de la retícula. Antes ocupaba la casilla de al lado del tipo de
-                  equipo y dejaba un hueco debajo del selector: la fila quedaba
-                  desalineada y la zona, que es parte de la ubicación, parecía un
-                  dato suelto sin dueño. Aquí acompaña a la oficina, que es de
-                  donde se deduce.
-                */}
-                <Select etiqueta="Oficina y zona" requerido value={formulario.oficina_id} disabled={guardando}
-                  onChange={(evento) => cambiar('oficina_id', evento.target.value)} grupos={opcionesOficinas}
-                  ayuda={<span className="flex flex-wrap items-center gap-1.5">Zona:<ZonaBadge id={zonaElegida?.id} nombre={zonaElegida?.nombre} /></span>} />
-                <Select etiqueta="Responsable" value={formulario.responsable_id} disabled={guardando || usuarios.isLoading}
-                  onChange={(evento) => cambiar('responsable_id', evento.target.value)} placeholder="Sin responsable"
-                  ayuda={usuarios.isError ? 'No se pudo cargar el directorio de responsables.' : 'Personas activas de la oficina seleccionada.'}
-                  opciones={responsables} />
-                {/*
-                  El conjunto, que antes no se podía cambiar desde aquí. Va junto a
-                  la oficina porque es de donde sale: solo se ofrecen los conjuntos
-                  de esa oficina, cada uno con su número de equipos, que es lo que
-                  hace falta para saber cuál es el de esta computadora.
-                */}
-                <Select
-                  etiqueta="Conjunto"
-                  value={formulario.conjunto_id}
-                  disabled={guardando || !formulario.oficina_id || !/^(cpu|monitor|teclado|mouse|computadora|pc)$/i.test(formulario.tipo)}
-                  onChange={(evento) => cambiar('conjunto_id', evento.target.value)}
-                  placeholder="Sin conjunto"
-                  opciones={(conjuntos.data?.items ?? []).map((conjunto) => ({
-                    valor: conjunto.id,
-                    etiqueta: `${conjunto.nombre} · ${conjunto.total_activos} ${conjunto.total_activos === 1 ? 'equipo' : 'equipos'}`,
-                  }))}
-                  ayuda={
-                    !formulario.oficina_id
-                      ? 'Elige antes la oficina: los conjuntos son de una oficina.'
-                      : conjuntos.isError
-                        ? 'No se pudieron cargar los conjuntos de esta oficina.'
-                        : conjuntos.data?.items.length
-                          ? `${conjuntos.data.items.length} conjuntos en esta oficina.`
-                          : 'Esta oficina todavía no tiene conjuntos.'
-                  }
-                />
-                {camposVisibles.filter(({ campo }) => campo !== 'observaciones').map(({ campo, etiqueta, maximo }) => (
-                  campo === 'estado' || campo === 'propiedad' ? (
-                    <Select key={campo} etiqueta={etiqueta} value={formulario[campo]} disabled={guardando}
-                      onChange={(evento) => cambiar(campo, evento.target.value)} placeholder="Sin definir"
-                      opciones={opcionesConActual(campo === 'estado' ? catalogos.data?.estados_activo ?? [] : catalogos.data?.propiedades ?? [], formulario[campo])} />
-                  ) : (
-                    <Input key={campo} etiqueta={etiqueta} value={formulario[campo]} maxLength={maximo} disabled={guardando}
-                      acciones={campo === 'direccion_ip' && formulario.tipo.toLocaleLowerCase('es') === 'impresora' ? <Button tamano="sm" disabled={guardando} onClick={() => cambiar('direccion_ip', 'Cable USB')}>Cable USB</Button> : undefined}
-                      onChange={(evento) => cambiar(campo, evento.target.value)} />
-                  )
-                ))}
+              <div className="space-y-5">
+                {/* Bloque 1: Ubicación y asignación */}
+                <div className="space-y-3 rounded-[var(--radius-control)] border border-border bg-surface-2/40 p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Ubicación y asignación
+                  </p>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <SelectorTipoEquipoRico
+                      etiqueta="Tipo de equipo *"
+                      valor={formulario.tipo}
+                      disabled={guardando}
+                      opciones={opcionesConActual(catalogos.data?.tipos_dispositivo ?? [], formulario.tipo)}
+                      alCambiar={(valor) => cambiar('tipo', valor)}
+                    />
+                    <div className="space-y-1.5">
+                      <SelectorOficinaRico
+                        etiqueta="Oficina y zona *"
+                        valor={formulario.oficina_id}
+                        oficinas={oficinas.data?.items ?? []}
+                        zonas={zonas.data?.items ?? []}
+                        placeholder="Seleccionar oficina"
+                        alCambiar={(valor) => cambiar('oficina_id', valor)}
+                      />
+                      <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        Zona: <ZonaBadge id={zonaElegida?.id} nombre={zonaElegida?.nombre} />
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      <SelectorResponsableRico
+                        etiqueta="Responsable"
+                        valor={formulario.responsable_id}
+                        disabled={guardando || usuarios.isLoading}
+                        personas={(usuarios.data?.items ?? [])
+                          .filter((u) => u.activo || u.id === formulario.responsable_id)
+                          .map((u) => ({
+                            id: u.id,
+                            nombre: u.nombre,
+                            tiene_foto: Boolean((u as { tiene_foto?: boolean }).tiene_foto),
+                          }))}
+                        alCambiar={(valor) => cambiar('responsable_id', valor)}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        {usuarios.isError ? 'No se pudo cargar el directorio de responsables.' : 'Personas activas de la oficina seleccionada.'}
+                      </p>
+                    </div>
+                    <Select
+                      etiqueta="Conjunto"
+                      value={formulario.conjunto_id}
+                      disabled={guardando || !formulario.oficina_id || !/^(cpu|monitor|teclado|mouse|computadora|pc)$/i.test(formulario.tipo)}
+                      onChange={(evento) => cambiar('conjunto_id', evento.target.value)}
+                      placeholder="Sin conjunto"
+                      opciones={(conjuntos.data?.items ?? []).map((conjunto) => ({
+                        valor: conjunto.id,
+                        etiqueta: `${conjunto.nombre} · ${conjunto.total_activos} ${conjunto.total_activos === 1 ? 'equipo' : 'equipos'}`,
+                      }))}
+                      ayuda={
+                        !formulario.oficina_id
+                          ? 'Elige antes la oficina: los conjuntos son de una oficina.'
+                          : conjuntos.isError
+                            ? 'No se pudieron cargar los conjuntos de esta oficina.'
+                            : conjuntos.data?.items.length
+                              ? `${conjuntos.data.items.length} conjuntos en esta oficina.`
+                              : 'Esta oficina todavía no tiene conjuntos.'
+                      }
+                    />
+                  </div>
+                </div>
+
+                {/* Bloque 2: Identificación y características (con sugerencias por tipo de equipo) */}
+                <div className="space-y-3 rounded-[var(--radius-control)] border border-border bg-surface-2/40 p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Identificación y características
+                  </p>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {camposVisibles.filter(({ campo }) => campo !== 'observaciones').map(({ campo, etiqueta, maximo }) => (
+                      campo === 'estado' ? (
+                        <SelectorEstadoEquipoRico
+                          key={campo}
+                          etiqueta={etiqueta}
+                          valor={formulario.estado}
+                          disabled={guardando}
+                          opciones={opcionesConActual(catalogos.data?.estados_activo ?? [], formulario.estado)}
+                          alCambiar={(valor) => cambiar('estado', valor)}
+                        />
+                      ) : campo === 'propiedad' ? (
+                        <SelectorPropiedadRico
+                          key={campo}
+                          etiqueta={etiqueta}
+                          valor={formulario.propiedad}
+                          disabled={guardando}
+                          opciones={opcionesConActual(catalogos.data?.propiedades ?? [], formulario.propiedad)}
+                          alCambiar={(valor) => cambiar('propiedad', valor)}
+                        />
+                      ) : ['marca', 'modelo', 'procesador', 'memoria_ram', 'almacenamiento', 'tamano_pantalla'].includes(campo) ? (
+                        <CampoTecnicoSugerido
+                          key={`${formulario.tipo}-${campo}`}
+                          campo={campo}
+                          etiqueta={etiqueta}
+                          tipo={formulario.tipo}
+                          marca={campo === 'modelo' ? (formulario.marca || null) : null}
+                          valor={formulario[campo]}
+                          disabled={guardando}
+                          alCambiar={(valor) => cambiar(campo, valor)}
+                        />
+                      ) : (
+                        <Input key={campo} etiqueta={etiqueta} value={formulario[campo]} maxLength={maximo} disabled={guardando}
+                          acciones={campo === 'direccion_ip' && formulario.tipo.toLocaleLowerCase('es') === 'impresora' ? <Button tamano="sm" disabled={guardando} onClick={() => cambiar('direccion_ip', 'Cable USB')}>Cable USB</Button> : undefined}
+                          onChange={(evento) => cambiar(campo, evento.target.value)} />
+                      )
+                    ))}
+                  </div>
+                </div>
               </div>
               {camposVisibles.some(({ campo }) => campo === 'observaciones') ? (
                 <Textarea etiqueta="Observaciones" value={formulario.observaciones} filas={5} maxLength={4000} disabled={guardando}
@@ -660,7 +690,7 @@ export function FichaEquipo() {
         </Panel>
 
         <div className="flex flex-col gap-4">
-          <Panel titulo="Disponibilidad de los datos" descripcion={editando ? 'No aplica y No disponible se excluyen de la completitud.' : undefined} className="shadow-sm">
+          <Panel titulo="Disponibilidad de los datos" descripcion={editando ? 'No aplica y No disponible se excluyen de la totalidad.' : undefined} className="shadow-sm">
             <ResumenDisponibilidad datos={datos} campos={camposVisibles} />
             {/*
               Aviso de datos repetidos.
@@ -687,17 +717,20 @@ export function FichaEquipo() {
                 const repetido = repetidosPorCampo.get(campo) ?? []
                 return (
                   <li key={campo} className="flex flex-col gap-1.5 border-b border-border pb-3 last:border-0 last:pb-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-2 text-sm font-medium">{IconoCampo ? <IconoCampo size={15} className="shrink-0 text-info-strong" aria-hidden="true" /> : null}{etiqueta}</span>
-                      <div className="flex items-center gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 flex-1 items-center gap-2 text-xs font-medium" title={etiqueta}>
+                        {IconoCampo ? <IconoCampo size={14} className="shrink-0 text-primary" aria-hidden="true" /> : null}
+                        <span className="truncate">{etiqueta}</span>
+                      </span>
+                      <div className="shrink-0">
                         {editando && puedeMarcarCampos ? (
-                          <select aria-label={`Disponibilidad: ${etiqueta}`} value={estado} disabled={marcandoCampo !== null || guardando}
-                            onChange={(evento) => void marcarCampo(campo, evento.target.value)}
-                            className="max-w-full rounded-[var(--radius-control)] border border-input bg-surface px-2 py-1 text-sm disabled:opacity-60">
-                            <option value="pendiente">{registrado ? 'Dato registrado' : 'Pendiente'}</option>
-                            <option value="no_aplica">No aplica</option>
-                            <option value="no_disponible">No disponible</option>
-                          </select>
+                          <SelectorDisponibilidadCampo
+                            etiqueta={etiqueta}
+                            estado={estado}
+                            registrado={registrado}
+                            disabled={marcandoCampo !== null || guardando}
+                            alCambiar={(nuevo) => void marcarCampo(campo, nuevo)}
+                          />
                         ) : <IndicadorDato estado={estadoReal} />}
                       </div>
                     </div>
@@ -717,41 +750,133 @@ export function FichaEquipo() {
           </Panel>
 
           <Panel titulo="Asignación y registro">
-            <div className="mb-4 flex min-w-0 items-center gap-3 border-b border-border pb-4"><span className="rounded-xl bg-info-soft p-2.5 text-info-strong"><Layers size={23} /></span><div className="min-w-0"><p className="text-xs text-muted-foreground">Forma parte de</p><p className="truncate font-semibold" title={datos.conjunto_nombre || undefined}>{datos.conjunto_nombre || 'Equipo independiente'}</p></div></div>
-            <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-              <Dato etiqueta="Número de equipo en el conjunto" valor={datos.numero_equipo ? `N°${datos.numero_equipo}` : 'Sin conjunto'} />
-              <div className="min-w-0"><span className="flex items-center gap-1 text-xs text-muted-foreground"><UserRound size={13} /> A cargo de</span>{datos.responsable_id ? <Link to={`/panel/usuarios/${datos.responsable_id}`} className="font-semibold text-primary-strong hover:underline">{datos.responsable_nombre}</Link> : <span className="font-medium">{datos.oficina_nombre ? 'La oficina · uso compartido' : 'Sin responsable asignado'}</span>}</div>
-              <Dato etiqueta="Uso común" valor={datos.uso_comun ? 'Sí' : 'No'} />
-              <Dato etiqueta="Registrado" valor={fechaCorta(datos.creado_en)} />
-            </dl>
-            <div className="mt-3">{bloqueTickets}</div>
-            {datos.alertas?.some((alerta) => alerta.mensaje) ? (
-              <div className="mt-3 border-t border-border pt-3 text-sm">
-                <p className="font-semibold">Alerta preventiva (reglas)</p>
-                <ul className="mt-1 space-y-1 text-muted-foreground">
-                  {datos.alertas.filter((alerta) => alerta.mensaje).map((alerta, i) => (
-                    <li key={`${alerta.tipo}-${i}`}>{alerta.mensaje}</li>
-                  ))}
-                </ul>
+            <div className="space-y-3">
+              {/* Conjunto */}
+              <div className="flex items-center justify-between gap-2.5 rounded-[var(--radius-control)] border border-border bg-surface-2/60 p-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary-strong">
+                    <Layers size={17} aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Forma parte de</p>
+                    <p className="truncate text-sm font-bold text-foreground" title={datos.conjunto_nombre || undefined}>
+                      {datos.conjunto_nombre || 'Equipo independiente'}
+                    </p>
+                  </div>
+                </div>
+                {datos.numero_equipo ? (
+                  <span className="cifra shrink-0 rounded-full border border-primary-borde bg-primary-soft px-2.5 py-0.5 text-xs font-bold text-primary-strong">
+                    N°{datos.numero_equipo}
+                  </span>
+                ) : null}
               </div>
-            ) : null}
-            {datos.prediccion?.estado ? (
-              <div className="mt-3 border-t border-border pt-3 text-sm">
-                {datos.prediccion.estado === 'validado' && datos.prediccion.probabilidad_estimada != null ? (
-                  <>
-                    <p className="font-semibold">Predicción validada (modelo)</p>
-                    <p>{new Intl.NumberFormat('es-PE', { style: 'percent', maximumFractionDigits: 1 }).format(datos.prediccion.probabilidad_estimada)} de probabilidad de registrar al menos un ticket en los próximos {datos.prediccion.horizonte_dias} días.</p>
-                    <p className="text-muted-foreground">Hasta {fechaCorta(datos.prediccion.hasta)}. {datos.prediccion.aviso}</p>
-                  </>
-                ) : (
-                  <>
-                    <p className="font-semibold">{datos.prediccion.estado === 'datos_insuficientes' ? 'Datos insuficientes para predecir' : 'Predicción sin validar'}</p>
-                    <p className="text-muted-foreground">{datos.prediccion.motivo}</p>
-                  </>
-                )}
+
+              {/* A cargo de */}
+              <div className="flex items-center justify-between gap-2.5 rounded-[var(--radius-control)] border border-border bg-surface-2/60 p-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  {datos.responsable_id ? (
+                    <AvatarTecnico id={datos.responsable_id} nombre={datos.responsable_nombre || 'Usuario'} tamano="sm" />
+                  ) : (
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+                      {datos.oficina_nombre ? <Building2 size={15} aria-hidden /> : <UserRound size={15} aria-hidden />}
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">A cargo de</p>
+                    {datos.responsable_id ? (
+                      <Link
+                        to={`/panel/usuarios/${datos.responsable_id}`}
+                        className="group inline-flex max-w-full items-center gap-1 text-xs font-bold text-primary-strong hover:underline"
+                      >
+                        <span className="truncate">{datos.responsable_nombre}</span>
+                        <ArrowUpRight size={12} className="shrink-0" aria-hidden />
+                      </Link>
+                    ) : (
+                      <p className="truncate text-xs font-semibold text-foreground">
+                        {datos.oficina_nombre ? 'La oficina · uso compartido' : 'Sin responsable asignado'}
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
-            ) : null}
-            <div className="mt-3 flex flex-wrap gap-1 border-t border-border pt-3"><HistorialConjunto equipoId={datos.id} /><HistorialConjunto id={datos.conjunto_id} /></div>
+
+              {/* Uso común + Registrado */}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-[var(--radius-control)] border border-border/70 bg-surface-2/40 px-2.5 py-2">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Uso común</span>
+                  <span className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    datos.uso_comun
+                      ? 'bg-primary-soft text-primary-strong'
+                      : 'bg-muted text-muted-foreground'
+                  }`}>
+                    {datos.uso_comun ? 'Sí · Compartido' : 'No'}
+                  </span>
+                </div>
+                <div className="rounded-[var(--radius-control)] border border-border/70 bg-surface-2/40 px-2.5 py-2">
+                  <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <Calendar size={10} aria-hidden />
+                    <span>Registrado</span>
+                  </span>
+                  <span className="cifra mt-1 block text-xs font-semibold text-foreground">
+                    {fechaCorta(datos.creado_en) || '—'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Tickets del equipo */}
+              <div>{bloqueTickets}</div>
+
+              {/* Alertas preventivas */}
+              {datos.alertas?.some((alerta) => alerta.mensaje) ? (
+                <div className="rounded-[var(--radius-control)] border border-warning-borde bg-warning-soft/70 p-3 text-xs text-warning-strong">
+                  <p className="flex items-center gap-1.5 font-bold">
+                    <AlertTriangle size={13} aria-hidden />
+                    <span>Alerta preventiva</span>
+                  </p>
+                  <ul className="mt-1 space-y-0.5">
+                    {datos.alertas.filter((alerta) => alerta.mensaje).map((alerta, i) => (
+                      <li key={`${alerta.tipo}-${i}`}>{alerta.mensaje}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {/* Predicción IA */}
+              {datos.prediccion?.estado ? (
+                <div className="rounded-[var(--radius-control)] border border-cyan-500/25 bg-cyan-500/6 p-3 text-xs dark:border-cyan-400/25 dark:bg-cyan-950/35">
+                  {datos.prediccion.estado === 'validado' && datos.prediccion.probabilidad_estimada != null ? (
+                    <>
+                      <p className="flex items-center gap-1.5 font-bold text-cyan-700 dark:text-cyan-300">
+                        <Sparkles size={13} aria-hidden />
+                        <span>Predicción IA validada</span>
+                      </p>
+                      <p className="mt-1 text-foreground">
+                        <strong>{new Intl.NumberFormat('es-PE', { style: 'percent', maximumFractionDigits: 1 }).format(datos.prediccion.probabilidad_estimada)}</strong> de probabilidad de registrar un ticket en los próximos {datos.prediccion.horizonte_dias} días.
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        Hasta {fechaCorta(datos.prediccion.hasta)}. {datos.prediccion.aviso}
+                      </p>
+                    </>
+                  ) : (
+                    <div className="flex items-start gap-2">
+                      <Sparkles size={14} className="mt-0.5 shrink-0 text-cyan-600 dark:text-cyan-400" aria-hidden />
+                      <div className="min-w-0">
+                        <p className="font-bold text-foreground">
+                          {datos.prediccion.estado === 'datos_insuficientes' ? 'Datos insuficientes para predecir' : 'Predicción sin validar'}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">{datos.prediccion.motivo}</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : null}
+
+              {/* Accesos a historial */}
+              <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                <HistorialConjunto equipoId={datos.id} />
+                <HistorialConjunto id={datos.conjunto_id} />
+              </div>
+            </div>
           </Panel>
 
           {datos.opciones_avanzadas ? (
@@ -798,11 +923,83 @@ export function FichaEquipo() {
   )
 }
 
-function Dato({ etiqueta, valor, enlace }: { etiqueta: string; valor: string | null | undefined; enlace?: string }) {
+function SelectorDisponibilidadCampo({
+  etiqueta,
+  estado,
+  registrado,
+  disabled,
+  alCambiar,
+}: {
+  etiqueta: string
+  estado: string
+  registrado: boolean
+  disabled?: boolean
+  alCambiar: (valor: string) => void
+}) {
+  const [abierto, setAbierto] = useState(false)
+  const opciones = [
+    {
+      valor: 'pendiente',
+      texto: registrado ? 'Dato registrado' : 'Pendiente',
+      Icono: registrado ? CheckCircle2 : Clock,
+      color: registrado ? '#059669' : '#D97706',
+    },
+    { valor: 'no_aplica', texto: 'No aplica', Icono: MinusCircle, color: '#64748B' },
+    { valor: 'no_disponible', texto: 'No disponible', Icono: HelpCircle, color: '#64748B' },
+  ] as const
+  const actual = opciones.find(o => o.valor === estado) ?? opciones[0]
+  const IconoActual = actual.Icono
+
   return (
-    <div className="min-w-0">
-      <dt className="text-2xs text-muted-foreground uppercase">{etiqueta}</dt>
-      <dd className="whitespace-pre-wrap break-words font-medium">{enlace ? <Link className="text-primary-strong hover:underline" to={enlace}>{valor || '—'}</Link> : valor || '—'}</dd>
-    </div>
+    <PopoverSimple
+      abierto={abierto}
+      alCambiar={setAbierto}
+      ancho="w-44"
+      alineado="end"
+      disparador={
+        <button
+          type="button"
+          aria-label={`Disponibilidad: ${etiqueta}`}
+          disabled={disabled}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-60 ${
+            estado === 'no_aplica' || estado === 'no_disponible'
+              ? 'border-border bg-muted text-muted-foreground hover:border-border-fuerte'
+              : registrado
+                ? 'border-emerald-500/45 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/18 dark:border-emerald-400/45 dark:bg-emerald-500/15 dark:text-emerald-300'
+                : 'border-amber-500/45 bg-amber-500/10 text-amber-700 hover:bg-amber-500/18 dark:border-amber-400/45 dark:bg-amber-500/15 dark:text-amber-300'
+          }`}
+        >
+          <IconoActual size={12} className="shrink-0" aria-hidden />
+          <span>{actual.texto}</span>
+          <ChevronDown size={12} className="shrink-0 opacity-75" aria-hidden />
+        </button>
+      }
+      contenido={
+        <div className="space-y-0.5">
+          {opciones.map(({ valor, texto, Icono, color }) => {
+            const elegido = estado === valor
+            return (
+              <button
+                key={valor}
+                type="button"
+                onClick={() => {
+                  alCambiar(valor)
+                  setAbierto(false)
+                }}
+                className={`flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] px-2.5 py-1.5 text-left text-xs transition-colors ${
+                  elegido ? 'bg-primary-soft font-semibold text-primary-strong' : 'text-foreground hover:bg-muted'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <Icono size={13} className="shrink-0" style={{ color }} aria-hidden />
+                  <span>{texto}</span>
+                </span>
+                {elegido ? <Check size={12} className="shrink-0" aria-hidden /> : null}
+              </button>
+            )
+          })}
+        </div>
+      }
+    />
   )
 }

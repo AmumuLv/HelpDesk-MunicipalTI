@@ -1,25 +1,146 @@
-import { ArrowLeft, ArrowRight, Building2, Check, MessageCircle, Send, ShieldCheck, UserRound, Users } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Check,
+  CheckCircle2,
+  Clock,
+  MessageCircle,
+  Search,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+  Users,
+  X,
+} from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ErrorPeticion } from '../../api/cliente'
-import { claveSolicitud } from '../../api/solicitudes'
+import { useFotoUsuario } from '../../api/fotos'
 import { useAjustesTicket, useCompaneros } from '../../api/hooks'
+import { claveSolicitud } from '../../api/solicitudes'
 import type { CuerpoTicket, TicketCreado } from '../../api/tipos'
 import { Button } from '../../componentes/base/Button'
-import { Select, Textarea } from '../../componentes/base/Campo'
-import { ErrorState, SkeletonPanel } from '../../componentes/base/Estructura'
-import { useSesion } from '../../estado/useSesion'
-import { elementoIcono } from '../../dominio/iconos'
-import { URGENCIAS, type ClaveUrgencia } from '../../dominio/estados'
-import { cn } from '../../lib/cn'
+import { Textarea } from '../../componentes/base/Campo'
+import { Avatar, ErrorState, SkeletonPanel } from '../../componentes/base/Estructura'
 import { IconoTipoEquipo } from '../../componentes/dominio/IconoTipoEquipo'
+import { URGENCIAS, type ClaveUrgencia } from '../../dominio/estados'
+import { elementoIcono } from '../../dominio/iconos'
+import { useSesion } from '../../estado/useSesion'
+import { cn } from '../../lib/cn'
 
 const SOLICITUDES = new Map([
   ['password', 'Necesito que el administrador restablezca mi contraseña. Solicito la revisión del equipo TI.'],
   ['inventario', 'Necesito que el equipo TI revise los equipos que aparecen asignados a mi cuenta.'],
   ['perfil', 'Necesito que el administrador revise mis datos en el padrón de la institución.'],
 ])
+
+const ESTILOS_CATEGORIA = [
+  {
+    icono: 'from-amber-500 to-orange-500 text-white shadow-amber-500/25',
+    glow: 'bg-amber-400/20',
+    bordeHover: 'hover:border-amber-400/80',
+    etiqueta: 'Software',
+    pill: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
+  },
+  {
+    icono: 'from-blue-600 to-indigo-600 text-white shadow-blue-600/25',
+    glow: 'bg-blue-500/20',
+    bordeHover: 'hover:border-blue-400/80',
+    etiqueta: 'Sistemas',
+    pill: 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60',
+  },
+  {
+    icono: 'from-cyan-500 to-teal-600 text-white shadow-cyan-500/25',
+    glow: 'bg-cyan-400/20',
+    bordeHover: 'hover:border-cyan-400/80',
+    etiqueta: 'Archivos',
+    pill: 'bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-950/50 dark:text-cyan-300 dark:border-cyan-800/60',
+  },
+  {
+    icono: 'from-emerald-500 to-green-600 text-white shadow-emerald-500/25',
+    glow: 'bg-emerald-400/20',
+    bordeHover: 'hover:border-emerald-400/80',
+    etiqueta: 'Impresión',
+    pill: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60',
+  },
+  {
+    icono: 'from-violet-600 to-purple-600 text-white shadow-violet-600/25',
+    glow: 'bg-violet-500/20',
+    bordeHover: 'hover:border-violet-400/80',
+    etiqueta: 'Asistencia',
+    pill: 'bg-violet-50 text-violet-800 border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800/60',
+  },
+  {
+    icono: 'from-sky-500 to-blue-600 text-white shadow-sky-500/25',
+    glow: 'bg-sky-400/20',
+    bordeHover: 'hover:border-sky-400/80',
+    etiqueta: 'Conexión',
+    pill: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800/60',
+  },
+  {
+    icono: 'from-rose-500 to-red-600 text-white shadow-rose-500/25',
+    glow: 'bg-rose-500/20',
+    bordeHover: 'hover:border-rose-400/80',
+    etiqueta: 'Hardware',
+    pill: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60',
+  },
+  {
+    icono: 'from-slate-600 to-slate-800 text-white shadow-slate-600/25',
+    glow: 'bg-slate-400/20',
+    bordeHover: 'hover:border-slate-400/80',
+    etiqueta: 'General',
+    pill: 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+  },
+]
+
+function frasesRapidasPara(titulo?: string): string[] {
+  const t = (titulo ?? '').toLowerCase()
+  if (t.includes('impresora')) return ['No imprime ningún documento.', 'Se atascó una hoja en la impresora.', 'No puedo escanear desde mi PC.']
+  if (t.includes('internet') || t.includes('red')) return ['Mi computadora no tiene internet.', 'El internet está demasiado lento.', 'Se desconecta a cada momento.']
+  if (t.includes('huella')) return ['El lector no reconoce mi huella.', 'El lector de huella no enciende.', 'No registra mi asistencia.']
+  if (t.includes('siga') || t.includes('casita') || t.includes('servidor')) return ['No puedo ingresar al sistema.', 'El sistema se queda cargando o colgado.', 'Me aparece un mensaje de error al entrar.']
+  if (t.includes('compartida')) return ['No abre la carpeta compartida de mi oficina.', 'Me pide clave o dice sin acceso a la carpeta.', 'No puedo guardar archivos en la compartida.']
+  if (t.includes('office') || t.includes('programa') || t.includes('formateo')) return ['Necesito instalar o activar Office.', 'Un programa se cierra o no abre.', 'Mi PC está muy lenta y necesita revisión.']
+  if (t.includes('enciende') || t.includes('equipo')) return ['Mi computadora no enciende.', 'La pantalla se queda en negro.', 'Falla el teclado o el mouse.']
+  return ['Necesito ayuda con mi correo o cuenta.', 'Aparece un error en mi pantalla y no puedo continuar.', 'Necesito orientación del equipo de soporte TI.']
+}
+
+const ESTILOS_URGENCIA = [
+  {
+    titulo: 'Sí, puedo continuar',
+    Icono: CheckCircle2,
+    activo: 'border-emerald-500 bg-emerald-50/80 ring-2 ring-emerald-500/20 dark:border-emerald-500 dark:bg-emerald-950/40',
+    iconoActivo: 'bg-emerald-600 text-white',
+    iconoBase: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+  },
+  {
+    titulo: 'Con dificultad',
+    Icono: Clock,
+    activo: 'border-amber-500 bg-amber-50/80 ring-2 ring-amber-500/20 dark:border-amber-500 dark:bg-amber-950/40',
+    iconoActivo: 'bg-amber-500 text-white',
+    iconoBase: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+  },
+  {
+    titulo: 'No puedo trabajar',
+    Icono: AlertTriangle,
+    activo: 'border-rose-500 bg-rose-50/80 ring-2 ring-rose-500/20 dark:border-rose-500 dark:bg-rose-950/40',
+    iconoActivo: 'bg-rose-600 text-white',
+    iconoBase: 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
+  },
+]
+
+type CompaneroConFoto = {
+  id: string
+  nombre: string
+  iniciales?: string
+  cargo?: string | null
+  rol?: string | null
+  tiene_foto?: boolean
+}
 
 export function Reportar() {
   const sesion = useSesion()
@@ -30,7 +151,9 @@ export function Reportar() {
   const companeros = useCompaneros()
   const [paso, setPaso] = useState(1)
   const [tipo, setTipo] = useState('')
+  const [busquedaCategoria, setBusquedaCategoria] = useState('')
   const [descripcion, setDescripcion] = useState('')
+  const [fraseActiva, setFraseActiva] = useState<string | null>(null)
   const [urgencia, setUrgencia] = useState<ClaveUrgencia | null>(null)
   const [reportePara, setReportePara] = useState<'propio' | 'companero' | 'oficina'>('propio')
   const [tipoOficina, setTipoOficina] = useState('')
@@ -41,19 +164,52 @@ export function Reportar() {
   const solicitud = useRef({ firma: '', clave: '' })
   const encabezado = useRef<HTMLHeadingElement>(null)
   const tipos = useMemo(() => ajustes.data?.tipos_problema ?? [], [ajustes.data])
-  const tipoElegido = tipos.find(item => item.clave === tipo)
-  const equiposOficina = useQuery({ queryKey: ['portal-tipos-oficina', sesion.usuario?.id], queryFn: () => api.obtener<{ tipos: string[] }>('/portal/equipos-oficina-tipos'), enabled: reportePara === 'oficina' })
-  const valido = Boolean(tipoElegido && urgencia && descripcion.trim().length >= 10 && descripcion.trim().length <= 3800 && (reportePara !== 'companero' || afectadoId))
+  const indiceElegido = tipos.findIndex((item) => item.clave === tipo)
+  const tipoElegido = indiceElegido >= 0 ? tipos[indiceElegido] : undefined
+  const estiloElegido = ESTILOS_CATEGORIA[(indiceElegido >= 0 ? indiceElegido : 0) % ESTILOS_CATEGORIA.length]
+  const equiposOficina = useQuery({
+    queryKey: ['portal-tipos-oficina', sesion.usuario?.id],
+    queryFn: () => api.obtener<{ tipos: string[] }>('/portal/equipos-oficina-tipos'),
+    enabled: reportePara === 'oficina',
+  })
+  const valido = Boolean(
+    tipoElegido &&
+    urgencia &&
+    descripcion.trim().length >= 10 &&
+    descripcion.trim().length <= 3800 &&
+    (reportePara !== 'companero' || afectadoId),
+  )
 
   useEffect(() => { document.title = 'Pedir ayuda · Mesa de Ayuda' }, [])
   const tipoEnlace = parametros.get('tipo') === 'Correo/cuenta' ? 'Otro' : parametros.get('tipo')
   const motivoSolicitud = parametros.get('solicitud')
   useEffect(() => {
     const borrador = SOLICITUDES.get(motivoSolicitud ?? '')
-    if (borrador) setDescripcion(texto => texto || borrador)
+    if (borrador) setDescripcion((texto) => texto || borrador)
   }, [motivoSolicitud])
-  useEffect(() => { if (tipoEnlace && tipos.some(item => item.clave === tipoEnlace)) { setTipo(tipoEnlace); setPaso(2) } }, [tipoEnlace, tipos])
-  useEffect(() => { encabezado.current?.focus(); window.scrollTo({ top: 0, behavior: 'instant' }) }, [paso])
+  useEffect(() => {
+    if (tipoEnlace && tipos.some((item) => item.clave === tipoEnlace)) {
+      setTipo(tipoEnlace)
+      setPaso(2)
+    }
+  }, [tipoEnlace, tipos])
+  useEffect(() => {
+    encabezado.current?.focus()
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [paso])
+
+  const seleccionarCategoria = (clave: string) => {
+    if (clave !== tipo) {
+      // Si el texto actual provenía solo de una frase rápida anterior, la limpiamos al cambiar de categoría.
+      if (fraseActiva && descripcion.trim() === fraseActiva) {
+        setDescripcion('')
+      }
+      setFraseActiva(null)
+    }
+    setTipo(clave)
+    setError('')
+    setPaso(2)
+  }
 
   const volverCategorias = () => {
     setError('')
@@ -65,10 +221,30 @@ export function Reportar() {
     }
   }
 
+  // Solo permite 1 frase rápida seleccionada a la vez; tocar de nuevo la quita fácilmente.
+  const alternarFrase = (frase: string) => {
+    if (fraseActiva === frase) {
+      setFraseActiva(null)
+      setDescripcion((actual) => actual.replace(frase, '').replace(/\s{2,}/g, ' ').trim())
+      return
+    }
+    setDescripcion((actual) => {
+      const sinAnterior = fraseActiva ? actual.replace(fraseActiva, '').trim() : actual.trim()
+      return sinAnterior ? `${frase} ${sinAnterior}` : frase
+    })
+    setFraseActiva(frase)
+  }
+
+  const limpiarDescripcion = () => {
+    setDescripcion('')
+    setFraseActiva(null)
+  }
+
   const enviar = async () => {
     if (!valido || bloqueo.current) return
     bloqueo.current = true
-    setEnviando(true); setError('')
+    setEnviando(true)
+    setError('')
     let creado: TicketCreado
     try {
       const cuerpo: CuerpoTicket = {
@@ -76,17 +252,21 @@ export function Reportar() {
         descripcion: descripcion.trim(),
         urgencia: urgencia!,
         reporte_para: reportePara,
-        persona: reportePara === 'companero' ? { es_para_mi: false, afectado_id: afectadoId } : { es_para_mi: true, afectado_id: sesion.usuario?.id ?? null },
+        persona: reportePara === 'companero'
+          ? { es_para_mi: false, afectado_id: afectadoId }
+          : { es_para_mi: true, afectado_id: sesion.usuario?.id ?? null },
         ...(reportePara === 'oficina' && tipoOficina ? { activo_no_identificado: tipoOficina } : {}),
         adjuntos: [],
       }
-      creado = await api.crear<TicketCreado>('/tickets', cuerpo, { headers: { 'Idempotency-Key': claveSolicitud(solicitud.current, cuerpo) } })
+      creado = await api.crear<TicketCreado>('/tickets', cuerpo, {
+        headers: { 'Idempotency-Key': claveSolicitud(solicitud.current, cuerpo) },
+      })
     } catch (fallo) {
       setError(fallo instanceof ErrorPeticion ? fallo.message : 'No pudimos enviar tu reporte. Tus datos siguen aquí; puedes volver a intentarlo.')
-      bloqueo.current = false; setEnviando(false)
+      bloqueo.current = false
+      setEnviando(false)
       return
     }
-    // Una recarga de listas fallida nunca debe repetir un ticket ya creado.
     void cache.invalidateQueries({ queryKey: ['tickets'] })
     void cache.invalidateQueries({ queryKey: ['mis-tickets'] })
     navegar(`/mis-tickets/${creado.ticket.id}`, { replace: true, state: { reporteRecibido: true } })
@@ -95,56 +275,555 @@ export function Reportar() {
   if (ajustes.isPending) return <SkeletonPanel filas={4} />
   if (ajustes.isError) return <ErrorState mensaje="No pudimos cargar las opciones de ayuda." alReintentar={() => void ajustes.refetch()} />
 
-  return <div className="mx-auto w-full max-w-3xl">
-    {paso === 2
-      ? <Button variante="fantasma" className="mb-4" disabled={enviando} onClick={volverCategorias} icono={<ArrowLeft size={17} />}>Volver a las categorías</Button>
-      : <Link to="/" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft size={17} />Volver al inicio</Link>}
-    <ol aria-label="Pasos para pedir ayuda" className="mb-6 flex items-center gap-3 text-sm">
-      {['Qué falla', 'Enviar a soporte'].map((texto, indice) => <li key={texto} aria-current={paso === indice + 1 ? 'step' : undefined} className="flex items-center gap-2"><span className={cn('flex size-8 items-center justify-center rounded-full font-bold', paso >= indice + 1 ? 'bg-accion text-primary-foreground' : 'bg-muted text-muted-foreground')}>{paso > indice + 1 ? <Check size={16} /> : indice + 1}</span><span className={paso === indice + 1 ? 'font-bold' : 'text-muted-foreground'}>{texto}</span>{indice === 0 ? <span className="mx-1 h-px w-6 bg-border sm:w-14" /> : null}</li>)}
-    </ol>
-    <h1 ref={encabezado} tabIndex={-1} className="text-2xl font-bold outline-none sm:text-3xl">{paso === 1 ? '¿Con qué necesitas ayuda?' : 'Cuéntanos qué ocurre'}</h1>
-    <p className="mt-2 text-base text-muted-foreground">{paso === 1 ? 'Elige la opción que más se parezca. Si no sabes, elige «Otro problema».' : 'Descríbelo con tus palabras. Soporte se encarga de la parte técnica.'}</p>
+  const frases = frasesRapidasPara(tipoElegido?.titulo)
+  const termino = busquedaCategoria.trim().toLowerCase()
+  const tiposFiltrados = termino
+    ? tipos.filter((item) => `${item.titulo} ${item.descripcion} ${item.clave}`.toLowerCase().includes(termino))
+    : tipos
+  const listaCompaneros = (companeros.data?.items ?? []) as CompaneroConFoto[]
 
-    {paso === 1 ? <>
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" role="group" aria-label="Tipo de problema">
-        {tipos.map((item, indice) => <Button key={item.clave} variante="secundario" data-color={indice % 4} className="portal-opcion-ayuda h-auto min-h-28 justify-start gap-4 rounded-2xl p-5 text-left text-base font-normal shadow-sm hover:border-warning" onClick={() => { setTipo(item.clave); setError(''); setPaso(2) }}>
-          <span className="flex items-center gap-4 whitespace-normal"><span className={cn('flex size-12 shrink-0 items-center justify-center rounded-2xl', ['bg-warning-soft text-warning-strong', 'bg-primary-soft text-primary-strong', 'bg-ai-soft text-ai-strong', 'bg-success-soft text-success-strong'][indice % 4])}>{elementoIcono(item.icono)}</span><span className="min-w-0 flex-1"><span className="block font-bold">{item.clave === 'Otro' ? 'Otro problema' : item.titulo}</span><span className="mt-1 block text-sm text-muted-foreground">{item.descripcion}</span></span><ArrowRight size={17} className="shrink-0 text-muted-foreground" /></span>
-        </Button>)}
+  return (
+    <div className="mx-auto w-full max-w-3xl pb-6">
+      {/* ── Navegación superior + barra de progreso ── */}
+      <div className="mb-4 flex items-center justify-between gap-3">
+        {paso === 2 ? (
+          <button
+            type="button"
+            disabled={enviando}
+            onClick={volverCategorias}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            Cambiar problema
+          </button>
+        ) : (
+          <Link
+            to="/"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            Volver al inicio
+          </Link>
+        )}
+
+        <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-strong">
+          Paso {paso} de 2
+        </span>
       </div>
-      {!tipos.length ? <ErrorState mensaje="No hay opciones de ayuda disponibles." alReintentar={() => void ajustes.refetch()} /> : null}
-    </> : <form className="mt-6 flex flex-col gap-5" onSubmit={evento => { evento.preventDefault(); void enviar() }}>
-      <fieldset disabled={enviando} className="contents">
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3"><span className="flex min-w-0 items-center gap-3 font-semibold"><span className="shrink-0 text-info-strong">{elementoIcono(tipoElegido?.icono || 'message-circle')}</span>{tipoElegido?.titulo}</span><Button tamano="sm" variante="fantasma" onClick={volverCategorias}>Cambiar</Button></div>
-        <section className="rounded-2xl border border-border bg-surface p-5">
-          <h2 className="mb-4 font-semibold">¿Para quién necesitas ayuda?</h2>
-          <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-label="A quién afecta el problema">{[
-              { valor: 'propio', titulo: 'Para mí', detalle: 'Necesito ayuda para trabajar.', Icono: UserRound },
-              { valor: 'companero', titulo: 'Para un compañero', detalle: 'Otra persona necesita ayuda.', Icono: Users },
-              { valor: 'oficina', titulo: 'Para la oficina', detalle: 'Falla algo que compartimos.', Icono: Building2 },
-            ].map(({ Icono, ...opcion }) => <button key={opcion.valor} type="button" aria-label={opcion.titulo} aria-pressed={reportePara === opcion.valor} className={cn('flex min-h-24 items-center gap-3 rounded-xl border p-3 text-left transition-colors', reportePara === opcion.valor ? 'border-accion bg-primary-soft text-primary-strong ring-1 ring-accion' : 'border-border hover:bg-muted')} onClick={() => { setReportePara(opcion.valor as typeof reportePara); setAfectadoId(''); setTipoOficina('') }}><Icono size={26} className="shrink-0" aria-hidden="true" /><span><span className="block text-sm font-semibold">{opcion.titulo}</span><span className="mt-1 block text-xs text-muted-foreground">{opcion.detalle}</span></span></button>)}</div>
-            <p className="text-sm text-muted-foreground">No necesitas saber qué equipo es. Cuéntanos qué pasa y soporte se encarga.</p>
-            {reportePara === 'companero' ? <Select etiqueta="Persona que necesita ayuda" value={afectadoId} placeholder="Elige a la persona" requerido onChange={evento => setAfectadoId(evento.target.value)} opciones={(companeros.data?.items ?? []).map(persona => ({ valor: persona.id, etiqueta: persona.nombre }))} /> : null}
-            {reportePara === 'oficina' ? <div>
-              <p className="mb-3 text-sm text-muted-foreground">¿Qué equipo de la oficina tiene el problema? Si no sabes, continúa con «No lo sé».</p>
-              {equiposOficina.isError ? <ErrorState compacto mensaje="No pudimos cargar los tipos de equipos. Puedes enviar el reporte sin elegir uno." alReintentar={() => void equiposOficina.refetch()} /> : null}
-              {equiposOficina.isPending ? <p role="status" className="mb-2 text-sm text-muted-foreground">Cargando opciones…</p> : null}
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Tipo de equipo de la oficina">{['', ...(equiposOficina.data?.tipos ?? [])].map(nombre => <button type="button" key={nombre} aria-pressed={tipoOficina === nombre} className={cn('flex min-h-24 min-w-0 flex-col items-center justify-center gap-2 rounded-xl border p-3 text-center text-sm font-semibold transition-colors', tipoOficina === nombre ? 'border-accion bg-primary-soft text-primary-strong ring-1 ring-accion' : 'border-border hover:bg-muted')} onClick={() => setTipoOficina(nombre)}><span aria-hidden="true"><IconoTipoEquipo tipo={nombre || undefined} tamano={30} /></span><span className="break-words">{nombre || 'No lo sé'}</span></button>)}</div>
-            </div> : null}
+
+      <div className="mb-6 h-1.5 w-full overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 transition-all duration-300"
+          style={{ width: paso === 1 ? '50%' : '100%' }}
+        />
+      </div>
+
+      <h1 ref={encabezado} tabIndex={-1} className="text-2xl font-extrabold tracking-tight text-foreground outline-none sm:text-3xl">
+        {paso === 1 ? '¿Con qué necesitas ayuda?' : 'Cuéntanos qué ocurre'}
+      </h1>
+      <p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
+        {paso === 1
+          ? 'Elige una tarjeta o escribe una palabra clave para encontrar tu problema al instante.'
+          : 'Puedes elegir una frase rápida o escribirlo con tus propias palabras.'}
+      </p>
+
+      {paso === 1 ? (
+        <div className="mt-5 space-y-5">
+          {/* Buscador instantáneo estilo app moderna */}
+          <div className="relative">
+            <Search size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input
+              type="search"
+              value={busquedaCategoria}
+              onChange={(e) => setBusquedaCategoria(e.target.value)}
+              placeholder="Busca rápido: impresora, internet, SIGA, huella, pantalla…"
+              aria-label="Buscar tipo de problema"
+              className="h-12 w-full rounded-2xl border border-border/80 bg-surface pr-10 pl-11 text-sm text-foreground shadow-xs transition-all placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/15 focus:outline-none"
+            />
+            {busquedaCategoria ? (
+              <button
+                type="button"
+                aria-label="Limpiar búsqueda"
+                onClick={() => setBusquedaCategoria('')}
+                className="absolute top-1/2 right-3 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+              >
+                <X size={15} />
+              </button>
+            ) : null}
           </div>
-        </section>
-        <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6">
-          <Textarea etiqueta="¿Qué está pasando?" requerido filas={4} maxLength={3800} value={descripcion} onChange={evento => setDescripcion(evento.target.value)} placeholder="Por ejemplo: mi computadora se apaga cuando abro un documento. Empezó esta mañana." ayuda="Con una frase clara es suficiente. Mínimo 10 caracteres." />
-          <fieldset className="mt-6"><legend className="mb-3 text-base font-bold">¿Puedes seguir trabajando?</legend><div className="grid gap-2 sm:grid-cols-3">{URGENCIAS.map((opcion, indice) => <label key={opcion.clave} className={cn('flex min-h-24 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition-colors hover:border-warning', urgencia === opcion.clave ? 'border-accion bg-primary-soft ring-1 ring-accion' : 'border-border bg-surface')}><input className="mt-1 size-4 shrink-0 accent-accion" type="radio" name="urgencia" value={opcion.clave} checked={urgencia === opcion.clave} onChange={() => setUrgencia(opcion.clave)} required /><span><span className="block font-bold">{['Sí, puedo continuar', 'Con dificultad', 'No puedo trabajar'][indice]}</span><span className="mt-1 block text-xs text-muted-foreground">{opcion.descripcion}</span></span></label>)}</div></fieldset>
-        </section>
 
-        <p className="flex items-start gap-2 text-sm text-muted-foreground"><MessageCircle size={19} className="mt-0.5 shrink-0 text-info-strong" />Después de enviar podrás escribir, mandar fotos o grabar un audio para soporte.</p>
-      </fieldset>
-      {error ? <div role="alert" className="rounded-xl border border-destructive-borde bg-destructive-soft p-4 text-sm text-destructive-strong">{error}<Link to="/mis-tickets" className="mt-2 block font-semibold underline">Ver mis reportes antes de volver a enviar</Link></div> : null}
-      <div className="rounded-2xl border border-border bg-surface p-3 shadow-panel">
-        <Button type="submit" variante="primario" tamano="tactil" anchoCompleto icono={<Send size={20} />} className="min-h-14 rounded-xl text-base" cargando={enviando} disabled={!valido}>Enviar a soporte</Button>
-        {!valido && !enviando ? <p role="status" className="mt-2 text-center text-xs text-muted-foreground">{descripcion.trim().length < 10 ? 'Escribe al menos 10 caracteres para contar el problema.' : !urgencia ? 'Indica si puedes seguir trabajando.' : 'Elige a la persona que necesita ayuda.'}</p> : <p className="mt-2 flex items-center justify-center gap-1 text-xs text-muted-foreground"><ShieldCheck size={13} />Tu reporte llegará al equipo de soporte TI.</p>}
+          {/* Bento interactivo de incidencias */}
+          {tiposFiltrados.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2" role="group" aria-label="Tipo de problema">
+              {tiposFiltrados.map((item) => {
+                const indiceReal = tipos.findIndex((t) => t.clave === item.clave)
+                const estilo = ESTILOS_CATEGORIA[(indiceReal >= 0 ? indiceReal : 0) % ESTILOS_CATEGORIA.length]
+                return (
+                  <button
+                    key={item.clave}
+                    type="button"
+                    onClick={() => seleccionarCategoria(item.clave)}
+                    className={cn(
+                      'group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-border/80 bg-surface p-5 text-left shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-lg active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                      estilo.bordeHover,
+                    )}
+                  >
+                    {/* Resplandor ambiental sutil en esquina superior derecha */}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'pointer-events-none absolute -top-10 -right-10 size-32 rounded-full opacity-60 blur-2xl transition-opacity duration-300 group-hover:opacity-100',
+                        estilo.glow,
+                      )}
+                    />
+
+                    <div className="relative flex items-start justify-between gap-3">
+                      <span
+                        className={cn(
+                          'flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br shadow-md transition-transform duration-200 group-hover:scale-105',
+                          estilo.icono,
+                        )}
+                        aria-hidden="true"
+                      >
+                        {elementoIcono(item.icono)}
+                      </span>
+                      <span className="rounded-full border border-border/70 bg-surface-2/80 px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                        {estilo.etiqueta}
+                      </span>
+                    </div>
+
+                    <div className="relative mt-4">
+                      <span className="block text-base font-extrabold leading-snug text-foreground group-hover:text-primary-strong">
+                        {item.clave === 'Otro' ? 'Otro problema' : item.titulo}
+                      </span>
+                      <span className="mt-1 block text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
+                        {item.descripcion}
+                      </span>
+                    </div>
+
+                    <div className="relative mt-4 flex items-center justify-between border-t border-border/50 pt-3">
+                      <span className="text-xs font-bold text-primary-strong opacity-85 transition-opacity group-hover:opacity-100">
+                        Elegir esta opción
+                      </span>
+                      <span
+                        className="flex size-7 items-center justify-center rounded-full bg-primary-soft text-primary-strong transition-transform duration-200 group-hover:translate-x-1"
+                        aria-hidden="true"
+                      >
+                        <ArrowRight size={14} />
+                      </span>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center rounded-3xl border border-dashed border-border bg-surface px-6 py-8 text-center">
+              <p className="text-sm font-bold text-foreground">No encontramos «{busquedaCategoria}» en la lista</p>
+              <p className="mt-1 text-xs text-muted-foreground">No te preocupes, puedes reportarlo directo en «Otro problema».</p>
+              <Button
+                className="mt-4"
+                variante="primario"
+                onClick={() => {
+                  const otro = tipos.find((t) => t.clave === 'Otro') ?? tipos[tipos.length - 1]
+                  if (otro) seleccionarCategoria(otro.clave)
+                }}
+              >
+                Continuar con «Otro problema»
+              </Button>
+            </div>
+          )}
+
+          {!tipos.length ? <ErrorState mensaje="No hay opciones de ayuda disponibles." alReintentar={() => void ajustes.refetch()} /> : null}
+        </div>
+      ) : (
+        <form className="mt-6 flex flex-col gap-5" onSubmit={(evento) => { evento.preventDefault(); void enviar() }}>
+          <fieldset disabled={enviando} className="contents">
+            {/* Categoría elegida */}
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-surface px-4 py-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl border', estiloElegido.pill)} aria-hidden="true">
+                  {elementoIcono(tipoElegido?.icono || 'message-circle')}
+                </span>
+                <div className="min-w-0">
+                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Problema elegido</span>
+                  <span className="block truncate text-sm font-bold text-foreground">{tipoElegido?.titulo}</span>
+                </div>
+              </div>
+              <Button tamano="sm" variante="secundario" onClick={volverCategorias}>
+                Cambiar
+              </Button>
+            </div>
+
+            {/* 1. ¿Para quién? */}
+            <section className="rounded-2xl border border-border/80 bg-surface p-5">
+              <h2 className="text-sm font-bold text-foreground sm:text-base">1. ¿Para quién es la ayuda?</h2>
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3" role="group" aria-label="A quién afecta el problema">
+                {[
+                  { valor: 'propio', titulo: 'Para mí', detalle: 'En mi puesto', Icono: UserRound },
+                  { valor: 'companero', titulo: 'Un compañero', detalle: 'Otra persona', Icono: Users },
+                  { valor: 'oficina', titulo: 'La oficina', detalle: 'Equipo compartido', Icono: Building2 },
+                ].map(({ Icono, ...opcion }) => {
+                  const activo = reportePara === opcion.valor
+                  return (
+                    <button
+                      key={opcion.valor}
+                      type="button"
+                      aria-label={opcion.titulo}
+                      aria-pressed={activo}
+                      onClick={() => {
+                        setReportePara(opcion.valor as typeof reportePara)
+                        setAfectadoId('')
+                        setTipoOficina('')
+                      }}
+                      className={cn(
+                        'relative flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all active:scale-[0.99]',
+                        activo
+                          ? 'border-primary bg-primary-soft/70 text-primary-strong ring-2 ring-primary/20'
+                          : 'border-border/80 bg-surface hover:border-primary/40 hover:bg-surface-2/40',
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors',
+                          activo ? 'bg-primary text-white' : 'bg-surface-2 text-muted-foreground',
+                        )}
+                        aria-hidden="true"
+                      >
+                        <Icono size={19} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold text-foreground">{opcion.titulo}</span>
+                        <span className="block text-xs text-muted-foreground">{opcion.detalle}</span>
+                      </span>
+                      {activo ? (
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-white" aria-hidden="true">
+                          <Check size={12} strokeWidth={3} />
+                        </span>
+                      ) : null}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {reportePara === 'companero' ? (
+                <div className="mt-4">
+                  <SelectorCompaneroConFoto
+                    companeros={listaCompaneros}
+                    cargando={companeros.isPending}
+                    valor={afectadoId}
+                    alCambiar={setAfectadoId}
+                  />
+                </div>
+              ) : null}
+
+              {reportePara === 'oficina' ? (
+                <div className="mt-4">
+                  <p className="mb-2.5 text-xs text-muted-foreground">¿Qué equipo falla? Si no sabes, deja «No lo sé».</p>
+                  {equiposOficina.isError ? (
+                    <ErrorState compacto mensaje="No pudimos cargar los tipos de equipos. Puedes continuar sin elegir uno." alReintentar={() => void equiposOficina.refetch()} />
+                  ) : null}
+                  {equiposOficina.isPending ? <p role="status" className="mb-2 text-xs text-muted-foreground">Cargando opciones…</p> : null}
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Tipo de equipo de la oficina">
+                    {['', ...(equiposOficina.data?.tipos ?? [])].map((nombre) => {
+                      const activo = tipoOficina === nombre
+                      return (
+                        <button
+                          type="button"
+                          key={nombre}
+                          aria-pressed={activo}
+                          onClick={() => setTipoOficina(nombre)}
+                          className={cn(
+                            'flex min-h-20 min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-center text-xs font-bold transition-all active:scale-[0.98]',
+                            activo
+                              ? 'border-primary bg-primary-soft/70 text-primary-strong ring-2 ring-primary/20'
+                              : 'border-border/80 hover:border-primary/40 hover:bg-surface-2/40',
+                          )}
+                        >
+                          <span aria-hidden="true"><IconoTipoEquipo tipo={nombre || undefined} tamano={24} /></span>
+                          <span className="break-words">{nombre || 'No lo sé'}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : null}
+            </section>
+
+            {/* 2. Descripción + frase rápida (máximo 1 a la vez, fácil de quitar) */}
+            <section className="rounded-2xl border border-border/80 bg-surface p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-foreground sm:text-base">2. ¿Qué está pasando?</h2>
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-primary-strong">
+                  <Sparkles size={12} aria-hidden="true" />
+                  Elige una frase rápida (opcional)
+                </span>
+              </div>
+
+              <div className="mb-3.5 flex flex-wrap gap-2" role="radiogroup" aria-label="Frases rápidas sugeridas">
+                {frases.map((frase) => {
+                  const activa = fraseActiva === frase
+                  return (
+                    <button
+                      key={frase}
+                      type="button"
+                      role="radio"
+                      aria-checked={activa}
+                      onClick={() => alternarFrase(frase)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95',
+                        activa
+                          ? 'border-primary bg-primary text-white shadow-xs'
+                          : 'border-border bg-surface-2/60 text-foreground hover:border-primary/50 hover:bg-primary-soft/50',
+                      )}
+                    >
+                      {activa ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : null}
+                      <span>{frase}</span>
+                      {activa ? (
+                        <span className="ml-0.5 flex size-4 items-center justify-center rounded-full bg-white/20" aria-hidden="true">
+                          <X size={10} strokeWidth={3} />
+                        </span>
+                      ) : null}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="relative">
+                {descripcion.trim().length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={limpiarDescripcion}
+                    className="absolute top-0 right-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-surface-2 hover:text-destructive-strong"
+                  >
+                    <X size={12} aria-hidden="true" />
+                    Limpiar
+                  </button>
+                ) : null}
+                <Textarea
+                  etiqueta="Detalle del problema"
+                  requerido
+                  filas={3}
+                  maxLength={3800}
+                  value={descripcion}
+                  onChange={(evento) => {
+                    const nuevo = evento.target.value
+                    setDescripcion(nuevo)
+                    if (fraseActiva && !nuevo.includes(fraseActiva)) setFraseActiva(null)
+                  }}
+                  placeholder="Cuéntanos con tus palabras qué ocurrió (ej. «Mi pantalla se quedó en negro desde esta mañana»)."
+                  ayuda={descripcion.trim().length >= 10 ? 'Perfecto, ya es claro para soporte.' : 'Escribe al menos 10 caracteres o elige una frase arriba.'}
+                />
+              </div>
+            </section>
+
+            {/* 3. Semáforo interactivo de urgencia */}
+            <section className="rounded-2xl border border-border/80 bg-surface p-5">
+              <fieldset>
+                <legend className="mb-3 text-sm font-bold text-foreground sm:text-base">3. ¿Puedes seguir trabajando?</legend>
+                <div className="grid gap-2.5 sm:grid-cols-3">
+                  {URGENCIAS.map((opcion, indice) => {
+                    const ui = ESTILOS_URGENCIA[indice] ?? ESTILOS_URGENCIA[0]
+                    const IconoUrg = ui.Icono
+                    const activo = urgencia === opcion.clave
+                    return (
+                      <label
+                        key={opcion.clave}
+                        className={cn(
+                          'relative flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm transition-all active:scale-[0.99]',
+                          activo ? ui.activo : 'border-border/80 bg-surface hover:border-primary/40 hover:bg-surface-2/40',
+                        )}
+                      >
+                        <input
+                          className="sr-only"
+                          type="radio"
+                          name="urgencia"
+                          value={opcion.clave}
+                          checked={activo}
+                          onChange={() => setUrgencia(opcion.clave)}
+                          required
+                        />
+                        <span
+                          className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors', activo ? ui.iconoActivo : ui.iconoBase)}
+                          aria-hidden="true"
+                        >
+                          <IconoUrg size={18} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-bold text-foreground">{ui.titulo}</span>
+                          <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{opcion.descripcion}</span>
+                        </span>
+                      </label>
+                    )
+                  })}
+                </div>
+              </fieldset>
+            </section>
+
+            <p className="flex items-center gap-2 px-1 text-xs text-muted-foreground sm:text-sm">
+              <MessageCircle size={16} className="shrink-0 text-primary-strong" aria-hidden="true" />
+              Después de enviar podrás chatear, mandar fotos o grabar un audio directo al técnico.
+            </p>
+          </fieldset>
+
+          {error ? (
+            <div role="alert" className="rounded-xl border border-destructive-borde bg-destructive-soft p-4 text-sm text-destructive-strong">
+              {error}
+              <Link to="/mis-tickets" className="mt-2 block font-semibold underline">
+                Ver mis reportes antes de volver a enviar
+              </Link>
+            </div>
+          ) : null}
+
+          <div className="sticky bottom-3 z-10 rounded-2xl border border-border/80 bg-surface/95 p-3 shadow-lg backdrop-blur-sm">
+            <Button
+              type="submit"
+              variante="primario"
+              tamano="tactil"
+              anchoCompleto
+              icono={<Send size={19} />}
+              className="min-h-14 rounded-xl text-base font-bold"
+              cargando={enviando}
+              disabled={!valido}
+            >
+              Enviar a soporte
+            </Button>
+            {!valido && !enviando ? (
+              <p role="status" className="mt-2 text-center text-xs text-muted-foreground">
+                {descripcion.trim().length < 10
+                  ? 'Elige una frase rápida o escribe qué ocurre (mínimo 10 caracteres).'
+                  : !urgencia
+                    ? 'Elige si puedes seguir trabajando.'
+                    : 'Elige a la persona que necesita ayuda.'}
+              </p>
+            ) : (
+              <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                <ShieldCheck size={13} aria-hidden="true" />
+                Todo listo · Tu reporte llegará de inmediato al equipo TI
+              </p>
+            )}
+          </div>
+        </form>
+      )}
+    </div>
+  )
+}
+
+function SelectorCompaneroConFoto({
+  companeros,
+  cargando,
+  valor,
+  alCambiar,
+}: {
+  companeros: CompaneroConFoto[]
+  cargando: boolean
+  valor: string
+  alCambiar: (id: string) => void
+}) {
+  const [filtro, setFiltro] = useState('')
+  const elegido = companeros.find((c) => c.id === valor)
+  const filtrados = filtro.trim()
+    ? companeros.filter((c) => `${c.nombre} ${c.cargo ?? ''}`.toLowerCase().includes(filtro.trim().toLowerCase()))
+    : companeros
+
+  return (
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-bold text-foreground">
+          ¿Qué compañero necesita ayuda? <span className="text-destructive">*</span>
+        </span>
+        {elegido ? (
+          <button
+            type="button"
+            onClick={() => alCambiar('')}
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+          >
+            <X size={12} aria-hidden="true" />
+            Cambiar
+          </button>
+        ) : null}
       </div>
-    </form>}
-  </div>
+
+      {cargando ? (
+        <p role="status" className="text-xs text-muted-foreground">Cargando compañeros de tu oficina…</p>
+      ) : companeros.length === 0 ? (
+        <p className="rounded-xl border border-border/80 bg-surface-2/40 px-3.5 py-3 text-xs text-muted-foreground">
+          No hay otros compañeros registrados en tu oficina.
+        </p>
+      ) : elegido ? (
+        <FilaCompanero persona={elegido} seleccionado alElegir={() => alCambiar('')} />
+      ) : (
+        <div className="space-y-2">
+          {companeros.length > 5 ? (
+            <div className="relative">
+              <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <input
+                type="search"
+                value={filtro}
+                onChange={(e) => setFiltro(e.target.value)}
+                placeholder="Buscar compañero por nombre…"
+                className="h-10 w-full rounded-xl border border-border bg-surface pr-3 pl-9 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+              />
+            </div>
+          ) : null}
+
+          <div className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2">
+            {filtrados.map((persona) => (
+              <FilaCompanero
+                key={persona.id}
+                persona={persona}
+                seleccionado={false}
+                alElegir={() => {
+                  alCambiar(persona.id)
+                  setFiltro('')
+                }}
+              />
+            ))}
+            {filtrados.length === 0 ? (
+              <p className="col-span-full py-3 text-center text-xs text-muted-foreground">
+                No se encontró a «{filtro}».
+              </p>
+            ) : null}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function FilaCompanero({
+  persona,
+  seleccionado,
+  alElegir,
+}: {
+  persona: CompaneroConFoto
+  seleccionado: boolean
+  alElegir: () => void
+}) {
+  const foto = useFotoUsuario(persona.id, Boolean(persona.tiene_foto))
+
+  return (
+    <button
+      type="button"
+      onClick={alElegir}
+      className={cn(
+        'flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition-all active:scale-[0.99]',
+        seleccionado
+          ? 'border-primary bg-primary-soft/70 ring-2 ring-primary/20'
+          : 'border-border/80 bg-surface hover:border-primary/45 hover:bg-surface-2/40',
+      )}
+    >
+      <Avatar nombre={persona.nombre} foto={foto} tamano="md" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-bold text-foreground">{persona.nombre}</p>
+        {persona.cargo ? (
+          <p className="truncate text-xs text-muted-foreground">{persona.cargo}</p>
+        ) : null}
+      </div>
+      {seleccionado ? (
+        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-white" aria-hidden="true">
+          <Check size={12} strokeWidth={3} />
+        </span>
+      ) : null}
+    </button>
+  )
 }

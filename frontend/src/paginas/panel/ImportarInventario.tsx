@@ -1,7 +1,26 @@
 import { LimpiarRegistros } from '../../componentes/dominio/LimpiarRegistros'
 /** Importación de inventario: cada hoja representa una zona. */
 
-import { ArrowLeft, CircleAlert, FileSpreadsheet, RotateCcw, TriangleAlert, Upload } from 'lucide-react'
+import {
+  ArrowLeft,
+  Ban,
+  Building2,
+  CheckCircle2,
+  CircleAlert,
+  Clock,
+  Download,
+  FileSpreadsheet,
+  Info,
+  Layers,
+  MapPin,
+  PlusCircle,
+  RefreshCw,
+  RotateCcw,
+  TriangleAlert,
+  Upload,
+  UserPlus,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -9,6 +28,7 @@ import { api } from '../../api/cliente'
 import { useEstadoImportacion } from '../../api/hooks'
 import { Input, Select } from '../../componentes/base/Campo'
 import { Paginacion } from '../../componentes/dominio/DataTable'
+import { IconoTipoEquipo } from '../../componentes/dominio/IconoTipoEquipo'
 import { PiePasos, Stepper } from '../../componentes/base/Stepper'
 import { Button } from '../../componentes/base/Button'
 import { Panel, Nota, EmptyState, PantallaFormulario } from '../../componentes/base/Estructura'
@@ -18,17 +38,13 @@ import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
 
 const PASOS = [
-  { clave: 'archivo', titulo: 'Archivo' },
-  { clave: 'previsualizar', titulo: 'Previsualizar' },
+  { clave: 'archivo', titulo: 'Subir Excel' },
+  { clave: 'previsualizar', titulo: 'Revisar datos' },
   { clave: 'confirmar', titulo: 'Resultado' },
 ]
 
 /**
  * Filas por página en la previsualización.
- *
- * Antes no había paginación: se pintaban 100 y se informaba con «Muestra de 100
- * de 875», sin forma de llegar a las otras 775. Verificar una importación es el
- * motivo de esta pantalla, así que la lista tiene que poder recorrerse entera.
  */
 const POR_PAGINA = 100
 
@@ -40,9 +56,117 @@ const ACCION: Record<string, string> = {
 }
 
 const TONO_ACCION: Record<string, string> = {
-  crear: 'bg-primary-soft text-primary-strong',
-  actualizar: 'bg-muted text-foreground',
-  omitir: 'bg-muted text-muted-foreground',
+  crear: 'border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
+  actualizar: 'border-primary/30 bg-primary/10 text-primary',
+  omitir: 'border-rose-500/30 bg-rose-500/12 text-rose-700 dark:text-rose-300',
+}
+
+/** Traduce los mensajes técnicos del validador a un título claro y una explicación práctica. */
+function explicarMensajeImportacion(texto: string): { titulo: string; detalle?: string } {
+  const mOficina = texto.match(/^Se crear[aá] la oficina '(.+?)' en (.+?)\.?$/i)
+  if (mOficina) {
+    return {
+      titulo: `Oficina nueva detectada: «${mOficina[1]}» en ${mOficina[2]}`,
+      detalle: 'Esta oficina aún no existe en el sistema y se creará automáticamente al aplicar la importación.',
+    }
+  }
+  const mZona = texto.match(/^Se crear[aá] la zona '(.+?)'\.?$/i)
+  if (mZona) {
+    return {
+      titulo: `Zona nueva detectada: «${mZona[1]}»`,
+      detalle: 'Esta zona aún no existe en el sistema y se creará automáticamente al aplicar la importación.',
+    }
+  }
+  if (/varios dispositivos iguales sin identificaci/i.test(texto)) {
+    return {
+      titulo: 'Hay varios equipos idénticos sin forma de diferenciarlos',
+      detalle: 'Tienen el mismo tipo en la misma oficina, pero están vacíos en Nombre, Código patrimonial y MAC. Agrega un dato único en el Excel.',
+    }
+  }
+  if (/c[oó]digo patrimonial est[aá] repetido en el archivo/i.test(texto)) {
+    return {
+      titulo: 'Código patrimonial repetido dentro del Excel',
+      detalle: 'Dos o más filas comparten el mismo código patrimonial. Corrige el código duplicado en el archivo para poder importarlas.',
+    }
+  }
+  const mRedRep = texto.match(/^(direccion_ip|direccion_mac) repetida \(([^)]+)\):\s*(.+?)\.?$/i)
+  if (mRedRep) {
+    const esIp = mRedRep[1].toLowerCase() === 'direccion_ip'
+    return {
+      titulo: `${esIp ? 'Dirección IP' : 'Dirección MAC'} repetida (${mRedRep[2]})`,
+      detalle: `Aparece en más de un equipo (${mRedRep[3]}). ${esIp ? 'Cada equipo debe tener su propia IP o dejarla vacía.' : 'La dirección MAC es única por equipo; corrige el duplicado en el Excel.'}`,
+    }
+  }
+  const mRedUso = texto.match(/^(direccion_ip|direccion_mac) ya pertenece a otro equipo:\s*(.+?)\.?$/i)
+  if (mRedUso) {
+    const esIp = mRedUso[1].toLowerCase() === 'direccion_ip'
+    return {
+      titulo: `${esIp ? 'Dirección IP' : 'Dirección MAC'} ya asignada a otro equipo (${mRedUso[2]})`,
+      detalle: 'Ese valor ya pertenece a otro equipo registrado en el inventario.',
+    }
+  }
+  if (/Sin propiedad indicada/i.test(texto)) {
+    return {
+      titulo: 'Sin propiedad indicada: se registrará como «Propiedad MPC»',
+      detalle: 'Como la columna Propiedad está vacía, se asumirá que el equipo pertenece a la Municipalidad (MPC).',
+    }
+  }
+  if (/no indica 'Tipo de equipo'/i.test(texto)) {
+    return {
+      titulo: 'Sin conjunto asignado: se importará como equipo individual',
+      detalle: 'Esta fila no indica una computadora o conjunto; el equipo se guardará de forma independiente.',
+    }
+  }
+  if (/columna 'Dispositivo' est[aá] vac[ií]a/i.test(texto)) {
+    return {
+      titulo: 'Columna «Dispositivo» vacía: quedará como «Por identificar»',
+      detalle: 'El equipo sí se importará y podrás elegir su tipo exacto luego desde su ficha.',
+    }
+  }
+  const mTipo = texto.match(/^Tipo '(.+?)' no est[aá] en el cat[aá]logo; se crear[aá] como '(.+?)'\.?$/i)
+  if (mTipo) {
+    return {
+      titulo: `Tipo «${mTipo[1]}» no está en el catálogo (se guardará como «${mTipo[2]}»)`,
+      detalle: 'Verifica si hubo un error de escritura en la columna Dispositivo del Excel.',
+    }
+  }
+  const mIp = texto.match(/(?:La IP|Direcci[oó]n IP inv[aá]lida:?) '([^']+)'/i)
+  if (mIp) {
+    return {
+      titulo: `Dirección IP no válida («${mIp[1]}»)`,
+      detalle: 'El equipo sí se importará, pero la IP quedará como dato pendiente hasta corregirla.',
+    }
+  }
+  const mMac = texto.match(/(?:La MAC|Direcci[oó]n MAC inv[aá]lida:?) '([^']+)'/i)
+  if (mMac) {
+    return {
+      titulo: `Dirección MAC no válida («${mMac[1]}»)`,
+      detalle: 'El equipo sí se importará, pero la MAC quedará como dato pendiente hasta corregirla.',
+    }
+  }
+  if (/No se pudo determinar la oficina/i.test(texto)) {
+    return {
+      titulo: 'Falta la oficina (columna «Área» vacía)',
+      detalle: 'Completa el nombre de la oficina en la columna Área del Excel para poder importar esta fila.',
+    }
+  }
+  if (/Dos filas identifican el mismo equipo existente/i.test(texto)) {
+    return {
+      titulo: 'El mismo equipo aparece repetido en dos filas del Excel',
+      detalle: 'Elimina la fila duplicada y deja una sola por equipo.',
+    }
+  }
+  const limpio = texto
+    .replace(/\bdireccion_ip\b/gi, 'Dirección IP')
+    .replace(/\bdireccion_mac\b/gi, 'Dirección MAC')
+    .replace(/\bcodigo_patrimonial\b/gi, 'Código patrimonial')
+    .replace(/\bmemoria_ram\b/gi, 'Memoria RAM')
+    .replace(/\btamano_pantalla\b/gi, 'Tamaño de pantalla')
+    .replace(/\bnombre_equipo\b/gi, 'Nombre del equipo')
+    .replace(/\bcreara\b/g, 'creará')
+    .replace(/\bimportara\b/g, 'importará')
+    .replace(/\besta vacia\b/gi, 'está vacía')
+  return { titulo: limpio }
 }
 
 type Hoja = { nombre_hoja: string; zona_nombre: string; filas: number; oficinas: string[] }
@@ -90,8 +214,8 @@ type Resultado = {
   /** Estructura que la importación creó por el camino. El backend la devuelve y
       no se mostraba en ninguna parte: si el archivo trae una zona que no
       existía, se creaba sin que nadie se enterara. */
-  zonas_creadas?: number
-  oficinas_creadas?: number
+  zonas_creadas?: number | string[]
+  oficinas_creadas?: number | string[]
   conjuntos_creados?: number
   usuarios_creados?: number
 }
@@ -167,21 +291,15 @@ export function ImportarInventario() {
   const tituloResultado = !resultado
     ? ''
     : resultado.errores
-      ? 'La importación terminó con errores'
+      ? resultado.creados + resultado.actualizados > 0
+        ? `Importación completada parcialmente (${numero(resultado.creados + resultado.actualizados)} equipos guardados)`
+        : 'No se pudo importar ningún equipo'
       : resultado.creados === 0 && resultado.actualizados > 0
         ? `Se actualizaron ${numero(resultado.actualizados)} equipos que ya estaban`
         : resultado.actualizados === 0 && resultado.creados > 0
           ? `Se crearon ${numero(resultado.creados)} equipos nuevos`
           : `${numero(resultado.creados + resultado.actualizados)} equipos importados`
 
-  /*
-    La línea de debajo del titular.
-
-    Cuando solo pasa una cosa, el titular ya la dice y repetirla es ruido: se
-    veía «Se actualizaron 875 equipos que ya están» seguido de «875
-    actualizados». Con dos o más grupos de filas sí aporta, porque entonces el
-    titular lleva la suma y la línea el desglose.
-  */
   const detalleResultado = !resultado
     ? ''
     : (() => {
@@ -193,19 +311,30 @@ export function ImportarInventario() {
         return partes.length > 1 ? partes.join(' · ') : ''
       })()
 
-  /* Los errores del backend llegan como lista plana de hasta 200 textos. Con
-     muchos fallos son 200 renglones casi idénticos, que empujan los botones
-     fuera de la pantalla: se agrupan por texto, igual que los avisos. */
+  /* Agrupa los errores de confirmación por causa (separando el prefijo "HOJA, fila N: ")
+     para mostrar tarjetas limpias y explicadas en vez de 56 líneas repetidas. */
   const detalleResultadoAgrupado = useMemo(() => {
-    const cuenta = new Map<string, number>()
-    for (const mensaje of resultado?.detalle ?? []) cuenta.set(mensaje, (cuenta.get(mensaje) ?? 0) + 1)
-    return [...cuenta.entries()]
-      .map(([mensaje, n]) => ({ clave: mensaje, mensaje, n }))
-      .sort((a, b) => b.n - a.n)
+    const mapa = new Map<string, { clave: string; mensaje: string; ubicaciones: string[]; n: number }>()
+    for (const linea of resultado?.detalle ?? []) {
+      const m = linea.match(/^([^,]+,\s*fila\s+\d+):\s*(.+)$/i)
+      const ubicacion = m ? m[1].trim() : null
+      const mensaje = m ? m[2].trim() : linea.trim()
+      const grupo = mapa.get(mensaje) ?? { clave: mensaje, mensaje, ubicaciones: [], n: 0 }
+      grupo.n += 1
+      if (ubicacion) grupo.ubicaciones.push(ubicacion)
+      mapa.set(mensaje, grupo)
+    }
+    return [...mapa.values()].sort((a, b) => b.n - a.n)
   }, [resultado?.detalle])
 
-  const zonasCreadas = resultado?.zonas_creadas ?? 0
-  const oficinasCreadas = resultado?.oficinas_creadas ?? 0
+  const zonasCreadasLista = Array.isArray(resultado?.zonas_creadas) ? resultado.zonas_creadas : []
+  const oficinasCreadasLista = Array.isArray(resultado?.oficinas_creadas) ? resultado.oficinas_creadas : []
+  const zonasCreadas = Array.isArray(resultado?.zonas_creadas)
+    ? resultado.zonas_creadas.length
+    : (resultado?.zonas_creadas ?? 0)
+  const oficinasCreadas = Array.isArray(resultado?.oficinas_creadas)
+    ? resultado.oficinas_creadas.length
+    : (resultado?.oficinas_creadas ?? 0)
 
   /*
     Los casos que **podrían** estar mal, para resaltarlos en la pantalla final.
@@ -663,7 +792,10 @@ export function ImportarInventario() {
       {error ? <Nota tono="peligro" titulo="No se pudo completar la operación"><p role="alert">{error}</p></Nota> : null}
 
       {paso === 'archivo' ? (
-        <Panel titulo="1. Elige el archivo">
+        <Panel
+          titulo="1. Sube tu archivo de inventario"
+          descripcion="Primero analizaremos el archivo en una vista previa; nada se guarda hasta que tú confirmes en el paso 2."
+        >
           <div
             onDragOver={(evento) => evento.preventDefault()}
             onDrop={(evento) => {
@@ -671,11 +803,19 @@ export function ImportarInventario() {
               const soltado = evento.dataTransfer.files?.[0]
               if (soltado) void subir(soltado)
             }}
-            className="flex flex-col items-center gap-3 rounded-[var(--radius-panel)] border-2 border-dashed border-border bg-muted/30 p-8 text-center"
+            className="flex flex-col items-center gap-3 rounded-[var(--radius-panel)] border-2 border-dashed border-primary/35 bg-primary/[0.03] p-8 text-center transition-colors hover:border-primary/60 dark:bg-primary/[0.06]"
           >
-            <FileSpreadsheet size={28} className="text-muted-foreground" aria-hidden="true" />
-            <p className="font-semibold">Arrastra aquí tu archivo o selecciónalo desde tu computadora</p>
-            <p className="text-sm text-muted-foreground">Excel (.xlsx, .xlsm) o CSV</p>
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/12 text-primary">
+              <FileSpreadsheet size={28} aria-hidden="true" />
+            </span>
+            <div className="space-y-1">
+              <p className="text-base font-bold text-foreground">
+                Arrastra aquí tu archivo Excel o selecciónalo desde tu equipo
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Formatos admitidos: <strong>.xlsx</strong>, <strong>.xlsm</strong> o <strong>.csv</strong>
+              </p>
+            </div>
             <input
               ref={archivoRef}
               type="file"
@@ -689,301 +829,465 @@ export function ImportarInventario() {
                 if (elegido) void subir(elegido)
               }}
             />
-            <Button variante="primario" cargando={subiendo} onClick={() => archivoRef.current?.click()} icono={<Upload size={16} aria-hidden="true" />}>
-              Elegir archivo
-            </Button>
-            <Button variante="fantasma" cargando={descargando} onClick={() => void descargarPlantilla()}>
-              Descargar la plantilla oficial
-            </Button>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2.5">
+              <Button
+                variante="primario"
+                cargando={subiendo}
+                onClick={() => archivoRef.current?.click()}
+                icono={<Upload size={16} aria-hidden="true" />}
+              >
+                Elegir archivo
+              </Button>
+              <Button
+                variante="secundario"
+                cargando={descargando}
+                onClick={() => void descargarPlantilla()}
+                icono={<Download size={15} aria-hidden="true" />}
+              >
+                Descargar plantilla oficial
+              </Button>
+            </div>
           </div>
-          {/*
-            Aviso antes de subir, no después.
 
-            Importar **actualiza** los equipos que ya existen: no solo da de alta los
-            que faltan. El riesgo no es inventado —importar el mismo Excel otra vez
-            refresca los 877 equipos—, pero se decide sin decirlo, y en una pantalla
-            donde se está trabajando con esos equipos eso importa.
-          */}
-          <p className="mt-3 text-sm text-muted-foreground">
-            Si el archivo trae equipos que <strong>ya están</strong> en el inventario, se les
-            cambian los datos por los del archivo. Verás cuántos son antes de aplicar.
-          </p>
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-border/70 bg-surface-2/50 p-3">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <MapPin size={14} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 text-xs">
+                <p className="font-semibold text-foreground">Una hoja por zona</p>
+                <p className="mt-0.5 text-muted-foreground">
+                  Cada pestaña del Excel se lee como una zona y la columna <strong>Área</strong> como oficina.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-border/70 bg-surface-2/50 p-3">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Layers size={14} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 text-xs">
+                <p className="font-semibold text-foreground">Estructura de filas</p>
+                <p className="mt-0.5 text-muted-foreground">
+                  Fila 1: título · Fila 2: encabezados · Fila 3 en adelante: equipos.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-border/70 bg-surface-2/50 p-3">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/12 text-amber-700 dark:text-amber-300">
+                <RefreshCw size={14} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 text-xs">
+                <p className="font-semibold text-foreground">Actualiza existentes</p>
+                <p className="mt-0.5 text-muted-foreground">
+                  Los equipos que ya existen se actualizan con el Excel; verás cuántos antes de aplicar.
+                </p>
+              </div>
+            </div>
+          </div>
         </Panel>
       ) : null}
 
-      {/*
-        Historial de importaciones.
-
-        Existía desde el principio —`GET /importacion` y `useEstadoImportacion`— y
-        **nadie lo llamaba**: en el municipio había 29 importaciones guardadas y la
-        pantalla no enseñaba ninguna. Sin esto no hay forma de responder a las dos
-        preguntas que aparecen siempre después de importar: «¿qué se me actualizó la
-        última vez?» y «¿cuándo se subió esto?».
-      */}
       <Panel
         titulo="Importaciones anteriores"
         acciones={sesion.esAdmin ? <LimpiarRegistros ruta={`/importacion${lote ? `?conservar_lote=${encodeURIComponent(lote.lote_id)}` : ''}`} titulo="Limpiar historial" descripcion="Se eliminarán las importaciones anteriores, incluidas sus previsualizaciones. El trabajo abierto y los equipos importados se conservan. Ya no podrás deshacer las importaciones eliminadas." alLimpiar={() => historial.refetch()} /> : null}
-        descripcion="Cada archivo que se ha subido, con lo que creó y lo que actualizó."
+        descripcion="Registro de archivos subidos, con la cantidad de equipos creados y actualizados."
       >
         {historial.isLoading ? (
-          <p className="text-sm text-muted-foreground">Cargando…</p>
+          <p className="text-sm text-muted-foreground">Cargando historial…</p>
         ) : (historial.data?.items.length ?? 0) === 0 ? (
           <p className="text-sm text-muted-foreground">Todavía no se ha importado ningún archivo.</p>
         ) : (
-          <ul className="divide-y divide-border">
-            {historial.data?.items.slice(0, 8).map((lote) => {
-              const nuevos = lote.creados?.length ?? 0
-              const tocados = lote.actualizados?.length ?? 0
-              const parcial = lote.estado === 'confirmado_con_errores'
-              const confirmado = lote.estado === 'confirmado' || parcial
+          <ul className="divide-y divide-border/70">
+            {historial.data?.items.slice(0, 8).map((itemLote) => {
+              const nuevos = itemLote.creados?.length ?? 0
+              const tocados = itemLote.actualizados?.length ?? 0
+              const parcial = itemLote.estado === 'confirmado_con_errores'
+              const confirmado = itemLote.estado === 'confirmado' || parcial
+              const enProceso = itemLote.estado === 'confirmando'
               return (
-                <li key={lote.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
-                  <FileSpreadsheet
-                    size={15}
-                    className={confirmado ? 'shrink-0 text-success-strong' : 'shrink-0 text-muted-foreground'}
-                    aria-hidden="true"
-                  />
-                  <span className="min-w-0 flex-1 truncate font-medium">{lote.nombre_archivo}</span>
-                  <span className={confirmado ? 'text-success-strong' : 'text-muted-foreground'}>
-                    {parcial ? 'con errores' : confirmado ? 'aplicada' : lote.estado === 'confirmando' ? 'en proceso' : 'solo vista previa'}
+                <li key={itemLote.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5 text-sm">
+                  <span className={cn(
+                    'flex size-7 shrink-0 items-center justify-center rounded-lg',
+                    parcial
+                      ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
+                      : confirmado
+                        ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-surface-2 text-muted-foreground',
+                  )}>
+                    <FileSpreadsheet size={15} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-medium text-foreground">{itemLote.nombre_archivo}</span>
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                      parcial
+                        ? 'border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300'
+                        : confirmado
+                          ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                          : enProceso
+                            ? 'border-primary/35 bg-primary/10 text-primary'
+                            : 'border-border bg-surface-2 text-muted-foreground',
+                    )}
+                  >
+                    {parcial ? (
+                      <TriangleAlert size={11} aria-hidden="true" />
+                    ) : confirmado ? (
+                      <CheckCircle2 size={11} aria-hidden="true" />
+                    ) : enProceso ? (
+                      <Clock size={11} aria-hidden="true" />
+                    ) : (
+                      <Info size={11} aria-hidden="true" />
+                    )}
+                    <span>
+                      {parcial ? 'Con errores' : confirmado ? 'Aplicada' : enProceso ? 'En proceso' : 'Vista previa'}
+                    </span>
                   </span>
                   {confirmado ? (
-                    <span className="text-muted-foreground">
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       {nuevos > 0 ? `${numero(nuevos)} nuevos` : null}
                       {nuevos > 0 && tocados > 0 ? ' · ' : null}
                       {tocados > 0 ? `${numero(tocados)} actualizados` : null}
-                      {nuevos === 0 && tocados === 0 ? 'sin cambios' : null}
+                      {nuevos === 0 && tocados === 0 ? 'Sin cambios' : null}
                     </span>
                   ) : null}
-                  <span className="text-2xs text-muted-foreground">{fechaCorta(lote.creado_en)}</span>
+                  <span className="text-xs text-muted-foreground">{fechaCorta(itemLote.creado_en)}</span>
                 </li>
               )
             })}
           </ul>
         )}
         {(historial.data?.items.length ?? 0) > 8 ? (
-          <p className="mt-2 text-2xs text-muted-foreground">
-            Se muestran las 8 últimas de {numero(historial.data?.items.length ?? 0)}.
+          <p className="mt-2 text-xs text-muted-foreground">
+            Mostrando las 8 importaciones más recientes de {numero(historial.data?.items.length ?? 0)}.
           </p>
         ) : null}
       </Panel>
 
       {paso === 'previsualizar' && vista ? (
-        <Panel titulo={`Previsualización de ${lote?.nombre_archivo ?? archivo?.name ?? 'el archivo'}`}>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-            <Cifra etiqueta="Zonas detectadas" valor={zonasDetectadas} />
-            <Cifra etiqueta="Oficinas detectadas" valor={oficinasDetectadas} />
-            <Cifra etiqueta="Filas en el archivo" valor={vista.total_filas} />
-            <Cifra etiqueta="Listas para importar" valor={vista.validas} tono="exito" />
-            <Cifra etiqueta="Con error" valor={vista.con_error} tono={vista.con_error ? 'peligro' : 'neutro'} />
-            <Cifra etiqueta="Equipos nuevos" valor={vista.crearia} />
-            <Cifra etiqueta="Equipos a actualizar" valor={vista.actualizaria} />
-            <Cifra etiqueta="Se omitirán" valor={vista.omitiria} />
+        <Panel
+          titulo={`Resumen de ${lote?.nombre_archivo ?? archivo?.name ?? 'el archivo'}`}
+          descripcion="Revisa cuántos equipos se crearán, actualizarán u omitirán antes de aplicar los cambios."
+        >
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <Cifra etiqueta="Zonas detectadas" valor={zonasDetectadas} icono={MapPin} />
+            <Cifra etiqueta="Oficinas detectadas" valor={oficinasDetectadas} icono={Building2} />
+            <Cifra etiqueta="Filas en el archivo" valor={vista.total_filas} icono={FileSpreadsheet} />
+            <Cifra etiqueta="Listas para importar" valor={vista.validas} tono="exito" icono={CheckCircle2} />
+            <Cifra etiqueta="Equipos nuevos" valor={vista.crearia} tono={vista.crearia ? 'exito' : 'neutro'} icono={PlusCircle} />
+            <Cifra etiqueta="Equipos a actualizar" valor={vista.actualizaria} icono={RefreshCw} />
+            <Cifra etiqueta="Se omitirán" valor={vista.omitiria} icono={Ban} />
+            <Cifra etiqueta="Con error" valor={vista.con_error} tono={vista.con_error ? 'peligro' : 'neutro'} icono={CircleAlert} />
           </div>
+
           {sesion.puede('usuarios.editar') ? (
-            <label className="mt-4 flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-muted p-3 text-sm">
-              <input type="checkbox" checked={crearPerfiles} disabled={ocupado} onChange={(evento) => setCrearPerfiles(evento.target.checked)} className="mt-0.5 h-4 w-4 accent-primary" />
-              <span><strong>Crear los perfiles que faltan y asignarles sus equipos</strong><span className="mt-0.5 block text-xs text-muted-foreground">Sin correo ni contraseña. Se conservan las cuentas anteriores y el historial.</span></span>
+            <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-[var(--radius-control)] border border-border bg-surface-2/60 p-3.5 text-sm transition-colors hover:border-primary/40 hover:bg-primary/5">
+              <input
+                type="checkbox"
+                checked={crearPerfiles}
+                disabled={ocupado}
+                onChange={(evento) => setCrearPerfiles(evento.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+              />
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <UserPlus size={15} aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <strong className="block text-foreground">Crear automáticamente los perfiles faltantes y asignarles sus equipos</strong>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  Los perfiles nuevos se crean sin correo ni contraseña. Las cuentas existentes y su historial se conservan intactos.
+                </span>
+              </span>
             </label>
           ) : null}
-          {/*
-            Avisar de que «actualizar» es **sobrescribir**.
 
-            El número estaba ahí desde siempre, pero con la etiqueta «Actualizaciones»,
-            que se lee como «habrá novedades». No lo es:Importar **reescribe los datos
-            de los equipos que ya están en el inventario**. En una pantalla que se usa
-            mientras se trabaja con esos mismos equipos, eso no es un detalle: es la
-            diferencia entre leer el archivo y perder el trabajo que se había puesto a
-            mano en ellos.
-
-            Por eso el aviso va **antes** de aplicar, que es cuando se decide, y no solo
-            en el resultado, que llega cuando ya no hay nada que hacer.
-          */}
           {vista.actualizaria > 0 ? (
-            <Nota
-              tono={vista.actualizaria > 50 ? 'aviso' : 'info'}
-              titulo={`Se van a sobrescribir ${numero(vista.actualizaria)} equipos que ya están en el inventario`}
-              icono={<CircleAlert size={16} aria-hidden="true" />}
-            >
-              <p>
-                Esos equipos no se duplican: se les cambian los datos por los del archivo.
-                Si alguien ha escrito a mano la marca, el modelo o el responsable de uno de
-                ellos, ese dato <strong>se pierde</strong>. Si el archivo es una copia del
-                inventario de la fecha de hoy, no habrá ningún cambio real.
-              </p>
-              {vista.actualizaria === vista.validas ? (
-                <p className="mt-1.5">
-                  Aquí <strong>todas</strong> las filas válidos actualizan un equipo
-                  existente: esto es una reimportación, no un alta.
+            <div className="mt-3">
+              <Nota
+                tono={vista.actualizaria > 50 ? 'aviso' : 'info'}
+                titulo={`Se sobrescribirán ${numero(vista.actualizaria)} equipos que ya existen en el inventario`}
+                icono={<RefreshCw size={16} aria-hidden="true" />}
+              >
+                <p>
+                  Estos equipos no se duplican: se actualizan con los datos del Excel. Si se editó algún campo manualmente antes,
+                  el archivo lo reemplazará.
                 </p>
-              ) : null}
-            </Nota>
+                {vista.actualizaria === vista.validas ? (
+                  <p className="mt-1">
+                    <strong>Todas</strong> las filas válidas corresponden a equipos ya registrados (reimportación).
+                  </p>
+                ) : null}
+              </Nota>
+            </div>
           ) : null}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {lote?.analisis.hojas.map((hoja) => (
-              <span key={hoja.nombre_hoja} className="rounded bg-muted px-2 py-1 text-sm">
-                {/* El nombre de la hoja llega con espacios sobrantes del Excel: se
-                    recortan para que no se lea «ZONA MERCADO » con un hueco al
-                    final que parece un error de la pantalla. */}
-                {hoja.zona_nombre}: {vista.filas.filter((fila) => fila.hoja === hoja.nombre_hoja).length} filas · {plural(new Set(hoja.oficinas).size, 'oficina', 'oficinas')}
-              </span>
-            ))}
-          </div>
-          {vista.con_error ? <p className="mt-3 text-sm text-destructive-strong">Las filas con error se omiten y no se importan. Arregla el archivo y vuelve a subirlo.</p> : null}
+
+          {/* Hojas detectadas: pastillas clicables para filtrar la tabla de abajo */}
+          {(lote?.analisis.hojas.length ?? 0) > 0 ? (
+            <div className="mt-4 space-y-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Hojas detectadas en el Excel (pulsa una para filtrar la vista previa)
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setHojaVista('')}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                    !hojaVista
+                      ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                      : 'border-border bg-surface-2/70 text-foreground hover:border-primary/40 hover:bg-primary/5',
+                  )}
+                >
+                  <Layers size={12} aria-hidden="true" />
+                  <span>Todas ({numero(vista.total_filas)})</span>
+                </button>
+                {lote?.analisis.hojas.map((hoja) => {
+                  const activa = hojaVista === hoja.nombre_hoja
+                  const filasHoja = vista.filas.filter((fila) => fila.hoja === hoja.nombre_hoja).length
+                  return (
+                    <button
+                      key={hoja.nombre_hoja}
+                      type="button"
+                      onClick={() => setHojaVista(activa ? '' : hoja.nombre_hoja)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                        activa
+                          ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                          : 'border-border bg-surface-2/70 text-foreground hover:border-primary/40 hover:bg-primary/5',
+                      )}
+                    >
+                      <FileSpreadsheet size={12} className="shrink-0 opacity-80" aria-hidden="true" />
+                      <span className="font-semibold">{hoja.zona_nombre.trim()}</span>
+                      <span className={activa ? 'opacity-90' : 'text-muted-foreground'}>
+                        · {numero(filasHoja)} filas · {plural(new Set(hoja.oficinas).size, 'oficina', 'oficinas')}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {vista.con_error > 0 ? (
+            <div className="mt-3 flex items-start gap-2.5 rounded-[var(--radius-control)] border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-800 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200">
+              <CircleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <p>
+                <strong>{plural(vista.con_error, 'fila con error se omitirá', 'filas con error se omitirán')} automáticamente</strong> y no se importará{vista.con_error === 1 ? '' : 'n'}. Las <strong>{numero(vista.validas)} filas válidas</strong> sí están listas para importarse. Si necesitas incluir las filas con error, corrígelas en tu Excel y vuelve a subirlo.
+              </p>
+            </div>
+          ) : null}
         </Panel>
       ) : null}
 
       {paso === 'previsualizar' && vista ? (
-        <Panel titulo="2. Datos y advertencias" className="min-w-0 max-w-full" cuerpoClassName="min-w-0">
-          <Select etiqueta="Hoja del Excel" value={hojaVista} onChange={(evento) => setHojaVista(evento.target.value)} placeholder="Todas las hojas" opciones={(lote?.analisis.hojas ?? []).map((hoja) => ({ valor: hoja.nombre_hoja, etiqueta: hoja.nombre_hoja.trim() }))} />
-          {/*
-            Por qué la lista empieza en la fila 3, aquí y no solo en el pie de la
-            tabla. Se preguntó dos veces y la explicación estaba escondida al
-            final de una tabla de veinte columnas: es lo primero que se ve al
-            mirar y lo primero que se pregunta.
-          */}
-          <p className="mt-1.5 text-2xs text-muted-foreground">
-            La fila 1 de cada hoja es el título del archivo y la 2 el encabezado; por eso
-            los datos empiezan en la 3. No faltan filas: el número es la posición real en
-            el Excel, para poder abrir el archivo y caer en esa fila.
-          </p>
+        <Panel
+          titulo="2. Vista previa de filas y alertas"
+          descripcion="Verifica cómo se leerá cada equipo y revisa las advertencias o errores detectados."
+          className="min-w-0 max-w-full"
+          cuerpoClassName="min-w-0"
+        >
+          {/* Barra superior única: info de filas + indicador de hoja activa */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-border/70 bg-surface-2/50 px-3 py-2 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Info size={14} className="shrink-0 text-primary" aria-hidden="true" />
+              <span>
+                Mostrando <strong className="text-foreground">{desde + 1}–{hasta}</strong> de{' '}
+                <strong className="text-foreground">{numero(filasVisibles.length)}</strong> filas
+                {hojaVista ? (
+                  <>
+                    {' '}en <strong className="text-foreground">{hojaVista.trim()}</strong>
+                  </>
+                ) : null}
+                . El número corresponde a la fila exacta del Excel (fila 1: título · fila 2: encabezados · fila 3+: datos).
+              </span>
+            </span>
+            {hojaVista ? (
+              <Button variante="fantasma" tamano="sm" onClick={() => setHojaVista('')}>
+                Ver todas las hojas
+              </Button>
+            ) : null}
+          </div>
+
           {filasVisibles.length ? (
             <div
               role="region"
               aria-label="Vista previa del inventario"
               tabIndex={0}
               className="sin-barra relative isolate mt-3 w-full min-w-0 max-w-full overflow-auto overscroll-contain rounded-[var(--radius-panel)] border border-border"
-              style={{ maxHeight: 'min(60vh, 620px)' }}
+              style={{ maxHeight: 'min(60vh, 560px)' }}
             >
-              {/*
-                La tabla se queda en una altura acotada y se desplaza **dentro**.
-
-                Antes el contenedor solo tenía desplazamiento horizontal: la barra
-                para ir de izquierda a derecha quedaba al final de las 100 filas,
-                así que había que bajar hasta el final de la lista para poder
-                usarla. Con la altura acotada, las dos barras están siempre a la
-                vista, sin importar cuántas filas haya, y el encabezado —que ya
-                es `sticky top-0`— acompaña al desplazamiento vertical para no
-                perder los nombres de las columnas.
-              */}
               <table className="w-full text-sm">
-                <caption className="mb-2 text-left text-muted-foreground">
-                  {/*
-                    El número de fila es **la fila real del Excel**, no la posición
-                    en la lista. Por eso en el archivo municipal empieza en la 3
-                    y no en la 1: la 1 es el título de la hoja («EQUIPOS
-                    INFORMATICOS») y la 2 el encabezado. Es a propósito —con ese
-                    número se abre el Excel y se cae en la fila exacta—, pero sin
-                    decirlo parece que faltan las dos primeras, y no es así.
-                  */}
-                  Mostrando {desde + 1}–{hasta} de {filasVisibles.length} filas. El
-                  número es la fila del archivo Excel: en las hojas municipales la
-                  1 es el título y la 2 el encabezado, por eso los datos empiezan en la 3.
-                </caption>
-                {/*
-                  «Acción» va **de primera y pegada al canto izquierdo**, y el
-                  encabezado también, porque es la pregunta de esta pantalla:
-                  ¿qué va a pasar con cada fila? Estaba en la columna 20 de 20, y
-                  con 1.744 px de tabla en 1.066 de hueco nunca se veía sin
-                  arrastrar hasta el final. Ahora se lee sin mover nada, y al
-                  desplazar sigue en su sitio.
-
-                  La etiqueta de la fila se reduce a hoja + número porque
-                  «ZONA COMPLEJO» estaba repetido en tres columnas y era el mismo
-                  texto tres veces.
-                */}
-                <thead className="sticky top-0 z-20 bg-muted">
+                <thead className="sticky top-0 z-20 border-b border-border bg-surface-2">
                   <tr>
-                    {/* La primera columna es fija en los dos ejes: por la izquierda
-                        para no perderse al desplazar, y su `z` va por encima del
-                        de las celdas. Con el mismo, la celda «Se creará» de la
-                        primera fila se pintaba encima del encabezado y lo
-                        tapaba: parecía que la columna se llamaba «Se creará». */}
-                    <th scope="col" className="sticky left-0 z-30 whitespace-nowrap bg-muted px-2 py-1 text-left font-semibold">Acción</th>
-                    {['Hoja · fila', 'Área / oficina', 'Tipo de equipo', 'Dispositivo', 'Código', 'Marca', 'Modelo', 'Pantalla', 'Nombre', 'Procesador', 'RAM', 'Almacenamiento', 'IP', 'MAC', 'Propiedad', 'Estado', 'Responsable'].map((titulo) => <th key={titulo} scope="col" className="whitespace-nowrap px-2 py-1 text-left font-semibold">{titulo}</th>)}
+                    <th scope="col" className="sticky left-0 z-30 whitespace-nowrap bg-surface-2 px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Acción
+                    </th>
+                    {['Hoja · fila', 'Área / oficina', 'Conjunto', 'Dispositivo', 'Código', 'Marca', 'Modelo', 'Pantalla', 'Nombre', 'Procesador', 'RAM', 'Almacenamiento', 'IP', 'MAC', 'Propiedad', 'Estado', 'Responsable'].map((titulo) => (
+                      <th key={titulo} scope="col" className="whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                        {titulo}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {filasDeLaPagina.map((fila) => (
-                    <tr key={`${fila.hoja}-${fila.numero}`} className="border-t border-border">
-                      <td className="sticky left-0 z-10 whitespace-nowrap bg-surface px-2 py-1">
-                        <span className={cn('rounded px-1.5 py-0.5 text-2xs font-semibold', TONO_ACCION[fila.accion] ?? 'bg-muted text-muted-foreground')}>
-                          {ACCION[fila.accion] ?? fila.accion}
-                        </span>
-                        {fila.accion === 'actualizar' && fila.cambia_responsable ? (
-                          <span className="mt-1 block max-w-56 whitespace-normal text-xs text-muted-foreground">
-                            {fila.responsable_anterior || 'Uso común'} → {fila.responsable_nombre || 'Uso común'}
+                  {filasDeLaPagina.map((fila) => {
+                    const tieneError = fila.errores.length > 0
+                    return (
+                      <tr
+                        key={`${fila.hoja}-${fila.numero}`}
+                        className={cn(
+                          'border-t border-border/60 transition-colors hover:bg-primary/5',
+                          tieneError && 'bg-rose-500/[0.04]',
+                        )}
+                      >
+                        <td className={cn('sticky left-0 z-10 whitespace-nowrap px-3 py-2', tieneError ? 'bg-surface' : 'bg-surface')}>
+                          <span
+                            className={cn(
+                              'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold',
+                              TONO_ACCION[fila.accion] ?? 'border-border bg-surface-2 text-muted-foreground',
+                            )}
+                          >
+                            {fila.accion === 'crear' ? (
+                              <PlusCircle size={11} aria-hidden="true" />
+                            ) : fila.accion === 'actualizar' ? (
+                              <RefreshCw size={11} aria-hidden="true" />
+                            ) : (
+                              <Ban size={11} aria-hidden="true" />
+                            )}
+                            <span>{ACCION[fila.accion] ?? fila.accion}</span>
                           </span>
-                        ) : null}
-                      </td>
-                      {[`${fila.hoja.trim()} · ${fila.numero}`, fila.oficina_nombre, fila.grupo_crudo, fila.tipo, fila.codigo_patrimonial,
-                        ...['marca', 'modelo', 'tamano_pantalla', 'nombre_equipo', 'procesador', 'memoria_ram', 'almacenamiento', 'direccion_ip', 'direccion_mac', 'propiedad', 'estado', 'responsable_nombre'].map((campo) => fila[campo])].map((valor, indice) => (
-                        <td key={indice} className="whitespace-nowrap px-2 py-1">{valor == null || valor === '' ? '—' : String(valor)}</td>
-                      ))}
-                    </tr>
-                  ))}
+                          {fila.accion === 'actualizar' && fila.cambia_responsable ? (
+                            <span className="mt-1 block max-w-56 whitespace-normal text-xs text-muted-foreground">
+                              {fila.responsable_anterior || 'Uso común'} → {fila.responsable_nombre || 'Uso común'}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-xs font-medium text-muted-foreground tabular-nums">
+                          {fila.hoja.trim()} · {fila.numero}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2">{fila.oficina_nombre || '—'}</td>
+                        <td className="whitespace-nowrap px-3 py-2">{fila.grupo_crudo || '—'}</td>
+                        <td className="whitespace-nowrap px-3 py-2">
+                          {fila.tipo ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              <IconoTipoEquipo tipo={fila.tipo} tamano={14} />
+                              <span>{fila.tipo}</span>
+                            </span>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        {[fila.codigo_patrimonial, ...['marca', 'modelo', 'tamano_pantalla', 'nombre_equipo', 'procesador', 'memoria_ram', 'almacenamiento', 'direccion_ip', 'direccion_mac', 'propiedad', 'estado', 'responsable_nombre'].map((campo) => fila[campo])].map((valor, indice) => (
+                          <td key={indice} className="whitespace-nowrap px-3 py-2">
+                            {valor == null || valor === '' ? <span className="text-muted-foreground/50">·</span> : String(valor)}
+                          </td>
+                        ))}
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
           ) : <EmptyState compacto titulo="No hay filas para mostrar" />}
-          {/* El paginador va **fuera** del `overflow-x-auto`: dentro, la barra
-              horizontal del contenedor se llevaría los botones hacia la derecha
-              y a los lados saldrían de la pantalla al desplazar. */}
+
           {totalPaginas > 1 ? (
             <nav aria-label="Páginas de la previsualización" className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-muted-foreground">
-                Página {pagina} de {totalPaginas} · {filasVisibles.length} filas
+              <p className="text-xs text-muted-foreground">
+                Página <strong className="text-foreground">{pagina}</strong> de <strong className="text-foreground">{totalPaginas}</strong> · {numero(filasVisibles.length)} filas
                 {hojaVista ? ` en ${hojaVista.trim()}` : ''}
               </p>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <Button variante="secundario" tamano="sm" disabled={pagina === 1} onClick={() => setPaginaPedida(1)}>Primera</Button>
                 <Button variante="secundario" tamano="sm" disabled={pagina === 1} onClick={() => setPaginaPedida(pagina - 1)}>Anterior</Button>
-                <span className="px-1 text-sm font-semibold">{pagina} / {totalPaginas}</span>
+                <span className="px-1.5 text-xs font-semibold tabular-nums">{pagina} / {totalPaginas}</span>
                 <Button variante="secundario" tamano="sm" disabled={pagina === totalPaginas} onClick={() => setPaginaPedida(pagina + 1)}>Siguiente</Button>
                 <Button variante="secundario" tamano="sm" disabled={pagina === totalPaginas} onClick={() => setPaginaPedida(totalPaginas)}>Última</Button>
               </div>
             </nav>
           ) : null}
+
           {filasConIncidencias.length ? (
-            <div className="mt-4">
-              {/*
-                Los avisos se **agrupan por mensaje**, no fila por fila.
-
-                En el Excel de muestra eran 58 tarjetas para decir dos cosas: 39
-                veces «sin propiedad indicada» y 36 veces «sin código
-                patrimonial». Lo importante no era que lo dijera 39 veces, sino
-                cuántas filas lo dicen y cuáles son, para poder ir a buscarlas al
-                Excel. Repetir el mismo texto 39 veces esconde el segundo aviso
-                debajo del primero.
-
-                Cada línea lleva el mensaje, cuántas filas lo tienen y su número
-                de página en el archivo; las hojas del desplegable de arriba
-                sirven para bajar a verlas una a una.
-              */}
-              <p className="font-semibold">
-                Advertencias y errores ({filasConIncidencias.length}{' '}
-                {filasConIncidencias.length === 1 ? 'fila' : 'filas'})
-              </p>
-              <ul className="mt-2 flex flex-col gap-1.5">
-                {avisosAgrupados.map((grupo) => (
-                  <li key={grupo.clave} className={cn('rounded border p-2 text-sm', grupo.errores ? 'border-destructive/40 bg-destructive-soft' : 'border-border')}>
-                    <p className={grupo.errores ? 'font-semibold text-destructive-strong' : 'text-muted-foreground'}>
-                      {grupo.errores ? 'Error' : 'Aviso'} · {grupo.mensaje}
-                    </p>
-                    <p className="mt-0.5 text-2xs text-muted-foreground">
-                      En {grupo.n} {grupo.n === 1 ? 'fila' : 'filas'}
-                      {grupo.n > 1 ? ` · filas ${grupo.numeros.slice(0, 12).join(', ')}${grupo.numeros.length > 12 ? ` y ${grupo.numeros.length - 12} más` : ''}` : ''}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-              {filasConIncidencias.some((fila) => fila.errores.length) ? (
-                <p className="mt-2 text-sm text-destructive-strong">
-                  Las filas con error se omiten y no se importan. Arregla el archivo y vuelve a subirlo.
+            <div className="mt-5 space-y-2.5 border-t border-border/70 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-2 text-sm font-bold text-foreground">
+                  <TriangleAlert size={15} className="text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                  <span>Observaciones detectadas ({numero(avisosAgrupados.length)} tipos)</span>
                 </p>
-              ) : null}
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {avisosAgrupados.some((g) => g.errores) ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/35 bg-rose-500/12 px-2.5 py-0.5 font-semibold text-rose-700 dark:text-rose-300">
+                      <CircleAlert size={12} aria-hidden="true" />
+                      <span>
+                        {numero(filasVisibles.filter((f) => f.errores.length > 0).length)} con error (se omiten)
+                      </span>
+                    </span>
+                  ) : null}
+                  {avisosAgrupados.some((g) => !g.errores) ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/12 px-2.5 py-0.5 font-semibold text-amber-800 dark:text-amber-300">
+                      <TriangleAlert size={12} aria-hidden="true" />
+                      <span>
+                        {numero(filasVisibles.filter((f) => f.advertencias.length > 0 && f.errores.length === 0).length)} con aviso (sí se importan)
+                      </span>
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              <ul className="flex max-h-[340px] flex-col gap-2 overflow-y-auto pr-1">
+                {avisosAgrupados.map((grupo) => {
+                  const explicado = explicarMensajeImportacion(grupo.mensaje)
+                  return (
+                    <li
+                      key={grupo.clave}
+                      className={cn(
+                        'flex items-start justify-between gap-3 rounded-[var(--radius-control)] border px-3.5 py-2.5 text-sm',
+                        grupo.errores
+                          ? 'border-rose-500/35 bg-rose-500/[0.07] dark:border-rose-400/35 dark:bg-rose-500/12'
+                          : 'border-amber-500/30 bg-amber-500/[0.06] dark:border-amber-400/30 dark:bg-amber-500/10',
+                      )}
+                    >
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        {grupo.errores ? (
+                          <CircleAlert size={16} className="mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+                        ) : (
+                          <TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                        )}
+                        <div className="min-w-0">
+                          <p className={cn('font-semibold', grupo.errores ? 'text-rose-800 dark:text-rose-200' : 'text-foreground')}>
+                            {explicado.titulo}
+                          </p>
+                          {explicado.detalle ? (
+                            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                              {explicado.detalle}
+                            </p>
+                          ) : null}
+                          <p className="mt-1 text-[11px] font-medium text-muted-foreground/90">
+                            {grupo.n === 1
+                              ? `Fila ${grupo.numeros[0]} del Excel`
+                              : `Filas del Excel: ${grupo.numeros.slice(0, 12).join(', ')}${grupo.numeros.length > 12 ? ` y ${numero(grupo.numeros.length - 12)} más` : ''}`}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={cn(
+                          'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums',
+                          grupo.errores
+                            ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                            : 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
+                        )}
+                      >
+                        {grupo.errores ? 'Error' : 'Aviso'} · {numero(grupo.n)} {grupo.n === 1 ? 'fila' : 'filas'}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
-          ) : <p className="mt-3 text-sm text-success-strong">No se encontraron advertencias ni errores.</p>}
+          ) : (
+            <div className="mt-4 flex items-center gap-2 rounded-[var(--radius-control)] border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm font-medium text-emerald-800 dark:text-emerald-200">
+              <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" />
+              <span>Todo correcto: no se encontraron errores ni advertencias en las filas mostradas.</span>
+            </div>
+          )}
         </Panel>
       ) : null}
 
@@ -1018,40 +1322,132 @@ export function ImportarInventario() {
             ) : null}
           </Nota>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Cifra etiqueta="Equipos nuevos" valor={resultado.creados} tono={resultado.creados > 0 ? 'exito' : 'neutro'} />
-            <Cifra etiqueta="Equipos actualizados" valor={resultado.actualizados} />
-            <Cifra etiqueta="Filas omitidas" valor={resultado.omitidos} />
-            <Cifra etiqueta="Errores" valor={resultado.errores} tono={resultado.errores ? 'peligro' : 'neutro'} />
+            <Cifra etiqueta="Equipos nuevos" valor={resultado.creados} tono={resultado.creados > 0 ? 'exito' : 'neutro'} icono={PlusCircle} />
+            <Cifra etiqueta="Equipos actualizados" valor={resultado.actualizados} icono={RefreshCw} />
+            <Cifra etiqueta="Filas omitidas" valor={resultado.omitidos} icono={Ban} />
+            <Cifra etiqueta="Errores" valor={resultado.errores} tono={resultado.errores ? 'peligro' : 'neutro'} icono={CircleAlert} />
           </div>
-          {/* Lo que la importación creó por el camino. El backend lo devolvía y
-              no se mostraba: si el archivo traía una zona que no existía, se
-              creaba en silencio y nadie se enteraba hasta verla en otra
-              pantalla. */}
-          {fraseCreado ? <p className="mt-3 text-sm text-muted-foreground">Además se creó {fraseCreado}.</p> : null}
-          {/* Los errores del backend vienen como una lista plana de hasta 200
-              textos. Con muchos fallos son 200 líneas iguales de forma, que
-              empujan los botones fuera de la pantalla: se agrupan por texto igual
-              que los avisos de la previsualización. */}
+          {zonasCreadas > 0 || oficinasCreadas > 0 || conjuntosCreados > 0 || (resultado.usuarios_creados ?? 0) > 0 ? (
+            <div className="mt-4 rounded-[var(--radius-control)] border border-border/80 bg-surface-2/50 p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Estructura creada automáticamente durante la importación
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {zonasCreadas > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-foreground">
+                    <MapPin size={13} className="text-primary" aria-hidden="true" />
+                    <span>{plural(zonasCreadas, 'zona nueva', 'zonas nuevas')}</span>
+                  </span>
+                ) : null}
+                {oficinasCreadas > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-foreground">
+                    <Building2 size={13} className="text-primary" aria-hidden="true" />
+                    <span>{plural(oficinasCreadas, 'oficina nueva', 'oficinas nuevas')}</span>
+                  </span>
+                ) : null}
+                {conjuntosCreados > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-foreground">
+                    <Layers size={13} className="text-primary" aria-hidden="true" />
+                    <span>{plural(conjuntosCreados, 'conjunto nuevo', 'conjuntos nuevos')}</span>
+                  </span>
+                ) : null}
+                {(resultado.usuarios_creados ?? 0) > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-foreground">
+                    <UserPlus size={13} className="text-primary" aria-hidden="true" />
+                    <span>{plural(resultado.usuarios_creados ?? 0, 'perfil nuevo', 'perfiles nuevos')}</span>
+                  </span>
+                ) : null}
+              </div>
+              {zonasCreadasLista.length > 0 || oficinasCreadasLista.length > 0 ? (
+                <details className="mt-2.5 text-xs">
+                  <summary className="cursor-pointer font-semibold text-primary hover:underline">
+                    Ver nombres de zonas y oficinas creadas
+                  </summary>
+                  <div className="mt-2 space-y-2">
+                    {zonasCreadasLista.length > 0 ? (
+                      <div>
+                        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Zonas</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {zonasCreadasLista.map((nombre) => (
+                            <span key={nombre} className="rounded-full border border-border/70 bg-surface px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+                              {nombre}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                    {oficinasCreadasLista.length > 0 ? (
+                      <div>
+                        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Oficinas ({numero(oficinasCreadasLista.length)})</p>
+                        <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto pr-1">
+                          {oficinasCreadasLista.map((nombre) => (
+                            <span key={nombre} className="rounded-full border border-border/70 bg-surface px-2.5 py-0.5 text-[11px] text-foreground">
+                              {nombre}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                </details>
+              ) : null}
+            </div>
+          ) : fraseCreado ? (
+            <p className="mt-3 text-sm text-muted-foreground">Además se creó {fraseCreado}.</p>
+          ) : null}
+
           {resultado.detalle.length ? (
-            <div className="mt-4">
-              <p className="font-semibold text-destructive-strong">
-                Qué falló{resultado.detalle.length >= 200 ? ' (primeras 200)' : ''}
-              </p>
-              <ul className="sin-barra mt-2 flex max-h-72 flex-col gap-1.5 overflow-y-auto">
-                {detalleResultadoAgrupado.map((grupo) => (
-                  <li key={grupo.clave} className="rounded border border-destructive/40 bg-destructive-soft p-2 text-sm">
-                    <p className="text-destructive-strong">{grupo.mensaje}</p>
-                    {grupo.n > 1 ? <p className="mt-0.5 text-2xs text-muted-foreground">Ocurrió {grupo.n} veces</p> : null}
-                  </li>
-                ))}
+            <div className="mt-5 space-y-2.5 border-t border-border/70 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-2 text-sm font-bold text-rose-700 dark:text-rose-300">
+                  <CircleAlert size={16} aria-hidden="true" />
+                  <span>
+                    Filas omitidas por error ({numero(detalleResultadoAgrupado.length)}{' '}
+                    {detalleResultadoAgrupado.length === 1 ? 'causa' : 'causas'})
+                    {resultado.detalle.length >= 200 ? ' · primeras 200 filas' : ''}
+                  </span>
+                </p>
+                <span className="rounded-full border border-rose-500/35 bg-rose-500/12 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                  {plural(resultado.errores, 'fila omitida', 'filas omitidas')}
+                </span>
+              </div>
+              <ul className="flex max-h-[320px] flex-col gap-2 overflow-y-auto pr-1">
+                {detalleResultadoAgrupado.map((grupo) => {
+                  const explicado = explicarMensajeImportacion(grupo.mensaje)
+                  return (
+                    <li
+                      key={grupo.clave}
+                      className="flex items-start justify-between gap-3 rounded-[var(--radius-control)] border border-rose-500/35 bg-rose-500/[0.07] px-3.5 py-2.5 text-sm dark:border-rose-400/35 dark:bg-rose-500/12"
+                    >
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <CircleAlert size={16} className="mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+                        <div className="min-w-0">
+                          <p className="font-semibold text-rose-800 dark:text-rose-200">{explicado.titulo}</p>
+                          {explicado.detalle ? (
+                            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{explicado.detalle}</p>
+                          ) : null}
+                          {grupo.ubicaciones.length > 0 ? (
+                            <p className="mt-1 text-[11px] font-medium text-muted-foreground/90">
+                              {grupo.ubicaciones.length === 1
+                                ? `Ubicación: ${grupo.ubicaciones[0]}`
+                                : `Ubicaciones: ${grupo.ubicaciones.slice(0, 8).join(' · ')}${grupo.ubicaciones.length > 8 ? ` y ${numero(grupo.ubicaciones.length - 8)} más` : ''}`}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-rose-700 dark:text-rose-300">
+                        Error · {numero(grupo.n)} {grupo.n === 1 ? 'fila' : 'filas'}
+                      </span>
+                    </li>
+                  )
+                })}
               </ul>
-              {/* Sin esto el bloque dice qué falló pero no qué hacer, y lo que
-                  salió bien se mezcla con lo que no. */}
-              <p className="mt-2 text-sm text-muted-foreground">
-                El resto del archivo sí se importó. Arregla esas filas en el Excel y
-                vuelve a subir el archivo: las que ya entraron se actualizan, no se
-                duplican.
-              </p>
+              <div className="flex items-start gap-2 rounded-[var(--radius-control)] border border-border/70 bg-surface-2/60 px-3 py-2 text-xs text-muted-foreground">
+                <Info size={14} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                <p>
+                  <strong className="text-foreground">El resto del archivo sí se guardó correctamente.</strong> Si deseas incorporar estas filas omitidas, corrígelas en tu Excel y vuelve a subirlo: los equipos que ya entraron se actualizarán sin duplicarse.
+                </p>
+              </div>
             </div>
           ) : null}
           {/*
@@ -1176,7 +1572,12 @@ export function ImportarInventario() {
                   <strong>Equipos → Inventario</strong>, con el filtro{' '}
                   <strong>«El responsable no tiene cuenta»</strong>.
                 </p>
-              ) : !gruposResponsables.length ? <p className="mt-2 text-sm text-muted-foreground">No quedan responsables del Excel sin vincular.</p> : <>
+              ) : !gruposResponsables.length ? (
+                <p className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                  <CheckCircle2 size={15} className="shrink-0" aria-hidden="true" />
+                  <span>Todos los responsables del Excel quedaron vinculados correctamente.</span>
+                </p>
+              ) : <>
                 {/*
                   El resumen va **antes** que la lista, y la lista se esconde.
 
@@ -1397,12 +1798,40 @@ export function ImportarInventario() {
   )
 }
 
-function Cifra({ etiqueta, valor, tono = 'neutro' }: { etiqueta: string; valor: number | string; tono?: 'neutro' | 'exito' | 'peligro' }) {
-  const color = { neutro: 'text-foreground', exito: 'text-success-strong', peligro: 'text-destructive-strong' }[tono]
+function Cifra({
+  etiqueta,
+  valor,
+  tono = 'neutro',
+  icono: Icono,
+}: {
+  etiqueta: string
+  valor: number | string
+  tono?: 'neutro' | 'exito' | 'peligro'
+  icono?: LucideIcon
+}) {
+  const color = {
+    neutro: 'text-foreground',
+    exito: 'text-emerald-700 dark:text-emerald-300',
+    peligro: 'text-rose-700 dark:text-rose-300',
+  }[tono]
+  const fondoIcono = {
+    neutro: 'bg-primary/10 text-primary',
+    exito: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
+    peligro: 'bg-rose-500/12 text-rose-700 dark:text-rose-300',
+  }[tono]
   return (
-    <div className="rounded-[var(--radius-panel)] border border-border bg-surface p-2">
-      <p className="text-2xs text-muted-foreground">{etiqueta}</p>
-      <p className={`text-lg font-bold ${color}`}>{valor}</p>
+    <div className="flex items-center justify-between gap-2 rounded-[var(--radius-panel)] border border-border/80 bg-surface-2/40 px-3 py-2.5">
+      <div className="min-w-0">
+        <p className="truncate text-[11px] font-medium text-muted-foreground">{etiqueta}</p>
+        <p className={`mt-0.5 text-lg font-extrabold tabular-nums ${color}`}>
+          {typeof valor === 'number' ? numero(valor) : valor}
+        </p>
+      </div>
+      {Icono ? (
+        <span className={`flex size-8 shrink-0 items-center justify-center rounded-xl ${fondoIcono}`}>
+          <Icono size={15} aria-hidden="true" />
+        </span>
+      ) : null}
     </div>
   )
 }

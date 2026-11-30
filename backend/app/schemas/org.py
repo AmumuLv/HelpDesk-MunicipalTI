@@ -20,12 +20,13 @@ class ZonaBase(Base):
 
 
 class ZonaCrear(ZonaBase):
-    pass
+    color_indice: int | None = Field(default=None, ge=1, le=8)
 
 
 class ZonaActualizar(Base):
     nombre: str | None = Field(default=None, min_length=2, max_length=120)
     descripcion: str | None = Field(default=None, max_length=1000)
+    color_indice: int | None = Field(default=None, ge=1, le=8)
     activa: bool | None = None
 
 

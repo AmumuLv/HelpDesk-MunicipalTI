@@ -909,8 +909,26 @@ async def opciones_filtros(*, zona_id: ObjectId | None, oficina_id: ObjectId | N
         {"$group": {"_id": "$responsable_id", "nombre": {"$max": "$responsable_nombre"}}},
         {"$sort": {"nombre": 1, "_id": 1}},
     ], collation=Collation(locale="es"))
+    filas_resp = [fila async for fila in cursor]
+    ids_resp = [fila["_id"] for fila in filas_resp]
+    con_foto: set[ObjectId] = set()
+    if ids_resp:
+        con_foto = {
+            u["_id"]
+            async for u in db["usuarios"].find(
+                {"_id": {"$in": ids_resp}, "foto": {"$exists": True, "$nin": [None, ""]}},
+                {"_id": 1},
+            )
+        }
     return {
-        "responsables": [{"id": str(fila["_id"]), "nombre": fila["nombre"] or str(fila["_id"])} async for fila in cursor],
+        "responsables": [
+            {
+                "id": str(fila["_id"]),
+                "nombre": fila["nombre"] or str(fila["_id"]),
+                "tiene_foto": fila["_id"] in con_foto,
+            }
+            for fila in filas_resp
+        ],
         "tipos": sorted(tipo for tipo in await db["activos"].distinct("tipo", activos) if tipo),
         "estados": sorted(estado for estado in await db["activos"].distinct("estado", activos) if estado),
         "propiedades": sorted(propiedad for propiedad in await db["activos"].distinct("propiedad", activos) if propiedad),
@@ -994,11 +1012,23 @@ async def listar(filtros: dict[str, Any]) -> dict[str, Any]:
     documentos = resultado['items']
     import math
 
+    ids_resp = list({a["responsable_id"] for a in documentos if a.get("responsable_id")})
+    con_foto: set[Any] = set()
+    if ids_resp:
+        con_foto = {
+            u["_id"]
+            async for u in db["usuarios"].find(
+                {"_id": {"$in": ids_resp}, "foto": {"$exists": True, "$nin": [None, ""]}},
+                {"_id": 1},
+            )
+        }
+
     items: list[dict[str, Any]] = []
     pendientes: list[dict[str, Any]] = []
     for activo in documentos:
         completeness = await calcular_completitud(activo)
         fila = _resumen_activo(activo, completeness)
+        fila["responsable_tiene_foto"] = activo.get("responsable_id") in con_foto
         items.append(fila)
         if completeness["faltantes"]:
             pendientes.append(
@@ -1528,17 +1558,41 @@ async def cambiar_responsable(
 async def equipos_de_usuario(usuario_id: ObjectId) -> dict[str, Any]:
     db = get_db()
     usuario = await db["usuarios"].find_one({"_id": usuario_id}) or {}
-    activos = await (db["activos"].find({"responsable_id": usuario_id, "activo": {"$ne": False}}).to_list(None))
+    activos_propios = await (db["activos"].find({"responsable_id": usuario_id, "activo": {"$ne": False}}).to_list(None))
+    conjuntos_propios = {a["conjunto_id"] for a in activos_propios if a.get("conjunto_id")}
+    async for c in db["conjuntos"].find({"responsable_id": usuario_id, "activo": {"$ne": False}}, {"_id": 1}):
+        conjuntos_propios.add(c["_id"])
+    ids_propios = {a["_id"] for a in activos_propios}
+    hermanos = (
+        await db["activos"]
+        .find(
+            {
+                "conjunto_id": {"$in": list(conjuntos_propios)},
+                "responsable_id": None,
+                "activo": {"$ne": False},
+                "_id": {"$nin": list(ids_propios)},
+            }
+        )
+        .to_list(None)
+        if conjuntos_propios
+        else []
+    )
+    activos = activos_propios + hermanos
     grupos: dict[str, list[dict[str, Any]]] = {}
     for activo in activos:
         completeness = await calcular_completitud(activo)
         fila = _resumen_activo(activo, completeness)
         clave_grupo = (activo.get("conjunto_nombre") if componente_escritorio(activo.get("tipo")) else None) or "Equipos individuales"
         grupos.setdefault(clave_grupo, []).append(fila)
+    filtro_uso_comun: dict[str, Any] = {
+        "oficina_id": usuario["oficina_id"],
+        "responsable_id": None,
+        "activo": {"$ne": False},
+    }
+    if conjuntos_propios:
+        filtro_uso_comun["conjunto_id"] = {"$nin": list(conjuntos_propios)}
     uso_comun = (
-        await db["activos"].find(
-            {"oficina_id": usuario["oficina_id"], "responsable_id": None, "activo": {"$ne": False}}
-        ).to_list(None)
+        await db["activos"].find(filtro_uso_comun).to_list(None)
         if usuario.get("oficina_id")
         # Sin oficina no se busca nada. La consulta se quedaba literal en
         # `{"oficina_id": null, "responsable_id": null}` —sin filtro de oficina—

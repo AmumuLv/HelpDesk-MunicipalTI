@@ -72,19 +72,32 @@ export function CategoriaTicket({ categorias, valor, alCambiar, asunto, descripc
     ...familias.map(grupo => ({ etiqueta: grupo.etiqueta, opciones: opciones.filter(item => grupo.categorias.includes(item.valor)) })),
     { etiqueta: 'Otras categorías', opciones: opciones.filter(item => !familias.some(grupo => grupo.categorias.includes(item.valor))) },
   ].filter(grupo => grupo.opciones.length)
-  return <div className="space-y-1.5">
+  return <div className="space-y-2">
     <div className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
       <Select etiqueta="Categoría" value={valor} grupos={grupos} placeholder="Sin clasificar" onChange={e => alCambiar(e.target.value)} />
       {habilitado ? <PopoverSimple abierto={detalle} alCambiar={abierto => { setDetalle(abierto); if (abierto) setConsultado(true) }}
-        disparador={<Button tamano="sm" variante="fantasma" icono={<Sparkles size={15} aria-hidden />}>Sugerencia IA</Button>}
+        disparador={
+          <button
+            type="button"
+            className="inline-flex h-[var(--spacing-control)] items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-ai-borde bg-ai-soft px-3.5 text-xs font-bold text-ai-strong transition-colors hover:bg-ai/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accion"
+          >
+            <Sparkles size={14} aria-hidden />
+            <span>Sugerencia IA</span>
+          </button>
+        }
         contenido={<p role="status" className="text-sm">{!relevante ? 'Añade detalles del problema para consultar.' : consulta.isFetching ? 'Buscando una categoría…' : propuesta?.explicacion || 'Por ahora puedes elegir la categoría manualmente.'}</p>} /> : null}
     </div>
-    {habilitado ? <div aria-live="polite" className="flex min-h-16 flex-wrap items-center gap-x-2 text-xs text-muted-foreground sm:min-h-9">
-      {categoria && categoria !== valor && categorias.includes(categoria) ? <>
-        <span><strong className="text-primary-strong">Sugerencia IA</strong> · {edicion && valor ? `${valor} → ` : ''}{categoria}</span>
-        <Button tamano="sm" variante="fantasma" onClick={() => decidir(categoria, 'aceptada')}>{edicion ? 'Aceptar cambio' : 'Usar'}</Button>
-        <Button tamano="sm" variante="fantasma" onClick={() => decidir(categoria, 'descartada')}>{edicion ? 'Mantener categoría' : 'Descartar'}</Button>
-      </> : null}
-    </div> : null}
+    {habilitado && categoria && categoria !== valor && categorias.includes(categoria) ? (
+      <div aria-live="polite" className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-ai-borde bg-ai-soft px-3 py-2 text-xs">
+        <span className="flex items-center gap-1.5 text-ai-strong">
+          <Sparkles size={13} className="shrink-0" aria-hidden />
+          <strong>Sugerencia IA:</strong> {edicion && valor ? `${valor} → ` : ''}{categoria}
+        </span>
+        <div className="flex items-center gap-1.5">
+          <Button tamano="sm" variante="primario" onClick={() => decidir(categoria, 'aceptada')}>{edicion ? 'Aceptar' : 'Usar'}</Button>
+          <Button tamano="sm" variante="secundario" onClick={() => decidir(categoria, 'descartada')}>Descartar</Button>
+        </div>
+      </div>
+    ) : null}
   </div>
 }
