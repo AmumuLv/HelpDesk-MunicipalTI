@@ -6,7 +6,7 @@
  * blanco al cambiar de pestaña.
  */
 
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 
 import { ErrorState, NoPermission, SkeletonPanel } from './componentes/base/Estructura'
@@ -118,6 +118,12 @@ function LimiteDeError({ children }: { children: React.ReactNode }) {
 function LayoutAutenticado() {
   const sesion = useSesion()
   const ubicacion = useLocation()
+
+  // Al cambiar de página el cascarón sigue montado: sin esto se conserva el
+  // desplazamiento anterior y la nueva página aparece a media altura.
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [ubicacion.pathname])
 
   // Precarga silenciosa de las pestañas principales del panel TI para cambios instantáneos.
   useEffect(() => {
