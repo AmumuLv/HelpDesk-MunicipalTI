@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowDown, ArrowUpRight, Bot, History, MessageCirclePlus, Send, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
+import { AlertCircle, ArrowDown, ArrowUpRight, Bot, Check, ChevronDown, History, MessageCirclePlus, MessageSquare, Send, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router-dom'
@@ -29,6 +29,8 @@ export function ChatbotTI() {
   const [enviando, setEnviando] = useState(false)
   const [enviada, setEnviada] = useState('')
   const [chatId, setChatId] = useState<string | undefined>()
+  const [menuChatsAbierto, setMenuChatsAbierto] = useState(false)
+  const menuChatsRef = useRef<HTMLDivElement>(null)
   const [cargandoChat, setCargandoChat] = useState(false)
   const [limiteChat, setLimiteChat] = useState<number | undefined>()
   const restaurada = useRef(false)
@@ -46,6 +48,7 @@ export function ChatbotTI() {
     if (valor && (mensajes.length || enviada)) restauracionPendiente.current = posicionGuardada.current ?? 'final'
     if (!valor) {
       posicionGuardada.current = seguirFinal.current ? undefined : registro.current?.scrollTop
+      setMenuChatsAbierto(false)
       setAnimarIndice(null)
       interrumpir()
     }
@@ -184,6 +187,36 @@ export function ChatbotTI() {
   const contextoActual = ubicacion.pathname.split('/').filter(Boolean).slice(1).join(' / ') || 'Resumen'
   const proveedor = estado.data?.proveedor ?? 'Groq'
   const urlCuota = proveedor === 'Gemini' ? 'https://aistudio.google.com/' : 'https://console.groq.com/dashboard/limits'
+  const chatsGuardados = historial.data?.items ?? []
+  const chatActual = chatsGuardados.find(c => c.id === chatId)
+
+  useEffect(() => {
+    if (!menuChatsAbierto) return
+    const alClickFuera = (e: MouseEvent) => {
+      if (menuChatsRef.current && !menuChatsRef.current.contains(e.target as Node)) {
+        setMenuChatsAbierto(false)
+      }
+    }
+    const alTecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        setMenuChatsAbierto(false)
+      }
+    }
+    document.addEventListener('mousedown', alClickFuera)
+    document.addEventListener('keydown', alTecla, true)
+    return () => {
+      document.removeEventListener('mousedown', alClickFuera)
+      document.removeEventListener('keydown', alTecla, true)
+    }
+  }, [menuChatsAbierto])
+
+  const seleccionarConversacion = (id: string) => {
+    setMenuChatsAbierto(false)
+    restaurada.current = true
+    if (id) void abrirChat(id)
+    else nuevaConsulta()
+  }
 
   return <>
     <button type="button" aria-label="Abrir asistente TI" onClick={() => cambiarAbierto(true)} className="ti-launcher"><Bot size={26} /><span className="ti-launcher-spark" aria-hidden="true"><Sparkles size={11} /></span></button>
@@ -212,20 +245,88 @@ export function ChatbotTI() {
           </header>
 
           <div className="ti-chat-subbar">
-            <div className="ti-chat-history">
-              <label htmlFor="chats-guardados" className="ti-history-label" title="Tus conversaciones">
+            <div className="ti-chat-history" ref={menuChatsRef}>
+              <span className="ti-history-label" title="Tus conversaciones">
                 <History size={14} aria-hidden="true" />
                 <span>Conversación</span>
-              </label>
-              <select
-                id="chats-guardados"
-                value={chatId ?? ''}
-                disabled={enviando || cargandoChat}
-                onChange={e => { restaurada.current = true; if (e.target.value) void abrirChat(e.target.value); else nuevaConsulta() }}
-              >
-                <option value="">Nueva conversación</option>
-                {historial.data?.items?.map(chat => <option key={chat.id} value={chat.id}>{chat.titulo} ({chat.consumo.consultas}/{chat.limite})</option>)}
-              </select>
+              </span>
+              <div className="ti-history-dropdown">
+                <button
+                  type="button"
+                  id="chats-guardados"
+                  className={`ti-history-trigger${menuChatsAbierto ? ' is-open' : ''}${chatActual ? ' has-chat' : ''}`}
+                  disabled={enviando || cargandoChat}
+                  aria-haspopup="listbox"
+                  aria-expanded={menuChatsAbierto}
+                  onClick={() => setMenuChatsAbierto(v => !v)}
+                >
+                  <span className="ti-history-trigger-icon" aria-hidden="true">
+                    {chatActual ? <MessageSquare size={13} /> : <Sparkles size={13} />}
+                  </span>
+                  <span className="ti-history-trigger-text">
+                    {chatActual ? chatActual.titulo : 'Nueva conversación'}
+                  </span>
+                  {chatActual ? (
+                    <span className="ti-history-count">
+                      {chatActual.consumo.consultas}/{chatActual.limite}
+                    </span>
+                  ) : null}
+                  <ChevronDown size={14} className="ti-history-chevron" aria-hidden="true" />
+                </button>
+
+                {menuChatsAbierto ? (
+                  <div className="ti-history-menu" role="listbox" aria-label="Conversaciones guardadas">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={!chatId}
+                      className={`ti-history-item ti-history-item-new${!chatId ? ' is-selected' : ''}`}
+                      onClick={() => seleccionarConversacion('')}
+                    >
+                      <span className="ti-history-item-ico" aria-hidden="true">
+                        <MessageCirclePlus size={14} />
+                      </span>
+                      <span className="ti-history-item-body">
+                        <span className="ti-history-item-title">Nueva conversación</span>
+                        <span className="ti-history-item-sub">Empezar una consulta limpia</span>
+                      </span>
+                      {!chatId ? <Check size={14} className="ti-history-check" aria-hidden="true" /> : null}
+                    </button>
+
+                    <div className="ti-history-divider">
+                      <span>Recientes</span>
+                      {chatsGuardados.length > 0 ? <span className="ti-history-divider-count">{chatsGuardados.length}</span> : null}
+                    </div>
+
+                    {chatsGuardados.length === 0 ? (
+                      <div className="ti-history-empty">Aún no tienes conversaciones guardadas.</div>
+                    ) : (
+                      <div className="ti-history-list">
+                        {chatsGuardados.map(chat => {
+                          const activo = chat.id === chatId
+                          return (
+                            <button
+                              key={chat.id}
+                              type="button"
+                              role="option"
+                              aria-selected={activo}
+                              className={`ti-history-item${activo ? ' is-selected' : ''}`}
+                              onClick={() => seleccionarConversacion(chat.id)}
+                            >
+                              <span className="ti-history-item-ico" aria-hidden="true">
+                                <MessageSquare size={13} />
+                              </span>
+                              <span className="ti-history-item-title" title={chat.titulo}>{chat.titulo}</span>
+                              <span className="ti-history-count">{chat.consumo.consultas}/{chat.limite}</span>
+                              {activo ? <Check size={14} className="ti-history-check" aria-hidden="true" /> : null}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+              </div>
             </div>
 
             <div className="ti-chat-consumo" aria-label="Consumo de esta conversación">
