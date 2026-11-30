@@ -30,6 +30,7 @@ import { ControlFoto } from '../../componentes/dominio/ControlFoto'
 import { DispositivosCuenta } from '../../componentes/dominio/DispositivosCuenta'
 import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
+import { AYUDA_PASSWORD, validarPassword } from '../../lib/password'
 
 export function Perfil() {
   const sesion = useSesion()
@@ -50,8 +51,14 @@ export function Perfil() {
     document.title = 'Mi cuenta · Mesa de Ayuda'
   }, [])
 
+  const politicaPassword = validarPassword(passwordNuevo)
+
   const cambiarPassword = async (evento: React.FormEvent) => {
     evento.preventDefault()
+    if (!politicaPassword.valido) {
+      avisos.aviso(politicaPassword.error ?? AYUDA_PASSWORD)
+      return
+    }
     if (passwordNuevo !== repetir) {
       avisos.aviso('La nueva contraseña y su repetición no coinciden.')
       return
@@ -198,10 +205,12 @@ export function Perfil() {
                   type="password"
                   autoComplete="new-password"
                   required
+                  minLength={8}
                   tamano="tactil"
                   value={passwordNuevo}
                   onChange={(evento) => setPasswordNuevo(evento.target.value)}
-                  ayuda="Mínimo 8 caracteres."
+                  error={politicaPassword.error}
+                  ayuda={AYUDA_PASSWORD}
                 />
                 <Input
                   etiqueta="Repite la nueva contraseña"
@@ -445,10 +454,12 @@ export function Perfil() {
               type="password"
               autoComplete="new-password"
               required
+              minLength={8}
               tamano="tactil"
               value={passwordNuevo}
               onChange={(evento) => setPasswordNuevo(evento.target.value)}
-              ayuda="Mínimo 8 caracteres."
+              error={politicaPassword.error}
+              ayuda={AYUDA_PASSWORD}
             />
             <Input
               etiqueta="Repite la nueva contraseña"

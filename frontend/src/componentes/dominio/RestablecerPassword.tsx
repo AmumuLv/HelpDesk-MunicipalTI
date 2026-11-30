@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, erroresDeValidacion } from '../../api/cliente'
 import { useAvisos } from '../../estado/useAvisos'
+import { AYUDA_PASSWORD, validarPassword } from '../../lib/password'
 import { Button } from '../base/Button'
 import { CampoPassword } from '../base/CampoPassword'
 import { Nota } from '../base/Estructura'
@@ -16,7 +17,8 @@ export function RestablecerPassword({ usuarioId, nombre, permitido }: { usuarioI
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [exito, setExito] = useState(false)
-  const valido = password.length >= 8 && password === confirmacion
+  const politica = validarPassword(password)
+  const valido = politica.valido && password === confirmacion
   if (!(permitido ?? sesion.esAdmin)) return <Nota tono="info">No tienes permiso para restablecer esta contraseña.</Nota>
 
   const guardar = async (evento: React.FormEvent) => {
@@ -46,7 +48,8 @@ export function RestablecerPassword({ usuarioId, nombre, permitido }: { usuarioI
       {exito ? <p role="status" className="text-sm font-medium">Contraseña actualizada. La persona puede iniciar sesión con la nueva clave.</p> : null}
       <CampoPassword etiqueta="Nueva contraseña" name="usuario-password-temporal" requerido minLength={8}
         value={password} disabled={guardando} onChange={(evento) => { setPassword(evento.target.value); setExito(false) }}
-        ayuda="Mínimo 8 caracteres. Usa Mostrar contraseña para revisarla antes de guardar." />
+        error={politica.error}
+        ayuda={`${AYUDA_PASSWORD} Usa Mostrar contraseña para revisarla antes de guardar.`} />
       <CampoPassword etiqueta="Confirmar nueva contraseña" name="usuario-password-confirmacion" requerido minLength={8}
         value={confirmacion} disabled={guardando} onChange={(evento) => setConfirmacion(evento.target.value)}
         error={confirmacion && password !== confirmacion ? 'Las contraseñas no coinciden.' : undefined} />

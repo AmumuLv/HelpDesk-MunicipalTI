@@ -44,9 +44,18 @@ def en_hilo_argon2(funcion, *args: Any):
 
 
 # ── Contrasenas ──────────────────────────────────────────────
-def hash_password(password: str) -> str:
+def validar_politica_password(password: str) -> str:
     if not password or len(password) < 8:
-        raise Validacion("La contrasena debe tener al menos 8 caracteres.")
+        raise Validacion("La contraseña debe tener al menos 8 caracteres, una mayúscula y un número.")
+    if not any(c.isupper() for c in password):
+        raise Validacion("La contraseña debe incluir al menos una letra mayúscula.")
+    if not any(c.isdigit() for c in password):
+        raise Validacion("La contraseña debe incluir al menos un número.")
+    return password
+
+
+def hash_password(password: str) -> str:
+    validar_politica_password(password)
     return _hasher.hash(password)
 
 

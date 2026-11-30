@@ -18,6 +18,7 @@ import type { CuerpoAdministradorInicial } from '../api/tipos'
 import { useAvisos } from '../estado/useAvisos'
 import { useSesion } from '../estado/useSesion'
 import { cn } from '../lib/cn'
+import { AYUDA_PASSWORD, validarPassword } from '../lib/password'
 import { Button } from '../componentes/base/Button'
 import { Input } from '../componentes/base/Campo'
 import { ErrorState, Panel, SkeletonPanel } from '../componentes/base/Estructura'
@@ -50,6 +51,11 @@ export function Instalacion() {
     setError(null)
     if (!token.trim()) {
       setError("Ingresa el token de instalación del servidor.")
+      return
+    }
+    const politica = validarPassword(password)
+    if (!politica.valido) {
+      setError(politica.error ?? AYUDA_PASSWORD)
       return
     }
     setEnviando(true)
@@ -165,10 +171,12 @@ export function Instalacion() {
               etiqueta="Contraseña"
               type="password"
               required
+              minLength={8}
               tamano="tactil"
               value={password}
               onChange={(evento) => setPassword(evento.target.value)}
-              ayuda="Mínimo 8 caracteres."
+              error={validarPassword(password).error}
+              ayuda={AYUDA_PASSWORD}
             />
             <Input
               etiqueta="Teléfono o anexo"

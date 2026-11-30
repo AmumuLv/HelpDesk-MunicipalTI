@@ -59,6 +59,7 @@ import { Button } from '../../componentes/base/Button'
 import { Input, SearchInput } from '../../componentes/base/Campo'
 import { CampoPassword } from '../../componentes/base/CampoPassword'
 import { RestablecerPassword } from '../../componentes/dominio/RestablecerPassword'
+import { AYUDA_PASSWORD, validarPassword } from '../../lib/password'
 import { ConfirmDialog, DialogModal, PopoverSimple } from '../../componentes/base/Sobreposiciones'
 import { Avatar, EmptyState, ErrorState, Nota, PageHeader } from '../../componentes/base/Estructura'
 import { ControlFoto } from '../../componentes/dominio/ControlFoto'
@@ -389,8 +390,10 @@ export function Usuarios() {
     },
   ]
 
+  const politicaPassword = validarPassword(password)
+
   const crear = async () => {
-    if (guardando || nombre.trim().length < 3 || !email.trim() || password.length < 8 || password !== confirmacionPassword) return
+    if (guardando || nombre.trim().length < 3 || !email.trim() || !politicaPassword.valido || password !== confirmacionPassword) return
     setErrores({})
     setErrorGeneral(null)
     setGuardando(true)
@@ -790,7 +793,7 @@ export function Usuarios() {
               form="crear-usuario"
               variante="primario"
               cargando={guardando}
-              disabled={nombre.trim().length < 3 || !email.trim() || password.length < 8 || password !== confirmacionPassword}
+              disabled={nombre.trim().length < 3 || !email.trim() || !politicaPassword.valido || password !== confirmacionPassword}
             >
               Crear usuario
             </Button>
@@ -872,9 +875,9 @@ export function Usuarios() {
             name="usuario-nuevo-password"
             autoComplete="new-password"
             value={password}
-            error={errores.password}
+            error={errores.password ?? politicaPassword.error}
             onChange={(evento) => setPassword(evento.target.value)}
-            ayuda="Mínimo 8 caracteres."
+            ayuda={AYUDA_PASSWORD}
           />
           <CampoPassword etiqueta="Confirmar contraseña" name="usuario-nuevo-confirmacion" requerido minLength={8}
             value={confirmacionPassword} onChange={(evento) => setConfirmacionPassword(evento.target.value)}

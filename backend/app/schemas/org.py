@@ -133,10 +133,27 @@ class UsuarioBase(Base):
         return limpio
 
 
+def _validar_password_politica(v: str) -> str:
+    if len(v) < 8:
+        raise ValueError("La contraseña debe tener al menos 8 caracteres, una mayúscula y un número.")
+    if not any(c.isupper() for c in v):
+        raise ValueError("La contraseña debe incluir al menos una letra mayúscula.")
+    if not any(c.isdigit() for c in v):
+        raise ValueError("La contraseña debe incluir al menos un número.")
+    return v
+
+
 class UsuarioCrear(UsuarioBase):
     password: str | None = Field(default=None, min_length=8)
     recomendaciones_ia: bool | None = None
     permisos: dict[str, bool] = Field(default_factory=dict)
+
+    @field_validator("password")
+    @classmethod
+    def _password(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        return _validar_password_politica(v)
 
 
 class UsuarioActualizar(Base):
@@ -223,9 +240,19 @@ class CambioPassword(Base):
     password_actual: str
     password_nuevo: str = Field(min_length=8)
 
+    @field_validator("password_nuevo")
+    @classmethod
+    def _password_nuevo(cls, v: str) -> str:
+        return _validar_password_politica(v)
+
 
 class RestablecerPassword(Base):
     password: str = Field(min_length=8, max_length=120)
+
+    @field_validator("password")
+    @classmethod
+    def _password(cls, v: str) -> str:
+        return _validar_password_politica(v)
 
 
 class AdministradorInicial(Base):
@@ -233,6 +260,11 @@ class AdministradorInicial(Base):
     email: str = Field(min_length=5, max_length=160)
     password: str = Field(min_length=8, max_length=120)
     telefono: str | None = None
+
+    @field_validator("password")
+    @classmethod
+    def _password(cls, v: str) -> str:
+        return _validar_password_politica(v)
 
 
 class PreferenciaIA(Base):
