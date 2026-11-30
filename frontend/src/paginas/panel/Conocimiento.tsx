@@ -500,14 +500,14 @@ export function Conocimiento() {
         <div
           role="tablist"
           aria-label="Secciones de la base de conocimiento"
-          className="inline-flex rounded-xl border border-border bg-surface-2/70 p-1"
+          className="flex w-full max-w-full rounded-xl border border-border bg-surface-2/70 p-1 sm:inline-flex sm:w-auto"
         >
           <button
             type="button"
             role="tab"
             aria-selected={pestana === 'articulos'}
             onClick={() => setPestana('articulos')}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all ${
+            className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition-all sm:flex-none sm:gap-2 sm:px-3.5 sm:text-sm ${
               pestana === 'articulos'
                 ? 'bg-surface text-primary-strong shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -526,7 +526,7 @@ export function Conocimiento() {
             role="tab"
             aria-selected={pestana === 'rapidas'}
             onClick={() => setPestana('rapidas')}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all ${
+            className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition-all sm:flex-none sm:gap-2 sm:px-3.5 sm:text-sm ${
               pestana === 'rapidas'
                 ? 'bg-surface text-primary-strong shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
@@ -546,7 +546,7 @@ export function Conocimiento() {
               role="tab"
               aria-selected={pestana === 'anuncios'}
               onClick={() => setPestana('anuncios')}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all ${
+              className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition-all sm:flex-none sm:gap-2 sm:px-3.5 sm:text-sm ${
                 pestana === 'anuncios'
                   ? 'bg-surface text-primary-strong shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
@@ -828,7 +828,7 @@ export function Conocimiento() {
               descripcion="Crea un anuncio para avisar a todos los usuarios cuando haya un mantenimiento, una falla general o una novedad importante."
             />
           ) : (
-            <ul className="grid gap-3.5 md:grid-cols-2">
+            <ul className="grid min-w-0 grid-cols-1 gap-3.5 md:grid-cols-2">
               {listaAnuncios.map((anuncio) => {
                 const est = ESTILOS_ANUNCIO[anuncio.tipo] ?? ESTILOS_ANUNCIO.info
                 const IconoAn = est.Icono
@@ -843,7 +843,7 @@ export function Conocimiento() {
                 return (
                   <li
                     key={anuncio.id}
-                    className={`flex flex-col gap-3 rounded-2xl border border-border border-l-4 ${est.barra} bg-surface p-4 shadow-xs ${
+                    className={`flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border border-l-4 ${est.barra} bg-surface p-4 shadow-xs ${
                       anuncio.activo ? '' : 'opacity-70'
                     }`}
                   >
@@ -867,8 +867,8 @@ export function Conocimiento() {
                     </div>
 
                     <div>
-                      <p className="text-sm font-bold text-foreground">{anuncio.titulo}</p>
-                      <p className="mt-1 line-clamp-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                      <p className="break-words text-sm font-bold text-foreground [overflow-wrap:anywhere]">{anuncio.titulo}</p>
+                      <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
                         {anuncio.mensaje}
                       </p>
                     </div>
@@ -952,7 +952,7 @@ export function Conocimiento() {
         }
       >
         {anuncioEditando ? (
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             <Input
               etiqueta="Título del anuncio"
               maxLength={160}
@@ -960,7 +960,7 @@ export function Conocimiento() {
               value={anuncioEditando.titulo}
               onChange={(e) => setAnuncioEditando({ ...anuncioEditando, titulo: e.target.value })}
             />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
               <Select
                 etiqueta="Tipo de anuncio"
                 value={anuncioEditando.tipo}
