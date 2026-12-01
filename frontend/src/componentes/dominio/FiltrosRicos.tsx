@@ -92,6 +92,7 @@ export function BuscadorMini({ valor, alCambiar, placeholder }: { valor: string;
       <Search size={14} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
       <input
         type="text"
+        name="filtro-busqueda"
         value={valor}
         onChange={e => alCambiar(e.target.value)}
         placeholder={placeholder}
