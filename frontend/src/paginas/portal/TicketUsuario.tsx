@@ -6,23 +6,28 @@
  * de mensajes que nadie puede usar.
  */
 
+import * as Dialog from '@radix-ui/react-dialog'
 import {
   ArrowLeft,
   BookOpen,
   Building2,
   Calendar,
   Check,
+  CheckCheck,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
   FileText,
+  Headphones,
   Lightbulb,
+  Maximize2,
   MessageSquare,
   Monitor,
   Star,
   UserRound,
   Wrench,
+  X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -48,7 +53,9 @@ export function TicketUsuario() {
   const ubicacion = useLocation()
   const sesion = useSesion()
   const listaMensajes = useRef<HTMLUListElement>(null)
+  const listaMensajesModal = useRef<HTMLUListElement>(null)
   const seguirMensajes = useRef(true)
+  const [chatExpandido, setChatExpandido] = useState(false)
   const avisos = useAvisos()
   const ticket = useTicket(id)
   const cache = useQueryClient()
@@ -71,7 +78,10 @@ export function TicketUsuario() {
     if (listaMensajes.current && seguirMensajes.current) {
       listaMensajes.current.scrollTop = listaMensajes.current.scrollHeight
     }
-  }, [cantidadMensajes])
+    if (chatExpandido && listaMensajesModal.current) {
+      listaMensajesModal.current.scrollTop = listaMensajesModal.current.scrollHeight
+    }
+  }, [cantidadMensajes, chatExpandido])
 
   useEffect(() => {
     const temporizador = window.setInterval(() => {
@@ -102,6 +112,7 @@ export function TicketUsuario() {
     setValoracion(null)
     setConfirmarReapertura(false)
     setVerDetalle(false)
+    setChatExpandido(false)
     seguirMensajes.current = true
   }, [id])
 
@@ -451,39 +462,23 @@ export function TicketUsuario() {
         </section>
       ) : null}
 
-      {/* ── Conversación con soporte (diseño moderno estilo mensajería) ── */}
-      {tieneChat ? (
-        <section className="overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-xs">
-          <header className="flex items-center justify-between gap-3 border-b border-border/80 bg-surface px-4 py-3.5 sm:px-5">
-            <div className="flex items-center gap-2.5">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300" aria-hidden="true">
-                <MessageSquare size={18} />
-              </span>
-              <div>
-                <h2 className="text-sm font-extrabold text-foreground">Habla con soporte</h2>
-                <p className="text-xs text-muted-foreground">Escribe, envía fotos o graba un audio directo al técnico.</p>
-              </div>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-              <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
-              En vivo
-            </span>
-          </header>
-
-          {mensajes.isError ? (
-            <div className="p-4">
-              <ErrorState compacto mensaje="No pudimos cargar la conversación." alReintentar={() => void mensajes.refetch()} />
-            </div>
-          ) : null}
-
+      {/* ── Conversación con soporte (diseño estilo WhatsApp + pantalla desplegable) ── */}
+      {tieneChat ? (() => {
+        const renderListaMensajes = (
+          refLista: React.RefObject<HTMLUListElement | null>,
+          claseLista: string,
+        ) => (
           <ul
-            ref={listaMensajes}
+            ref={refLista}
             aria-label="Mensajes con soporte"
             onScroll={() => {
-              const lista = listaMensajes.current
+              const lista = refLista.current
               if (lista) seguirMensajes.current = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 100
             }}
-            className="sin-barra flex max-h-[55vh] min-h-48 flex-col gap-1.5 overflow-y-auto overscroll-y-auto bg-slate-50/80 px-4 py-4 dark:bg-slate-950/40 sm:px-5"
+            className={cn(
+              'sin-barra flex flex-col gap-1.5 overflow-y-auto overscroll-y-auto bg-[#edf2f8] px-3.5 py-4 dark:bg-[#0c1424] sm:px-5',
+              claseLista,
+            )}
           >
             {mensajes.isPending ? (
               <li role="status" className="my-auto py-6 text-center text-sm text-muted-foreground">Cargando mensajes…</li>
@@ -502,7 +497,7 @@ export function TicketUsuario() {
                 <li key={item.id} className={cn('flex flex-col', !mismoAutor && idx > 0 && 'mt-2.5')}>
                   {mostrarDia ? (
                     <div className="my-2 flex justify-center">
-                      <span className="rounded-full border border-border/70 bg-surface px-3 py-0.5 text-[11px] font-semibold text-muted-foreground shadow-2xs">
+                      <span className="rounded-full border border-border/70 bg-surface/95 px-3 py-0.5 text-[11px] font-semibold text-muted-foreground shadow-2xs">
                         {diaActual}
                       </span>
                     </div>
@@ -527,7 +522,7 @@ export function TicketUsuario() {
                         <div className="mb-1 flex flex-wrap items-center gap-1.5 px-1 text-xs">
                           <span className="font-bold text-foreground">{item.autor_nombre}</span>
                           {esSoporte ? (
-                            <span className="rounded-full bg-blue-100 px-2 py-0.2 text-[10px] font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
                               Soporte TI
                             </span>
                           ) : null}
@@ -535,19 +530,23 @@ export function TicketUsuario() {
                       ) : null}
 
                       <div
+                        style={{
+                          borderRadius: propio ? '18px 18px 5px 18px' : '18px 18px 18px 5px',
+                        }}
                         className={cn(
-                          'min-w-0 break-words px-3.5 py-2.5 shadow-2xs',
+                          'min-w-[4.5rem] break-words px-3.5 py-2 shadow-xs',
                           propio
-                            ? 'rounded-2xl rounded-br-sm bg-blue-600 text-white'
-                            : 'rounded-2xl rounded-bl-sm border border-border/80 bg-surface text-foreground',
+                            ? 'bg-gradient-to-br from-blue-600 to-blue-700 text-white'
+                            : 'border border-border/70 bg-surface text-foreground',
                         )}
                       >
                         {item.cuerpo ? (
                           <p className="whitespace-pre-line text-sm leading-relaxed sm:text-[15px]">{item.cuerpo}</p>
                         ) : null}
                         <AdjuntosMensaje adjuntos={item.adjuntos} propio={propio} />
-                        <div className={cn('mt-1 flex justify-end text-[10.5px]', propio ? 'text-blue-100/85' : 'text-muted-foreground')}>
-                          <span>{horaCortaChat(item.creado_en)}</span>
+                        <div className={cn('mt-1 flex items-center justify-end gap-1 text-[10.5px] leading-none', propio ? 'text-blue-100/90' : 'text-muted-foreground')}>
+                          <span className="tabular-nums">{horaCortaChat(item.creado_en)}</span>
+                          {propio ? <CheckCheck size={13} className="shrink-0 opacity-90" aria-hidden="true" /> : null}
                         </div>
                       </div>
                     </div>
@@ -558,22 +557,146 @@ export function TicketUsuario() {
 
             {!mensajes.isPending && !mensajes.isError && cantidadMensajes === 0 ? (
               <li className="my-auto flex flex-col items-center justify-center py-8 text-center">
-                <span className="flex size-11 items-center justify-center rounded-2xl bg-surface text-primary-strong shadow-xs" aria-hidden="true">
-                  <MessageSquare size={20} />
+                <span className="flex size-12 items-center justify-center rounded-2xl bg-surface text-primary-strong shadow-xs" aria-hidden="true">
+                  <MessageSquare size={22} />
                 </span>
-                <p className="mt-2.5 text-sm font-semibold text-foreground">Tu reporte ya llegó a soporte</p>
+                <p className="mt-2.5 text-sm font-bold text-foreground">Tu reporte ya llegó a soporte</p>
                 <p className="mt-0.5 max-w-xs text-xs text-muted-foreground">
-                  Si quieres agregar una foto, audio o más detalles, escríbelos aquí abajo.
+                  Escribe aquí abajo o abre el chat completo para conversar con el técnico como en WhatsApp.
                 </p>
               </li>
             ) : null}
           </ul>
+        )
 
-          <div className="border-t border-border/80 bg-surface p-3.5 sm:p-4">
-            <CompositorMensaje key={id} valor={mensaje} alCambiar={setMensaje} cargando={enviando} onEnviar={enviar} textoEnviar="Enviar" />
-          </div>
-        </section>
-      ) : (
+        return (
+          <>
+            <section className="overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-xs">
+              <header className="flex items-center justify-between gap-2.5 border-b border-border/80 bg-surface px-4 py-3 sm:px-5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  {datos.tecnico_nombre && datos.tecnico_id && id ? (
+                    <AvatarTecnicoDeTicket
+                      ticketId={id}
+                      tecnicoId={datos.tecnico_id}
+                      nombre={datos.tecnico_nombre}
+                      tieneFoto={datos.tecnico_tiene_foto}
+                    />
+                  ) : (
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300" aria-hidden="true">
+                      <MessageSquare size={18} />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h2 className="truncate text-sm font-extrabold text-foreground">
+                        {datos.tecnico_nombre ? datos.tecnico_nombre : 'Habla con soporte'}
+                      </h2>
+                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                        <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+                        En vivo
+                      </span>
+                    </div>
+                    <p className="truncate text-xs text-muted-foreground">
+                      Escribe, envía fotos o graba un audio directo al técnico.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setChatExpandido(true)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-primary/25 bg-primary-soft px-3 py-1.5 text-xs font-bold text-primary-strong transition-colors hover:bg-primary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  title="Abrir chat en pantalla desplegable"
+                >
+                  <Maximize2 size={13} aria-hidden="true" />
+                  <span className="hidden sm:inline">Abrir chat</span>
+                  <span className="sm:hidden">Ampliar</span>
+                </button>
+              </header>
+
+              {mensajes.isError ? (
+                <div className="p-4">
+                  <ErrorState compacto mensaje="No pudimos cargar la conversación." alReintentar={() => void mensajes.refetch()} />
+                </div>
+              ) : null}
+
+              {renderListaMensajes(listaMensajes, 'max-h-[46vh] min-h-48')}
+
+              <div className="border-t border-border/80 bg-surface p-3 sm:p-4">
+                <CompositorMensaje key={`inline-${id}`} valor={mensaje} alCambiar={setMensaje} cargando={enviando} onEnviar={enviar} textoEnviar="Enviar" />
+              </div>
+            </section>
+
+            {/* ── Pantalla desplegable estilo WhatsApp (solo usuario) ── */}
+            <Dialog.Root open={chatExpandido} onOpenChange={setChatExpandido}>
+              <Dialog.Portal>
+                <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs" />
+                <Dialog.Content
+                  aria-describedby={undefined}
+                  className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-surface shadow-2xl focus:outline-none sm:inset-y-4 sm:right-4 sm:left-auto sm:h-[calc(100dvh-2rem)] sm:w-[min(32rem,calc(100vw-2rem))] sm:rounded-3xl sm:border sm:border-border/80"
+                >
+                  {/* Cabecera estilo WhatsApp institucional */}
+                  <header className="flex shrink-0 items-center justify-between gap-2.5 bg-gradient-to-r from-[#0b1f44] via-[#13387a] to-[#1d4ed8] px-3.5 py-3 text-white shadow-sm sm:px-5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setChatExpandido(false)}
+                        aria-label="Volver al reporte"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+                      >
+                        <ArrowLeft size={18} />
+                      </button>
+
+                      {datos.tecnico_nombre && datos.tecnico_id && id ? (
+                        <AvatarTecnicoDeTicket
+                          ticketId={id}
+                          tecnicoId={datos.tecnico_id}
+                          nombre={datos.tecnico_nombre}
+                          tieneFoto={datos.tecnico_tiene_foto}
+                        />
+                      ) : (
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25" aria-hidden="true">
+                          <Headphones size={18} />
+                        </span>
+                      )}
+
+                      <div className="min-w-0 leading-tight">
+                        <Dialog.Title className="truncate text-sm font-extrabold text-white sm:text-base">
+                          {datos.tecnico_nombre || 'Soporte TI · OTIC'}
+                        </Dialog.Title>
+                        <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-sky-100/90">
+                          <span className="size-1.5 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
+                          <span>En vivo</span>
+                          <span className="opacity-60">·</span>
+                          <span className="truncate font-mono">{datos.codigo}</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <Dialog.Close asChild>
+                      <button
+                        type="button"
+                        aria-label="Cerrar chat desplegable"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+                      >
+                        <X size={18} />
+                      </button>
+                    </Dialog.Close>
+                  </header>
+
+                  {/* Mensajes ocupando toda la pantalla disponible */}
+                  {renderListaMensajes(listaMensajesModal, 'flex-1')}
+
+                  {/* Compositor fijo abajo (como WhatsApp) */}
+                  <div className="shrink-0 border-t border-border/80 bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
+                    <CompositorMensaje key={`modal-${id}`} valor={mensaje} alCambiar={setMensaje} cargando={enviando} onEnviar={enviar} textoEnviar="Enviar" />
+                  </div>
+                </Dialog.Content>
+              </Dialog.Portal>
+            </Dialog.Root>
+          </>
+        )
+      })() : (
         <Nota tono="info" titulo="Este ticket no tiene conversación" icono={<MessageSquare size={16} aria-hidden="true" />}>
           Lo registró el equipo TI directamente, así que no hay un canal de chat. El seguimiento está en su estado y solución.
         </Nota>
