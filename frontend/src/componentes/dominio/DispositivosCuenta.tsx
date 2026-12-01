@@ -31,13 +31,20 @@ export function DispositivosCuenta({ usuarioId }: { usuarioId?: string }) {
       const tipo = tablet ? 'Tablet' : movil ? 'Celular' : 'Computadora'
       const sistema = /Android/i.test(agente) ? 'Android' : /iPhone|iPad|iPod/i.test(agente) ? 'iOS / iPadOS' : /Windows/i.test(agente) ? 'Windows' : /CrOS/i.test(agente) ? 'ChromeOS' : /Macintosh|Mac OS X/i.test(agente) ? 'macOS' : /Linux/i.test(agente) ? 'Linux' : ''
       const navegador = /Edg(?:e|A|iOS)?\//i.test(agente) ? 'Edge' : /OPR\/|Opera/i.test(agente) ? 'Opera' : /Firefox|FxiOS/i.test(agente) ? 'Firefox' : /Chrome|CriOS/i.test(agente) ? 'Chrome' : /Safari/i.test(agente) ? 'Safari' : 'Navegador'
-      return <li key={conexion.id} className="flex flex-wrap items-center gap-3 py-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-info-soft text-info-strong"><Icono size={21} aria-hidden="true" /></span>
-        <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="text-sm font-semibold">{tipo}</p>{conexion.actual && <span className="inline-flex items-center gap-1 text-xs font-medium text-success-strong"><CheckCircle2 size={13} aria-hidden="true" />Este dispositivo</span>}</div>
-          <p className="text-xs text-muted-foreground">{[sistema, navegador].filter(Boolean).join(' · ')}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Inicio: {fechaHora(conexion.inicio)}</p>
-          {conexion.ultimo_uso && <p className="text-xs text-muted-foreground">Última actividad: {fechaHora(conexion.ultimo_uso)}</p>}
-        </div><Button tamano="sm" variante="destructivo" onClick={() => void cerrar(conexion.id, conexion.actual)}>Cerrar conexión</Button>
+      return <li key={conexion.id} className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-info-soft text-info-strong"><Icono size={21} aria-hidden="true" /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <p className="text-sm font-semibold">{tipo}</p>
+              {conexion.actual && <span className="inline-flex items-center gap-1 text-xs font-medium text-success-strong"><CheckCircle2 size={13} aria-hidden="true" />Este dispositivo</span>}
+            </div>
+            <p className="text-xs text-muted-foreground">{[sistema, navegador].filter(Boolean).join(' · ')}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Inicio: {fechaHora(conexion.inicio)}</p>
+            {conexion.ultimo_uso && <p className="text-xs text-muted-foreground">Última actividad: {fechaHora(conexion.ultimo_uso)}</p>}
+          </div>
+        </div>
+        <Button tamano="sm" variante="destructivo" className="w-full shrink-0 sm:w-auto" onClick={() => void cerrar(conexion.id, conexion.actual)}>Cerrar conexión</Button>
       </li>
     })}</ul>}
   </Panel>

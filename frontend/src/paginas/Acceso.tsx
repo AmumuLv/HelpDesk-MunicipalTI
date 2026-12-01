@@ -89,7 +89,7 @@ export function Acceso({ acceso }: { acceso?: 'usuario' | 'ti' }) {
   const sinInstalar = instalacion.data && !instalacion.data.hay_admin
 
   return (
-    <main className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-slate-950">
+    <main className="relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-slate-950">
       {/* ── Fondo fotográfico Plaza de Armas al atardecer ── */}
       <img
         src="/fondo-login.jpg"
@@ -113,7 +113,7 @@ export function Acceso({ acceso }: { acceso?: 'usuario' | 'ti' }) {
       </div>
 
       {/* ── Contenido principal ── */}
-      <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-4 py-12 sm:px-8 lg:grid-cols-12 lg:gap-12">
+      <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-3.5 pt-16 pb-8 sm:px-8 sm:py-12 lg:grid-cols-12 lg:gap-12">
         {/* Columna izquierda: presentación institucional impactante */}
         <section className="hidden text-white lg:col-span-7 lg:block" aria-label="Mesa de ayuda institucional">
           <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-slate-950/45 px-4 py-1.5 text-xs font-bold tracking-wide text-sky-100 shadow-lg backdrop-blur-md">
@@ -151,7 +151,7 @@ export function Acceso({ acceso }: { acceso?: 'usuario' | 'ti' }) {
         </section>
 
         {/* Columna derecha: tarjeta de acceso limpia y moderna */}
-        <div className="mx-auto w-full max-w-md lg:col-span-5 lg:justify-self-end">
+        <div className="mx-auto w-full min-w-0 max-w-md lg:col-span-5 lg:justify-self-end">
           {/* Insignia visible en móvil */}
           <div className="mb-4 flex justify-center lg:hidden">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/50 px-3.5 py-1 text-xs font-bold text-sky-100 backdrop-blur-md">
@@ -160,21 +160,21 @@ export function Acceso({ acceso }: { acceso?: 'usuario' | 'ti' }) {
             </span>
           </div>
 
-          <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 text-slate-900 shadow-[0_24px_70px_rgba(2,6,23,0.42)] sm:p-8 dark:border-cyan-400/25 dark:bg-slate-950/72 dark:text-white dark:shadow-[0_30px_90px_rgba(2,6,23,0.82),inset_0_1px_0_rgba(255,255,255,0.14)] dark:backdrop-blur-2xl">
+          <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-5 text-slate-900 shadow-[0_24px_70px_rgba(2,6,23,0.42)] sm:p-8 dark:border-cyan-400/25 dark:bg-slate-950/72 dark:text-white dark:shadow-[0_30px_90px_rgba(2,6,23,0.82),inset_0_1px_0_rgba(255,255,255,0.14)] dark:backdrop-blur-2xl">
             {/* Línea de acento superior nítida */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-500 dark:inset-x-8 dark:h-px dark:from-transparent dark:via-cyan-400/90 dark:to-transparent" />
             <div aria-hidden="true" className="pointer-events-none hidden -top-24 -right-24 size-56 rounded-full bg-cyan-500/15 blur-3xl dark:absolute dark:block" />
 
             {/* Identidad municipal */}
-            <div className="relative flex items-center gap-3.5">
-              <span className="flex shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-50 p-1.5 [&>span]:size-12 sm:[&>span]:size-14 dark:border-white/15 dark:bg-white/10">
+            <div className="relative flex items-center gap-3">
+              <span className="flex shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-50 p-1.5 [&>span]:size-11 sm:[&>span]:size-14 dark:border-white/15 dark:bg-white/10">
                 <LogoMesa grande />
               </span>
-              <div className="min-w-0">
-                <h1 aria-label={institution} className="text-lg font-extrabold leading-tight tracking-tight text-slate-900 sm:text-xl dark:text-white">
+              <div className="min-w-0 flex-1">
+                <h1 aria-label={institution} className="text-base font-extrabold leading-tight tracking-tight text-slate-900 sm:text-xl dark:text-white">
                   {institution === 'Municipalidad Provincial de Casma' ? (
                     <>
-                      <span className="block whitespace-nowrap">Municipalidad Provincial</span>
+                      <span className="block sm:whitespace-nowrap">Municipalidad Provincial</span>
                       <span className="block">de Casma</span>
                     </>
                   ) : (
