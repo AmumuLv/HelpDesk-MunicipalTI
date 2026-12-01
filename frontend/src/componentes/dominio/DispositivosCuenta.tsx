@@ -23,13 +23,15 @@ export function DispositivosCuenta({ usuarioId }: { usuarioId?: string }) {
     } catch (fallo) { avisos.desdeError(fallo) }
   }
   return <Panel
-    titulo="Dispositivos conectados"
-    descripcion="Hasta 3 sesiones activas a la vez. Al abrir una cuarta, se cierra la más antigua."
-    acciones={
-      <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-primary/20 bg-primary-soft px-2.5 py-0.5 text-xs font-bold tabular-nums text-primary-strong">
-        {consulta.data?.total ?? '…'} / {consulta.data?.limite ?? 3}
+    titulo={
+      <span className="flex w-full items-center justify-between gap-2">
+        <span className="min-w-0 truncate">Dispositivos conectados</span>
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-primary/20 bg-primary-soft px-2.5 py-0.5 text-xs font-bold tabular-nums text-primary-strong">
+          {consulta.data?.total ?? '…'} / {consulta.data?.limite ?? 3}
+        </span>
       </span>
     }
+    descripcion="Hasta 3 sesiones activas a la vez. Al abrir una cuarta, se cierra la más antigua."
   >
     {consulta.isError ? <ErrorState compacto mensaje="No pudimos consultar las conexiones." alReintentar={() => void consulta.refetch()} /> : <ul className="divide-y divide-border">{consulta.data?.items.map((conexion) => {
       const agente = conexion.agente

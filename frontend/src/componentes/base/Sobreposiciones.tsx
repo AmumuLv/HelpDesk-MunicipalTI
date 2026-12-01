@@ -128,16 +128,16 @@ export function ConfirmDialog({
         </>
       }
     >
-      <div className="flex gap-3">
+      <div className="flex flex-col items-center gap-3 py-2 text-center">
         {peligro ? (
           <span
             aria-hidden="true"
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive-soft text-destructive-strong border border-destructive-borde"
+            className="flex size-12 shrink-0 items-center justify-center rounded-full border border-destructive-borde bg-destructive-soft text-destructive-strong shadow-2xs"
           >
-            <AlertTriangle size={20} />
+            <AlertTriangle size={22} />
           </span>
         ) : null}
-        <div className="min-w-0 flex-1 text-sm text-foreground leading-relaxed">{mensaje}</div>
+        <div className="min-w-0 max-w-sm break-words text-sm leading-relaxed text-foreground">{mensaje}</div>
       </div>
     </DialogModal>
   )
