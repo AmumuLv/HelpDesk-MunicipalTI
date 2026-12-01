@@ -352,9 +352,9 @@ export function Reportar() {
             ) : null}
           </div>
 
-          {/* Bento interactivo de incidencias */}
+          {/* Bento interactivo de incidencias (compacto horizontal en móvil, Bento en PC) */}
           {tiposFiltrados.length > 0 ? (
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2" role="group" aria-label="Tipo de problema">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3.5" role="group" aria-label="Tipo de problema">
               {tiposFiltrados.map((item) => {
                 const indiceReal = tipos.findIndex((t) => t.clave === item.clave)
                 const estilo = ESTILOS_CATEGORIA[(indiceReal >= 0 ? indiceReal : 0) % ESTILOS_CATEGORIA.length]
@@ -364,7 +364,7 @@ export function Reportar() {
                     type="button"
                     onClick={() => seleccionarCategoria(item.clave)}
                     className={cn(
-                      'group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-border/80 bg-surface p-5 text-left shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-lg active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                      'group relative flex flex-row items-center gap-3.5 overflow-hidden rounded-2xl border border-border/80 bg-surface p-3.5 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-col sm:items-stretch sm:justify-between sm:gap-0 sm:rounded-3xl sm:p-5 sm:hover:-translate-y-1 sm:hover:shadow-lg',
                       estilo.bordeHover,
                     )}
                   >
@@ -372,36 +372,51 @@ export function Reportar() {
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'pointer-events-none absolute -top-10 -right-10 size-32 rounded-full opacity-60 blur-2xl transition-opacity duration-300 group-hover:opacity-100',
+                        'pointer-events-none absolute -top-10 -right-10 size-28 rounded-full opacity-55 blur-2xl transition-opacity duration-300 group-hover:opacity-100 sm:size-32',
                         estilo.glow,
                       )}
                     />
 
-                    <div className="relative flex items-start justify-between gap-3">
+                    {/* Icono principal (izquierda en móvil, cabecera con etiqueta en PC) */}
+                    <div className="relative flex shrink-0 items-start justify-between gap-3 sm:w-full">
                       <span
                         className={cn(
-                          'flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br shadow-md transition-transform duration-200 group-hover:scale-105',
+                          'flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br shadow-md transition-transform duration-200 group-hover:scale-105 sm:size-12',
                           estilo.icono,
                         )}
                         aria-hidden="true"
                       >
                         {elementoIcono(item.icono)}
                       </span>
-                      <span className="rounded-full border border-border/70 bg-surface-2/80 px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                      <span className="hidden rounded-full border border-border/70 bg-surface-2/80 px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground sm:inline-flex">
                         {estilo.etiqueta}
                       </span>
                     </div>
 
-                    <div className="relative mt-4">
-                      <span className="block text-base font-extrabold leading-snug text-foreground group-hover:text-primary-strong">
-                        {item.clave === 'Otro' ? 'Otro problema' : item.titulo}
-                      </span>
-                      <span className="mt-1 block text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
+                    {/* Título y descripción */}
+                    <div className="relative min-w-0 flex-1 sm:mt-4">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-sm font-extrabold leading-snug text-foreground group-hover:text-primary-strong sm:whitespace-normal sm:text-base">
+                          {item.clave === 'Otro' ? 'Otro problema' : item.titulo}
+                        </span>
+                        <span className="shrink-0 rounded-full border border-border/70 bg-surface-2/80 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground sm:hidden">
+                          {estilo.etiqueta}
+                        </span>
+                      </div>
+                      <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-muted-foreground sm:mt-1 sm:line-clamp-none sm:text-[13px]">
                         {item.descripcion}
                       </span>
                     </div>
 
-                    <div className="relative mt-4 flex items-center justify-between border-t border-border/50 pt-3">
+                    {/* Flecha derecha en móvil / Pie "Elegir esta opción" en PC */}
+                    <span
+                      className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong transition-transform duration-200 group-hover:translate-x-0.5 sm:hidden"
+                      aria-hidden="true"
+                    >
+                      <ArrowRight size={15} />
+                    </span>
+
+                    <div className="relative mt-4 hidden items-center justify-between border-t border-border/50 pt-3 sm:flex">
                       <span className="text-xs font-bold text-primary-strong opacity-85 transition-opacity group-hover:opacity-100">
                         Elegir esta opción
                       </span>

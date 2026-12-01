@@ -17,9 +17,14 @@ export function BotonVolver({
         if (window.history.length > 1) navegar(-1)
         else navegar(destino)
       }}
-      className="inline-flex w-fit items-center gap-1.5 rounded-lg px-2 py-1 -ml-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group inline-flex w-fit items-center gap-2 rounded-full border border-border/80 bg-surface py-1 pr-3.5 pl-1.5 text-xs font-bold text-foreground shadow-2xs transition-all hover:border-primary/45 hover:bg-primary-soft/50 hover:text-primary-strong active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <ArrowLeft size={14} aria-hidden="true" />
+      <span
+        className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-primary-strong transition-transform group-hover:-translate-x-0.5 group-hover:bg-primary group-hover:text-white"
+        aria-hidden="true"
+      >
+        <ArrowLeft size={13} strokeWidth={2.4} />
+      </span>
       <span>{etiqueta}</span>
     </button>
   )

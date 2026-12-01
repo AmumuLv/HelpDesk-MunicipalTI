@@ -7,7 +7,7 @@ import { FechasTicket } from '../../componentes/dominio/FechasTicket'
  * sin sobrecarga visual.
  */
 
-import { ArrowRight, Inbox, MessageCircle, Plus, Search } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Clock, Headphones, Inbox, MessageCircle, PauseCircle, Plus, Search, Ticket, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -148,55 +148,75 @@ export function MisTickets() {
       ) : (
         <>
           <ul className="flex flex-col gap-3">
-            {items.map((ticket) => (
-              <li key={ticket.id}>
-                <Link
-                  to={`/mis-tickets/${ticket.id}`}
-                  className="group block rounded-2xl border border-border bg-surface p-4 shadow-xs transition-all hover:border-primary/50 hover:shadow-sm active:scale-[0.995]"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-md bg-primary-soft px-2 py-0.5 font-mono text-xs font-bold text-primary-strong">
-                      {ticket.codigo}
-                    </span>
-                    <EstadoReporte estado={ticket.estado} />
-                  </div>
-
-                  <h2 className="mt-2.5 line-clamp-2 break-words text-base font-bold leading-snug text-foreground group-hover:text-primary-strong" title={ticket.asunto}>
-                    {ticket.asunto}
-                  </h2>
-
-                  <div className="mt-2">
-                    <FechasTicket ticket={ticket} />
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
-                    <div className="flex min-w-0 items-center gap-2">
-                      {ticket.tecnico_id && ticket.tecnico_nombre ? (
-                        <>
-                          <AvatarTecnicoDeTicket
-                            ticketId={ticket.id}
-                            tecnicoId={ticket.tecnico_id}
-                            nombre={ticket.tecnico_nombre}
-                            tieneFoto={ticket.tecnico_tiene_foto}
-                          />
-                          <span className="truncate text-xs text-muted-foreground">
-                            {ticket.estado === 'cerrado' ? 'Atendió ' : 'Te atiende '}
-                            <strong className="font-semibold text-foreground">{ticket.tecnico_nombre}</strong>
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Recibido por soporte</span>
-                      )}
+            {items.map((ticket) => {
+              const est = ticket.estado === 'cerrado'
+                ? { borde: 'border-l-emerald-500', caja: 'bg-emerald-100/90 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300', Icono: CheckCircle2 }
+                : ticket.estado === 'en_progreso'
+                  ? { borde: 'border-l-cyan-500', caja: 'bg-cyan-100/90 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300', Icono: Wrench }
+                  : ticket.estado === 'en_espera'
+                    ? { borde: 'border-l-amber-500', caja: 'bg-amber-100/90 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300', Icono: PauseCircle }
+                    : { borde: 'border-l-blue-600', caja: 'bg-blue-100/90 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300', Icono: Clock }
+              const IconoEstado = est.Icono
+              return (
+                <li key={ticket.id}>
+                  <Link
+                    to={`/mis-tickets/${ticket.id}`}
+                    className={`group block overflow-hidden rounded-2xl border border-border border-l-4 ${est.borde} bg-surface p-4 shadow-xs transition-all hover:border-primary/50 hover:shadow-md active:scale-[0.995]`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-primary-soft px-2 py-0.5 font-mono text-xs font-bold text-primary-strong">
+                        <Ticket size={11} aria-hidden="true" />
+                        {ticket.codigo}
+                      </span>
+                      <EstadoReporte estado={ticket.estado} />
                     </div>
 
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-strong">
-                      <MessageCircle size={13} aria-hidden="true" />
-                      Ver detalle <ArrowRight size={13} aria-hidden="true" />
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            ))}
+                    <div className="mt-3 flex items-start gap-3">
+                      <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${est.caja}`} aria-hidden="true">
+                        <IconoEstado size={18} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h2 className="line-clamp-2 break-words text-base font-bold leading-snug text-foreground group-hover:text-primary-strong" title={ticket.asunto}>
+                          {ticket.asunto}
+                        </h2>
+                        <div className="mt-1.5">
+                          <FechasTicket ticket={ticket} />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        {ticket.tecnico_id && ticket.tecnico_nombre ? (
+                          <>
+                            <AvatarTecnicoDeTicket
+                              ticketId={ticket.id}
+                              tecnicoId={ticket.tecnico_id}
+                              nombre={ticket.tecnico_nombre}
+                              tieneFoto={ticket.tecnico_tiene_foto}
+                            />
+                            <span className="truncate text-xs text-muted-foreground">
+                              {ticket.estado === 'cerrado' ? 'Atendió ' : 'Te atiende '}
+                              <strong className="font-semibold text-foreground">{ticket.tecnico_nombre}</strong>
+                            </span>
+                          </>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50/90 px-2.5 py-1 text-xs font-medium text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+                            <Headphones size={13} className="shrink-0" aria-hidden="true" />
+                            Recibido · Esperando técnico
+                          </span>
+                        )}
+                      </div>
+
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-strong transition-colors group-hover:bg-primary group-hover:text-white">
+                        <MessageCircle size={13} aria-hidden="true" />
+                        Ver detalle <ArrowRight size={13} aria-hidden="true" />
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
           <Paginacion
             pagina={pagina}

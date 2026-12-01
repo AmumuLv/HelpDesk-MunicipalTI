@@ -649,7 +649,7 @@ export function TicketUsuario() {
                 <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs" />
                 <Dialog.Content
                   aria-describedby={undefined}
-                  className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-surface shadow-2xl focus:outline-none sm:inset-y-4 sm:right-4 sm:left-auto sm:h-[calc(100dvh-2rem)] sm:w-[min(32rem,calc(100vw-2rem))] sm:rounded-3xl sm:border sm:border-border/80"
+                  className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-surface shadow-2xl focus:outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[min(46rem,calc(100dvh-2.5rem))] sm:w-[min(36rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:border sm:border-border/80"
                 >
                   {/* Cabecera estilo WhatsApp institucional */}
                   <header className="flex shrink-0 items-center justify-between gap-2.5 bg-gradient-to-r from-[#0b1f44] via-[#13387a] to-[#1d4ed8] px-3.5 py-3 text-white shadow-sm sm:px-5">
@@ -791,13 +791,19 @@ export function TicketUsuario() {
         </section>
       ) : null}
 
-      <div>
-        <Button asChild variante="secundario">
-          <Link to="/mis-tickets" className="flex items-center gap-2">
-            <ArrowLeft size={16} aria-hidden="true" />
-            Volver a mis reportes
-          </Link>
-        </Button>
+      <div className="pt-1">
+        <Link
+          to="/mis-tickets"
+          className="group inline-flex w-full items-center justify-center gap-2 rounded-full border border-border/80 bg-surface py-2 pr-4 pl-2 text-xs font-bold text-foreground shadow-2xs transition-all hover:border-primary/45 hover:bg-primary-soft/50 hover:text-primary-strong active:scale-[0.99] sm:w-auto sm:py-1.5"
+        >
+          <span
+            className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-primary-strong transition-transform group-hover:-translate-x-0.5 group-hover:bg-primary group-hover:text-white"
+            aria-hidden="true"
+          >
+            <ArrowLeft size={13} strokeWidth={2.4} />
+          </span>
+          <span>Volver a mis reportes</span>
+        </Link>
       </div>
 
       <ConfirmDialog

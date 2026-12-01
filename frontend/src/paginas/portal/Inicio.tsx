@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, CheckCircle2, Headphones, MessageCircle, Monitor, Siren } from 'lucide-react'
+import { ArrowRight, BookOpen, CheckCircle2, Clock, Headphones, MessageCircle, Monitor, PauseCircle, Siren, Ticket, Wrench } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useMisTickets } from '../../api/hooks'
@@ -105,53 +105,73 @@ export function Inicio() {
             </div>
           </div>
         ) : (
-          <ul className="space-y-2.5">
-            {activos.map((reporte) => (
-              <li key={reporte.id}>
-                <Link
-                  to={`/mis-tickets/${reporte.id}`}
-                  className="group block rounded-2xl border border-border bg-surface p-4 shadow-xs transition-all hover:border-primary/50 hover:shadow-sm active:scale-[0.995]"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-                      <span className="rounded-md bg-primary-soft px-2 py-0.5 font-mono text-[11px] font-bold text-primary-strong">
-                        {reporte.codigo}
+          <ul className="space-y-3">
+            {activos.map((reporte) => {
+              const est = reporte.estado === 'en_progreso'
+                ? { borde: 'border-l-cyan-500', caja: 'bg-cyan-100/90 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300', Icono: Wrench }
+                : reporte.estado === 'en_espera'
+                  ? { borde: 'border-l-amber-500', caja: 'bg-amber-100/90 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300', Icono: PauseCircle }
+                  : { borde: 'border-l-blue-600', caja: 'bg-blue-100/90 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300', Icono: Clock }
+              const IconoEstado = est.Icono
+              return (
+                <li key={reporte.id}>
+                  <Link
+                    to={`/mis-tickets/${reporte.id}`}
+                    className={`group block overflow-hidden rounded-2xl border border-border border-l-4 ${est.borde} bg-surface p-4 shadow-xs transition-all hover:border-primary/50 hover:shadow-md active:scale-[0.995]`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-primary-soft px-2 py-0.5 font-mono text-[11px] font-bold text-primary-strong">
+                          <Ticket size={11} aria-hidden="true" />
+                          {reporte.codigo}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock size={12} className="text-muted-foreground/80" aria-hidden="true" />
+                          {desdeHace(reporte.creado_en)}
+                        </span>
                       </span>
-                      <span>{desdeHace(reporte.creado_en)}</span>
-                    </span>
-                    <EstadoReporte estado={reporte.estado} />
-                  </div>
-
-                  <h3 className="mt-2.5 line-clamp-2 break-words text-base font-bold leading-snug text-foreground group-hover:text-primary-strong" title={reporte.asunto}>
-                    {reporte.asunto}
-                  </h3>
-
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
-                    <div className="flex min-w-0 items-center gap-2">
-                      {reporte.tecnico_id && reporte.tecnico_nombre ? (
-                        <>
-                          <AvatarTecnicoDeTicket
-                            ticketId={reporte.id}
-                            tecnicoId={reporte.tecnico_id}
-                            nombre={reporte.tecnico_nombre}
-                            tieneFoto={reporte.tecnico_tiene_foto}
-                          />
-                          <span className="min-w-0 truncate text-xs text-muted-foreground">
-                            Te atiende <strong className="font-semibold text-foreground">{reporte.tecnico_nombre}</strong>
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Recibido · Esperando técnico</span>
-                      )}
+                      <EstadoReporte estado={reporte.estado} />
                     </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-strong">
-                      <MessageCircle size={13} aria-hidden="true" />
-                      Abrir chat
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            ))}
+
+                    <div className="mt-3 flex items-start gap-3">
+                      <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${est.caja}`} aria-hidden="true">
+                        <IconoEstado size={18} />
+                      </span>
+                      <h3 className="min-w-0 flex-1 pt-0.5 line-clamp-2 break-words text-base font-bold leading-snug text-foreground group-hover:text-primary-strong" title={reporte.asunto}>
+                        {reporte.asunto}
+                      </h3>
+                    </div>
+
+                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        {reporte.tecnico_id && reporte.tecnico_nombre ? (
+                          <>
+                            <AvatarTecnicoDeTicket
+                              ticketId={reporte.id}
+                              tecnicoId={reporte.tecnico_id}
+                              nombre={reporte.tecnico_nombre}
+                              tieneFoto={reporte.tecnico_tiene_foto}
+                            />
+                            <span className="min-w-0 truncate text-xs text-muted-foreground">
+                              Te atiende <strong className="font-semibold text-foreground">{reporte.tecnico_nombre}</strong>
+                            </span>
+                          </>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50/90 px-2.5 py-1 text-xs font-medium text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+                            <Headphones size={13} className="shrink-0" aria-hidden="true" />
+                            Recibido · Esperando técnico
+                          </span>
+                        )}
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-strong transition-colors group-hover:bg-primary group-hover:text-white">
+                        <MessageCircle size={13} aria-hidden="true" />
+                        Abrir chat
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>
