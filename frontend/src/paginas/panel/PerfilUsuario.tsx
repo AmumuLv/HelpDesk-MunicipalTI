@@ -1083,7 +1083,7 @@ function ContenidoPerfilUsuario({ id }: { id?: string }) {
                         {plural(componentes.length, 'componente', 'componentes')}
                       </span>
                     </div>
-                    <div className="grid gap-2.5 p-3.5 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2.5 p-3 sm:grid-cols-2 sm:p-3.5 [&>*]:min-w-0">
                       {componentes.map((eq) => (
                         <TarjetaEquipoPerfil
                           key={eq.id}
@@ -1106,7 +1106,7 @@ function ContenidoPerfilUsuario({ id }: { id?: string }) {
                       Equipos individuales ({numero(gruposEquipos.independientes.length)})
                     </p>
                   ) : null}
-                  <div className="grid gap-2.5 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 [&>*]:min-w-0">
                     {gruposEquipos.independientes.map((eq) => (
                       <TarjetaEquipoPerfil
                         key={eq.id}
@@ -1533,34 +1533,37 @@ function TarjetaEquipoPerfil({
   alAbrir: () => void
 }) {
   const contenido = (
-    <>
-      <IconoTipoEquipo tipo={equipo.tipo} conFondo tamano={20} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-bold text-foreground group-hover:text-primary-strong">
-          {equipo.nombre || equipo.tipo || 'Equipo'}
-        </p>
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-foreground/85">
-            {equipo.tipo || 'Sin tipo'}
-          </span>
-          {equipo.codigo_patrimonial ? (
-            <span className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-surface-2/60 px-1.5 py-0.5 font-mono text-[11px] text-foreground/90">
-              <Barcode size={11} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-              {equipo.codigo_patrimonial}
+    <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <IconoTipoEquipo tipo={equipo.tipo} conFondo tamano={20} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-foreground group-hover:text-primary-strong">
+            {equipo.nombre || equipo.tipo || 'Equipo'}
+          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-foreground/85">
+              {equipo.tipo || 'Sin tipo'}
             </span>
-          ) : (
-            <span className="text-[11px] italic text-muted-foreground/75">Sin código</span>
-          )}
-          {!ocultarOficina && equipo.oficina_nombre ? (
-            <span className="inline-flex items-center gap-1 truncate text-[11.5px]">
-              <Building2 size={11} aria-hidden="true" />
-              <span className="truncate">{equipo.oficina_nombre}</span>
-            </span>
-          ) : null}
+            {equipo.codigo_patrimonial ? (
+              <span className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-surface-2/60 px-1.5 py-0.5 font-mono text-[11px] text-foreground/90">
+                <Barcode size={11} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+                {equipo.codigo_patrimonial}
+              </span>
+            ) : (
+              <span className="text-[11px] italic text-muted-foreground/75">Sin código</span>
+            )}
+            {!ocultarOficina && equipo.oficina_nombre ? (
+              <span className="inline-flex items-center gap-1 truncate text-[11.5px]">
+                <Building2 size={11} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">{equipo.oficina_nombre}</span>
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        {equipo.estado ? <DisponibilidadBadge estado={equipo.estado} tamano="sm" /> : null}
+
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/60 pt-2 sm:justify-end sm:border-t-0 sm:pt-0">
+        {equipo.estado ? <DisponibilidadBadge estado={equipo.estado} tamano="sm" /> : <span />}
         {puedeVer ? (
           <ChevronRight
             size={15}
@@ -1569,7 +1572,7 @@ function TarjetaEquipoPerfil({
           />
         ) : null}
       </div>
-    </>
+    </div>
   )
 
   if (puedeVer) {
@@ -1577,7 +1580,7 @@ function TarjetaEquipoPerfil({
       <button
         type="button"
         onClick={alAbrir}
-        className="group flex w-full items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3 text-left transition-all hover:border-primary/45 hover:bg-surface-2/50 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="group flex w-full min-w-0 items-center rounded-xl border border-border bg-surface px-3 py-3 text-left transition-all hover:border-primary/45 hover:bg-surface-2/50 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3.5"
       >
         {contenido}
       </button>
@@ -1585,7 +1588,7 @@ function TarjetaEquipoPerfil({
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3">
+    <div className="flex w-full min-w-0 items-center rounded-xl border border-border bg-surface px-3 py-3 sm:px-3.5">
       {contenido}
     </div>
   )
