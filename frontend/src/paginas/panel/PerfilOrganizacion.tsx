@@ -580,22 +580,63 @@ export function PerfilOficina() {
   const gruposAsignadosFiltrados = useMemo(() => {
     const lista = oficina?.equipos_por_usuario ?? []
     const q = busquedaAsignados.trim().toLocaleLowerCase('es')
-    if (!q) return lista
-    return lista.filter(
-      (g) =>
-        g.responsable.toLocaleLowerCase('es').includes(q) ||
-        g.equipos.some((e) => `${e.nombre ?? ''} ${e.tipo}`.toLocaleLowerCase('es').includes(q)),
-    )
+    const filtrados = !q
+      ? [...lista]
+      : lista.filter(
+          (g) =>
+            g.responsable.toLocaleLowerCase('es').includes(q) ||
+            g.equipos.some((e) => `${e.nombre ?? ''} ${e.tipo} ${e.conjunto_nombre ?? ''}`.toLocaleLowerCase('es').includes(q)),
+        )
+
+    const claveOrden = (equipos: Equipo[]) => {
+      let minNum = Number.POSITIVE_INFINITY
+      let etiqueta = ''
+      for (const eq of equipos) {
+        const ref = (eq.conjunto_nombre || eq.nombre || '').trim()
+        if (!ref) continue
+        const match = ref.match(/\d+/)
+        if (match) {
+          const n = Number.parseInt(match[0], 10)
+          if (n < minNum) {
+            minNum = n
+            etiqueta = ref
+          }
+        } else if (!etiqueta) {
+          etiqueta = ref
+        }
+      }
+      return { minNum, etiqueta }
+    }
+
+    return filtrados.sort((a, b) => {
+      const oa = claveOrden(a.equipos)
+      const ob = claveOrden(b.equipos)
+      if (oa.minNum !== ob.minNum) return oa.minNum - ob.minNum
+      if (oa.etiqueta && ob.etiqueta) {
+        const cmpEt = oa.etiqueta.localeCompare(ob.etiqueta, 'es', { numeric: true, sensitivity: 'base' })
+        if (cmpEt !== 0) return cmpEt
+      }
+      return a.responsable.localeCompare(b.responsable, 'es', { numeric: true, sensitivity: 'base' })
+    })
   }, [oficina?.equipos_por_usuario, busquedaAsignados])
+
+  const equiposUsoComunOrdenados = useMemo(() => {
+    const lista = oficina?.equipos_uso_comun ?? []
+    return [...lista].sort((a, b) => {
+      const na = (a.conjunto_nombre || a.nombre || a.tipo || '').trim()
+      const nb = (b.conjunto_nombre || b.nombre || b.tipo || '').trim()
+      return na.localeCompare(nb, 'es', { numeric: true, sensitivity: 'base' })
+    })
+  }, [oficina?.equipos_uso_comun])
 
   if (datos.isLoading) return <SkeletonPanel />
   if (!oficina) return <ErrorState mensaje="No pudimos cargar la oficina." alReintentar={() => void datos.refetch()} />
 
   const colorZona = oficina.zona_color_indice ? `var(--zona-${oficina.zona_color_indice})` : 'var(--color-primary)'
   const estiloTotalidad = colorBarraTotalidad(oficina.completitud_inventario)
-  const totalPaginasComun = Math.max(1, Math.ceil(oficina.equipos_uso_comun.length / EQUIPOS_POR_PAGINA))
+  const totalPaginasComun = Math.max(1, Math.ceil(equiposUsoComunOrdenados.length / EQUIPOS_POR_PAGINA))
   const paginaComunNumero = Math.min(paginaComun, totalPaginasComun)
-  const equiposComunPagina = oficina.equipos_uso_comun.slice(
+  const equiposComunPagina = equiposUsoComunOrdenados.slice(
     (paginaComunNumero - 1) * EQUIPOS_POR_PAGINA,
     paginaComunNumero * EQUIPOS_POR_PAGINA,
   )

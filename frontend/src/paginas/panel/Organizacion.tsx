@@ -26,7 +26,7 @@
  *    menú por fila, como en Inventario y en el resto de la aplicación.
  */
 
-import { Building2, Check, EyeOff, MapPin, Monitor, MoreHorizontal, Network, Palette, Pencil, Plus, Trash2, Users, X } from 'lucide-react'
+import { Building2, Check, EyeOff, MapPin, Monitor, MoreHorizontal, Network, Palette, Pencil, Plus, Star, Trash2, Users, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -95,6 +95,7 @@ const OFICINAS_POR_ZONA = 10
   y eso no puede tumbar la pantalla: lo que no sea «false» se trata como marcado.
 */
 const CLAVE_PREFERENCIA = 'org.ver-desactivados'
+const CLAVE_ZONAS_FAVORITAS = 'org.zonas-favoritas'
 const mostrarDesactivadosGuardado = (() => {
   try {
     return window.localStorage.getItem(CLAVE_PREFERENCIA) !== 'false'
@@ -104,6 +105,18 @@ const mostrarDesactivadosGuardado = (() => {
     return true
   }
 })()
+
+function leerZonasFavoritas(usuarioId?: string | null): string[] {
+  try {
+    const clave = usuarioId ? `${CLAVE_ZONAS_FAVORITAS}:${usuarioId}` : CLAVE_ZONAS_FAVORITAS
+    const bruto = window.localStorage.getItem(clave)
+    if (!bruto) return []
+    const parsed = JSON.parse(bruto)
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []
+  } catch {
+    return []
+  }
+}
 
 function textoBusqueda(valor: string) {
   return valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim()
@@ -137,6 +150,26 @@ export function Organizacion() {
      vistazo. Sin buscador, encontrar una oficina era recorrer las cinco zonas. */
   const [busqueda, setBusqueda] = useState('')
   const [verInactivas, setVerInactivas] = useState(mostrarDesactivadosGuardado)
+  const [zonasFavoritas, setZonasFavoritas] = useState<string[]>(() => leerZonasFavoritas(sesion.usuario?.id))
+
+  useEffect(() => {
+    setZonasFavoritas(leerZonasFavoritas(sesion.usuario?.id))
+  }, [sesion.usuario?.id])
+
+  const alternarZonaFavorita = (zonaId: string, nombre: string) => {
+    setZonasFavoritas((prev) => {
+      const yaEs = prev.includes(zonaId)
+      const siguiente = yaEs ? prev.filter((id) => id !== zonaId) : [zonaId, ...prev]
+      try {
+        const clave = sesion.usuario?.id ? `${CLAVE_ZONAS_FAVORITAS}:${sesion.usuario.id}` : CLAVE_ZONAS_FAVORITAS
+        window.localStorage.setItem(clave, JSON.stringify(siguiente))
+      } catch {
+        /* almacenamiento no disponible */
+      }
+      avisos.info(yaEs ? 'Zona quitada de favoritas' : 'Zona fijada como favorita', nombre)
+      return siguiente
+    })
+  }
   /*
     Página de oficinas de cada zona, en un diccionario.
 
@@ -352,16 +385,27 @@ export function Organizacion() {
     const todas = zonas.data?.items ?? []
     const filtradas = verInactivas ? todas : todas.filter((zona) => zona.activa)
     const termino = textoBusqueda(busqueda)
-    if (!termino) return filtradas
-    return filtradas.filter((zona) => {
-      if (textoBusqueda(zona.nombre).includes(termino)) return true
-      // Buscar por el nombre de una oficina encuentra la zona que la contiene: es lo
-      // que se busca cuando se recuerda dónde está, no el nombre de la zona.
-      return listaOficinas.some(
-        (oficina) => oficina.zona_id === zona.id && textoBusqueda(oficina.nombre).includes(termino),
-      )
+    const coincidentes = !termino
+      ? filtradas
+      : filtradas.filter((zona) => {
+          if (textoBusqueda(zona.nombre).includes(termino)) return true
+          // Buscar por el nombre de una oficina encuentra la zona que la contiene: es lo
+          // que se busca cuando se recuerda dónde está, no el nombre de la zona.
+          return listaOficinas.some(
+            (oficina) => oficina.zona_id === zona.id && textoBusqueda(oficina.nombre).includes(termino),
+          )
+        })
+    return [...coincidentes].sort((a, b) => {
+      const ia = zonasFavoritas.indexOf(a.id)
+      const ib = zonasFavoritas.indexOf(b.id)
+      const fa = ia !== -1
+      const fb = ib !== -1
+      if (fa && fb) return ia - ib
+      if (fa) return -1
+      if (fb) return 1
+      return a.nombre.localeCompare(b.nombre, 'es', { numeric: true, sensitivity: 'base' })
     })
-  }, [zonas.data?.items, listaOficinas, busqueda, verInactivas])
+  }, [zonas.data?.items, listaOficinas, busqueda, verInactivas, zonasFavoritas])
 
   const inactivasDe = (zonaId: string) => listaOficinas.filter((o) => o.zona_id === zonaId && !o.activa).length
 
@@ -520,42 +564,70 @@ export function Organizacion() {
           {listaZonas.map((zona) => {
             const inactivasZona = inactivasDe(zona.id)
             const oficinasZona = listaOficinas.filter((oficina) => oficina.zona_id === zona.id)
+            const esFavorita = zonasFavoritas.includes(zona.id)
             return (
               <Panel
                 key={zona.id}
-                titulo={<ZonaBadge id={zona.id} nombre={zona.nombre} colorIndice={zona.color_indice} />}
+                titulo={
+                  <span className="inline-flex items-center gap-2">
+                    <ZonaBadge id={zona.id} nombre={zona.nombre} colorIndice={zona.color_indice} />
+                    {esFavorita ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-[10.5px] font-bold text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-300">
+                        <Star size={10} className="fill-amber-400 text-amber-500" aria-hidden="true" />
+                        Favorita
+                      </span>
+                    ) : null}
+                  </span>
+                }
                 descripcion={zona.descripcion ?? undefined}
                 acciones={
-                  puedeEditar ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {zona.activa ? (
-                        <Button tamano="sm" icono={<Plus size={14} aria-hidden="true" />} onClick={() => setCreandoOficina(zona.id)}>
-                          Agregar oficina
-                        </Button>
-                      ) : null}
-                      <MenuZona
-                        zona={{ id: zona.id, nombre: zona.nombre, tipo: 'zona', activa: zona.activa }}
-                        zonasConInactivas={inactivasZona}
-                        alRenombrar={() => {
-                          setEdicion({
-                            id: zona.id,
-                            nombre: zona.nombre,
-                            tipo: 'zona',
-                            activa: zona.activa,
-                            colorIndice: zona.color_indice,
-                          })
-                          setNombreEditado(zona.nombre)
-                          setColorEditado(zona.color_indice ?? 1)
-                        }}
-                        alCambiarActiva={(activar) =>
-                          setCambiando({ id: zona.id, nombre: zona.nombre, tipo: 'zona', activa: zona.activa, activar })
-                        }
-                        alEliminar={() =>
-                          setBorrando({ id: zona.id, nombre: zona.nombre, tipo: 'zona', activa: zona.activa })
-                        }
-                      />
-                    </div>
-                  ) : null
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      aria-pressed={esFavorita}
+                      aria-label={esFavorita ? `Quitar ${zona.nombre} de favoritas` : `Fijar ${zona.nombre} como favorita`}
+                      title={esFavorita ? 'Quitar de favoritas' : 'Fijar zona como favorita'}
+                      onClick={() => alternarZonaFavorita(zona.id, zona.nombre)}
+                      className={cn(
+                        'inline-flex size-8 items-center justify-center rounded-[var(--radius-control)] border transition-colors',
+                        esFavorita
+                          ? 'border-amber-300 bg-amber-50 text-amber-600 hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-900/50'
+                          : 'border-border bg-surface text-muted-foreground hover:border-amber-300 hover:bg-amber-50/60 hover:text-amber-600 dark:hover:border-amber-700/60 dark:hover:bg-amber-950/30 dark:hover:text-amber-300',
+                      )}
+                    >
+                      <Star size={15} className={esFavorita ? 'fill-amber-400 text-amber-500' : ''} aria-hidden="true" />
+                    </button>
+                    {puedeEditar ? (
+                      <>
+                        {zona.activa ? (
+                          <Button tamano="sm" icono={<Plus size={14} aria-hidden="true" />} onClick={() => setCreandoOficina(zona.id)}>
+                            Agregar oficina
+                          </Button>
+                        ) : null}
+                        <MenuZona
+                          zona={{ id: zona.id, nombre: zona.nombre, tipo: 'zona', activa: zona.activa }}
+                          zonasConInactivas={inactivasZona}
+                          alRenombrar={() => {
+                            setEdicion({
+                              id: zona.id,
+                              nombre: zona.nombre,
+                              tipo: 'zona',
+                              activa: zona.activa,
+                              colorIndice: zona.color_indice,
+                            })
+                            setNombreEditado(zona.nombre)
+                            setColorEditado(zona.color_indice ?? 1)
+                          }}
+                          alCambiarActiva={(activar) =>
+                            setCambiando({ id: zona.id, nombre: zona.nombre, tipo: 'zona', activa: zona.activa, activar })
+                          }
+                          alEliminar={() =>
+                            setBorrando({ id: zona.id, nombre: zona.nombre, tipo: 'zona', activa: zona.activa })
+                          }
+                        />
+                      </>
+                    ) : null}
+                  </div>
                 }
               >
                 {!zona.activa ? (
