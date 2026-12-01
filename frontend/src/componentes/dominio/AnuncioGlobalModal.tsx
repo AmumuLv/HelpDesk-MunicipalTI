@@ -18,6 +18,8 @@ export type AnuncioGlobal = {
   activo: boolean
   vistos_count: number
   creado_por: string
+  creado_por_rol?: string
+  creado_por_cargo?: string
   creado_en: string
   actualizado_en: string
 }
@@ -243,13 +245,24 @@ export function AnuncioGlobalModal() {
 
             {/* Firma institucional */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-2">
-                <span className={`flex size-6 items-center justify-center rounded-full bg-surface-2 ${estilo.acentoTexto}`}>
+              <span className="inline-flex flex-wrap items-center gap-1.5">
+                <span className={`flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-2 ${estilo.acentoTexto}`}>
                   <User size={12} aria-hidden="true" />
                 </span>
                 <span>
                   Emitido por <strong className="font-semibold text-foreground">{actual.creado_por || 'Soporte TI'}</strong>
                 </span>
+                {actual.creado_por_cargo ? (
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                      actual.creado_por_rol === 'administrador'
+                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                        : 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                    }`}
+                  >
+                    {actual.creado_por_cargo}
+                  </span>
+                ) : null}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
                 <Calendar size={12} className={estilo.acentoTexto} aria-hidden="true" />

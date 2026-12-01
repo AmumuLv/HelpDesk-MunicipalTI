@@ -41,7 +41,7 @@ def aviso_cambio(cambio):
     if operacion == 'update':
         if coleccion == 'articulos_kb' and raices <= {'lectores_ids', 'visualizaciones', 'popularidad'}:
             return None
-        if coleccion == 'anuncios_globales' and raices <= {'vistos_ids', 'vistos_count'}:
+        if coleccion == 'anuncios_globales' and raices <= {'visto_por'}:
             return None
         if coleccion == 'sesiones' and raices <= {'ultimo_uso'}:
             return None

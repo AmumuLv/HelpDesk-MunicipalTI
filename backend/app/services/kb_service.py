@@ -456,8 +456,18 @@ TIPOS_ANUNCIO = {"info", "aviso", "mantenimiento", "urgente"}
 AUDIENCIAS_ANUNCIO = {"todos", "usuarios", "equipo_ti", "administradores"}
 
 
+def _etiqueta_rol_emisor(rol: str | None) -> str:
+    if rol == "administrador":
+        return "Administrador"
+    if rol == "tecnico":
+        return "Técnico TI"
+    return ""
+
+
 def _serializar_anuncio(doc: dict[str, Any]) -> dict[str, Any]:
     vistos = doc.get("visto_por") or []
+    rol = doc.get("creado_por_rol") or ""
+    cargo = doc.get("creado_por_cargo") or _etiqueta_rol_emisor(rol)
     return {
         "id": str(doc["_id"]),
         "titulo": doc.get("titulo") or "",
@@ -467,13 +477,42 @@ def _serializar_anuncio(doc: dict[str, Any]) -> dict[str, Any]:
         "activo": bool(doc.get("activo", True)),
         "vistos_count": len(vistos),
         "creado_por": doc.get("creado_por") or "",
+        "creado_por_rol": rol,
+        "creado_por_cargo": cargo,
         "creado_en": doc.get("creado_en"),
         "actualizado_en": doc.get("actualizado_en"),
     }
 
 
+async def _enriquecer_emisores(docs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    faltantes = [d for d in docs if not d.get("creado_por_cargo") and (d.get("creado_por_id") or d.get("creado_por"))]
+    if not faltantes:
+        return docs
+    ids = [d["creado_por_id"] for d in faltantes if d.get("creado_por_id")]
+    nombres = list({d["creado_por"] for d in faltantes if not d.get("creado_por_id") and d.get("creado_por")})
+    filtros: list[dict[str, Any]] = []
+    if ids:
+        filtros.append({"_id": {"$in": ids}})
+    if nombres:
+        filtros.append({"nombre": {"$in": nombres}})
+    if not filtros:
+        return docs
+    usuarios = await get_db()["usuarios"].find(
+        {"$or": filtros}, {"nombre": 1, "rol": 1}
+    ).to_list(len(faltantes) + 10)
+    por_id = {u["_id"]: u.get("rol") or "" for u in usuarios}
+    por_nombre = {u.get("nombre"): u.get("rol") or "" for u in usuarios if u.get("nombre")}
+    for d in faltantes:
+        rol = por_id.get(d.get("creado_por_id")) or por_nombre.get(d.get("creado_por")) or ""
+        if rol:
+            d["creado_por_rol"] = rol
+            d["creado_por_cargo"] = _etiqueta_rol_emisor(rol)
+    return docs
+
+
 async def listar_anuncios() -> list[dict[str, Any]]:
     docs = await get_db()["anuncios_globales"].find().sort("creado_en", -1).to_list(100)
+    await _enriquecer_emisores(docs)
     return [_serializar_anuncio(doc) for doc in docs]
 
 
@@ -494,6 +533,7 @@ async def anuncios_pendientes(*, usuario: dict[str, Any]) -> list[dict[str, Any]
         .sort("creado_en", -1)
         .to_list(10)
     )
+    await _enriquecer_emisores(docs)
     return [_serializar_anuncio(doc) for doc in docs]
 
 
@@ -534,6 +574,7 @@ async def guardar_anuncio(
 
     tipo = datos.get("tipo") if datos.get("tipo") in TIPOS_ANUNCIO else "info"
     audiencia = datos.get("audiencia") if datos.get("audiencia") in AUDIENCIAS_ANUNCIO else "todos"
+    rol_emisor = usuario.get("rol") or ""
     doc = {
         "titulo": normalizar_texto(str(datos["titulo"])),
         "mensaje": str(datos["mensaje"]).strip(),
@@ -541,7 +582,10 @@ async def guardar_anuncio(
         "audiencia": audiencia,
         "activo": bool(datos.get("activo", True)),
         "visto_por": [],
+        "creado_por_id": usuario.get("_id"),
         "creado_por": usuario.get("nombre", ""),
+        "creado_por_rol": rol_emisor,
+        "creado_por_cargo": _etiqueta_rol_emisor(rol_emisor),
         "creado_en": ahora,
         "actualizado_en": ahora,
     }
