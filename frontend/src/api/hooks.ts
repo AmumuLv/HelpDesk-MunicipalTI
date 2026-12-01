@@ -116,8 +116,9 @@ export function usePreferenciaIa() {
   return useQuery({
     queryKey: claves.preferenciaIa,
     queryFn: () => api.obtener<PreferenciaIaShape>('/auth/preferencia-ia'),
-    refetchInterval: 15_000,
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+    refetchOnWindowFocus: false,
     retry: false,
   })
 }

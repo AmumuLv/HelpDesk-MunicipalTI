@@ -1,16 +1,12 @@
 # HelpDesk-MunicipalTI
 
-Para una puesta en servicio municipal, consulta la [guía institucional](docs/GUIA_INSTALACION_INSTITUCIONAL.md) y las [mediciones reproducibles](docs/evidencias/rendimiento-guia/README.md).
+### Guías rápidas (paso a paso y en lenguaje sencillo)
 
-**¿Vas a otra PC?** Sigue la [guía sencilla en 6 pasos para Windows](docs/NUEVA_PC.md), también si descargaste el programa como ZIP.
-
-**Manuales y preparación de la entrega:** consulta el [expediente de puesta en marcha](docs/ENTREGA_Y_PUESTA_EN_MARCHA.md), con guías por rol, relevo de trabajadores desde Excel, IA, arquitectura, base de datos y control de cambios.
-
-**Instalar, actualizar o trasladar a otro equipo:** consulta la [guía de instalación y traslado](docs/INSTALAR_Y_TRASLADAR.md).
-
-Archivos y espacio utilizado: [guía de almacenamiento](docs/ALMACENAMIENTO.md).
-
-Cuentas, autoridad del primer administrador y límites de técnicos: [roles y permisos](docs/ROLES_Y_PERMISOS.md).
+- **¿Vas a pasar el sistema CON TODOS TUS DATOS a otra PC servidor?** → [Guía de traslado con datos](docs/GUIA_TRASLADO_CON_DATOS.md)
+- **¿Vas a instalar el sistema DESDE CERO (sin datos) en una PC nueva?** → [Guía de instalación limpia](docs/GUIA_INSTALACION_SIN_DATOS.md)
+- **¿Cómo funciona la Auditoría, qué guarda y si se puede borrar?** → [Guía de Auditoría](docs/GUIA_AUDITORIA.md)
+- **Cuentas, roles y permisos:** [Roles y permisos](docs/ROLES_Y_PERMISOS.md)
+- **Archivos y espacio en disco:** [Almacenamiento](docs/ALMACENAMIENTO.md)
 
 Inicio rápido en Windows con Git y Docker Desktop:
 

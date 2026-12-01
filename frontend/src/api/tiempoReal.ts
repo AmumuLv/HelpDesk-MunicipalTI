@@ -16,6 +16,7 @@ export function useTiempoReal(canal: 'notificaciones' | 'ticket', ticketId?: str
     let reintento: number | undefined
     let refresco: number | undefined
     let intentos = 0
+    let conectoAntes = false
     let ultimaActividad = Date.now()
     let ultimoRefresco = 0
     const pendientes = new Set<string>()
@@ -29,7 +30,25 @@ export function useTiempoReal(canal: 'notificaciones' | 'ticket', ticketId?: str
         pendientes.clear()
         ultimoRefresco = Date.now()
         void cache.invalidateQueries({ predicate: consulta => consultaAfectada(consulta, afectados) })
-      }, Math.max(100, 800 - (Date.now() - ultimoRefresco)))
+      }, Math.max(120, 800 - (Date.now() - ultimoRefresco)))
+    }
+    const cerrarSocketSeguro = (ws: WebSocket | null) => {
+      if (!ws) return
+      ws.onmessage = null
+      ws.onclose = null
+      ws.onerror = null
+      if (ws.readyState === WebSocket.CONNECTING) {
+        // Evita el error en consola "WebSocket is closed before the connection is established"
+        // cuando el usuario cambia rápidamente de pantalla durante el handshake.
+        ws.onopen = () => {
+          try { ws.close(1000) } catch { /* noop */ }
+        }
+      } else if (ws.readyState === WebSocket.OPEN) {
+        ws.onopen = null
+        try { ws.close(1000) } catch { /* noop */ }
+      } else {
+        ws.onopen = null
+      }
     }
     const conectar = () => {
       if (!activo) return
@@ -38,19 +57,33 @@ export function useTiempoReal(canal: 'notificaciones' | 'ticket', ticketId?: str
       const ruta = canal === 'ticket' ? `/ws/ticket/${encodeURIComponent(ticketId!)}` : '/ws/notificaciones'
       const url = new URL(rutaApi(ruta), window.location.origin)
       url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-      socket = new WebSocket(url)
-      socket.onopen = () => {
-        socket?.send(JSON.stringify({ tipo: 'autenticar', token }))
-        intentos = 0; ultimaActividad = Date.now(); actualizar(['*'])
+      const ws = new WebSocket(url)
+      socket = ws
+      ws.onopen = () => {
+        if (!activo) {
+          try { ws.close(1000) } catch { /* noop */ }
+          return
+        }
+        ws.send(JSON.stringify({ tipo: 'autenticar', token }))
+        const fueReconexion = conectoAntes
+        conectoAntes = true
+        intentos = 0
+        ultimaActividad = Date.now()
+        // Solo refrescar en reconexiones tras una caída; la carga inicial ya trajo datos frescos
+        // y así evitamos tormentas de invalidación al cambiar rápido entre tickets/páginas.
+        if (fueReconexion) {
+          actualizar(canal === 'ticket' ? ['tickets'] : ['*'])
+        }
       }
-      socket.onmessage = mensaje => {
+      ws.onmessage = mensaje => {
+        if (!activo) return
         ultimaActividad = Date.now()
         try {
           const evento = JSON.parse(mensaje.data)
           if (evento.tipo === 'latido') return
           if (evento.tipo === 'sincronizacion') {
             if (canal === 'notificaciones') olvidarFotos()
-            actualizar(['*'])
+            actualizar(canal === 'ticket' ? ['tickets'] : ['*'])
             return
           }
           if (evento.tipo === 'datos_actualizados') {
@@ -74,20 +107,27 @@ export function useTiempoReal(canal: 'notificaciones' | 'ticket', ticketId?: str
             void cache.invalidateQueries({ queryKey: ['sugerencia-reporte'], refetchType: 'none' })
           }
         } catch { /* Un evento desconocido no impide refrescar el reporte. */ }
-        actualizar()
+        actualizar(canal === 'ticket' ? ['tickets'] : ['tickets', 'notificaciones'])
       }
-      socket.onclose = evento => {
+      ws.onclose = evento => {
         if (activo && ![4400, 4403].includes(evento.code)) reintento = window.setTimeout(conectar, Math.min(30_000, 1000 * 2 ** intentos++))
       }
-      socket.onerror = () => { /* El cierre reconecta; las consultas periódicas cubren una interrupción. */ }
+      ws.onerror = () => { /* El cierre reconecta; las consultas periódicas cubren una interrupción. */ }
     }
     // Evita abrir una conexión que StrictMode cierre antes de establecerse.
     reintento = window.setTimeout(conectar, 0)
-    const alVolver = () => { if (document.visibilityState === 'visible') { if (socket?.readyState !== WebSocket.OPEN) olvidarFotos(); actualizar(['*']) } }
+    const alVolver = () => {
+      if (document.visibilityState === 'visible') {
+        if (socket?.readyState !== WebSocket.OPEN) {
+          olvidarFotos()
+          actualizar(canal === 'ticket' ? ['tickets'] : ['*'])
+        }
+      }
+    }
     const respaldo = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return
-      if (socket?.readyState === WebSocket.OPEN && Date.now() - ultimaActividad > 60_000) socket.close()
-      if (!socket || socket.readyState !== WebSocket.OPEN) actualizar(['*'])
+      if (socket?.readyState === WebSocket.OPEN && Date.now() - ultimaActividad > 60_000) cerrarSocketSeguro(socket)
+      if (!socket || socket.readyState !== WebSocket.OPEN) actualizar(canal === 'ticket' ? ['tickets'] : ['*'])
     }, 15_000)
     document.addEventListener('visibilitychange', alVolver)
     return () => {
@@ -96,7 +136,8 @@ export function useTiempoReal(canal: 'notificaciones' | 'ticket', ticketId?: str
       window.clearTimeout(refresco)
       window.clearInterval(respaldo)
       document.removeEventListener('visibilitychange', alVolver)
-      socket?.close()
+      cerrarSocketSeguro(socket)
+      socket = null
     }
   }, [cache, canal, ticketId, habilitado])
 }

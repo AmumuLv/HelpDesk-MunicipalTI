@@ -195,7 +195,10 @@ export async function peticion<T>(ruta: string, opciones: Opciones = {}): Promis
   let respuesta: Response
   try {
     respuesta = await fetch(rutaApi(ruta), argumentos)
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err
+    }
     throw new ErrorPeticion(
       'sin_conexion',
       'No hay conexión con el servidor. Revisa tu red e inténtalo otra vez.',

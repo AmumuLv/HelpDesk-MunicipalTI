@@ -6,7 +6,7 @@
  * blanco al cambiar de pestaña.
  */
 
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 
 import { ErrorState, NoPermission, SkeletonPanel } from './componentes/base/Estructura'
@@ -25,29 +25,34 @@ import { Reportar } from './paginas/portal/Reportar'
 
 const cargarResumen = () => import('./paginas/panel/Resumen')
 const cargarBandeja = () => import('./paginas/panel/Bandeja')
+const cargarTicketDetalle = () => import('./paginas/panel/TicketDetalle')
 const cargarEquipos = () => import('./paginas/panel/Equipos')
+const cargarOrganizacion = () => import('./paginas/panel/Organizacion')
+const cargarUsuarios = () => import('./paginas/panel/Usuarios')
 const cargarEquipoTi = () => import('./paginas/panel/EquipoTi')
 const cargarAnalisis = () => import('./paginas/panel/Analisis')
 const cargarReportes = () => import('./paginas/panel/Reportes')
 const cargarConocimiento = () => import('./paginas/panel/Conocimiento')
 const cargarAuditoria = () => import('./paginas/panel/Auditoria')
 const cargarConfiguracion = () => import('./paginas/panel/Configuracion')
+const cargarTicketUsuario = () => import('./paginas/portal/TicketUsuario')
+const cargarArticulo = () => import('./paginas/portal/Articulo')
 
 const Resumen = lazy(() => cargarResumen().then((m) => ({ default: m.Resumen })))
 const Bandeja = lazy(() => cargarBandeja().then((m) => ({ default: m.Bandeja })))
 const RegistrarTicketManual = lazy(() =>
   import('./paginas/panel/RegistrarTicketManual').then((m) => ({ default: m.RegistrarTicketManual })),
 )
-const TicketDetalle = lazy(() => import('./paginas/panel/TicketDetalle').then((m) => ({ default: m.TicketDetalle })))
+const TicketDetalle = lazy(() => cargarTicketDetalle().then((m) => ({ default: m.TicketDetalle })))
 const Equipos = lazy(() => cargarEquipos().then((m) => ({ default: m.Equipos })))
 const FichaEquipo = lazy(() => import('./paginas/panel/FichaEquipo').then((m) => ({ default: m.FichaEquipo })))
 const CalidadInventario = lazy(() => import('./paginas/panel/CalidadInventario').then((m) => ({ default: m.CalidadInventario })))
 const ImportarInventario = lazy(() => import('./paginas/panel/ImportarInventario').then((m) => ({ default: m.ImportarInventario })))
 const InventarioAnual = lazy(() => import('./paginas/panel/InventarioAnual').then((m) => ({ default: m.InventarioAnual })))
-const Organizacion = lazy(() => import('./paginas/panel/Organizacion').then((m) => ({ default: m.Organizacion })))
+const Organizacion = lazy(() => cargarOrganizacion().then((m) => ({ default: m.Organizacion })))
 const PerfilZona = lazy(() => import('./paginas/panel/PerfilOrganizacion').then((m) => ({ default: m.PerfilZona })))
 const PerfilOficina = lazy(() => import('./paginas/panel/PerfilOrganizacion').then((m) => ({ default: m.PerfilOficina })))
-const Usuarios = lazy(() => import('./paginas/panel/Usuarios').then((m) => ({ default: m.Usuarios })))
+const Usuarios = lazy(() => cargarUsuarios().then((m) => ({ default: m.Usuarios })))
 const PerfilUsuario = lazy(() => import('./paginas/panel/PerfilUsuario').then((m) => ({ default: m.PerfilUsuario })))
 const EquipoTi = lazy(() => cargarEquipoTi().then((m) => ({ default: m.EquipoTi })))
 const PerfilTecnico = lazy(() => import('./paginas/panel/PerfilTecnico').then((m) => ({ default: m.PerfilTecnico })))
@@ -57,8 +62,8 @@ const Conocimiento = lazy(() => cargarConocimiento().then((m) => ({ default: m.C
 const Auditoria = lazy(() => cargarAuditoria().then((m) => ({ default: m.Auditoria })))
 const Configuracion = lazy(() => cargarConfiguracion().then((m) => ({ default: m.Configuracion })))
 
-const TicketUsuario = lazy(() => import('./paginas/portal/TicketUsuario').then((m) => ({ default: m.TicketUsuario })))
-const Articulo = lazy(() => import('./paginas/portal/Articulo').then((m) => ({ default: m.Articulo })))
+const TicketUsuario = lazy(() => cargarTicketUsuario().then((m) => ({ default: m.TicketUsuario })))
+const Articulo = lazy(() => cargarArticulo().then((m) => ({ default: m.Articulo })))
 const Galeria = lazy(() => import('./paginas/Galeria').then((m) => ({ default: m.Galeria })))
 
 function EnlaceHistoricoTickets({ asignaciones = false }: { asignaciones?: boolean }) {
@@ -84,34 +89,74 @@ function Cargando() {
   )
 }
 
-class ErrorDeCarga extends Error {}
+const CLAVE_RECARGA_CHUNK = 'ma.recarga_chunk'
 
-function RutaDeError({ children }: { children: React.ReactNode }) {
-  return (
-    <LimiteDeError>
-      <Suspense fallback={<Cargando />}>{children}</Suspense>
-    </LimiteDeError>
+function esErrorDeModulo(error: unknown): boolean {
+  const texto = String(error instanceof Error ? error.message : error)
+  return /ChunkLoad|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(
+    texto,
   )
 }
 
-/** Captura el fallo de un módulo lazy y muestra la pantalla de reintento. */
-function LimiteDeError({ children }: { children: React.ReactNode }) {
-  const [fallo, setFallo] = useState(false)
-  useEffect(() => {
-    const alFallar = (evento: PromiseRejectionEvent) => {
-      if (evento.reason instanceof ErrorDeCarga || String(evento.reason).includes('ChunkLoad')) {
-        setFallo(true)
-        evento.preventDefault()
+/** ErrorBoundary real de React: captura fallos de renderizado o chunks y se reinicia al cambiar de ruta. */
+class LimiteDeError extends Component<
+  { children: ReactNode; resetKey?: string },
+  { fallo: boolean }
+> {
+  state = { fallo: false }
+
+  static getDerivedStateFromError(error: unknown) {
+    if (esErrorDeModulo(error)) {
+      try {
+        const yaRecargo = sessionStorage.getItem(CLAVE_RECARGA_CHUNK)
+        if (!yaRecargo) {
+          sessionStorage.setItem(CLAVE_RECARGA_CHUNK, '1')
+          window.location.reload()
+        }
+      } catch {
+        /* sin acceso a sessionStorage */
       }
     }
-    window.addEventListener('unhandledrejection', alFallar)
-    return () => window.removeEventListener('unhandledrejection', alFallar)
-  }, [])
-
-  if (fallo) {
-    return <ErrorState mensaje="No pudimos cargar esta sección." alReintentar={() => window.location.reload()} />
+    return { fallo: true }
   }
-  return <>{children}</>
+
+  componentDidUpdate(prevProps: { resetKey?: string }) {
+    if (this.state.fallo && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ fallo: false })
+    }
+  }
+
+  componentDidCatch() {
+    /* Manejado por la UI de recuperación para evitar pantallas en blanco. */
+  }
+
+  render() {
+    if (this.state.fallo) {
+      return (
+        <ErrorState
+          mensaje="No pudimos cargar esta sección."
+          alReintentar={() => {
+            try {
+              sessionStorage.removeItem(CLAVE_RECARGA_CHUNK)
+            } catch {
+              /* noop */
+            }
+            this.setState({ fallo: false })
+            window.location.reload()
+          }}
+        />
+      )
+    }
+    return this.props.children
+  }
+}
+
+function RutaDeError({ children, resetKey }: { children: ReactNode; resetKey?: string }) {
+  return (
+    <LimiteDeError resetKey={resetKey}>
+      <Suspense fallback={<Cargando />}>{children}</Suspense>
+    </LimiteDeError>
+  )
 }
 
 /** Exige sesión iniciada y mantiene el Shell montado sin parpadeos al cambiar de pestaña. */
@@ -125,24 +170,63 @@ function LayoutAutenticado() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [ubicacion.pathname])
 
-  // Precarga silenciosa de las pestañas principales del panel TI para cambios instantáneos.
+  // Limpia la bandera de recuperación tras una navegación exitosa.
   useEffect(() => {
-    if (!sesion.esTecnico) return
-    const timer = window.setTimeout(() => {
+    try {
+      sessionStorage.removeItem(CLAVE_RECARGA_CHUNK)
+    } catch {
+      /* noop */
+    }
+  }, [ubicacion.pathname])
+
+  // Precarga escalonada en tiempo libre del navegador para cambios fluidos sin trabar el hilo principal.
+  useEffect(() => {
+    if (!sesion.usuario?.id) return
+    const programar = (fn: () => void, esperaMs: number) => {
+      const id = window.setTimeout(() => {
+        if ('requestIdleCallback' in window) {
+          ;(window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number })
+            .requestIdleCallback(fn, { timeout: 2000 })
+        } else {
+          fn()
+        }
+      }, esperaMs)
+      return () => window.clearTimeout(id)
+    }
+
+    if (!sesion.esTecnico) {
+      return programar(() => {
+        void Promise.allSettled([cargarTicketUsuario(), cargarArticulo()])
+      }, 500)
+    }
+
+    const cancelar1 = programar(() => {
       void Promise.allSettled([
         cargarResumen(),
         cargarBandeja(),
+        cargarTicketDetalle(),
         cargarEquipos(),
-        cargarEquipoTi(),
-        cargarAnalisis(),
-        cargarReportes(),
         cargarConocimiento(),
+      ])
+    }, 700)
+
+    const cancelar2 = programar(() => {
+      void Promise.allSettled([
+        cargarOrganizacion(),
+        cargarUsuarios(),
+        cargarEquipoTi(),
+        cargarReportes(),
         cargarAuditoria(),
         cargarConfiguracion(),
+        cargarAnalisis(),
       ])
-    }, 600)
-    return () => window.clearTimeout(timer)
-  }, [sesion.esTecnico])
+    }, 2400)
+
+    return () => {
+      cancelar1()
+      cancelar2()
+    }
+  }, [sesion.esTecnico, sesion.usuario?.id])
 
   if (sesion.cargando) return <Cargando />
   if (!sesion.usuario) {
@@ -156,7 +240,7 @@ function LayoutAutenticado() {
   }
 
   const contenido = (
-    <RutaDeError>
+    <RutaDeError resetKey={ubicacion.pathname}>
       <Outlet />
     </RutaDeError>
   )
