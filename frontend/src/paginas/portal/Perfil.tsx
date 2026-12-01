@@ -321,9 +321,11 @@ export function Perfil() {
         titulo="Mi cuenta"
         descripcion="Tus datos institucionales y opciones de acceso."
         acciones={
-          <Button variante="destructivo" className="hidden sm:inline-flex" icono={<LogOut size={15} aria-hidden="true" />} onClick={() => void salir()}>
-            Cerrar sesión
-          </Button>
+          <div className="hidden md:block">
+            <Button variante="destructivo" icono={<LogOut size={15} aria-hidden="true" />} onClick={() => void salir()}>
+              Cerrar sesión
+            </Button>
+          </div>
         }
       />
 
@@ -490,7 +492,7 @@ export function Perfil() {
       </section>
 
       {/* ── Cierre de sesión en móvil al pie de Mi cuenta ── */}
-      <div className="pt-1 sm:hidden">
+      <div className="pt-1 md:hidden">
         <Button variante="destructivo" tamano="tactil" anchoCompleto icono={<LogOut size={16} aria-hidden="true" />} onClick={() => void salir()}>
           Cerrar sesión
         </Button>
