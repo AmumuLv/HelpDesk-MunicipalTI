@@ -458,8 +458,8 @@ export function TicketUsuario() {
                 <p className="text-xs text-muted-foreground">Escribe, envía fotos o graba un audio directo al técnico.</p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+              <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
               En vivo
             </span>
           </header>
