@@ -351,10 +351,14 @@ export function Perfil() {
           </div>
 
           <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3.5 border-t border-border/70 pt-4 sm:gap-x-8 sm:gap-y-4 sm:pt-5">
-            <FilaDato Icono={Building2} etiqueta="Oficina" valor={datos.oficina_nombre ?? 'Sin oficina'} tono="bg-blue-100/90 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300" />
+            <div className="col-span-2 sm:col-span-1">
+              <FilaDato Icono={Building2} etiqueta="Oficina" valor={datos.oficina_nombre ?? 'Sin oficina'} tono="bg-blue-100/90 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300" />
+            </div>
             <FilaDato Icono={MapPin} etiqueta="Zona" valor={datos.zona_nombre ?? 'Sin zona'} tono="bg-cyan-100/90 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300" />
             <FilaDato Icono={BriefcaseBusiness} etiqueta="Cargo" valor={datos.cargo ?? 'No indicado'} tono="bg-indigo-100/90 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300" />
-            <FilaDato Icono={Phone} etiqueta="Anexo / Teléfono" valor={datos.anexo ?? datos.telefono ?? 'No indicado'} tono="bg-teal-100/90 text-teal-700 dark:bg-teal-950/70 dark:text-teal-300" />
+            <div className="col-span-2 sm:col-span-1">
+              <FilaDato Icono={Phone} etiqueta="Anexo / Teléfono" valor={datos.anexo ?? datos.telefono ?? 'No indicado'} tono="bg-teal-100/90 text-teal-700 dark:bg-teal-950/70 dark:text-teal-300" />
+            </div>
           </dl>
 
           <p className="mt-5 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-3.5 text-xs text-muted-foreground">

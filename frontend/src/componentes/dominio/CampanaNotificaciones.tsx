@@ -189,7 +189,7 @@ export function CampanaNotificaciones({ className }: { className?: string }) {
       />
       <PopoverSimple
         alineado="end"
-        ancho="w-[min(27rem,calc(100vw-2rem))]"
+        ancho="w-[min(26rem,calc(100vw-1.5rem))]"
         abierto={abierta}
         alCambiar={(valor) => {
           setAbierta(valor)
@@ -299,7 +299,7 @@ export function CampanaNotificaciones({ className }: { className?: string }) {
             ) : notificaciones.isError ? (
               <ErrorState compacto mensaje="No se pudieron cargar los avisos." alReintentar={() => void notificaciones.refetch()} />
             ) : hay ? (
-              <ul className="sin-barra flex max-h-[54vh] flex-col gap-2 overflow-y-auto pr-1">
+              <ul className="sin-barra flex max-h-[56dvh] flex-col gap-2 overflow-y-auto">
                 {notificaciones.data!.items.slice((paginaActual - 1) * 5, paginaActual * 5).map((notificacion) => {
                   const destino = rutaDe(notificacion.ticket_id, notificacion.enlace)
                   const cerrado = notificacion.tipo === 'mensaje_cerrado'
@@ -310,7 +310,7 @@ export function CampanaNotificaciones({ className }: { className?: string }) {
                     <li
                       key={notificacion.id}
                       className={cn(
-                        'group relative flex items-start gap-2.5 rounded-xl border border-l-[3.5px] p-2.5 transition-colors',
+                        'group relative flex items-start gap-2.5 rounded-xl border border-l-[3.5px] p-3 transition-colors',
                         cerrado
                           ? 'border-amber-200 border-l-amber-500 bg-amber-50/50 dark:border-amber-800/60 dark:bg-amber-950/25'
                           : notificacion.leida
@@ -318,8 +318,11 @@ export function CampanaNotificaciones({ className }: { className?: string }) {
                             : cn('border-border/90 bg-primary-soft/20 hover:bg-primary-soft/35', estilo.borde),
                       )}
                     >
-                      <span className={cn('mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg', estilo.caja)} aria-hidden="true">
-                        <Icono size={15} />
+                      <span className={cn('relative mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl', estilo.caja)} aria-hidden="true">
+                        <Icono size={16} />
+                        {!notificacion.leida ? (
+                          <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-primary ring-2 ring-surface" aria-label="sin leer" />
+                        ) : null}
                       </span>
 
                       <button
@@ -329,14 +332,11 @@ export function CampanaNotificaciones({ className }: { className?: string }) {
                       >
                         <div className="flex flex-wrap items-center gap-1.5 pr-12">
                           {codigo ? (
-                            <span className="rounded-md bg-amber-100/90 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                            <span className="shrink-0 rounded-md bg-amber-100/90 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
                               {codigo}
                             </span>
                           ) : null}
-                          <span className="truncate text-xs font-bold text-foreground">{tituloLimpio}</span>
-                          {!notificacion.leida ? (
-                            <span className="size-2 shrink-0 rounded-full bg-primary" aria-label="sin leer" />
-                          ) : null}
+                          <span className="min-w-0 truncate text-xs font-bold text-foreground">{tituloLimpio}</span>
                         </div>
 
                         {cerrado ? (
