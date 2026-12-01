@@ -136,7 +136,7 @@ export function Perfil() {
                   <Link to="/panel/tickets?vista=mios">Mis asignaciones</Link>
                 </Button>
               ) : null}
-              <Button variante="secundario" icono={<LogOut size={15} aria-hidden="true" />} onClick={() => void salir()}>
+              <Button variante="destructivo" icono={<LogOut size={15} aria-hidden="true" />} onClick={() => void salir()}>
                 Cerrar sesión
               </Button>
             </div>
@@ -321,7 +321,7 @@ export function Perfil() {
         titulo="Mi cuenta"
         descripcion="Tus datos institucionales y opciones de acceso."
         acciones={
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <Button variante="destructivo" icono={<LogOut size={15} aria-hidden="true" />} onClick={() => void salir()}>
               Cerrar sesión
             </Button>
@@ -491,12 +491,12 @@ export function Perfil() {
         <DispositivosCuenta />
       </section>
 
-      {/* ── Cierre de sesión en móvil al pie de Mi cuenta ── */}
-      <div className="pt-1 md:hidden">
+      {/* ── Cierre de sesión en móvil y tablet al pie de Mi cuenta ── */}
+      <section className="rounded-2xl border border-destructive-borde/50 bg-surface p-4 lg:hidden">
         <Button variante="destructivo" tamano="tactil" anchoCompleto icono={<LogOut size={16} aria-hidden="true" />} onClick={() => void salir()}>
           Cerrar sesión
         </Button>
-      </div>
+      </section>
     </PantallaFormulario>
   )
 }
