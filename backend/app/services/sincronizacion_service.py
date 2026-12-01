@@ -16,7 +16,8 @@ DOMINIOS = {
     'tickets': 'tickets', 'ticket_eventos': 'tickets', 'ticket_mensajes': 'tickets',
     'notas_internas': 'tickets', 'adjuntos': 'tickets',
     'articulos_kb': 'conocimiento', 'articulos_kb_valoraciones': 'conocimiento',
-    'respuestas_rapidas': 'conocimiento', 'configuracion': 'configuracion',
+    'respuestas_rapidas': 'conocimiento', 'anuncios_globales': 'conocimiento',
+    'configuracion': 'configuracion',
     'catalogos': 'configuracion', 'esquemas_tipos': 'configuracion',
     'ausencias': 'equipo-ti', 'feriados': 'equipo-ti',
     'campanas_inventario': 'inventario-anual', 'campana_items': 'inventario-anual',
@@ -39,6 +40,8 @@ def aviso_cambio(cambio):
     # No propagar lecturas como ediciones: evita ciclos de refresco y descargas.
     if operacion == 'update':
         if coleccion == 'articulos_kb' and raices <= {'lectores_ids', 'visualizaciones', 'popularidad'}:
+            return None
+        if coleccion == 'anuncios_globales' and raices <= {'vistos_ids', 'vistos_count'}:
             return None
         if coleccion == 'sesiones' and raices <= {'ultimo_uso'}:
             return None

@@ -33,6 +33,7 @@ import type { FiltrosArticulos } from '../../api/tipos'
 import { EtiquetaIA } from '../../componentes/dominio/Badge'
 import { BuscadorMini, FiltroRicoPopover, OpcionFila } from '../../componentes/dominio/FiltrosRicos'
 import { Button } from '../../componentes/base/Button'
+import { BotonVolver } from '../../componentes/base/BotonVolver'
 import { SearchInput } from '../../componentes/base/Campo'
 import { EmptyState, ErrorState, PageHeader, Panel, SkeletonPanel } from '../../componentes/base/Estructura'
 import { numero } from '../../dominio/formato'
@@ -215,6 +216,7 @@ export function Ayuda() {
 
   return (
     <div className="space-y-5">
+      <BotonVolver destino="/" />
       <PageHeader
         titulo="Ayuda"
         descripcion="Respuestas rápidas y guías paso a paso sobre el uso de equipos y sistemas."

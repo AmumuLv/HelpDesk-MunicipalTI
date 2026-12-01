@@ -7,9 +7,12 @@
  */
 
 import { HelpCircle, House, Monitor, Ticket, User } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { NavLink } from 'react-router-dom'
 
+import { api } from '../../api/cliente'
+import { claves } from '../../api/consultas'
 import { NAVEGACION_PORTAL } from '../../dominio/navegacion'
 import { cn } from '../../lib/cn'
 import { useSesion } from '../../estado/useSesion'
@@ -30,7 +33,26 @@ const ICONOS = {
 
 export function ShellPortal({ children }: { children: ReactNode }) {
   const sesion = useSesion()
+  const cache = useQueryClient()
   useTiempoReal('notificaciones')
+
+  // Precarga silenciosa de Guías rápidas y temas para que abra al instante la primera vez.
+  useEffect(() => {
+    if (!sesion.usuario?.id) return
+    const timer = window.setTimeout(() => {
+      void cache.prefetchQuery({
+        queryKey: claves.kbArticulos({ por_pagina: 20 }),
+        queryFn: () => api.obtener('/kb/articulos?por_pagina=20'),
+        staleTime: 2 * 60_000,
+      })
+      void cache.prefetchQuery({
+        queryKey: claves.kbCategorias,
+        queryFn: () => api.obtener('/kb/categorias'),
+        staleTime: 10 * 60_000,
+      })
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [cache, sesion.usuario?.id])
 
   return (
     <div className="portal-futurista min-h-dvh bg-background">

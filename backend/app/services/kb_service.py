@@ -80,6 +80,7 @@ async def listar(
     orden_campo = "actualizado_en" if orden == "recientes" else "popularidad"
     resultado = await agregar("articulos_kb", [
         {"$match": consulta},
+        {"$project": {"cuerpo": 0, "lectores_ids": 0}},
         {"$sort": {"actualizado_en": -1, "_id": -1}},
         {"$group": {"_id": {campo: {"$toLower": {"$trim": {"input": {"$ifNull": [f"${campo}", "todos" if campo == 'visibilidad' else ""]}}}} for campo in ("titulo", "categoria", "visibilidad")}, "articulo": {"$first": "$$ROOT"}}},
         {"$replaceRoot": {"newRoot": "$articulo"}},

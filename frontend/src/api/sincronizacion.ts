@@ -10,7 +10,7 @@ const FAMILIAS: Record<string, string[]> = {
   organizacion: [...ORGANIZACION, ...PERSONAS, ...INVENTARIO, ...TICKETS],
   tickets: [...TICKETS, ...ORGANIZACION, ...PERSONAS, 'activo', 'activos'],
   'equipo-ti': [...PERSONAS, ...TICKETS, 'ausencias', 'configuracion'],
-  conocimiento: ['kb', 'kb-articulo'],
+  conocimiento: ['kb', 'kb-articulo', 'kb-anuncios', 'kb-anuncios-pendientes'],
   cuenta: ['sesion', 'dispositivos', 'vistas-guardadas'],
   analitica: ['analitica', 'configuracion'],
   'inventario-anual': ['campanas', 'campana', 'inventario-anual', 'archivo-anual', 'comparar-inventarios', ...INVENTARIO, ...TICKETS],

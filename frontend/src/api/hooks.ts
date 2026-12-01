@@ -244,6 +244,7 @@ export function useSugerenciaReporte(filtros: FiltrosSugerenciaReporte, habilita
     queryKey: ['sugerencia-reporte', filtros],
     queryFn: () => api.obtener<SugerenciaReporte>(`/ia/sugerencias-reporte${consulta(filtros)}`),
     enabled: habilitado,
+    staleTime: 5 * 60_000,
     retry: false,
   })
 }
@@ -597,6 +598,8 @@ export function useArticulos(filtros: FiltrosArticulos = {}) {
   return useQuery({
     queryKey: claves.kbArticulos(filtros),
     queryFn: () => api.obtener<ArticuloKb>(`/kb/articulos${consulta(filtros)}`),
+    staleTime: 2 * 60_000,
+    placeholderData: keepPreviousData,
     retry: false,
   })
 }

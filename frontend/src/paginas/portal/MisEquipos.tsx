@@ -33,6 +33,7 @@ import { useEquiposDePersona } from '../../api/hooks'
 import { DisponibilidadBadge } from '../../componentes/dominio/Badge'
 import { EquipoEnVistaRapida } from '../../componentes/dominio/EquipoEnVistaRapida'
 import { Button } from '../../componentes/base/Button'
+import { BotonVolver } from '../../componentes/base/BotonVolver'
 import { SearchInput } from '../../componentes/base/Campo'
 import { DialogModal } from '../../componentes/base/Sobreposiciones'
 import {
@@ -149,6 +150,7 @@ export function MisEquipos() {
   if (total === 0) {
     return (
       <>
+        <BotonVolver destino="/" />
         <PageHeader titulo="Mis equipos" descripcion="Los equipos que tienes asignados en esta institución." />
         <EmptyState
           icono={<Monitor size={20} aria-hidden="true" />}
@@ -168,6 +170,7 @@ export function MisEquipos() {
 
   return (
     <div className="space-y-5">
+      <BotonVolver destino="/" />
       <PageHeader
         titulo="Mis equipos"
         descripcion={`${total} ${total === 1 ? 'equipo disponible' : 'equipos disponibles'} en tu entorno de trabajo.`}

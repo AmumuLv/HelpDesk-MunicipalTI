@@ -16,6 +16,7 @@ import type { FiltrosMisTickets } from '../../api/tipos'
 import { EstadoReporte } from '../../componentes/dominio/EstadoReporte'
 import { Paginacion } from '../../componentes/dominio/DataTable'
 import { Button } from '../../componentes/base/Button'
+import { BotonVolver } from '../../componentes/base/BotonVolver'
 import { SearchInput } from '../../componentes/base/Campo'
 import { EmptyState, ErrorState, PageHeader } from '../../componentes/base/Estructura'
 
@@ -48,6 +49,7 @@ export function MisTickets() {
 
   return (
     <div className="space-y-5">
+      <BotonVolver destino="/" />
       <PageHeader
         titulo="Mis reportes"
         descripcion="Toca un reporte para ver su avance o conversar con soporte."

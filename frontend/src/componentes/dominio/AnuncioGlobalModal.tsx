@@ -109,19 +109,23 @@ export function AnuncioGlobalModal() {
     queryKey: ['kb-anuncios-pendientes', sesion.usuario?.id],
     queryFn: () => api.obtener<{ items: AnuncioGlobal[] }>('/kb/anuncios/pendientes'),
     enabled: Boolean(sesion.usuario?.id),
-    staleTime: 60_000,
+    staleTime: 10_000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
     retry: false,
   })
 
   const todosPendientes = pendientes.data?.items ?? []
-  const lista = todosPendientes.filter((a) => !descartados.includes(a.id))
+  const claveAnuncio = (a: AnuncioGlobal) => `${a.id}:${a.actualizado_en}`
+  const lista = todosPendientes.filter((a) => !descartados.includes(claveAnuncio(a)))
   const actual = lista[0] ?? null
 
   const marcarVisto = async () => {
     if (!actual || confirmando) return
     const id = actual.id
+    const clave = claveAnuncio(actual)
     setConfirmando(true)
-    setDescartados((prev) => [...prev, id])
+    setDescartados((prev) => [...prev, clave])
     try {
       await api.crear(`/kb/anuncios/${encodeURIComponent(id)}/visto`, {})
       void consultas.invalidateQueries({ queryKey: ['kb-anuncios-pendientes'] })

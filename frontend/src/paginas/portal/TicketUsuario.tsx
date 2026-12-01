@@ -33,6 +33,7 @@ import { useMensajesTicket, usePreferenciaIa, useSugerenciaReporte, useTicket } 
 import { useTiempoReal } from '../../api/tiempoReal'
 import type { CuerpoMensaje } from '../../api/tipos'
 import { Button } from '../../componentes/base/Button'
+import { BotonVolver } from '../../componentes/base/BotonVolver'
 import { ErrorState, Nota, PageHeader, SkeletonPanel } from '../../componentes/base/Estructura'
 import { ConfirmDialog } from '../../componentes/base/Sobreposiciones'
 import { AdjuntosMensaje, CompositorMensaje } from '../../componentes/dominio/MultimediaChat'
@@ -194,6 +195,7 @@ export function TicketUsuario() {
 
   return (
     <div className="space-y-4 pb-6">
+      <BotonVolver destino="/mis-tickets" />
       <PageHeader
         titulo={datos.asunto}
         descripcion={datos.codigo}
@@ -475,7 +477,7 @@ export function TicketUsuario() {
               const lista = listaMensajes.current
               if (lista) seguirMensajes.current = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 100
             }}
-            className="sin-barra flex max-h-[52vh] min-h-52 flex-col gap-1.5 overflow-y-auto overscroll-contain bg-slate-50/80 px-4 py-4 dark:bg-slate-950/40 sm:px-5"
+            className="sin-barra flex max-h-[55vh] min-h-48 flex-col gap-1.5 overflow-y-auto overscroll-y-auto bg-slate-50/80 px-4 py-4 dark:bg-slate-950/40 sm:px-5"
           >
             {mensajes.isPending ? (
               <li role="status" className="my-auto py-6 text-center text-sm text-muted-foreground">Cargando mensajes…</li>

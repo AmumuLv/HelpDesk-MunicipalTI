@@ -24,6 +24,7 @@ import { api } from '../../api/cliente'
 import { useFotoUsuario } from '../../api/fotos'
 import { useGuardarPreferenciaIa, useMiPerfil, usePreferenciaIa } from '../../api/hooks'
 import { Button } from '../../componentes/base/Button'
+import { BotonVolver } from '../../componentes/base/BotonVolver'
 import { Input, Switch } from '../../componentes/base/Campo'
 import { ErrorState, PageHeader, PantallaFormulario, PersonaFila, SkeletonPanel } from '../../componentes/base/Estructura'
 import { ControlFoto } from '../../componentes/dominio/ControlFoto'
@@ -315,11 +316,12 @@ export function Perfil() {
 
   return (
     <PantallaFormulario>
+      <BotonVolver destino="/" />
       <PageHeader
         titulo="Mi cuenta"
         descripcion="Tus datos institucionales y opciones de acceso."
         acciones={
-          <Button variante="secundario" icono={<LogOut size={15} aria-hidden="true" />} onClick={() => void salir()}>
+          <Button variante="destructivo" icono={<LogOut size={15} aria-hidden="true" />} onClick={() => void salir()}>
             Cerrar sesión
           </Button>
         }

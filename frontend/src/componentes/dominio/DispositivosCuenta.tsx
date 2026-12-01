@@ -37,7 +37,7 @@ export function DispositivosCuenta({ usuarioId }: { usuarioId?: string }) {
           <p className="text-xs text-muted-foreground">{[sistema, navegador].filter(Boolean).join(' · ')}</p>
           <p className="mt-1 text-xs text-muted-foreground">Inicio: {fechaHora(conexion.inicio)}</p>
           {conexion.ultimo_uso && <p className="text-xs text-muted-foreground">Última actividad: {fechaHora(conexion.ultimo_uso)}</p>}
-        </div><Button tamano="sm" onClick={() => void cerrar(conexion.id, conexion.actual)}>Cerrar conexión</Button>
+        </div><Button tamano="sm" variante="destructivo" onClick={() => void cerrar(conexion.id, conexion.actual)}>Cerrar conexión</Button>
       </li>
     })}</ul>}
   </Panel>
