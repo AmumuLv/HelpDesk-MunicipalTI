@@ -298,53 +298,90 @@ export function MisEquipos() {
         descripcion={equipoDetalle?.tipo}
         pie={
           equipoDetalle ? (
-            <div className="flex w-full items-center justify-between gap-2">
-              <Button asChild variante="secundario" icono={<LifeBuoy size={15} />}>
+            <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <Button asChild variante="primario" className="w-full sm:w-auto" icono={<LifeBuoy size={15} />}>
                 <Link to="/reportar" onClick={() => setEquipoDetalle(null)}>Reportar un problema</Link>
               </Button>
-              <Button variante="primario" onClick={() => setEquipoDetalle(null)}>Cerrar</Button>
+              <Button variante="secundario" className="w-full sm:w-auto" onClick={() => setEquipoDetalle(null)}>Cerrar</Button>
             </div>
           ) : undefined
         }
       >
-        {equipoDetalle ? (
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-border bg-surface-2/40 p-3">
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Tipo</dt>
-              <dd className="mt-0.5 text-sm font-semibold text-foreground">{equipoDetalle.tipo}</dd>
-            </div>
-            <div className="rounded-xl border border-border bg-surface-2/40 p-3">
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Estado</dt>
-              <dd className="mt-1"><DisponibilidadBadge estado={equipoDetalle.estado} tamano="sm" /></dd>
-            </div>
-            <div className="rounded-xl border border-border bg-surface-2/40 p-3">
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Código patrimonial</dt>
-              <dd className="mt-0.5 font-mono text-sm font-semibold text-foreground">
-                {typeof equipoDetalle.codigo_patrimonial === 'string' && equipoDetalle.codigo_patrimonial.trim()
-                  ? equipoDetalle.codigo_patrimonial
-                  : 'Sin código'}
-              </dd>
-            </div>
-            <div className="rounded-xl border border-border bg-surface-2/40 p-3">
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Marca / Modelo</dt>
-              <dd className="mt-0.5 text-sm font-semibold text-foreground">
-                {[equipoDetalle.marca, equipoDetalle.modelo].filter(Boolean).join(' · ') || 'No especificado'}
-              </dd>
-            </div>
-            {equipoDetalle.oficina_nombre ? (
-              <div className="rounded-xl border border-border bg-surface-2/40 p-3">
-                <dt className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Oficina</dt>
-                <dd className="mt-0.5 text-sm font-semibold text-foreground">{equipoDetalle.oficina_nombre}</dd>
+        {equipoDetalle ? (() => {
+          const est = estiloPorEquipo(equipoDetalle.tipo, equipoDetalle.nombre_equipo)
+          const IconoEq = est.Icono
+          const codigoPat = typeof equipoDetalle.codigo_patrimonial === 'string' && equipoDetalle.codigo_patrimonial.trim()
+            ? equipoDetalle.codigo_patrimonial.trim()
+            : 'Sin código'
+          const marcaModelo = [equipoDetalle.marca, equipoDetalle.modelo].filter(Boolean).join(' · ') || 'No especificado'
+
+          return (
+            <div className="space-y-3.5">
+              {/* Cabecera visual del equipo + estado */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-surface-2/50 p-3.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${est.caja}`} aria-hidden="true">
+                    <IconoEq size={21} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Tipo de equipo</p>
+                    <p className="truncate text-sm font-extrabold text-foreground">{equipoDetalle.tipo}</p>
+                  </div>
+                </div>
+                <div className="shrink-0">
+                  <DisponibilidadBadge estado={equipoDetalle.estado} tamano="sm" />
+                </div>
               </div>
-            ) : null}
-            {equipoDetalle.responsable_nombre ? (
-              <div className="rounded-xl border border-border bg-surface-2/40 p-3">
-                <dt className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Responsable</dt>
-                <dd className="mt-0.5 text-sm font-semibold text-foreground">{equipoDetalle.responsable_nombre}</dd>
-              </div>
-            ) : null}
-          </dl>
-        ) : null}
+
+              {/* Ficha técnica compacta con íconos de color */}
+              <dl className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="flex items-start gap-2.5 rounded-xl border border-border/80 bg-surface p-3">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100/90 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300" aria-hidden="true">
+                    <Barcode size={16} />
+                  </span>
+                  <div className="min-w-0">
+                    <dt className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Código patrimonial</dt>
+                    <dd className="mt-0.5 break-all font-mono text-sm font-semibold text-foreground">{codigoPat}</dd>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2.5 rounded-xl border border-border/80 bg-surface p-3">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-cyan-100/90 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300" aria-hidden="true">
+                    <Layers size={16} />
+                  </span>
+                  <div className="min-w-0">
+                    <dt className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Marca / Modelo</dt>
+                    <dd className="mt-0.5 break-words text-sm font-semibold text-foreground">{marcaModelo}</dd>
+                  </div>
+                </div>
+
+                {equipoDetalle.oficina_nombre ? (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-border/80 bg-surface p-3 sm:col-span-2">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-100/90 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300" aria-hidden="true">
+                      <Building2 size={16} />
+                    </span>
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Oficina</dt>
+                      <dd className="mt-0.5 break-words text-sm font-semibold text-foreground">{equipoDetalle.oficina_nombre}</dd>
+                    </div>
+                  </div>
+                ) : null}
+
+                {equipoDetalle.responsable_nombre ? (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-border/80 bg-surface p-3 sm:col-span-2">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-teal-100/90 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300" aria-hidden="true">
+                      <User size={16} />
+                    </span>
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Responsable</dt>
+                      <dd className="mt-0.5 break-words text-sm font-semibold text-foreground">{equipoDetalle.responsable_nombre}</dd>
+                    </div>
+                  </div>
+                ) : null}
+              </dl>
+            </div>
+          )
+        })() : null}
       </DialogModal>
     </div>
   )
