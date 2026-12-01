@@ -10,21 +10,12 @@ import {
   Barcode,
   Building2,
   ChevronRight,
-  Cpu,
-  HardDrive,
-  Keyboard,
-  Laptop,
   Layers,
   LifeBuoy,
   Monitor,
-  Mouse,
-  Package,
-  Printer,
-  Router,
   User,
   Users,
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSesion } from '../../estado/useSesion'
 import { Link } from 'react-router-dom'
@@ -32,6 +23,7 @@ import { Link } from 'react-router-dom'
 import { useEquiposDePersona } from '../../api/hooks'
 import { DisponibilidadBadge } from '../../componentes/dominio/Badge'
 import { EquipoEnVistaRapida } from '../../componentes/dominio/EquipoEnVistaRapida'
+import { IconoTipoEquipo } from '../../componentes/dominio/IconoTipoEquipo'
 import { Button } from '../../componentes/base/Button'
 import { BotonVolver } from '../../componentes/base/BotonVolver'
 import { SearchInput } from '../../componentes/base/Campo'
@@ -43,40 +35,6 @@ import {
   PageHeader,
   SkeletonPanel,
 } from '../../componentes/base/Estructura'
-
-type EstiloEquipo = {
-  Icono: LucideIcon
-  caja: string
-}
-
-function estiloPorEquipo(tipo?: string | null, nombre?: string | null): EstiloEquipo {
-  const texto = `${tipo ?? ''} ${nombre ?? ''}`.toLowerCase()
-  if (/\b(?:impresora|esc[aá]ner|scanner|multifuncional|plotter)\b/.test(texto)) {
-    return { Icono: Printer, caja: 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300' }
-  }
-  if (/\b(?:cpu|computadora|pc|torre|gabinete|desktop)\b/.test(texto) && !/\bmonitor\b/.test(texto)) {
-    return { Icono: Cpu, caja: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300' }
-  }
-  if (/\b(?:monitor|pantalla|display)\b/.test(texto)) {
-    return { Icono: Monitor, caja: 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300' }
-  }
-  if (/\b(?:laptop|port[aá]til|notebook)\b/.test(texto)) {
-    return { Icono: Laptop, caja: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/50 dark:text-cyan-300' }
-  }
-  if (/\b(?:teclado|keyboard)\b/.test(texto)) {
-    return { Icono: Keyboard, caja: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' }
-  }
-  if (/\b(?:mouse|rat[oó]n)\b/.test(texto)) {
-    return { Icono: Mouse, caja: 'bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300' }
-  }
-  if (/\b(?:router|switch|red|wifi|m[oó]dem|access point)\b/.test(texto)) {
-    return { Icono: Router, caja: 'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300' }
-  }
-  if (/\b(?:ups|estabilizador|disco|servidor|proyector)\b/.test(texto)) {
-    return { Icono: HardDrive, caja: 'bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300' }
-  }
-  return { Icono: Package, caja: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' }
-}
 
 type EquipoItem = {
   id: string
@@ -307,8 +265,6 @@ export function MisEquipos() {
         }
       >
         {equipoDetalle ? (() => {
-          const est = estiloPorEquipo(equipoDetalle.tipo, equipoDetalle.nombre_equipo)
-          const IconoEq = est.Icono
           const codigoPat = typeof equipoDetalle.codigo_patrimonial === 'string' && equipoDetalle.codigo_patrimonial.trim()
             ? equipoDetalle.codigo_patrimonial.trim()
             : 'Sin código'
@@ -319,9 +275,7 @@ export function MisEquipos() {
               {/* Cabecera visual del equipo + estado */}
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-surface-2/50 p-3.5">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${est.caja}`} aria-hidden="true">
-                    <IconoEq size={21} />
-                  </span>
+                  <IconoTipoEquipo tipo={equipoDetalle.tipo} tamano={21} conFondo />
                   <div className="min-w-0">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Tipo de equipo</p>
                     <p className="truncate text-sm font-extrabold text-foreground">{equipoDetalle.tipo}</p>
@@ -463,8 +417,6 @@ function TarjetaEquipo({
 }) {
   const nombre = equipo.nombre_equipo || `${equipo.marca ?? ''} ${equipo.modelo ?? ''}`.trim() || equipo.tipo
   const codigo = typeof equipo.codigo_patrimonial === 'string' && equipo.codigo_patrimonial.trim() ? equipo.codigo_patrimonial.trim() : null
-  const estilo = estiloPorEquipo(equipo.tipo, equipo.nombre_equipo)
-  const Icono = estilo.Icono
 
   return (
     <button
@@ -472,9 +424,7 @@ function TarjetaEquipo({
       onClick={alAbrir}
       className="group flex w-full items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3 text-left transition-all hover:border-primary/45 hover:bg-surface-2/40 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${estilo.caja}`} aria-hidden="true">
-        <Icono size={19} />
-      </span>
+      <IconoTipoEquipo tipo={equipo.tipo} tamano={19} conFondo />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-bold text-foreground group-hover:text-primary-strong" title={nombre}>{nombre}</p>
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
