@@ -110,7 +110,11 @@ export function useTiempoReal(canal: 'notificaciones' | 'ticket', ticketId?: str
         actualizar(canal === 'ticket' ? ['tickets'] : ['tickets', 'notificaciones'])
       }
       ws.onclose = evento => {
-        if (activo && ![4400, 4403].includes(evento.code)) reintento = window.setTimeout(conectar, Math.min(30_000, 1000 * 2 ** intentos++))
+        if (!activo || !leerAcceso()) return
+        if ([1000, 1008, 4400, 4401, 4403].includes(evento.code)) return
+        // Si nunca llegó a conectar (p. ej. token vencido o proxy bloqueando), evita spam infinito en consola.
+        if (!conectoAntes && intentos >= 2) return
+        reintento = window.setTimeout(conectar, Math.min(30_000, 1500 * 2 ** intentos++))
       }
       ws.onerror = () => { /* El cierre reconecta; las consultas periódicas cubren una interrupción. */ }
     }

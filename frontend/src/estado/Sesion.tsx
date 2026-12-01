@@ -96,12 +96,12 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   )
 
   const salir = useCallback(async () => {
+    await invalidar.cancelQueries()
     try {
       await api.crear('/auth/logout', {})
     } catch {
       // Si la sesión ya estaba cerrada, se limpia igual
     }
-    await invalidar.cancelQueries()
     limpiarAcceso()
     olvidarFotos()
     invalidar.setQueryData(claves.sesion, null)

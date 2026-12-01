@@ -507,7 +507,43 @@ a.portal-boton-ayuda:active {
 
   html {
     -webkit-text-size-adjust: 100%;
-    scrollbar-gutter: stable;
+    overflow-x: clip;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(37, 99, 235, 0.55) transparent;
+  }
+
+  [data-tema='oscuro'] {
+    scrollbar-color: rgba(59, 130, 246, 0.6) rgba(15, 23, 42, 0.4);
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  html::-webkit-scrollbar-track,
+  body::-webkit-scrollbar-track {
+    background: #eff6ff;
+  }
+
+  [data-tema='oscuro']::-webkit-scrollbar-track,
+  [data-tema='oscuro'] body::-webkit-scrollbar-track {
+    background: #0b1120;
+  }
+
+  html::-webkit-scrollbar-thumb,
+  body::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  html::-webkit-scrollbar-thumb:hover,
+  body::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #2563eb 0%, #1e40af 100%);
+    background-clip: content-box;
   }
 
   body {
@@ -565,14 +601,23 @@ a.portal-boton-ayuda:active {
     margin: 0;
   }
 
+  .sin-barra {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(37, 99, 235, 0.45) transparent;
+  }
+
   .sin-barra::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
   }
 
   .sin-barra::-webkit-scrollbar-thumb {
-    background-color: var(--color-border-fuerte);
-    border-radius: var(--radius-badge);
+    background-color: rgba(37, 99, 235, 0.45);
+    border-radius: 9999px;
+  }
+
+  .sin-barra::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(29, 78, 216, 0.72);
   }
 
   .sin-barra::-webkit-scrollbar-track {

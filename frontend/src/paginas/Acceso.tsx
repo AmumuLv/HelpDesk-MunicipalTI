@@ -89,13 +89,13 @@ export function Acceso({ acceso }: { acceso?: 'usuario' | 'ti' }) {
   const sinInstalar = instalacion.data && !instalacion.data.hay_admin
 
   return (
-    <main className="relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-slate-950">
+    <main className="relative isolate flex min-h-dvh flex-col overflow-clip bg-slate-950">
       {/* ── Fondo fotográfico Plaza de Armas al atardecer ── */}
       <img
         src="/fondo-login.jpg"
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-20 h-full w-full scale-[1.01] object-cover object-center"
+        className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-center"
       />
       {/* Capa fotográfica adaptada a tono claro (luminoso) y oscuro (nocturno) */}
       <div
