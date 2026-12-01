@@ -206,16 +206,18 @@ export function TicketUsuario() {
 
   return (
     <div className="space-y-4 pb-6">
-      <BotonVolver destino="/mis-tickets" />
-      <PageHeader
-        titulo={datos.asunto}
-        descripcion={datos.codigo}
-        migas={[
-          { texto: 'Inicio', enlace: '/' },
-          { texto: 'Mis reportes', enlace: '/mis-tickets' },
-          { texto: datos.codigo },
-        ]}
-      />
+      <div className="space-y-1.5">
+        <BotonVolver destino="/mis-tickets" />
+        <PageHeader
+          titulo={datos.asunto}
+          descripcion={datos.codigo}
+          migas={[
+            { texto: 'Inicio', enlace: '/' },
+            { texto: 'Mis reportes', enlace: '/mis-tickets' },
+            { texto: datos.codigo },
+          ]}
+        />
+      </div>
 
       {/* Aviso de envío exitoso */}
       {ubicacion.state?.reporteRecibido && datos.estado === 'nuevo' ? (
@@ -329,13 +331,28 @@ export function TicketUsuario() {
             </p>
             <dl className="grid grid-cols-2 gap-2.5 border-t border-border/60 pt-3.5 text-sm sm:grid-cols-3 sm:gap-3">
               <div className="rounded-xl border border-border/60 bg-surface-2/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
-                <Dato Icono={UserRound} etiqueta="Solicitud" valor={datos.reporte_para === 'oficina' ? 'Para mi oficina' : datos.reporte_para === 'companero' ? 'Para un compañero' : 'Para mí'} />
+                <Dato
+                  Icono={UserRound}
+                  etiqueta="Solicitud"
+                  valor={datos.reporte_para === 'oficina' ? 'Para mi oficina' : datos.reporte_para === 'companero' ? 'Para un compañero' : 'Para mí'}
+                  tono="bg-blue-100/90 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300"
+                />
               </div>
               <div className="rounded-xl border border-border/60 bg-surface-2/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
-                <Dato Icono={Building2} etiqueta="Oficina" valor={datos.oficina_nombre ?? 'Sin oficina'} />
+                <Dato
+                  Icono={Building2}
+                  etiqueta="Oficina"
+                  valor={datos.oficina_nombre ?? 'Sin oficina'}
+                  tono="bg-cyan-100/90 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300"
+                />
               </div>
               <div className="col-span-2 rounded-xl border border-border/60 bg-surface-2/40 p-2.5 sm:col-span-1 sm:border-0 sm:bg-transparent sm:p-0">
-                <Dato Icono={Monitor} etiqueta="Equipo" valor={datos.activo_nombre ?? 'No indicado'} />
+                <Dato
+                  Icono={Monitor}
+                  etiqueta="Equipo"
+                  valor={datos.activo_nombre ?? 'No indicado'}
+                  tono="bg-indigo-100/90 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300"
+                />
               </div>
             </dl>
           </div>
@@ -586,19 +603,18 @@ export function TicketUsuario() {
                       <MessageSquare size={18} />
                     </span>
                   )}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h2 className="truncate text-sm font-extrabold text-foreground">
-                        {datos.tecnico_nombre ? datos.tecnico_nombre : 'Habla con soporte'}
-                      </h2>
-                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-sm font-extrabold text-foreground">
+                      {datos.tecnico_nombre ? datos.tecnico_nombre : 'Habla con soporte'}
+                    </h2>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-bold text-emerald-700 dark:text-emerald-400">
                         <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
                         En vivo
                       </span>
+                      <span className="opacity-45" aria-hidden="true">·</span>
+                      <span className="truncate">Fotos, audio y texto</span>
                     </div>
-                    <p className="truncate text-xs text-muted-foreground">
-                      Escribe, envía fotos o graba un audio directo al técnico.
-                    </p>
                   </div>
                 </div>
 
@@ -620,7 +636,7 @@ export function TicketUsuario() {
                 </div>
               ) : null}
 
-              {renderListaMensajes(listaMensajes, 'max-h-[46vh] min-h-48')}
+              {renderListaMensajes(listaMensajes, 'max-h-56 min-h-36 sm:max-h-[42vh] sm:min-h-48')}
 
               <div className="border-t border-border/80 bg-surface p-3 sm:p-4">
                 <CompositorMensaje key={`inline-${id}`} valor={mensaje} alCambiar={setMensaje} cargando={enviando} onEnviar={enviar} textoEnviar="Enviar" />
@@ -820,14 +836,22 @@ function Dato({
   Icono,
   etiqueta,
   valor,
+  tono,
 }: {
   Icono: typeof UserRound
   etiqueta: string
   valor: string
+  tono?: string
 }) {
   return (
     <div className="flex min-w-0 items-start gap-2.5">
-      <Icono size={15} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      {tono ? (
+        <span className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${tono}`} aria-hidden="true">
+          <Icono size={14} />
+        </span>
+      ) : (
+        <Icono size={15} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      )}
       <div className="min-w-0">
         <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{etiqueta}</dt>
         <dd className="mt-0.5 break-words font-semibold text-foreground">{valor}</dd>

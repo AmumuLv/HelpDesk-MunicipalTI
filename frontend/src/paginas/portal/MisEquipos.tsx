@@ -149,9 +149,11 @@ export function MisEquipos() {
 
   if (total === 0) {
     return (
-      <>
-        <BotonVolver destino="/" />
-        <PageHeader titulo="Mis equipos" descripcion="Los equipos que tienes asignados en esta institución." />
+      <div className="space-y-5">
+        <div className="space-y-1.5">
+          <BotonVolver destino="/" />
+          <PageHeader titulo="Mis equipos" descripcion="Los equipos que tienes asignados en esta institución." />
+        </div>
         <EmptyState
           icono={<Monitor size={20} aria-hidden="true" />}
           titulo="No tienes equipos registrados"
@@ -162,7 +164,7 @@ export function MisEquipos() {
             </Button>
           }
         />
-      </>
+      </div>
     )
   }
 
@@ -170,7 +172,7 @@ export function MisEquipos() {
 
   return (
     <div className="space-y-5">
-      <div className="space-y-3">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <BotonVolver destino="/" />
           <div className="lg:hidden">

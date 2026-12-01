@@ -316,18 +316,20 @@ export function Perfil() {
 
   return (
     <PantallaFormulario>
-      <BotonVolver destino="/" />
-      <PageHeader
-        titulo="Mi cuenta"
-        descripcion="Tus datos institucionales y opciones de acceso."
-        acciones={
-          <div className="hidden lg:block">
-            <Button variante="destructivo" icono={<LogOut size={15} aria-hidden="true" />} onClick={() => void salir()}>
-              Cerrar sesión
-            </Button>
-          </div>
-        }
-      />
+      <div className="space-y-1.5">
+        <BotonVolver destino="/" />
+        <PageHeader
+          titulo="Mi cuenta"
+          descripcion="Tus datos institucionales y opciones de acceso."
+          acciones={
+            <div className="hidden lg:block">
+              <Button variante="destructivo" icono={<LogOut size={15} aria-hidden="true" />} onClick={() => void salir()}>
+                Cerrar sesión
+              </Button>
+            </div>
+          }
+        />
+      </div>
 
       {/* ── Tarjeta principal de identidad (limpia, con toque de color y efecto sutil) ── */}
       <section className="relative overflow-hidden rounded-2xl border border-blue-200/70 bg-gradient-to-br from-blue-50/55 via-surface to-surface shadow-xs transition-shadow hover:shadow-md dark:border-blue-900/50 dark:from-blue-950/30 dark:via-surface dark:to-surface">
@@ -348,7 +350,7 @@ export function Perfil() {
             </div>
           </div>
 
-          <dl className="mt-5 grid grid-cols-1 gap-x-8 gap-y-4 border-t border-border/70 pt-5 sm:grid-cols-2">
+          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3.5 border-t border-border/70 pt-4 sm:gap-x-8 sm:gap-y-4 sm:pt-5">
             <FilaDato Icono={Building2} etiqueta="Oficina" valor={datos.oficina_nombre ?? 'Sin oficina'} tono="bg-blue-100/90 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300" />
             <FilaDato Icono={MapPin} etiqueta="Zona" valor={datos.zona_nombre ?? 'Sin zona'} tono="bg-cyan-100/90 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300" />
             <FilaDato Icono={BriefcaseBusiness} etiqueta="Cargo" valor={datos.cargo ?? 'No indicado'} tono="bg-indigo-100/90 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300" />

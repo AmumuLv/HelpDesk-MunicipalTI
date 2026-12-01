@@ -216,11 +216,13 @@ export function Ayuda() {
 
   return (
     <div className="space-y-5">
-      <BotonVolver destino="/" />
-      <PageHeader
-        titulo="Ayuda"
-        descripcion="Respuestas rápidas y guías paso a paso sobre el uso de equipos y sistemas."
-      />
+      <div className="space-y-1.5">
+        <BotonVolver destino="/" />
+        <PageHeader
+          titulo="Ayuda"
+          descripcion="Respuestas rápidas y guías paso a paso sobre el uso de equipos y sistemas."
+        />
+      </div>
 
       {/* ── Barra de búsqueda y filtro nivelada ── */}
       <div className="rounded-2xl border border-border bg-surface p-4 shadow-xs">

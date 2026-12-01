@@ -49,7 +49,7 @@ export function MisTickets() {
 
   return (
     <div className="space-y-5">
-      <div className="space-y-3">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <BotonVolver destino="/" />
           <div className="lg:hidden">
