@@ -364,15 +364,20 @@ export function Reportar() {
                     type="button"
                     onClick={() => seleccionarCategoria(item.clave)}
                     className={cn(
-                      'group relative flex flex-row items-center gap-3.5 overflow-hidden rounded-2xl border border-border/80 bg-surface p-4 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex-col sm:items-stretch sm:justify-between sm:gap-0 sm:rounded-3xl sm:p-5 sm:hover:-translate-y-1 sm:hover:shadow-lg',
+                      'group relative flex flex-row items-center gap-3.5 overflow-hidden rounded-2xl border border-border/90 bg-surface p-4 text-left shadow-[0_4px_16px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.03] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(37,99,235,0.12)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:ring-white/[0.05] sm:flex-col sm:items-stretch sm:justify-between sm:gap-0 sm:rounded-3xl sm:p-5 sm:hover:-translate-y-1 sm:hover:shadow-lg',
                       estilo.bordeHover,
                     )}
                   >
+                    {/* Barra de acento superior con el degradado de la categoría */}
+                    <span
+                      aria-hidden="true"
+                      className={cn('pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r opacity-90', estilo.icono)}
+                    />
                     {/* Resplandor ambiental sutil en esquina superior derecha */}
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'pointer-events-none absolute -top-10 -right-10 size-28 rounded-full opacity-55 blur-2xl transition-opacity duration-300 group-hover:opacity-100 sm:size-32',
+                        'pointer-events-none absolute -top-10 -right-10 size-32 rounded-full opacity-75 blur-2xl transition-opacity duration-300 group-hover:opacity-100 sm:size-36',
                         estilo.glow,
                       )}
                     />
@@ -381,24 +386,24 @@ export function Reportar() {
                     <div className="relative flex shrink-0 items-start justify-between gap-3 sm:w-full">
                       <span
                         className={cn(
-                          'flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br shadow-md transition-transform duration-200 group-hover:scale-105',
+                          'flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br shadow-md ring-2 ring-white/80 transition-transform duration-200 group-hover:scale-105 dark:ring-slate-900/60',
                           estilo.icono,
                         )}
                         aria-hidden="true"
                       >
                         {elementoIcono(item.icono)}
                       </span>
-                      <span className="hidden rounded-full border border-border/70 bg-surface-2/80 px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground sm:inline-flex">
+                      <span className={cn('hidden rounded-full border px-2.5 py-0.5 text-[11px] font-bold sm:inline-flex', estilo.pill)}>
                         {estilo.etiqueta}
                       </span>
                     </div>
 
                     {/* Título completo (nunca cortado) y descripción */}
                     <div className="relative min-w-0 flex-1 sm:mt-4">
-                      <span className="mb-1 inline-flex rounded-full border border-border/70 bg-surface-2/80 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground sm:hidden">
+                      <span className={cn('mb-1 inline-flex rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold sm:hidden', estilo.pill)}>
                         {estilo.etiqueta}
                       </span>
-                      <span className="block text-[15px] font-extrabold leading-snug text-foreground group-hover:text-primary-strong sm:text-base">
+                      <span className="block text-[15.5px] font-extrabold leading-snug text-foreground group-hover:text-primary-strong sm:text-base">
                         {item.clave === 'Otro' ? 'Otro problema' : item.titulo}
                       </span>
                       <span className="mt-1 block text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
@@ -408,7 +413,7 @@ export function Reportar() {
 
                     {/* Flecha derecha en móvil / Pie "Elegir esta opción" en PC */}
                     <span
-                      className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong transition-transform duration-200 group-hover:translate-x-0.5 sm:hidden"
+                      className="relative flex size-8 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary-soft text-primary-strong shadow-2xs transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-primary group-hover:text-white sm:hidden"
                       aria-hidden="true"
                     >
                       <ArrowRight size={15} />
