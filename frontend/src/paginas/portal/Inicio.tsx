@@ -1,6 +1,6 @@
 import { ArrowRight, BookOpen, CheckCircle2, Clock, Headphones, MessageCircle, Monitor, PauseCircle, Siren, Ticket, Wrench } from 'lucide-react'
 import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useMisTickets } from '../../api/hooks'
 import { ErrorState, SkeletonPanel } from '../../componentes/base/Estructura'
 import { EstadoReporte } from '../../componentes/dominio/EstadoReporte'
@@ -10,6 +10,7 @@ import { useSesion } from '../../estado/useSesion'
 
 export function Inicio() {
   const sesion = useSesion()
+  const navegar = useNavigate()
   const reportes = useMisTickets({ solo_abiertos: true, por_pagina: 3 })
   useEffect(() => { document.title = 'Inicio · Mesa de Ayuda' }, [])
 
@@ -142,7 +143,7 @@ export function Inicio() {
                       </h3>
                     </div>
 
-                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+                    <div className="mt-3.5 flex flex-col gap-2.5 border-t border-border/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex min-w-0 items-center gap-2">
                         {reporte.tecnico_id && reporte.tecnico_nombre ? (
                           <>
@@ -163,10 +164,18 @@ export function Inicio() {
                           </span>
                         )}
                       </div>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-strong transition-colors group-hover:bg-primary group-hover:text-white">
-                        <MessageCircle size={13} aria-hidden="true" />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          navegar(`/mis-tickets/${reporte.id}?chat=1`)
+                        }}
+                        className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary-soft px-3.5 py-2 text-xs font-bold text-primary-strong transition-colors hover:bg-primary hover:text-white active:scale-[0.98] sm:w-auto sm:rounded-full sm:py-1.5"
+                      >
+                        <MessageCircle size={14} aria-hidden="true" />
                         Abrir chat
-                      </span>
+                      </button>
                     </div>
                   </Link>
                 </li>

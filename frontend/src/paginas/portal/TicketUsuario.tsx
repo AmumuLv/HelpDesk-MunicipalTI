@@ -31,7 +31,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 
 import { api, ErrorPeticion } from '../../api/cliente'
 import { useMensajesTicket, usePreferenciaIa, useSugerenciaReporte, useTicket } from '../../api/hooks'
@@ -51,11 +51,13 @@ import { cn } from '../../lib/cn'
 export function TicketUsuario() {
   const { id } = useParams<{ id: string }>()
   const ubicacion = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
   const sesion = useSesion()
   const listaMensajes = useRef<HTMLUListElement>(null)
   const listaMensajesModal = useRef<HTMLUListElement>(null)
   const seguirMensajes = useRef(true)
   const [chatExpandido, setChatExpandido] = useState(false)
+  const chatAutoAbierto = useRef<string | null>(null)
   const avisos = useAvisos()
   const ticket = useTicket(id)
   const cache = useQueryClient()
@@ -73,6 +75,17 @@ export function TicketUsuario() {
   const cantidadMensajes = mensajes.data?.items.length ?? 0
   const recargarTicket = ticket.refetch
   const recargarMensajes = mensajes.refetch
+
+  useEffect(() => {
+    if (!id || !tieneChat) return
+    if (searchParams.get('chat') === '1' && chatAutoAbierto.current !== id) {
+      chatAutoAbierto.current = id
+      setChatExpandido(true)
+      const siguiente = new URLSearchParams(searchParams)
+      siguiente.delete('chat')
+      setSearchParams(siguiente, { replace: true })
+    }
+  }, [id, tieneChat, searchParams, setSearchParams])
 
   useEffect(() => {
     if (listaMensajes.current && seguirMensajes.current) {

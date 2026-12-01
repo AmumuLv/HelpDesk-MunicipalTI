@@ -9,7 +9,7 @@ import { FechasTicket } from '../../componentes/dominio/FechasTicket'
 
 import { ArrowRight, CheckCircle2, Clock, Headphones, Inbox, MessageCircle, PauseCircle, Plus, Search, Ticket, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { useMisTickets } from '../../api/hooks'
 import type { FiltrosMisTickets } from '../../api/tipos'
@@ -29,6 +29,7 @@ const ESTADOS_FILTRO = [
 ] as const
 
 export function MisTickets() {
+  const navegar = useNavigate()
   const [texto, setTexto] = useState('')
   const [estado, setEstado] = useState('')
   const [pagina, setPagina] = useState(1)
@@ -185,7 +186,7 @@ export function MisTickets() {
                       </div>
                     </div>
 
-                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+                    <div className="mt-3.5 flex flex-col gap-2.5 border-t border-border/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex min-w-0 items-center gap-2">
                         {ticket.tecnico_id && ticket.tecnico_nombre ? (
                           <>
@@ -208,10 +209,23 @@ export function MisTickets() {
                         )}
                       </div>
 
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-strong transition-colors group-hover:bg-primary group-hover:text-white">
-                        <MessageCircle size={13} aria-hidden="true" />
-                        Ver detalle <ArrowRight size={13} aria-hidden="true" />
-                      </span>
+                      <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault()
+                            e.stopPropagation()
+                            navegar(`/mis-tickets/${ticket.id}?chat=1`)
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary-soft px-3 py-2 text-xs font-bold text-primary-strong transition-colors hover:bg-primary hover:text-white active:scale-[0.98] sm:rounded-full sm:py-1.5"
+                        >
+                          <MessageCircle size={13} aria-hidden="true" />
+                          Abrir chat
+                        </button>
+                        <span className="inline-flex items-center justify-center gap-1 rounded-xl border border-border bg-surface-2/60 px-3 py-2 text-xs font-bold text-foreground transition-colors group-hover:border-primary/40 group-hover:text-primary-strong sm:rounded-full sm:py-1.5">
+                          Ver detalle <ArrowRight size={13} aria-hidden="true" />
+                        </span>
+                      </div>
                     </div>
                   </Link>
                 </li>
