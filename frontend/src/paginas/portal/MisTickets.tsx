@@ -49,19 +49,33 @@ export function MisTickets() {
 
   return (
     <div className="space-y-5">
-      <BotonVolver destino="/" />
-      <PageHeader
-        titulo="Mis reportes"
-        descripcion="Toca un reporte para ver su avance o conversar con soporte."
-        acciones={
-          <Button asChild variante="primario" tamano="tactil">
-            <Link to="/reportar" className="flex items-center gap-2">
-              <Plus size={18} aria-hidden="true" />
-              Pedir ayuda
-            </Link>
-          </Button>
-        }
-      />
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <BotonVolver destino="/" />
+          <div className="lg:hidden">
+            <Button asChild variante="primario" tamano="sm" className="rounded-full px-3.5 shadow-xs">
+              <Link to="/reportar" className="flex items-center gap-1.5">
+                <Plus size={15} aria-hidden="true" />
+                Pedir ayuda
+              </Link>
+            </Button>
+          </div>
+        </div>
+        <PageHeader
+          titulo="Mis reportes"
+          descripcion="Toca un reporte para ver su avance o conversar con soporte."
+          acciones={
+            <div className="hidden lg:block">
+              <Button asChild variante="primario" tamano="tactil">
+                <Link to="/reportar" className="flex items-center gap-2">
+                  <Plus size={18} aria-hidden="true" />
+                  Pedir ayuda
+                </Link>
+              </Button>
+            </div>
+          }
+        />
+      </div>
 
       {/* ── Buscador + píldoras táctiles de estado (sin selectores duros) ── */}
       <div className="space-y-3">

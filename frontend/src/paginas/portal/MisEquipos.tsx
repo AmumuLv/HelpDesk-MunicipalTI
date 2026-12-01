@@ -170,16 +170,27 @@ export function MisEquipos() {
 
   return (
     <div className="space-y-5">
-      <BotonVolver destino="/" />
-      <PageHeader
-        titulo="Mis equipos"
-        descripcion={`${total} ${total === 1 ? 'equipo disponible' : 'equipos disponibles'} en tu entorno de trabajo.`}
-        acciones={
-          <Button asChild variante="secundario" icono={<LifeBuoy size={15} />}>
-            <Link to={sesion.esTecnico ? '/panel/tickets/nuevo' : '/reportar'}>Reportar un problema</Link>
-          </Button>
-        }
-      />
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <BotonVolver destino="/" />
+          <div className="lg:hidden">
+            <Button asChild variante="secundario" tamano="sm" className="rounded-full px-3" icono={<LifeBuoy size={14} />}>
+              <Link to={sesion.esTecnico ? '/panel/tickets/nuevo' : '/reportar'}>Reportar</Link>
+            </Button>
+          </div>
+        </div>
+        <PageHeader
+          titulo="Mis equipos"
+          descripcion={`${total} ${total === 1 ? 'equipo disponible' : 'equipos disponibles'} en tu entorno de trabajo.`}
+          acciones={
+            <div className="hidden lg:block">
+              <Button asChild variante="secundario" icono={<LifeBuoy size={15} />}>
+                <Link to={sesion.esTecnico ? '/panel/tickets/nuevo' : '/reportar'}>Reportar un problema</Link>
+              </Button>
+            </div>
+          }
+        />
+      </div>
 
       {/* ── Resumen compacto ── */}
       <div className="grid gap-3 sm:grid-cols-3">
