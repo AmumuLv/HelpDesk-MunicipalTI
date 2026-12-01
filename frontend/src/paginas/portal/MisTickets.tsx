@@ -149,68 +149,82 @@ export function MisTickets() {
       ) : (
         <>
           <ul className="flex flex-col gap-3">
-            {items.map((ticket) => (
-              <li key={ticket.id}>
-                <Link
-                  to={`/mis-tickets/${ticket.id}`}
-                  className="group block rounded-2xl border border-border bg-surface p-4 shadow-xs transition-all hover:border-primary/50 hover:shadow-sm active:scale-[0.995]"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-md bg-primary-soft px-2 py-0.5 font-mono text-xs font-bold text-primary-strong">
-                      {ticket.codigo}
-                    </span>
-                    <EstadoReporte estado={ticket.estado} />
-                  </div>
+            {items.map((ticket) => {
+              const lineaSuperior = ticket.estado === 'cerrado'
+                ? 'from-emerald-500 via-teal-500 to-emerald-400'
+                : ticket.estado === 'en_progreso'
+                  ? 'from-cyan-500 via-blue-500 to-blue-600'
+                  : ticket.estado === 'en_espera'
+                    ? 'from-amber-400 via-amber-500 to-orange-500'
+                    : 'from-blue-500 via-sky-500 to-cyan-400'
+              return (
+                <li key={ticket.id}>
+                  <Link
+                    to={`/mis-tickets/${ticket.id}`}
+                    className="group relative block overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all hover:border-primary/45 hover:shadow-[0_6px_20px_rgba(37,99,235,0.09)] active:scale-[0.995]"
+                  >
+                    <div className={`h-1 w-full bg-gradient-to-r ${lineaSuperior}`} aria-hidden="true" />
+                    <div className="p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="shrink-0 rounded-md border border-primary/15 bg-primary-soft px-2 py-0.5 font-mono text-xs font-bold text-primary-strong">
+                          {ticket.codigo}
+                        </span>
+                        <div className="shrink-0">
+                          <EstadoReporte estado={ticket.estado} />
+                        </div>
+                      </div>
 
-                  <h2 className="mt-2.5 line-clamp-2 break-words text-base font-bold leading-snug text-foreground group-hover:text-primary-strong" title={ticket.asunto}>
-                    {ticket.asunto}
-                  </h2>
+                      <h2 className="mt-2.5 line-clamp-2 break-words text-[15px] font-bold leading-snug text-foreground group-hover:text-primary-strong sm:text-base" title={ticket.asunto}>
+                        {ticket.asunto}
+                      </h2>
 
-                  <div className="mt-2">
-                    <FechasTicket ticket={ticket} />
-                  </div>
+                      <div className="mt-2">
+                        <FechasTicket ticket={ticket} />
+                      </div>
 
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
-                    <div className="flex min-w-0 items-center gap-2">
-                      {ticket.tecnico_id && ticket.tecnico_nombre ? (
-                        <>
-                          <AvatarTecnicoDeTicket
-                            ticketId={ticket.id}
-                            tecnicoId={ticket.tecnico_id}
-                            nombre={ticket.tecnico_nombre}
-                            tieneFoto={ticket.tecnico_tiene_foto}
-                          />
-                          <span className="truncate text-xs text-muted-foreground">
-                            {ticket.estado === 'cerrado' ? 'Atendió ' : 'Te atiende '}
-                            <strong className="font-semibold text-foreground">{ticket.tecnico_nombre}</strong>
+                      <div className="mt-3 flex items-center justify-between gap-2.5 border-t border-border/70 pt-3">
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          {ticket.tecnico_id && ticket.tecnico_nombre ? (
+                            <>
+                              <AvatarTecnicoDeTicket
+                                ticketId={ticket.id}
+                                tecnicoId={ticket.tecnico_id}
+                                nombre={ticket.tecnico_nombre}
+                                tieneFoto={ticket.tecnico_tiene_foto}
+                              />
+                              <span className="min-w-0 truncate text-xs text-muted-foreground">
+                                {ticket.estado === 'cerrado' ? 'Atendió ' : 'Te atiende '}
+                                <strong className="font-semibold text-foreground">{ticket.tecnico_nombre}</strong>
+                              </span>
+                            </>
+                          ) : (
+                            <span className="truncate text-xs text-muted-foreground">Recibido por soporte</span>
+                          )}
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault()
+                              e.stopPropagation()
+                              navegar(`/mis-tickets/${ticket.id}?chat=1`)
+                            }}
+                            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/20 bg-primary-soft px-3 py-1.5 text-xs font-bold text-primary-strong shadow-2xs transition-colors hover:border-primary hover:bg-primary hover:text-white active:scale-[0.98]"
+                          >
+                            <MessageCircle size={13} aria-hidden="true" />
+                            Abrir chat
+                          </button>
+                          <span className="hidden items-center gap-1 rounded-full border border-border bg-surface-2/60 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground group-hover:text-primary-strong sm:inline-flex">
+                            Ver <ArrowRight size={12} aria-hidden="true" />
                           </span>
-                        </>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Recibido por soporte</span>
-                      )}
+                        </div>
+                      </div>
                     </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault()
-                          e.stopPropagation()
-                          navegar(`/mis-tickets/${ticket.id}?chat=1`)
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-strong transition-colors hover:bg-primary hover:text-white active:scale-[0.98]"
-                      >
-                        <MessageCircle size={13} aria-hidden="true" />
-                        Abrir chat
-                      </button>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-2/60 px-2.5 py-1 text-xs font-semibold text-muted-foreground group-hover:text-primary-strong">
-                        Ver <ArrowRight size={12} aria-hidden="true" />
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              </li>
-            ))}
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
           <Paginacion
             pagina={pagina}

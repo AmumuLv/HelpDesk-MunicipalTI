@@ -106,61 +106,73 @@ export function Inicio() {
             </div>
           </div>
         ) : (
-          <ul className="space-y-2.5">
-            {activos.map((reporte) => (
-              <li key={reporte.id}>
-                <Link
-                  to={`/mis-tickets/${reporte.id}`}
-                  className="group block rounded-2xl border border-border bg-surface p-4 shadow-xs transition-all hover:border-primary/50 hover:shadow-sm active:scale-[0.995]"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-                      <span className="rounded-md bg-primary-soft px-2 py-0.5 font-mono text-[11px] font-bold text-primary-strong">
-                        {reporte.codigo}
-                      </span>
-                      <span>{desdeHace(reporte.creado_en)}</span>
-                    </span>
-                    <EstadoReporte estado={reporte.estado} />
-                  </div>
-
-                  <h3 className="mt-2.5 line-clamp-2 break-words text-base font-bold leading-snug text-foreground group-hover:text-primary-strong" title={reporte.asunto}>
-                    {reporte.asunto}
-                  </h3>
-
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
-                    <div className="flex min-w-0 items-center gap-2">
-                      {reporte.tecnico_id && reporte.tecnico_nombre ? (
-                        <>
-                          <AvatarTecnicoDeTicket
-                            ticketId={reporte.id}
-                            tecnicoId={reporte.tecnico_id}
-                            nombre={reporte.tecnico_nombre}
-                            tieneFoto={reporte.tecnico_tiene_foto}
-                          />
-                          <span className="min-w-0 truncate text-xs text-muted-foreground">
-                            Te atiende <strong className="font-semibold text-foreground">{reporte.tecnico_nombre}</strong>
+          <ul className="space-y-3">
+            {activos.map((reporte) => {
+              const lineaSuperior = reporte.estado === 'en_progreso'
+                ? 'from-cyan-500 via-blue-500 to-blue-600'
+                : reporte.estado === 'en_espera'
+                  ? 'from-amber-400 via-amber-500 to-orange-500'
+                  : 'from-blue-500 via-sky-500 to-cyan-400'
+              return (
+                <li key={reporte.id}>
+                  <Link
+                    to={`/mis-tickets/${reporte.id}`}
+                    className="group relative block overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all hover:border-primary/45 hover:shadow-[0_6px_20px_rgba(37,99,235,0.09)] active:scale-[0.995]"
+                  >
+                    <div className={`h-1 w-full bg-gradient-to-r ${lineaSuperior}`} aria-hidden="true" />
+                    <div className="p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                          <span className="shrink-0 rounded-md border border-primary/15 bg-primary-soft px-2 py-0.5 font-mono text-[11px] font-bold text-primary-strong">
+                            {reporte.codigo}
                           </span>
-                        </>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Recibido · Esperando técnico</span>
-                      )}
+                          <span className="truncate">{desdeHace(reporte.creado_en)}</span>
+                        </span>
+                        <div className="shrink-0">
+                          <EstadoReporte estado={reporte.estado} />
+                        </div>
+                      </div>
+
+                      <h3 className="mt-2.5 line-clamp-2 break-words text-[15px] font-bold leading-snug text-foreground group-hover:text-primary-strong sm:text-base" title={reporte.asunto}>
+                        {reporte.asunto}
+                      </h3>
+
+                      <div className="mt-3 flex items-center justify-between gap-2.5 border-t border-border/70 pt-3">
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          {reporte.tecnico_id && reporte.tecnico_nombre ? (
+                            <>
+                              <AvatarTecnicoDeTicket
+                                ticketId={reporte.id}
+                                tecnicoId={reporte.tecnico_id}
+                                nombre={reporte.tecnico_nombre}
+                                tieneFoto={reporte.tecnico_tiene_foto}
+                              />
+                              <span className="min-w-0 truncate text-xs text-muted-foreground">
+                                Te atiende <strong className="font-semibold text-foreground">{reporte.tecnico_nombre}</strong>
+                              </span>
+                            </>
+                          ) : (
+                            <span className="truncate text-xs text-muted-foreground">Recibido · Esperando técnico</span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault()
+                            e.stopPropagation()
+                            navegar(`/mis-tickets/${reporte.id}?chat=1`)
+                          }}
+                          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/20 bg-primary-soft px-3 py-1.5 text-xs font-bold text-primary-strong shadow-2xs transition-colors hover:border-primary hover:bg-primary hover:text-white active:scale-[0.98]"
+                        >
+                          <MessageCircle size={13} aria-hidden="true" />
+                          Abrir chat
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault()
-                        e.stopPropagation()
-                        navegar(`/mis-tickets/${reporte.id}?chat=1`)
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-strong transition-colors hover:bg-primary hover:text-white active:scale-[0.98]"
-                    >
-                      <MessageCircle size={13} aria-hidden="true" />
-                      Abrir chat
-                    </button>
-                  </div>
-                </Link>
-              </li>
-            ))}
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>
