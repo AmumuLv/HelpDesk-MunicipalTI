@@ -263,7 +263,7 @@ export function MisEquipos() {
           {usoComunFiltrado.length ? (
             <GrupoEquipos
               titulo="Uso común de la oficina"
-              subtitulo="Equipos compartidos que puede usar cualquier persona de la oficina"
+              subtitulo="Equipos compartidos de tu oficina."
               etiquetaConteo={`${usoComunFiltrado.length} ${usoComunFiltrado.length === 1 ? 'equipo' : 'equipos'}`}
               equipos={usoComunFiltrado}
               compartido
@@ -275,11 +275,10 @@ export function MisEquipos() {
 
       <Nota tono="info" titulo="¿Falta algún equipo o ves un dato incorrecto?" icono={<Users size={16} aria-hidden="true" />}>
         <p>
-          Si un equipo no aparece o está mal descrito,{' '}
           <Link to={sesion.esTecnico ? '/panel/tickets/nuevo' : '/reportar?tipo=Otro&solicitud=inventario'} className="font-semibold underline">
-            avisa a soporte TI
+            Avisa a soporte TI
           </Link>
-          . No necesitas elegir un equipo para enviar tu reporte.
+          {' '}para actualizarlo.
         </p>
       </Nota>
 
@@ -406,34 +405,34 @@ function GrupoEquipos({
   const oficinaComun = oficinasUnicas.length === 1 ? oficinasUnicas[0] : null
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
-      <header className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border bg-gradient-to-r from-primary-soft/55 via-surface-2/50 to-transparent px-4 py-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-          <span
-            className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
-              compartido
-                ? 'bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300'
-                : 'bg-primary-soft text-primary-strong'
-            }`}
-            aria-hidden="true"
-          >
-            {compartido ? <Users size={16} /> : <Layers size={16} />}
-          </span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+      <header className="flex flex-col gap-2.5 border-b border-border bg-gradient-to-r from-primary-soft/55 via-surface-2/50 to-transparent px-4 py-3">
+        <div className="flex min-w-0 items-center justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
+                compartido
+                  ? 'bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300'
+                  : 'bg-primary-soft text-primary-strong'
+              }`}
+              aria-hidden="true"
+            >
+              {compartido ? <Users size={16} /> : <Layers size={16} />}
+            </span>
+            <div className="min-w-0">
               <h2 className="truncate text-sm font-bold text-foreground">{titulo}</h2>
-              {oficinaComun ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                  <Building2 size={11} className="shrink-0 text-primary-strong" aria-hidden="true" />
-                  <span className="truncate">{oficinaComun}</span>
-                </span>
-              ) : null}
+              {subtitulo ? <p className="text-xs text-muted-foreground">{subtitulo}</p> : null}
             </div>
-            {subtitulo ? <p className="mt-0.5 text-xs text-muted-foreground">{subtitulo}</p> : null}
           </div>
+          <span className="shrink-0 whitespace-nowrap rounded-full border border-primary-borde bg-surface px-2.5 py-0.5 text-xs font-bold text-primary-strong">
+            {etiquetaConteo}
+          </span>
         </div>
-        <span className="rounded-full border border-primary-borde bg-surface px-2.5 py-0.5 text-xs font-bold text-primary-strong">
-          {etiquetaConteo}
-        </span>
+        {oficinaComun ? (
+          <div className="inline-flex w-fit max-w-full items-start gap-1.5 rounded-xl border border-border/80 bg-surface/90 px-2.5 py-1 text-[11px] font-medium leading-snug text-muted-foreground">
+            <Building2 size={12} className="mt-0.5 shrink-0 text-primary-strong" aria-hidden="true" />
+            <span className="min-w-0 break-words">{oficinaComun}</span>
+          </div>
+        ) : null}
       </header>
       <ul className="grid grid-cols-1 gap-3 p-3.5 lg:grid-cols-2">
         {equipos.map((equipo) => (

@@ -78,8 +78,8 @@ export function EsperandoTecnicoCard() {
           </span>
         </div>
         <p className="mt-1 text-sm font-bold text-foreground">Asignando un especialista TI…</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-          En cuanto un técnico tome tu reporte, verás aquí su foto, nombre, calificación e incidencias resueltas.
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Pronto verás aquí al técnico asignado a tu reporte.
         </p>
       </div>
     </div>
@@ -120,23 +120,23 @@ export function PerfilTecnicoTicket(datos: TecnicoTicket) {
         className="group w-full overflow-hidden rounded-2xl border border-blue-200/80 bg-surface text-left shadow-sm transition-all hover:border-primary/60 hover:shadow-md active:scale-[0.995] dark:border-blue-900/60"
       >
         {/* Franja superior discreta de estado en vivo */}
-        <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#0b1d3a] via-[#133268] to-[#1d4ed8] px-4 py-2 text-white">
-          <span className="inline-flex items-center gap-2 text-xs font-bold">
+        <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#0b1d3a] via-[#133268] to-[#1d4ed8] px-3.5 py-2 text-white sm:px-4">
+          <span className="inline-flex min-w-0 items-center gap-2 text-xs font-bold">
             <span
-              className={`size-2 rounded-full ${cerrado ? 'bg-slate-300' : 'animate-pulse bg-emerald-400'}`}
+              className={`size-2 shrink-0 rounded-full ${cerrado ? 'bg-slate-300' : 'animate-pulse bg-emerald-400'}`}
               aria-hidden="true"
             />
-            {cerrado ? 'Especialista que te atendió' : 'Especialista asignado · En atención'}
+            <span className="truncate">{cerrado ? 'Especialista que te atendió' : 'Especialista · En atención'}</span>
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-blue-50">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-blue-50">
             Ver perfil
-            <ChevronRight size={13} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            <ChevronRight size={13} className="shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </span>
         </div>
 
         {/* Cuerpo: foto + identidad + cargo */}
-        <div className="p-4">
-          <div className="flex items-center gap-3.5">
+        <div className="p-3.5 sm:p-4">
+          <div className="flex items-center gap-3">
             <div className="relative shrink-0">
               <div className="rounded-full ring-3 ring-primary/20">
                 <Avatar nombre={info?.nombre || nombre} foto={foto} tamano="lg" />
@@ -151,8 +151,8 @@ export function PerfilTecnicoTicket(datos: TecnicoTicket) {
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${badgeRolClase}`}>
-                  <IconoRol size={11} aria-hidden="true" />
+                <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold sm:px-2.5 ${badgeRolClase}`}>
+                  <IconoRol size={11} className="shrink-0" aria-hidden="true" />
                   {etiquetaRol}
                 </span>
                 <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
@@ -160,7 +160,7 @@ export function PerfilTecnicoTicket(datos: TecnicoTicket) {
                 </span>
               </div>
 
-              <p className="mt-1 truncate text-lg font-extrabold tracking-tight text-foreground group-hover:text-primary-strong">
+              <p className="mt-1 truncate text-base font-extrabold tracking-tight text-foreground group-hover:text-primary-strong sm:text-lg">
                 {info?.nombre || nombre}
               </p>
               {info?.cargo ? (
@@ -169,9 +169,9 @@ export function PerfilTecnicoTicket(datos: TecnicoTicket) {
             </div>
           </div>
 
-          {/* Métricas tipo Rappi: calificación + incidencias resueltas */}
-          <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-border/70 pt-3.5">
-            <div className="flex items-center gap-2.5 rounded-xl bg-amber-50/70 px-3 py-2 dark:bg-amber-950/35">
+          {/* Métricas tipo Rappi: calificación + casos resueltos */}
+          <div className="mt-3.5 grid grid-cols-2 gap-2 border-t border-border/70 pt-3 sm:mt-4 sm:gap-2.5 sm:pt-3.5">
+            <div className="flex min-w-0 items-center gap-2 rounded-xl bg-amber-50/70 px-2.5 py-2 dark:bg-amber-950/35 sm:gap-2.5 sm:px-3">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-900/60 dark:text-amber-300" aria-hidden="true">
                 <Star size={16} className="fill-amber-400 text-amber-500" />
               </span>
@@ -187,7 +187,7 @@ export function PerfilTecnicoTicket(datos: TecnicoTicket) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 rounded-xl bg-emerald-50/70 px-3 py-2 dark:bg-emerald-950/35">
+            <div className="flex min-w-0 items-center gap-2 rounded-xl bg-emerald-50/70 px-2.5 py-2 dark:bg-emerald-950/35 sm:gap-2.5 sm:px-3">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300" aria-hidden="true">
                 <CheckCircle2 size={16} />
               </span>
@@ -196,7 +196,7 @@ export function PerfilTecnicoTicket(datos: TecnicoTicket) {
                   {numero(resueltos)}
                 </p>
                 <p className="truncate text-[11px] text-muted-foreground">
-                  {resueltos === 1 ? 'Incidencia resuelta' : 'Incidencias resueltas'}
+                  {resueltos === 1 ? 'Caso resuelto' : 'Casos resueltos'}
                 </p>
               </div>
             </div>

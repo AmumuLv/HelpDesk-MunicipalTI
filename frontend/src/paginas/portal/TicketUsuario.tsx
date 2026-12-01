@@ -353,18 +353,18 @@ export function TicketUsuario() {
               </div>
               <div className="rounded-xl border border-border/60 bg-surface-2/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
                 <Dato
-                  Icono={Building2}
-                  etiqueta="Oficina"
-                  valor={datos.oficina_nombre ?? 'Sin oficina'}
-                  tono="bg-cyan-100/90 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300"
-                />
-              </div>
-              <div className="col-span-2 rounded-xl border border-border/60 bg-surface-2/40 p-2.5 sm:col-span-1 sm:border-0 sm:bg-transparent sm:p-0">
-                <Dato
                   Icono={Monitor}
                   etiqueta="Equipo"
                   valor={datos.activo_nombre ?? 'No indicado'}
                   tono="bg-indigo-100/90 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300"
+                />
+              </div>
+              <div className="col-span-2 rounded-xl border border-border/60 bg-surface-2/40 p-2.5 sm:col-span-1 sm:border-0 sm:bg-transparent sm:p-0">
+                <Dato
+                  Icono={Building2}
+                  etiqueta="Oficina"
+                  valor={datos.oficina_nombre ?? 'Sin oficina'}
+                  tono="bg-cyan-100/90 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300"
                 />
               </div>
             </dl>

@@ -22,7 +22,15 @@ export function DispositivosCuenta({ usuarioId }: { usuarioId?: string }) {
       else await consulta.refetch()
     } catch (fallo) { avisos.desdeError(fallo) }
   }
-  return <Panel titulo={`Dispositivos conectados · ${consulta.data?.total ?? '…'} / 3`} descripcion="Máximo tres conexiones simultáneas. Al iniciar en un cuarto dispositivo se cierra la sesión más antigua. Cada navegador o perfil de navegador cuenta como una conexión.">
+  return <Panel
+    titulo="Dispositivos conectados"
+    descripcion="Hasta 3 sesiones activas a la vez. Al abrir una cuarta, se cierra la más antigua."
+    acciones={
+      <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-primary/20 bg-primary-soft px-2.5 py-0.5 text-xs font-bold tabular-nums text-primary-strong">
+        {consulta.data?.total ?? '…'} / {consulta.data?.limite ?? 3}
+      </span>
+    }
+  >
     {consulta.isError ? <ErrorState compacto mensaje="No pudimos consultar las conexiones." alReintentar={() => void consulta.refetch()} /> : <ul className="divide-y divide-border">{consulta.data?.items.map((conexion) => {
       const agente = conexion.agente
       const tablet = /iPad|Tablet|PlayBook|Silk/i.test(agente) || (/Android/i.test(agente) && !/Mobile/i.test(agente))

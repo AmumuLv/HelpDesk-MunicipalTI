@@ -43,8 +43,8 @@ export function Inicio() {
         <h2 id="pedir-ayuda" className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
           ¿Algo no funciona?
         </h2>
-        <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Presiona el botón rojo y cuéntanos qué ocurre. No necesitas saber de tecnología.
+        <p className="mt-1 max-w-sm text-sm text-muted-foreground sm:text-base">
+          Presiona el botón rojo para pedir soporte técnico.
         </p>
 
         {/* Base metálica + onda roja + domo 3D presionable */}
@@ -70,8 +70,9 @@ export function Inicio() {
           </div>
         </div>
 
-        <p className="inline-flex items-center gap-1.5 rounded-full border border-red-200/80 bg-red-50/80 px-3.5 py-1 text-xs font-semibold text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
-          Toca el botón rojo · 2 pasos sencillos · Luego chateas con soporte
+        <p className="inline-flex max-w-full items-center justify-center gap-2 rounded-full border border-red-200/90 bg-gradient-to-b from-white via-rose-50/80 to-red-100/75 px-4 py-1.5 text-xs font-bold tracking-tight text-red-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_3px_0_rgba(185,28,28,0.16),0_6px_16px_-4px_rgba(220,38,38,0.22)] dark:border-red-800/70 dark:from-red-950/80 dark:via-red-950/60 dark:to-red-900/50 dark:text-red-200 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_3px_0_rgba(0,0,0,0.45)]">
+          <span className="size-2 shrink-0 rounded-full bg-gradient-to-b from-red-400 to-red-600 shadow-[0_0_8px_rgba(239,68,68,0.75)]" aria-hidden="true" />
+          <span>Toca el botón · 2 pasos · Chat directo</span>
         </p>
       </section>
 
