@@ -477,9 +477,39 @@ export function Reportar() {
               <h2 className="text-sm font-bold text-foreground sm:text-base">1. ¿Para quién es la ayuda?</h2>
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3" role="group" aria-label="A quién afecta el problema">
                 {[
-                  { valor: 'propio', titulo: 'Para mí', detalle: 'En mi puesto', Icono: UserRound },
-                  { valor: 'companero', titulo: 'Un compañero', detalle: 'Otra persona', Icono: Users },
-                  { valor: 'oficina', titulo: 'La oficina', detalle: 'Equipo compartido', Icono: Building2 },
+                  {
+                    valor: 'propio',
+                    titulo: 'Para mí',
+                    detalle: 'En mi puesto',
+                    Icono: UserRound,
+                    iconoBase: 'bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300',
+                    iconoActivo: 'bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-sm shadow-blue-500/30',
+                    cardActivo: 'border-blue-500 bg-blue-50/70 ring-2 ring-blue-500/20 dark:border-blue-500/80 dark:bg-blue-950/35',
+                    cardHover: 'hover:border-blue-300 hover:bg-blue-50/35 dark:hover:border-blue-800/70 dark:hover:bg-blue-950/20',
+                    checkBg: 'bg-blue-600',
+                  },
+                  {
+                    valor: 'companero',
+                    titulo: 'Un compañero',
+                    detalle: 'Otra persona',
+                    Icono: Users,
+                    iconoBase: 'bg-violet-100 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300',
+                    iconoActivo: 'bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-sm shadow-violet-500/30',
+                    cardActivo: 'border-violet-500 bg-violet-50/70 ring-2 ring-violet-500/20 dark:border-violet-500/80 dark:bg-violet-950/35',
+                    cardHover: 'hover:border-violet-300 hover:bg-violet-50/35 dark:hover:border-violet-800/70 dark:hover:bg-violet-950/20',
+                    checkBg: 'bg-violet-600',
+                  },
+                  {
+                    valor: 'oficina',
+                    titulo: 'La oficina',
+                    detalle: 'Equipo compartido',
+                    Icono: Building2,
+                    iconoBase: 'bg-teal-100 text-teal-700 dark:bg-teal-950/70 dark:text-teal-300',
+                    iconoActivo: 'bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-sm shadow-teal-500/30',
+                    cardActivo: 'border-teal-500 bg-teal-50/70 ring-2 ring-teal-500/20 dark:border-teal-500/80 dark:bg-teal-950/35',
+                    cardHover: 'hover:border-teal-300 hover:bg-teal-50/35 dark:hover:border-teal-800/70 dark:hover:bg-teal-950/20',
+                    checkBg: 'bg-teal-600',
+                  },
                 ].map(({ Icono, ...opcion }) => {
                   const activo = reportePara === opcion.valor
                   return (
@@ -494,16 +524,16 @@ export function Reportar() {
                         setTipoOficina('')
                       }}
                       className={cn(
-                        'relative flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all active:scale-[0.99]',
+                        'group relative flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all active:scale-[0.99]',
                         activo
-                          ? 'border-primary bg-primary-soft/70 text-primary-strong ring-2 ring-primary/20'
-                          : 'border-border/80 bg-surface hover:border-primary/40 hover:bg-surface-2/40',
+                          ? opcion.cardActivo
+                          : cn('border-border/80 bg-surface', opcion.cardHover),
                       )}
                     >
                       <span
                         className={cn(
-                          'flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors',
-                          activo ? 'bg-primary text-white' : 'bg-surface-2 text-muted-foreground',
+                          'flex size-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105',
+                          activo ? opcion.iconoActivo : opcion.iconoBase,
                         )}
                         aria-hidden="true"
                       >
@@ -514,7 +544,7 @@ export function Reportar() {
                         <span className="block text-xs text-muted-foreground">{opcion.detalle}</span>
                       </span>
                       {activo ? (
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-white" aria-hidden="true">
+                        <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full text-white shadow-2xs', opcion.checkBg)} aria-hidden="true">
                           <Check size={12} strokeWidth={3} />
                         </span>
                       ) : null}

@@ -312,14 +312,15 @@ export function RegistrarTicketManual() {
               <div className="space-y-3">
                 <div role="group" aria-label="Destino del reporte" className="grid gap-2.5 sm:grid-cols-3">
                   {([
-                    { valor: 'persona', nombre: 'Un trabajador', detalle: 'Persona específica', Icono: UserRound },
-                    { valor: 'oficina', nombre: 'Una oficina', detalle: 'Área o equipo común', Icono: Building2 },
-                    { valor: 'propio', nombre: 'Mi incidencia', detalle: 'Mi propio equipo', Icono: UserCheck },
-                  ] as const).map(({ valor, nombre, detalle, Icono }) => (
+                    { valor: 'persona', nombre: 'Un trabajador', detalle: 'Persona específica', Icono: UserRound, tono: 'azul' },
+                    { valor: 'oficina', nombre: 'Una oficina', detalle: 'Área o equipo común', Icono: Building2, tono: 'turquesa' },
+                    { valor: 'propio', nombre: 'Mi incidencia', detalle: 'Mi propio equipo', Icono: UserCheck, tono: 'violeta' },
+                  ] as const).map(({ valor, nombre, detalle, Icono, tono }) => (
                     <button
                       key={valor}
                       type="button"
                       aria-pressed={destino === valor}
+                      data-tono={tono}
                       onClick={() => destino !== valor && cambiarDestino(valor)}
                       className="registro-opcion-card"
                     >
@@ -726,6 +727,7 @@ export function RegistrarTicketManual() {
                 <button
                   type="button"
                   aria-pressed={asignacion === 'propia'}
+                  data-tono="esmeralda"
                   onClick={() => { setAsignacion('propia'); setTecnicoId('') }}
                   className="registro-opcion-card"
                 >
@@ -740,6 +742,7 @@ export function RegistrarTicketManual() {
                   <button
                     type="button"
                     aria-pressed={asignacion === 'equipo'}
+                    data-tono="azul"
                     onClick={() => { setAsignacion('equipo'); setTecnicoId('') }}
                     className="registro-opcion-card"
                   >
@@ -754,6 +757,7 @@ export function RegistrarTicketManual() {
                 <button
                   type="button"
                   aria-pressed={asignacion === 'libre'}
+                  data-tono="ambar"
                   onClick={() => { setAsignacion('libre'); setTecnicoId('sin_asignar') }}
                   className="registro-opcion-card"
                 >

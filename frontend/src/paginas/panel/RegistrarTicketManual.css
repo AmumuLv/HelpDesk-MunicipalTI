@@ -101,19 +101,105 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.375rem;
+  height: 2.375rem;
   flex-shrink: 0;
-  border-radius: var(--radius-control);
+  border-radius: 0.75rem;
   background-color: var(--color-surface-2);
   color: var(--color-muted-foreground);
-  transition: background-color var(--transition-ui), color var(--transition-ui);
+  transition: background-color var(--transition-ui), color var(--transition-ui), transform var(--transition-ui), box-shadow var(--transition-ui);
+}
+
+.registro-opcion-card:hover .registro-opcion-icono {
+  transform: scale(1.05);
 }
 
 .registro-opcion-card[aria-pressed='true'] .registro-opcion-icono {
   background-color: var(--color-primary);
   color: #FFFFFF;
 }
+
+/* ── Tonos vivos por opción (inactivo tintado + activo degradado vibrante) ── */
+.registro-opcion-card[data-tono='azul'] .registro-opcion-icono {
+  background-color: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+}
+.registro-opcion-card[data-tono='azul'][aria-pressed='true'] {
+  border-color: #2563eb;
+  background-color: rgba(37, 99, 235, 0.08);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+}
+.registro-opcion-card[data-tono='azul'][aria-pressed='true'] .registro-opcion-icono {
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  color: #ffffff;
+  box-shadow: 0 4px 10px -2px rgba(37, 99, 235, 0.45);
+}
+
+.registro-opcion-card[data-tono='turquesa'] .registro-opcion-icono {
+  background-color: rgba(13, 148, 136, 0.13);
+  color: #0f766e;
+}
+.registro-opcion-card[data-tono='turquesa'][aria-pressed='true'] {
+  border-color: #0d9488;
+  background-color: rgba(13, 148, 136, 0.08);
+  box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.18);
+}
+.registro-opcion-card[data-tono='turquesa'][aria-pressed='true'] .registro-opcion-icono {
+  background: linear-gradient(135deg, #14b8a6, #059669);
+  color: #ffffff;
+  box-shadow: 0 4px 10px -2px rgba(13, 148, 136, 0.45);
+}
+
+.registro-opcion-card[data-tono='violeta'] .registro-opcion-icono {
+  background-color: rgba(124, 58, 237, 0.12);
+  color: #6d28d9;
+}
+.registro-opcion-card[data-tono='violeta'][aria-pressed='true'] {
+  border-color: #7c3aed;
+  background-color: rgba(124, 58, 237, 0.08);
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.18);
+}
+.registro-opcion-card[data-tono='violeta'][aria-pressed='true'] .registro-opcion-icono {
+  background: linear-gradient(135deg, #8b5cf6, #4f46e5);
+  color: #ffffff;
+  box-shadow: 0 4px 10px -2px rgba(124, 58, 237, 0.45);
+}
+
+.registro-opcion-card[data-tono='esmeralda'] .registro-opcion-icono {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+.registro-opcion-card[data-tono='esmeralda'][aria-pressed='true'] {
+  border-color: #10b981;
+  background-color: rgba(16, 185, 129, 0.08);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18);
+}
+.registro-opcion-card[data-tono='esmeralda'][aria-pressed='true'] .registro-opcion-icono {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  box-shadow: 0 4px 10px -2px rgba(16, 185, 129, 0.45);
+}
+
+.registro-opcion-card[data-tono='ambar'] .registro-opcion-icono {
+  background-color: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+.registro-opcion-card[data-tono='ambar'][aria-pressed='true'] {
+  border-color: #f59e0b;
+  background-color: rgba(245, 158, 11, 0.09);
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+}
+.registro-opcion-card[data-tono='ambar'][aria-pressed='true'] .registro-opcion-icono {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #ffffff;
+  box-shadow: 0 4px 10px -2px rgba(245, 158, 11, 0.45);
+}
+
+.dark .registro-opcion-card[data-tono='azul'] .registro-opcion-icono { color: #93c5fd; }
+.dark .registro-opcion-card[data-tono='turquesa'] .registro-opcion-icono { color: #5eead4; }
+.dark .registro-opcion-card[data-tono='violeta'] .registro-opcion-icono { color: #c4b5fd; }
+.dark .registro-opcion-card[data-tono='esmeralda'] .registro-opcion-icono { color: #6ee7b7; }
+.dark .registro-opcion-card[data-tono='ambar'] .registro-opcion-icono { color: #fcd34d; }
 
 /* ── Bloques internos de formulario (Paso 2) ── */
 .registro-seccion {
