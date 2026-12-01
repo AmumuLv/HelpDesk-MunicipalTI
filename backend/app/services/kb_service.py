@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import math
 import re
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from bson import ObjectId
 from pymongo import ReturnDocument
@@ -454,6 +456,46 @@ async def eliminar_respuesta_rapida(respuesta_id: ObjectId, *, usuario: dict[str
 # ── Anuncios globales (se muestran una sola vez por usuario) ──
 TIPOS_ANUNCIO = {"info", "aviso", "mantenimiento", "urgente"}
 AUDIENCIAS_ANUNCIO = {"todos", "usuarios", "equipo_ti", "administradores"}
+_FECHA_ISO_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _hoy_lima() -> str:
+    try:
+        tz = ZoneInfo("America/Lima")
+    except ZoneInfoNotFoundError:
+        tz = timezone(timedelta(hours=-5))
+    return datetime.now(tz).date().isoformat()
+
+
+def _normalizar_fecha_iso(valor: Any, etiqueta: str) -> str | None:
+    if valor is None:
+        return None
+    texto = str(valor).strip()
+    if not texto:
+        return None
+    if not _FECHA_ISO_RE.match(texto):
+        raise Validacion(f"{etiqueta} debe tener formato AAAA-MM-DD.")
+    try:
+        date.fromisoformat(texto)
+    except ValueError as err:
+        raise Validacion(f"{etiqueta} no es una fecha válida.") from err
+    return texto
+
+
+def _validar_rango_fechas(desde: str | None, hasta: str | None) -> None:
+    if desde and hasta and desde > hasta:
+        raise Validacion("La fecha de inicio no puede ser posterior a la fecha de fin.")
+
+
+def _estado_vigencia(visible_desde: str | None, visible_hasta: str | None, activo: bool) -> str:
+    if not activo:
+        return "pausado"
+    hoy = _hoy_lima()
+    if visible_desde and hoy < visible_desde:
+        return "programado"
+    if visible_hasta and hoy > visible_hasta:
+        return "vencido"
+    return "vigente"
 
 
 def _etiqueta_rol_emisor(rol: str | None) -> str:
@@ -468,13 +510,19 @@ def _serializar_anuncio(doc: dict[str, Any]) -> dict[str, Any]:
     vistos = doc.get("visto_por") or []
     rol = doc.get("creado_por_rol") or ""
     cargo = doc.get("creado_por_cargo") or _etiqueta_rol_emisor(rol)
+    activo = bool(doc.get("activo", True))
+    visible_desde = doc.get("visible_desde") or None
+    visible_hasta = doc.get("visible_hasta") or None
     return {
         "id": str(doc["_id"]),
         "titulo": doc.get("titulo") or "",
         "mensaje": doc.get("mensaje") or "",
         "tipo": doc.get("tipo") or "info",
         "audiencia": doc.get("audiencia") or "todos",
-        "activo": bool(doc.get("activo", True)),
+        "activo": activo,
+        "visible_desde": visible_desde,
+        "visible_hasta": visible_hasta,
+        "vigencia_estado": _estado_vigencia(visible_desde, visible_hasta, activo),
         "vistos_count": len(vistos),
         "creado_por": doc.get("creado_por") or "",
         "creado_por_rol": rol,
@@ -527,9 +575,33 @@ async def anuncios_pendientes(*, usuario: dict[str, Any]) -> list[dict[str, Any]
         audiencias = ["todos", "equipo_ti"]
     else:
         audiencias = ["todos", "usuarios"]
+    hoy = _hoy_lima()
+    filtro = {
+        "activo": True,
+        "audiencia": {"$in": audiencias},
+        "visto_por": {"$ne": uid},
+        "$and": [
+            {
+                "$or": [
+                    {"visible_desde": None},
+                    {"visible_desde": ""},
+                    {"visible_desde": {"$exists": False}},
+                    {"visible_desde": {"$lte": hoy}},
+                ]
+            },
+            {
+                "$or": [
+                    {"visible_hasta": None},
+                    {"visible_hasta": ""},
+                    {"visible_hasta": {"$exists": False}},
+                    {"visible_hasta": {"$gte": hoy}},
+                ]
+            },
+        ],
+    }
     docs = (
         await get_db()["anuncios_globales"]
-        .find({"activo": True, "audiencia": {"$in": audiencias}, "visto_por": {"$ne": uid}})
+        .find(filtro)
         .sort("creado_en", -1)
         .to_list(10)
     )
@@ -557,6 +629,13 @@ async def guardar_anuncio(
             cambios["audiencia"] = datos["audiencia"]
         if datos.get("activo") is not None:
             cambios["activo"] = bool(datos["activo"])
+        if "visible_desde" in datos:
+            cambios["visible_desde"] = _normalizar_fecha_iso(datos.get("visible_desde"), "La fecha de inicio")
+        if "visible_hasta" in datos:
+            cambios["visible_hasta"] = _normalizar_fecha_iso(datos.get("visible_hasta"), "La fecha de fin")
+        nuevo_desde = cambios["visible_desde"] if "visible_desde" in cambios else antes.get("visible_desde")
+        nuevo_hasta = cambios["visible_hasta"] if "visible_hasta" in cambios else antes.get("visible_hasta")
+        _validar_rango_fechas(nuevo_desde, nuevo_hasta)
         if datos.get("reiniciar_vistos"):
             cambios["visto_por"] = []
         await db["anuncios_globales"].update_one({"_id": anuncio_id}, {"$set": cambios})
@@ -574,6 +653,9 @@ async def guardar_anuncio(
 
     tipo = datos.get("tipo") if datos.get("tipo") in TIPOS_ANUNCIO else "info"
     audiencia = datos.get("audiencia") if datos.get("audiencia") in AUDIENCIAS_ANUNCIO else "todos"
+    visible_desde = _normalizar_fecha_iso(datos.get("visible_desde"), "La fecha de inicio")
+    visible_hasta = _normalizar_fecha_iso(datos.get("visible_hasta"), "La fecha de fin")
+    _validar_rango_fechas(visible_desde, visible_hasta)
     rol_emisor = usuario.get("rol") or ""
     doc = {
         "titulo": normalizar_texto(str(datos["titulo"])),
@@ -581,6 +663,8 @@ async def guardar_anuncio(
         "tipo": tipo,
         "audiencia": audiencia,
         "activo": bool(datos.get("activo", True)),
+        "visible_desde": visible_desde,
+        "visible_hasta": visible_hasta,
         "visto_por": [],
         "creado_por_id": usuario.get("_id"),
         "creado_por": usuario.get("nombre", ""),

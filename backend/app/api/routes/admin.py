@@ -424,6 +424,8 @@ class AnuncioCrear(BaseModel):
     tipo: str = "info"
     audiencia: str = "todos"
     activo: bool = True
+    visible_desde: str | None = Field(default=None, max_length=10)
+    visible_hasta: str | None = Field(default=None, max_length=10)
 
 
 class AnuncioActualizar(BaseModel):
@@ -432,6 +434,8 @@ class AnuncioActualizar(BaseModel):
     tipo: str | None = None
     audiencia: str | None = None
     activo: bool | None = None
+    visible_desde: str | None = Field(default=None, max_length=10)
+    visible_hasta: str | None = Field(default=None, max_length=10)
     reiniciar_vistos: bool = False
 
 

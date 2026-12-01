@@ -615,7 +615,9 @@ export function TicketDetalle() {
               alCambiar={setMensaje}
               cargando={enviandoMensaje}
               onEnviar={enviarMensaje}
-              />
+              codigoTicket={datos.codigo}
+              usuarioNombre={datos.reportante_nombre}
+            />
           ) : (
             /*
               Esto no es un aviso: es una comprobación. Salía como un bloque ancho

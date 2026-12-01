@@ -16,6 +16,9 @@ export type AnuncioGlobal = {
   tipo: 'info' | 'aviso' | 'mantenimiento' | 'urgente'
   audiencia: 'todos' | 'usuarios' | 'equipo_ti' | 'administradores'
   activo: boolean
+  visible_desde?: string | null
+  visible_hasta?: string | null
+  vigencia_estado?: 'vigente' | 'programado' | 'vencido' | 'pausado'
   vistos_count: number
   creado_por: string
   creado_por_rol?: string

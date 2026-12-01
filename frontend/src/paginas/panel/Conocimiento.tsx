@@ -14,6 +14,8 @@ import {
   ArrowRight,
   BookOpen,
   Calendar,
+  CalendarRange,
+  Clock,
   Eye,
   FileText,
   Globe,
@@ -57,6 +59,33 @@ import {
 import { fechaCorta, numero } from '../../dominio/formato'
 import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
+
+function fechaIsoLocal(diasOffset = 0): string {
+  const fecha = new Date()
+  fecha.setDate(fecha.getDate() + diasOffset)
+  const anio = fecha.getFullYear()
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0')
+  const dia = String(fecha.getDate()).padStart(2, '0')
+  return `${anio}-${mes}-${dia}`
+}
+
+function formatearFechaIsoCorta(iso?: string | null): string {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return ''
+  const [anio, mes, dia] = iso.split('-')
+  return `${dia}/${mes}/${anio}`
+}
+
+function textoVigenciaAnuncio(desde?: string | null, hasta?: string | null): string {
+  if (desde && hasta) {
+    if (desde === hasta) return `Solo ${formatearFechaIsoCorta(desde)}`
+    const d1 = formatearFechaIsoCorta(desde)
+    const d2 = formatearFechaIsoCorta(hasta)
+    return `${d1.slice(0, 5)} – ${d2}`
+  }
+  if (desde) return `Desde ${formatearFechaIsoCorta(desde)}`
+  if (hasta) return `Hasta ${formatearFechaIsoCorta(hasta)}`
+  return 'Sin límite de fechas'
+}
 
 type EstiloCategoriaKb = {
   Icono: LucideIcon
@@ -297,6 +326,8 @@ export function Conocimiento() {
     tipo: AnuncioGlobal['tipo']
     audiencia: AnuncioGlobal['audiencia']
     activo: boolean
+    visible_desde: string
+    visible_hasta: string
     reiniciar_vistos?: boolean
   } | null>(null)
   const [guardandoAnuncio, setGuardandoAnuncio] = useState(false)
@@ -319,6 +350,14 @@ export function Conocimiento() {
 
   const guardarAnuncio = async () => {
     if (!anuncioEditando || guardandoAnuncio) return
+    if (
+      anuncioEditando.visible_desde &&
+      anuncioEditando.visible_hasta &&
+      anuncioEditando.visible_desde > anuncioEditando.visible_hasta
+    ) {
+      avisos.error('Revisa las fechas', 'La fecha de inicio no puede ser posterior a la fecha de fin.')
+      return
+    }
     setGuardandoAnuncio(true)
     try {
       const payload = {
@@ -327,6 +366,8 @@ export function Conocimiento() {
         tipo: anuncioEditando.tipo,
         audiencia: anuncioEditando.audiencia,
         activo: anuncioEditando.activo,
+        visible_desde: anuncioEditando.visible_desde.trim() || null,
+        visible_hasta: anuncioEditando.visible_hasta.trim() || null,
         ...(anuncioEditando.id ? { reiniciar_vistos: Boolean(anuncioEditando.reiniciar_vistos) } : {}),
       }
       if (anuncioEditando.id) {
@@ -337,7 +378,7 @@ export function Conocimiento() {
       setAnuncioEditando(null)
       await anuncios.refetch()
       void consultas.invalidateQueries({ queryKey: ['kb-anuncios-pendientes'] })
-      avisos.exito(anuncioEditando.id ? 'Anuncio actualizado' : 'Anuncio publicado', 'Los usuarios lo verán una sola vez al ingresar.')
+      avisos.exito(anuncioEditando.id ? 'Anuncio actualizado' : 'Anuncio publicado', 'Se mostrará a los usuarios dentro de las fechas configuradas.')
     } catch (fallo) {
       avisos.desdeError(fallo)
     } finally {
@@ -794,7 +835,7 @@ export function Conocimiento() {
       ) : (
         <Panel
           titulo="Anuncios globales"
-          descripcion="Publica avisos importantes (bienvenida, cortes de red, mantenimientos o comunicados). Cada anuncio activo aparece una sola vez en pantalla cuando cada usuario ingresa."
+          descripcion="Publica avisos importantes (cortes de luz, red, mantenimientos o comunicados) y define en qué fechas aparecen automáticamente."
           acciones={
             sesion.puede('kb.editar') ? (
               <Button
@@ -808,6 +849,8 @@ export function Conocimiento() {
                     tipo: 'info',
                     audiencia: 'todos',
                     activo: true,
+                    visible_desde: fechaIsoLocal(0),
+                    visible_hasta: fechaIsoLocal(0),
                   })
                 }
               >
@@ -840,11 +883,34 @@ export function Conocimiento() {
                       : anuncio.audiencia === 'administradores'
                         ? 'Solo administradores'
                         : 'Todos'
+                const estadoVigencia =
+                  anuncio.vigencia_estado ?? (anuncio.activo ? 'vigente' : 'pausado')
+                const badgeVigencia =
+                  estadoVigencia === 'programado'
+                    ? {
+                        texto: 'Programado',
+                        clase: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300',
+                      }
+                    : estadoVigencia === 'vencido'
+                      ? {
+                          texto: 'Finalizado',
+                          clase: 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
+                        }
+                      : estadoVigencia === 'pausado'
+                        ? {
+                            texto: 'Pausado',
+                            clase: 'bg-surface-2 text-muted-foreground',
+                          }
+                        : {
+                            texto: 'Activo',
+                            clase: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+                          }
+                const rangoVigencia = textoVigenciaAnuncio(anuncio.visible_desde, anuncio.visible_hasta)
                 return (
                   <li
                     key={anuncio.id}
                     className={`flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border border-border border-l-4 ${est.barra} bg-surface p-4 shadow-xs ${
-                      anuncio.activo ? '' : 'opacity-70'
+                      estadoVigencia === 'pausado' || estadoVigencia === 'vencido' ? 'opacity-75' : ''
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -852,16 +918,12 @@ export function Conocimiento() {
                         <IconoAn size={12} aria-hidden="true" />
                         {est.etiqueta}
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
                           <Users size={11} aria-hidden="true" /> {etiquetaAudiencia}
                         </span>
-                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                          anuncio.activo
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                            : 'bg-surface-2 text-muted-foreground'
-                        }`}>
-                          {anuncio.activo ? 'Activo' : 'Pausado'}
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeVigencia.clase}`}>
+                          {badgeVigencia.texto}
                         </span>
                       </div>
                     </div>
@@ -871,6 +933,13 @@ export function Conocimiento() {
                       <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
                         {anuncio.mensaje}
                       </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-surface-2/65 px-2.5 py-1 text-[11px] font-medium text-foreground/85">
+                        <CalendarRange size={12} className="shrink-0 text-primary" aria-hidden="true" />
+                        <span>Vigencia: <strong>{rangoVigencia}</strong></span>
+                      </span>
                     </div>
 
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2.5 text-xs text-muted-foreground">
@@ -906,6 +975,8 @@ export function Conocimiento() {
                                 tipo: anuncio.tipo,
                                 audiencia: anuncio.audiencia,
                                 activo: anuncio.activo,
+                                visible_desde: anuncio.visible_desde ?? '',
+                                visible_hasta: anuncio.visible_hasta ?? '',
                                 reiniciar_vistos: false,
                               })
                             }
@@ -935,14 +1006,23 @@ export function Conocimiento() {
         abierto={Boolean(anuncioEditando)}
         alCerrar={() => { if (!guardandoAnuncio) setAnuncioEditando(null) }}
         titulo={anuncioEditando?.id ? 'Editar anuncio global' : 'Publicar anuncio global'}
-        descripcion="Se mostrará automáticamente en pantalla una sola vez a cada usuario destinatario."
+        descripcion="Se mostrará automáticamente en pantalla una sola vez a cada usuario destinatario dentro de las fechas elegidas."
         pie={
           <>
             <Button disabled={guardandoAnuncio} onClick={() => setAnuncioEditando(null)}>Cancelar</Button>
             <Button
               variante="primario"
               cargando={guardandoAnuncio}
-              disabled={!anuncioEditando || anuncioEditando.titulo.trim().length < 3 || anuncioEditando.mensaje.trim().length < 5}
+              disabled={
+                !anuncioEditando ||
+                anuncioEditando.titulo.trim().length < 3 ||
+                anuncioEditando.mensaje.trim().length < 5 ||
+                Boolean(
+                  anuncioEditando.visible_desde &&
+                  anuncioEditando.visible_hasta &&
+                  anuncioEditando.visible_desde > anuncioEditando.visible_hasta,
+                )
+              }
               icono={<Megaphone size={15} />}
               onClick={() => void guardarAnuncio()}
             >
@@ -951,7 +1031,22 @@ export function Conocimiento() {
           </>
         }
       >
-        {anuncioEditando ? (
+        {anuncioEditando ? (() => {
+          const hoyIso = fechaIsoLocal(0)
+          const tresDiasIso = fechaIsoLocal(2)
+          const semanaIso = fechaIsoLocal(6)
+          const rangoInvalido = Boolean(
+            anuncioEditando.visible_desde &&
+            anuncioEditando.visible_hasta &&
+            anuncioEditando.visible_desde > anuncioEditando.visible_hasta,
+          )
+          const presetsVigencia = [
+            { id: 'hoy', etiqueta: 'Solo hoy', desde: hoyIso, hasta: hoyIso },
+            { id: '3dias', etiqueta: '3 días', desde: hoyIso, hasta: tresDiasIso },
+            { id: 'semana', etiqueta: '1 semana', desde: hoyIso, hasta: semanaIso },
+            { id: 'siempre', etiqueta: 'Sin límite', desde: '', hasta: '' },
+          ]
+          return (
           <div className="min-w-0 space-y-4">
             <Input
               etiqueta="Título del anuncio"
@@ -984,6 +1079,72 @@ export function Conocimiento() {
                 ]}
               />
             </div>
+
+            <div className="rounded-xl border border-border bg-surface-2/45 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-foreground">
+                  <CalendarRange size={14} className="text-primary" aria-hidden="true" />
+                  Vigencia (fechas en que aparece)
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {presetsVigencia.map((preset) => {
+                    const activoPreset =
+                      anuncioEditando.visible_desde === preset.desde &&
+                      anuncioEditando.visible_hasta === preset.hasta
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() =>
+                          setAnuncioEditando({
+                            ...anuncioEditando,
+                            visible_desde: preset.desde,
+                            visible_hasta: preset.hasta,
+                          })
+                        }
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                          activoPreset
+                            ? 'border-primary bg-primary text-white shadow-2xs'
+                            : 'border-border bg-surface text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                        }`}
+                      >
+                        {preset.etiqueta}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+              <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+                <Input
+                  etiqueta="Mostrar desde"
+                  type="date"
+                  value={anuncioEditando.visible_desde}
+                  onChange={(e) => setAnuncioEditando({ ...anuncioEditando, visible_desde: e.target.value })}
+                />
+                <Input
+                  etiqueta="Mostrar hasta"
+                  type="date"
+                  min={anuncioEditando.visible_desde || undefined}
+                  value={anuncioEditando.visible_hasta}
+                  onChange={(e) => setAnuncioEditando({ ...anuncioEditando, visible_hasta: e.target.value })}
+                />
+              </div>
+              {rangoInvalido ? (
+                <p className="mt-2 text-xs font-semibold text-destructive">
+                  La fecha «Mostrar desde» no puede ser posterior a «Mostrar hasta».
+                </p>
+              ) : (
+                <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <Clock size={12} className="shrink-0" aria-hidden="true" />
+                  <span>
+                    {anuncioEditando.visible_desde || anuncioEditando.visible_hasta
+                      ? `Visible: ${textoVigenciaAnuncio(anuncioEditando.visible_desde, anuncioEditando.visible_hasta)}. Fuera de esas fechas se oculta automáticamente.`
+                      : 'Sin límite de fechas: permanecerá visible hasta que lo pauses o retires.'}
+                  </span>
+                </p>
+              )}
+            </div>
+
             <Textarea
               etiqueta="Mensaje"
               filas={5}
@@ -1007,7 +1168,8 @@ export function Conocimiento() {
               </label>
             ) : null}
           </div>
-        ) : null}
+          )
+        })() : null}
       </DialogModal>
 
       <ConfirmDialog abierto={Boolean(eliminar)} alCerrar={() => { if (!borrando) setEliminar(null) }} alConfirmar={() => void eliminarContenido()} titulo="Retirar contenido" mensaje={`Se retirará «${eliminar?.titulo ?? ''}» de las consultas del equipo.`} textoConfirmar="Retirar" peligro cargando={borrando} />
