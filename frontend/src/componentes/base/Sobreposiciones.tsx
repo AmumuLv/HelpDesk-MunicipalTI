@@ -274,7 +274,13 @@ export function PopoverSimple({
         <Popover.Content
           align={alineado}
           sideOffset={8}
-          className={cn('z-50 max-w-[calc(100vw-2rem)] rounded-[var(--radius-panel)] border border-border bg-surface p-3 text-foreground shadow-popover', ancho)}
+          collisionPadding={12}
+          onOpenAutoFocus={(evento) => {
+            if (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) {
+              evento.preventDefault()
+            }
+          }}
+          className={cn('z-50 max-w-[calc(100vw-1.5rem)] rounded-[var(--radius-panel)] border border-border bg-surface p-3 text-foreground shadow-popover', ancho)}
         >
           {contenido}
         </Popover.Content>

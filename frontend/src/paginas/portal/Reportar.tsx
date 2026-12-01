@@ -559,7 +559,7 @@ export function Reportar() {
                 </span>
               </div>
 
-              <div className="mb-3.5 flex flex-wrap gap-2" role="radiogroup" aria-label="Frases rápidas sugeridas">
+              <div className="mb-3.5 flex flex-col gap-2 sm:flex-row sm:flex-wrap" role="radiogroup" aria-label="Frases rápidas sugeridas">
                 {frases.map((frase) => {
                   const activa = fraseActiva === frase
                   return (
@@ -570,16 +570,18 @@ export function Reportar() {
                       aria-checked={activa}
                       onClick={() => alternarFrase(frase)}
                       className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95',
+                        'inline-flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold leading-snug transition-all active:scale-[0.99] sm:w-auto sm:justify-start sm:rounded-full sm:py-1.5',
                         activa
                           ? 'border-primary bg-primary text-white shadow-xs'
                           : 'border-border bg-surface-2/60 text-foreground hover:border-primary/50 hover:bg-primary-soft/50',
                       )}
                     >
-                      {activa ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : null}
-                      <span>{frase}</span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        {activa ? <Check size={12} strokeWidth={3} className="shrink-0" aria-hidden="true" /> : null}
+                        <span>{frase}</span>
+                      </span>
                       {activa ? (
-                        <span className="ml-0.5 flex size-4 items-center justify-center rounded-full bg-white/20" aria-hidden="true">
+                        <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-white/20" aria-hidden="true">
                           <X size={10} strokeWidth={3} />
                         </span>
                       ) : null}

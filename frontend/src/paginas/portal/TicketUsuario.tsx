@@ -287,7 +287,7 @@ export function TicketUsuario() {
         </div>
 
         {/* Franja inferior limpia con fechas y botón para desplegar datos del reporte */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-surface-2/40 px-5 py-3 text-xs text-muted-foreground">
+        <div className="flex flex-col gap-2.5 border-t border-border/70 bg-surface-2/40 px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="inline-flex items-center gap-1.5">
               <Calendar size={13} aria-hidden="true" />
@@ -303,7 +303,7 @@ export function TicketUsuario() {
             type="button"
             aria-expanded={verDetalle}
             onClick={() => setVerDetalle((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1 text-xs font-bold text-foreground transition-colors hover:border-primary/50 hover:text-primary-strong"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-bold text-foreground transition-colors hover:border-primary/50 hover:text-primary-strong sm:w-auto sm:rounded-full sm:py-1"
           >
             <FileText size={12} aria-hidden="true" />
             <span>{verDetalle ? 'Ocultar detalle' : 'Ver mi reporte'}</span>
@@ -312,14 +312,20 @@ export function TicketUsuario() {
         </div>
 
         {verDetalle ? (
-          <div className="space-y-4 border-t border-border/70 bg-surface px-5 py-4">
+          <div className="space-y-3.5 border-t border-border/70 bg-surface px-4 py-4 sm:px-5">
             <p className="whitespace-pre-line text-sm leading-relaxed text-foreground sm:text-base">
               {datos.descripcion}
             </p>
-            <dl className="grid grid-cols-1 gap-3 border-t border-border/60 pt-3.5 text-sm sm:grid-cols-3">
-              <Dato Icono={UserRound} etiqueta="Solicitud" valor={datos.reporte_para === 'oficina' ? 'Para mi oficina' : datos.reporte_para === 'companero' ? 'Para un compañero' : 'Para mí'} />
-              <Dato Icono={Building2} etiqueta="Oficina" valor={datos.oficina_nombre ?? 'Sin oficina'} />
-              <Dato Icono={Monitor} etiqueta="Equipo" valor={datos.activo_nombre ?? 'No indicado'} />
+            <dl className="grid grid-cols-2 gap-2.5 border-t border-border/60 pt-3.5 text-sm sm:grid-cols-3 sm:gap-3">
+              <div className="rounded-xl border border-border/60 bg-surface-2/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
+                <Dato Icono={UserRound} etiqueta="Solicitud" valor={datos.reporte_para === 'oficina' ? 'Para mi oficina' : datos.reporte_para === 'companero' ? 'Para un compañero' : 'Para mí'} />
+              </div>
+              <div className="rounded-xl border border-border/60 bg-surface-2/40 p-2.5 sm:border-0 sm:bg-transparent sm:p-0">
+                <Dato Icono={Building2} etiqueta="Oficina" valor={datos.oficina_nombre ?? 'Sin oficina'} />
+              </div>
+              <div className="col-span-2 rounded-xl border border-border/60 bg-surface-2/40 p-2.5 sm:col-span-1 sm:border-0 sm:bg-transparent sm:p-0">
+                <Dato Icono={Monitor} etiqueta="Equipo" valor={datos.activo_nombre ?? 'No indicado'} />
+              </div>
             </dl>
           </div>
         ) : null}

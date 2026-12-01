@@ -141,7 +141,7 @@ function SelectorTemaRico({
       etiqueta="Tema"
       abierto={abierto}
       alCambiar={e => { setAbierto(e); if (!e) setBuscar('') }}
-      ancho="w-72"
+      ancho="w-[var(--radix-popover-trigger-width)] sm:w-72"
       activo={Boolean(valor)}
       contenidoDisparador={
         valor && estActivo ? (
