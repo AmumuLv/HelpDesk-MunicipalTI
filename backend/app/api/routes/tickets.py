@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-from app.api.deps import DependeUsuario, DependeUsuarioCsrf, id_opcional, requiere
+from app.api.deps import DependeUsuario, DependeUsuarioCsrf, id_opcional, ip_cliente_proxy as _ip, requiere
 from app.core.config import settings
 from app.core.errors import Prohibido, Validacion
 from app.core.ids import id_requerido, normalizar_texto
@@ -61,14 +61,6 @@ def _datos_envio(datos: dict, request: Request) -> dict:
         except ValueError:
             raise Validacion('El identificador del envío no es válido.')
     return datos
-
-
-def _ip(request: Request) -> str:
-    directo = request.headers.get("x-real-ip")
-    if directo:
-        return directo
-    encadenado = request.headers.get("x-forwarded-for")
-    return (encadenado.split(",")[0].strip() if encadenado else (request.client.host if request.client else None))
 
 
 # ── Creacion ─────────────────────────────────────────────────

@@ -44,7 +44,7 @@ import {
 import { Button } from '../../componentes/base/Button'
 import { DialogModal } from '../../componentes/base/Sobreposiciones'
 import { EmptyState, ErrorState, Nota, PageHeader } from '../../componentes/base/Estructura'
-import { fechaHora, hoy, numero, sumarDias } from '../../dominio/formato'
+import { fechaHora, hoy, iniciales, numero, sumarDias } from '../../dominio/formato'
 import { cambiosAuditoria, ENTIDADES_AUDITORIA, limpiarTextoAuditoria } from '../../dominio/auditoria'
 
 type Registro = {
@@ -139,13 +139,6 @@ function estiloRol(rol?: string): string {
   if (r.includes('admin')) return 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60'
   if (r.includes('tecnic') || r.includes('técnic')) return 'bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-950/50 dark:text-cyan-300 dark:border-cyan-800/60'
   return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:border-slate-700'
-}
-
-function iniciales(nombre: string): string {
-  const partes = nombre.trim().split(/\s+/).filter(Boolean)
-  if (!partes.length) return 'S'
-  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase()
-  return `${partes[0][0]}${partes[1][0]}`.toUpperCase()
 }
 
 function SelectorAccionRico({

@@ -202,3 +202,22 @@ export function aTextoLegible(valor: string | null | undefined): string {
   if (!valor) return '—'
   return valor.replace(/_/g, ' ').replace(/^\w/, (letra) => letra.toUpperCase())
 }
+
+/** Hora corta 24 h en es-PE: "14:35" */
+export function horaCorta(valor: string): string {
+  const fecha = new Date(valor)
+  if (Number.isNaN(fecha.getTime())) return ''
+  return new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false }).format(fecha)
+}
+
+/** Etiqueta de separador diario en hilos de chat: "Hoy", "Ayer" o fecha corta. */
+export function etiquetaDia(valor: string): string {
+  const fecha = new Date(valor)
+  if (Number.isNaN(fecha.getTime())) return ''
+  const hoyActual = new Date()
+  if (fecha.toDateString() === hoyActual.toDateString()) return 'Hoy'
+  const ayer = new Date(hoyActual)
+  ayer.setDate(hoyActual.getDate() - 1)
+  if (fecha.toDateString() === ayer.toDateString()) return 'Ayer'
+  return fechaCorta(valor)
+}

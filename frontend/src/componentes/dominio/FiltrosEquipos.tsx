@@ -7,7 +7,6 @@ import {
   Layers3,
   ListChecks,
   MapPin,
-  Search,
   SlidersHorizontal,
   Sparkles,
   UserRound,
@@ -26,6 +25,7 @@ import { Button } from '../base/Button'
 import { SearchInput } from '../base/Campo'
 import { PopoverSimple } from '../base/Sobreposiciones'
 import { AvatarTecnico } from './AvatarTecnico'
+import { BuscadorMini, colorDeZona, OpcionFila } from './FiltrosRicos'
 import { IconoTipoEquipo } from './IconoTipoEquipo'
 
 type Opcion = { valor: string; etiqueta: string; detalle?: string }
@@ -64,10 +64,6 @@ function colorDotEstado(estado: string): string {
 
 function etiquetaPropiedadFiltro(valor: string): string {
   return /^(institucional|propiedad de la municipalidad|municipalidad)$/i.test(valor.trim()) ? 'Propiedad MPC' : valor
-}
-
-function colorDeZona(indice?: number | null): string {
-  return indice && indice >= 1 && indice <= 8 ? `var(--zona-${indice})` : 'var(--color-muted-foreground)'
 }
 
 const ALCANCE_CONJUNTO: Opcion[] = [
@@ -865,47 +861,6 @@ function FiltroPopover({
         contenido={children}
       />
     </div>
-  )
-}
-
-function BuscadorMini({ valor, alCambiar, placeholder }: { valor: string; alCambiar: (v: string) => void; placeholder: string }) {
-  return (
-    <div className="relative">
-      <Search size={14} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
-      <input
-        type="text"
-        value={valor}
-        onChange={e => alCambiar(e.target.value)}
-        placeholder={placeholder}
-        className="h-8 w-full rounded-[var(--radius-control)] border border-input bg-surface-2 pr-7 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-      />
-      {valor ? (
-        <button
-          type="button"
-          onClick={() => alCambiar('')}
-          aria-label="Limpiar búsqueda"
-          className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-muted"
-        >
-          <X size={12} aria-hidden />
-        </button>
-      ) : null}
-    </div>
-  )
-}
-
-function OpcionFila({ elegido, alElegir, children }: { elegido: boolean; alElegir: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={alElegir}
-      className={cn(
-        'flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] px-2.5 py-1.5 text-left text-xs transition-colors',
-        elegido ? 'bg-primary-soft font-semibold text-primary-strong' : 'text-foreground hover:bg-muted',
-      )}
-    >
-      <span className="min-w-0 flex-1">{children}</span>
-      {elegido ? <Check size={13} className="shrink-0" aria-hidden /> : null}
-    </button>
   )
 }
 

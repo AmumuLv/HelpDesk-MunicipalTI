@@ -15,28 +15,11 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/cliente'
 import { useMensajesTicket } from '../../api/hooks'
 import type { RespuestasRapidasRespuesta } from '../../api/tipos'
-import { fechaCorta } from '../../dominio/formato'
+import { etiquetaDia, horaCorta } from '../../dominio/formato'
 import { useSesion } from '../../estado/useSesion'
 import { cn } from '../../lib/cn'
 import { AvatarTecnico } from './AvatarTecnico'
 import { AdjuntosMensaje, CompositorMensaje } from './MultimediaChat'
-
-function horaCorta(valor: string): string {
-  const fecha = new Date(valor)
-  if (Number.isNaN(fecha.getTime())) return ''
-  return new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false }).format(fecha)
-}
-
-function etiquetaDia(valor: string): string {
-  const fecha = new Date(valor)
-  if (Number.isNaN(fecha.getTime())) return ''
-  const hoy = new Date()
-  if (fecha.toDateString() === hoy.toDateString()) return 'Hoy'
-  const ayer = new Date(hoy)
-  ayer.setDate(hoy.getDate() - 1)
-  if (fecha.toDateString() === ayer.toDateString()) return 'Ayer'
-  return fechaCorta(valor)
-}
 
 export function ChatThread({
   ticketId,

@@ -104,6 +104,15 @@ def _ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
+def ip_cliente_proxy(request: Request) -> str | None:
+    """Obtiene la IP del cliente considerando cabeceras de proxy para trazabilidad."""
+    directo = request.headers.get("x-real-ip")
+    if directo:
+        return directo
+    encadenado = request.headers.get("x-forwarded-for")
+    return encadenado.split(",")[0].strip() if encadenado else (request.client.host if request.client else None)
+
+
 async def obtener_sesion(
     request: Request,
     credenciales: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)] = None,

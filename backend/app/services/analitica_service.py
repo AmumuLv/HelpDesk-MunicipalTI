@@ -14,15 +14,11 @@ from bson import ObjectId
 from app.core.db import agregar, get_db
 from app.core.ids import rango_fechas
 from app.core.errors import Validacion
-from app.core.time import business_tz, local_date, utcnow
+from app.core.time import business_start_of_day as _a_utc, business_tz, local_date, utcnow
 from app.domain.constants import ESTADOS_CERRADOS, PESO_PRIORIDAD
 from app.services import horario_service, ml_service, sla_service, ticket_service
 
 CAMPOS_ESTADO = list(ESTADOS_CERRADOS)
-
-
-def _a_utc(dia: date) -> datetime:
-    return datetime.combine(dia, time(0, 0), tzinfo=business_tz()).astimezone(timezone.utc)
 
 
 def _b_utc(dia: date) -> datetime:
