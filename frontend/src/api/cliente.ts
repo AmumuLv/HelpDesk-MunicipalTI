@@ -122,6 +122,10 @@ async function renovarDirecto(): Promise<boolean> {
   }
 }
 
+export function renovarSesionSilenciosa(): Promise<boolean> {
+  return renovar()
+}
+
 function renovar(): Promise<boolean> {
   if (!renovando) {
     const coordinada = navigator.locks

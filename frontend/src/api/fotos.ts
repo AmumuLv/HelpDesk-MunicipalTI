@@ -13,7 +13,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
-import { api } from './cliente'
+import { api, leerAcceso } from './cliente'
 
 const direcciones = new Map<string, string>()
 const enCurso = new Map<string, Promise<string | null>>()
@@ -45,6 +45,7 @@ export function olvidarFoto(usuarioId: string | undefined | null): void {
 }
 
 async function descargar(usuarioId: string): Promise<string | null> {
+  if (!leerAcceso()) return null
   const guardada = direcciones.get(usuarioId)
   if (guardada) return guardada
   const pendiente = enCurso.get(usuarioId)

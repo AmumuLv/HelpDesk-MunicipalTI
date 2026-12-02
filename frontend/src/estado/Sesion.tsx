@@ -12,7 +12,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, type ReactNode } from 'react'
 
-import { api, ErrorPeticion, alExpirarSesion, fijarCsrf, guardarAcceso, limpiarAcceso } from '../api/cliente'
+import { api, ErrorPeticion, alExpirarSesion, fijarCsrf, guardarAcceso, limpiarAcceso, renovarSesionSilenciosa } from '../api/cliente'
 import { claves } from '../api/consultas'
 import { olvidarFotos } from '../api/fotos'
 import type { Rol, UsuarioSesion } from '../api/tipos'
@@ -111,6 +111,18 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   const usuario = consulta.data ?? null
   const cuentaTema = usuario?.id ?? null
   useEffect(() => { seleccionarTemaDeCuenta(cuentaTema) }, [cuentaTema])
+
+  // Renueva el access token de 15 min de forma silenciosa cada 12 min para evitar
+  // respuestas 401 visibles en consola cuando la pestaña lleva tiempo abierta.
+  useEffect(() => {
+    if (!usuario?.id) return
+    const intervalo = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void renovarSesionSilenciosa()
+      }
+    }, 12 * 60_000)
+    return () => window.clearInterval(intervalo)
+  }, [usuario?.id])
 
   const valor = useMemo<ValorContexto>(() => {
     const rol = normalizarRol(usuario?.rol)

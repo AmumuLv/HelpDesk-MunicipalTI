@@ -11,7 +11,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
 
-import { api, consulta } from './cliente'
+import { api, consulta, leerAcceso } from './cliente'
 import { claves } from './consultas'
 import type {
   UsuarioSesion,
@@ -109,13 +109,19 @@ export function useEstadoInstalacion() {
 }
 
 export function useMiPerfil() {
-  return useQuery({ queryKey: claves.miPerfil, queryFn: () => api.obtener<MiPerfil>('/mi-perfil'), retry: false })
+  return useQuery({
+    queryKey: claves.miPerfil,
+    queryFn: () => api.obtener<MiPerfil>('/mi-perfil'),
+    enabled: Boolean(leerAcceso()),
+    retry: false,
+  })
 }
 
 export function usePreferenciaIa() {
   return useQuery({
     queryKey: claves.preferenciaIa,
     queryFn: () => api.obtener<PreferenciaIaShape>('/auth/preferencia-ia'),
+    enabled: Boolean(leerAcceso()),
     staleTime: 60_000,
     refetchInterval: 120_000,
     refetchOnWindowFocus: false,
