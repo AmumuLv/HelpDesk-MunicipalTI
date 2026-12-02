@@ -6,17 +6,7 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://otic.soporteticasma.com/acceder</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://otic.soporteticasma.com/acceder/usuarios</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://otic.soporteticasma.com/acceder/ti</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

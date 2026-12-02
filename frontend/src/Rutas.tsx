@@ -230,6 +230,11 @@ function LayoutAutenticado() {
 
   if (sesion.cargando) return <Cargando />
   if (!sesion.usuario) {
+    // Sirve la portada institucional + acceso directamente en `/` sin redirigir a `/acceder`
+    // para dar prioridad máxima a la URL raíz en buscadores (Google) y evitar redirecciones innecesarias.
+    if (ubicacion.pathname === '/') {
+      return <Acceso />
+    }
     return (
       <Navigate
         to={ubicacion.pathname.startsWith('/panel') ? '/acceder/ti' : '/acceder'}
