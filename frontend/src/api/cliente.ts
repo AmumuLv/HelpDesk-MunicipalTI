@@ -177,12 +177,40 @@ async function aErrorPeticion(respuesta: Response): Promise<ErrorPeticion> {
   )
 }
 
+/** Comprueba si el JWT ya venció o vencerá dentro de `margenSegundos`. */
+function tokenPorVencer(token: string, margenSegundos = 60): boolean {
+  try {
+    const partes = token.split('.')
+    if (partes.length < 2) return false
+    const base64 = partes[1].replace(/-/g, '+').replace(/_/g, '/')
+    const relleno = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=')
+    const payload = JSON.parse(atob(relleno)) as { exp?: unknown }
+    if (typeof payload.exp !== 'number') return false
+    return Date.now() / 1000 >= payload.exp - margenSegundos
+  } catch {
+    return false
+  }
+}
+
 export async function peticion<T>(ruta: string, opciones: Opciones = {}): Promise<T> {
   const { cuerpo, conCuerpo = true, formato = 'json', ...resto } = opciones
   const metodo = (resto.method ?? 'GET').toUpperCase()
+  const esRutaAuth = ['/auth/login', '/auth/refresh', '/auth/logout'].includes(ruta)
+
+  let token = leerAcceso()
+  // Si el access_token ya expiró (ej. pestaña en reposo >15 min), renueva ANTES de
+  // lanzar el fetch para evitar cascadas de 401 en la consola del navegador.
+  if (token && !esRutaAuth && tokenPorVencer(token, 60)) {
+    const ok = await renovar()
+    token = leerAcceso()
+    if (!ok && (!token || tokenPorVencer(token, 0))) {
+      limpiarAcceso()
+      alExpirar?.()
+      throw new ErrorPeticion('sesion_expirada', 'Tu sesión ha expirado. Vuelve a ingresar.', 401)
+    }
+  }
 
   const cabeceras = new Headers(resto.headers)
-  const token = leerAcceso()
   if (token) cabeceras.set('Authorization', `Bearer ${token}`)
   if (csrf && conCuerpo && !['GET', 'HEAD'].includes(metodo)) cabeceras.set('X-CSRF-Token', csrf)
 
