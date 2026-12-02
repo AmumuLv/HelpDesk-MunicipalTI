@@ -1,10 +1,11 @@
-import { ImagePlus, Mic, Paperclip, Send, SlidersHorizontal, Square, X } from 'lucide-react'
+import { Check, ChevronDown, ImagePlus, Mic, Paperclip, Send, SlidersHorizontal, Square, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/cliente'
 import { claveSolicitud } from '../../api/solicitudes'
 import { useAvisos } from '../../estado/useAvisos'
 import { cn } from '../../lib/cn'
+import { PopoverSimple } from '../base/Sobreposiciones'
 import { useGrabacionVoz } from './useGrabacionVoz'
 
 type Adjunto = { id: string; nombre: string; mime: string; url: string }
@@ -297,20 +298,12 @@ export function CompositorMensaje({
             </button>
 
             {voz.dispositivos.length ? (
-              <select
-                aria-label="Micrófono"
-                value={voz.dispositivo}
-                disabled={grabando || voz.preparando}
-                onChange={(e) => voz.setDispositivo(e.target.value)}
-                className="max-w-40 rounded-lg border border-border bg-surface-2 px-2 py-1 text-xs text-foreground"
-              >
-                <option value="">Predeterminado</option>
-                {voz.dispositivos.map((d, i) => (
-                  <option key={d.deviceId} value={d.deviceId}>
-                    {d.label || `Micrófono ${i + 1}`}
-                  </option>
-                ))}
-              </select>
+              <SelectorMicrofono
+                valor={voz.dispositivo}
+                dispositivos={voz.dispositivos}
+                deshabilitado={grabando || voz.preparando}
+                alCambiar={voz.setDispositivo}
+              />
             ) : null}
 
             {grabando ? (
@@ -344,5 +337,104 @@ export function CompositorMensaje({
         </div>
       </div>
     </div>
+  )
+}
+
+function SelectorMicrofono({
+  valor,
+  dispositivos,
+  deshabilitado,
+  alCambiar,
+}: {
+  valor: string
+  dispositivos: MediaDeviceInfo[]
+  deshabilitado: boolean
+  alCambiar: (deviceId: string) => void
+}) {
+  const [abierto, setAbierto] = useState(false)
+  const opciones = [
+    { id: '', etiqueta: 'Predeterminado' },
+    ...dispositivos.map((d, i) => ({
+      id: d.deviceId,
+      etiqueta: d.label || `Micrófono ${i + 1}`,
+    })),
+  ]
+  const actual = opciones.find((o) => o.id === valor) ?? opciones[0]
+
+  return (
+    <PopoverSimple
+      abierto={abierto}
+      alCambiar={setAbierto}
+      alineado="start"
+      ancho="w-64"
+      disparador={
+        <button
+          type="button"
+          aria-label="Micrófono"
+          disabled={deshabilitado}
+          className={cn(
+            'inline-flex h-8 max-w-44 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold shadow-2xs transition-all disabled:cursor-not-allowed disabled:opacity-45',
+            abierto
+              ? 'border-primary bg-primary-soft text-primary-strong ring-2 ring-primary/20'
+              : 'border-border/90 bg-surface-2/80 text-foreground hover:border-primary/45 hover:bg-primary-soft/45',
+          )}
+        >
+          <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300" aria-hidden="true">
+            <Mic size={10} />
+          </span>
+          <span className="min-w-0 flex-1 truncate text-left">{actual.etiqueta}</span>
+          <ChevronDown
+            size={13}
+            aria-hidden="true"
+            className={cn('shrink-0 text-muted-foreground transition-transform duration-150', abierto && 'rotate-180 text-primary-strong')}
+          />
+        </button>
+      }
+      contenido={
+        <div className="space-y-1.5">
+          <p className="px-2 pt-0.5 text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
+            Micrófono activo
+          </p>
+          <ul className="sin-barra max-h-48 space-y-0.5 overflow-y-auto" role="listbox" aria-label="Lista de micrófonos">
+            {opciones.map((op) => {
+              const elegido = op.id === valor
+              return (
+                <li key={op.id || 'default'}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={elegido}
+                    onClick={() => {
+                      alCambiar(op.id)
+                      setAbierto(false)
+                    }}
+                    className={cn(
+                      'flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors',
+                      elegido
+                        ? 'bg-primary-soft font-bold text-primary-strong'
+                        : 'text-foreground hover:bg-surface-2',
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'flex size-6 shrink-0 items-center justify-center rounded-lg',
+                        elegido
+                          ? 'bg-primary text-white shadow-2xs'
+                          : 'bg-surface-2 text-muted-foreground',
+                      )}
+                      aria-hidden="true"
+                    >
+                      <Mic size={12} />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate" title={op.etiqueta}>{op.etiqueta}</span>
+                    {elegido ? <Check size={14} className="shrink-0 text-primary-strong" aria-hidden="true" /> : null}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      }
+    />
   )
 }
