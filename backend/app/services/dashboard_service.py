@@ -260,6 +260,12 @@ async def _indicadores_gestion(
         for entidad_id, uid in responsable_ids_pendientes.items():
             if usuarios.get(uid):
                 responsables[entidad_id] = usuarios[uid]
+    inventario_agrupado: dict[str | None, int] = {}
+    for f in inventario:
+        raw = f["_id"]
+        estado_canon = catalogo_service.normalizar_estado_activo(raw) if isinstance(raw, str) and raw.strip() else ""
+        clave_estado = estado_canon or None
+        inventario_agrupado[clave_estado] = inventario_agrupado.get(clave_estado, 0) + f["total"]
     return {
         "desde": periodo["fecha_desde"], "hasta": periodo["fecha_hasta"],
         "valoraciones": cierres.get("valoraciones", 0),
@@ -273,7 +279,7 @@ async def _indicadores_gestion(
             for f in tablero.get(grupo, [])
         ] for grupo in dimensiones},
         "estados": {f["_id"] or "sin_estado": f["total"] for f in tablero.get("estados", [])},
-        "inventario": [{"estado": f["_id"], "total": f["total"]} for f in inventario],
+        "inventario": [{"estado": estado, "total": total} for estado, total in inventario_agrupado.items()],
         "inventario_faltantes": sum(f["faltantes"] for f in inventario),
     }, cierres
 

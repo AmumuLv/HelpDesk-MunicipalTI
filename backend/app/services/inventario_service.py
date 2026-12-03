@@ -875,11 +875,11 @@ async def _construir_consulta_activos(filtros: dict[str, Any]) -> dict[str, Any]
         est = str(filtros["estado"]).strip()
         est_norm = clave(est)
         if est_norm in {"operativo", "operativa"}:
-            consulta["estado"] = {"$regex": r"^operativ[oa]$", "$options": "i"}
+            consulta["estado"] = {"$regex": r"^\s*operativ[oa]\s*$", "$options": "i"}
         elif est_norm in {"inoperativo", "inoperativa"}:
-            consulta["estado"] = {"$regex": r"^inoperativ[oa]$", "$options": "i"}
+            consulta["estado"] = {"$regex": r"^\s*inoperativ[oa]\s*$", "$options": "i"}
         else:
-            consulta["estado"] = {"$regex": rf"^{re.escape(est)}$", "$options": "i"}
+            consulta["estado"] = {"$regex": rf"^\s*{re.escape(est)}\s*$", "$options": "i"}
     if filtros.get("propiedad"):
         consulta["propiedad"] = filtros["propiedad"]
     if filtros.get("solo_uso_comun") or filtros.get("tiene_responsable") == "sin":

@@ -52,6 +52,9 @@ def _normalizar_estado_activo(valor: str) -> str:
     return _ESTADOS_ACTIVO_CANONICOS.get(k, limpio)
 
 
+normalizar_estado_activo = _normalizar_estado_activo
+
+
 async def listar(clave_cat: str) -> list[str]:
     doc = await get_db()["catalogos"].find_one({"clave": clave_cat})
     if doc is None:

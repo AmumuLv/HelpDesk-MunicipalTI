@@ -14,7 +14,7 @@ import { TicketEnVistaRapida } from '../../componentes/dominio/ExploradorTickets
 import { IndicadorResumen } from '../../componentes/dominio/IndicadorResumen'
 import { ResumenGraficos, ResumenRankings } from '../../componentes/dominio/ResumenGestion'
 import { fechaHora, fechaNumerica, numero } from '../../dominio/formato'
-import { estadoRegistrado } from '../../dominio/resumen'
+import { estadoRegistrado, normalizarEstadoResumen } from '../../dominio/resumen'
 import { useSesion } from '../../estado/useSesion'
 import { cn } from '../../lib/cn'
 import './Resumen.css'
@@ -218,8 +218,12 @@ function Inventario({ datos, ubicacion, puedeVer, abrirInventario, verFallas }: 
     { etiqueta: 'Inoperativos', estado: estadoRegistrado(gestion, 'inoperativo'), tono: 'violeta', icono: AlertTriangle },
     { etiqueta: 'Dados de baja', estado: estadoRegistrado(gestion, 'dado de baja'), tono: 'rojo', icono: Flame },
   ] as const
-  const destacados = new Set(estados.map(item => item.estado?.estado))
-  const restantes = gestion.inventario.filter(item => !destacados.has(item.estado ?? undefined) || !item.estado)
+  const destacados = new Set(
+    estados.flatMap(item => item.estado?.estado ? [normalizarEstadoResumen(item.estado.estado)] : []),
+  )
+  const restantes = gestion.inventario.filter(
+    item => !item.estado || !destacados.has(normalizarEstadoResumen(item.estado)),
+  )
   const total = gestion.inventario.reduce((suma, item) => suma + item.total, 0)
   void verFallas
   return <>
