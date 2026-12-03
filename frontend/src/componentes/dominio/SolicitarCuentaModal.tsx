@@ -265,17 +265,14 @@ export function SolicitarCuentaModal({
 
           <Select
             etiqueta="Oficina / Área"
+            placeholder="Seleccionar oficina (opcional)"
+            opciones={[
+              ...oficinas.map((o) => ({ valor: o.id, etiqueta: o.nombre })),
+              { valor: '__otra__', etiqueta: 'Otra oficina / escribir manualmente' },
+            ]}
             value={oficinaId}
             onChange={(e) => setOficinaId(e.target.value)}
-          >
-            <option value="">Seleccionar oficina (opcional)</option>
-            {oficinas.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.nombre}
-              </option>
-            ))}
-            <option value="__otra__">Otra oficina / escribir manualmente</option>
-          </Select>
+          />
 
           {oficinaId === '__otra__' ? (
             <Input

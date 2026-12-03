@@ -85,16 +85,11 @@ export function TransferirPrincipalPanel() {
             <div className="grid gap-3.5 sm:grid-cols-2">
               <Select
                 etiqueta="Nuevo Administrador Principal"
+                placeholder="Seleccionar administrador activo…"
+                opciones={candidatos.map((u) => ({ valor: u.id, etiqueta: `${u.nombre} (${u.email})` }))}
                 value={nuevoAdminId}
                 onChange={(e) => setNuevoAdminId(e.target.value)}
-              >
-                <option value="">Seleccionar administrador activo…</option>
-                {candidatos.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.nombre} ({u.email})
-                  </option>
-                ))}
-              </Select>
+              />
 
               <Input
                 etiqueta="Tu contraseña actual (confirmación)"
