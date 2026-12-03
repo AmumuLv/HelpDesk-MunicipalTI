@@ -418,66 +418,6 @@ export function Acceso({ acceso }: { acceso?: 'usuario' | 'ti' }) {
           </div>
         </div>
       </DialogModal>
-      {/* Sección informativa institucional debajo del pliegue (visible para usuarios y buscadores como Google) */}
-      <section
-        aria-labelledby="acerca-mesa-ti"
-        className="relative z-10 border-t border-white/15 bg-slate-950/72 text-slate-100 backdrop-blur-md"
-      >
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8">
-          <div className="grid gap-8 lg:grid-cols-12">
-            <div className="space-y-2.5 lg:col-span-5">
-              <p className="text-[11px] font-bold uppercase tracking-widest text-sky-300">
-                Oficina de Tecnologías de la Información y Comunicaciones (OTIC)
-              </p>
-              <h2 id="acerca-mesa-ti" className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
-                Mesa de Ayuda y Soporte Técnico TI — {institution}
-              </h2>
-              <p className="text-sm leading-relaxed text-slate-300">
-                Plataforma oficial de atención de incidencias informáticas, gestión de inventario patrimonial y comunicación en tiempo real para las oficinas y trabajadores de la {institution} en Casma, Áncash.
-              </p>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2 lg:col-span-7">
-              {[
-                {
-                  titulo: 'Equipos e impresoras',
-                  detalle: 'Atención de fallas en computadoras, laptops, monitores, impresoras, escáneres y lectores de huella.',
-                },
-                {
-                  titulo: 'Red, internet y compartidas',
-                  detalle: 'Soporte de conectividad LAN/Wi-Fi, carpetas compartidas de oficina y recursos en red.',
-                },
-                {
-                  titulo: 'Sistemas y programas',
-                  detalle: 'Asistencia técnica en SIGA, SIAF, sistemas municipales, Office y aplicativos institucionales.',
-                },
-                {
-                  titulo: 'Seguimiento y chat en vivo',
-                  detalle: 'Reporta en 2 pasos, adjunta fotos o notas de voz y sigue el avance de tu técnico asignado.',
-                },
-              ].map((item) => (
-                <article key={item.titulo} className="rounded-2xl border border-white/12 bg-white/[0.05] p-4">
-                  <h3 className="text-sm font-bold text-white">{item.titulo}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-300">{item.detalle}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-slate-300">
-            <p>
-              Atención institucional para personal autorizado de la {institution} · Casma, Áncash, Perú.
-            </p>
-            <p>
-              Contacto de soporte:{' '}
-              <a href={`mailto:${correoSoporte}`} className="font-semibold text-sky-300 underline hover:text-sky-200">
-                {correoSoporte}
-              </a>
-            </p>
-          </div>
-        </div>
-      </section>
-
-      </main>
+    </main>
   )
 }

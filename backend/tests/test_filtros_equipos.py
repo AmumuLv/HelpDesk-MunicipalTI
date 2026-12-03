@@ -60,6 +60,6 @@ async def test_filtros_distinguen_conjuntos_y_combinan_criterios_en_mongo(db, ap
         assert {item['id'] for item in respuesta.json()['items']} == esperado
     opciones = await api.get('/api/activos/opciones-filtros', params={'oficina_id': str(oficina_a)}, headers=admin)
     assert opciones.status_code == 200, opciones.text
-    assert opciones.json()['responsables'] == [{'id': str(persona), 'nombre': 'Ana Prueba'}]
+    assert opciones.json()['responsables'] == [{'id': str(persona), 'nombre': 'Ana Prueba', 'tiene_foto': False}]
     assert 'Propio' in opciones.json()['propiedades']
     assert (await api.get('/api/activos/opciones-filtros', headers=mundo['usuario'])).status_code == 403

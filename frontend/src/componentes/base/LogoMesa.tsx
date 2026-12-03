@@ -8,8 +8,8 @@ export function LogoMesa({ grande = false }: { grande?: boolean }) {
         src="/identidad/escudo-casma.png"
         alt="Escudo de Casma · Mesa de Ayuda"
         title="Escudo de Casma · MiguelAngel2015 · CC BY-SA 4.0"
-        width={1520}
-        height={1182}
+        width={795}
+        height={701}
         className="h-full w-full object-contain"
         decoding="async"
       />

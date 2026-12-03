@@ -1702,8 +1702,8 @@ async def actualizar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dic
         return await obtener(ticket_id, usuario=usuario)
     if es_tecnico and any(campo in cambios for campo in ("asunto", "descripcion", "categoria")) and "reporte_original" not in ticket:
         cambios["reporte_original"] = {campo: ticket.get(campo) for campo in ("asunto", "descripcion", "categoria")}
-    filtro = {"_id": ticket_id, "actualizado_en": ticket.get("actualizado_en"),
-              **{campo: ticket.get(campo) for campo in cambios}}
+    filtro = {"_id": ticket_id,
+              **{campo: ticket.get(campo) for campo in cambios if campo != "reporte_original"}}
     cambios["actualizado_en"] = utcnow()
     if datos.get('version_esperada') is not None:
         filtro['actualizado_en'] = datos['version_esperada']

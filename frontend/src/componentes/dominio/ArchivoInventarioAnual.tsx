@@ -419,7 +419,7 @@ export function ArchivoInventarioAnual() {
               <span
                 className={cn(
                   'grid size-8 shrink-0 place-items-center rounded-lg text-xs font-extrabold',
-                  activa ? 'bg-primary text-primary-foreground' : 'bg-surface-2 text-primary',
+                  activa ? 'bg-primary-strong text-primary-foreground' : 'bg-surface-2 text-primary-strong',
                 )}
               >
                 {num}
@@ -489,7 +489,7 @@ export function ArchivoInventarioAnual() {
                       className={cn(
                         'rounded-full border px-3 py-1.5 text-xs font-bold tabular-nums transition-colors',
                         activo
-                          ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                          ? 'border-primary-strong bg-primary-strong text-primary-foreground shadow-xs'
                           : 'border-border bg-surface text-foreground hover:border-primary/40 hover:bg-primary/5',
                       )}
                     >
