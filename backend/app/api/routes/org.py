@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Any
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Query, UploadFile
 
 from app.api.deps import (
     DependeUsuario,
@@ -605,3 +605,69 @@ async def editar_mi_perfil(sesion: DependeUsuarioCsrf, datos: UsuarioActualizar)
         cambios.pop(clave, None)
     usuario = await usuario_service.actualizar(sesion.id, cambios, usuario=sesion.como_actor_cuentas())
     return usuario_service.publico(usuario, con_preferencias=True)
+
+
+# ── Solicitudes de cuenta (OTIC) ──────────────────────────────
+@router.get("/solicitudes-cuenta")
+async def listar_solicitudes_cuenta(
+    sesion: DependeUsuario,
+    _: DependeVerUsuarios,
+    estado: Literal["pendiente", "aprobada", "rechazada"] | None = Query(default=None),
+    pagina: int = Query(1, ge=1),
+    por_pagina: int = Query(25, ge=1, le=100),
+):
+    from app.services import solicitud_cuenta_service
+
+    return normalizar(await solicitud_cuenta_service.listar(estado=estado, pagina=pagina, por_pagina=por_pagina))
+
+
+@router.post("/solicitudes-cuenta/{solicitud_id}/aprobar")
+async def aprobar_solicitud_cuenta(
+    solicitud_id: str,
+    sesion: DependeUsuarioCsrf,
+    _: DependeEditarUsuarios,
+    datos: dict[str, Any] | None = Body(default=None),
+):
+    from pydantic import ValidationError
+    from app.core.errors import Validacion
+    from app.core.ids import id_requerido
+    from app.schemas.admin import SolicitudCuentaAprobar
+    from app.services import solicitud_cuenta_service
+
+    try:
+        validado = SolicitudCuentaAprobar.model_validate(datos or {})
+    except ValidationError as exc:
+        raise Validacion("Revisa los datos para crear la cuenta.") from exc
+    return normalizar(
+        await solicitud_cuenta_service.aprobar(
+            id_requerido(solicitud_id, "solicitud"),
+            validado.model_dump(exclude_unset=True),
+            actor=sesion.como_actor_cuentas(),
+        )
+    )
+
+
+@router.post("/solicitudes-cuenta/{solicitud_id}/rechazar")
+async def rechazar_solicitud_cuenta(
+    solicitud_id: str,
+    sesion: DependeUsuarioCsrf,
+    _: DependeEditarUsuarios,
+    datos: dict[str, Any] | None = Body(default=None),
+):
+    from pydantic import ValidationError
+    from app.core.errors import Validacion
+    from app.core.ids import id_requerido
+    from app.schemas.admin import SolicitudCuentaRechazar
+    from app.services import solicitud_cuenta_service
+
+    try:
+        validado = SolicitudCuentaRechazar.model_validate(datos or {})
+    except ValidationError as exc:
+        raise Validacion("Motivo de rechazo inválido.") from exc
+    return normalizar(
+        await solicitud_cuenta_service.rechazar(
+            id_requerido(solicitud_id, "solicitud"),
+            validado.motivo,
+            actor=sesion.como_actor_cuentas(),
+        )
+    )

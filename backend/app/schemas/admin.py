@@ -98,9 +98,39 @@ class ConfigIA(Base):
 
 class ConfigNotificaciones(Base):
     email_activo: bool = False
-    correo_destino: str | None = None
+    correo_destino: str | None = Field(default=None, max_length=160)
+    smtp_host: str | None = Field(default=None, max_length=160)
+    smtp_puerto: int = Field(default=587, ge=1, le=65535)
+    smtp_usuario: str | None = Field(default=None, max_length=160)
+    smtp_password: str | None = Field(default=None, max_length=256)
+    smtp_tls: bool = True
+    smtp_remitente_nombre: str | None = Field(default=None, max_length=120)
     avisar_al_afectado: bool = True
     avisar_al_reportante: bool = True
+
+
+class SolicitudCuentaCrear(Base):
+    nombre: str = Field(min_length=3, max_length=140)
+    email: str = Field(min_length=5, max_length=160)
+    cargo: str = Field(min_length=2, max_length=120)
+    empresa: str = Field(min_length=2, max_length=160)
+    oficina_id: IdOpcional = None
+    oficina_nombre: str | None = Field(default=None, max_length=140)
+    observacion: str | None = Field(default=None, max_length=500)
+
+
+class SolicitudCuentaAprobar(Base):
+    nombre: str | None = Field(default=None, max_length=140)
+    email: str | None = Field(default=None, max_length=160)
+    cargo: str | None = Field(default=None, max_length=120)
+    oficina_id: IdOpcional = None
+    zona_id: IdOpcional = None
+    password: str | None = Field(default=None, min_length=8, max_length=128)
+    notificar_por_correo: bool = True
+
+
+class SolicitudCuentaRechazar(Base):
+    motivo: str = Field(default="", max_length=400)
 
 
 class ConfigGeneral(Base):

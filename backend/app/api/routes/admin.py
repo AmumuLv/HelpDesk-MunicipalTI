@@ -84,14 +84,20 @@ DependeCampanas = Annotated[None, Depends(requiere("equipos.campanas"))]
 # ══ Configuracion ═══════════════════════════════════════════
 @config_router.get("/configuracion")
 async def leer_configuracion(sesion: DependeUsuario):
+    from app.services import correo_service
+
     sesion.exigir_admin()
-    return await config_service.obtener()
+    doc = dict(await config_service.obtener())
+    doc["notificaciones"] = correo_service.sanear_notificaciones(doc.get("notificaciones"))
+    return doc
 
 
 @config_router.patch("/configuracion")
 async def actualizar_configuracion(
     sesion: DependeUsuarioCsrf, datos: ConfigRespuesta
 ):
+    from app.services import correo_service
+
     sesion.exigir_admin()
     cambios: dict[str, Any] = {}
     if datos.negocio:
@@ -118,10 +124,22 @@ async def actualizar_configuracion(
     if datos.ia:
         cambios["ia"] = datos.ia.model_dump(mode="json", exclude_none=True, exclude_unset=True)
     if datos.notificaciones:
-        cambios["notificaciones"] = datos.notificaciones.model_dump(mode="json", exclude_none=True, exclude_unset=True)
+        cambios["notificaciones"] = correo_service.preparar_notificaciones_para_guardar(
+            datos.notificaciones.model_dump(mode="json", exclude_none=True, exclude_unset=True)
+        )
     if not cambios:
         raise Validacion("No hay cambios para guardar.")
-    return await config_service.actualizar(cambios, usuario=sesion.como_dict(), aviso=datos.aviso_global)
+    actualizado = dict(await config_service.actualizar(cambios, usuario=sesion.como_dict(), aviso=datos.aviso_global))
+    actualizado["notificaciones"] = correo_service.sanear_notificaciones(actualizado.get("notificaciones"))
+    return actualizado
+
+
+@config_router.post("/configuracion/probar-correo")
+async def probar_correo_configuracion(sesion: DependeUsuarioCsrf):
+    from app.services import correo_service
+
+    sesion.exigir_admin()
+    return await correo_service.probar_envio()
 
 
 @config_router.get("/configuracion/catalogos")

@@ -16,6 +16,7 @@ import {
   Mail,
   MessageSquare,
   ShieldCheck,
+  UserPlus,
   Users,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -28,6 +29,7 @@ import { Input } from '../componentes/base/Campo'
 import { Nota } from '../componentes/base/Estructura'
 import { LogoMesa } from '../componentes/base/LogoMesa'
 import { DialogModal } from '../componentes/base/Sobreposiciones'
+import { SolicitarCuentaModal } from '../componentes/dominio/SolicitarCuentaModal'
 import { useAvisos } from '../estado/useAvisos'
 import { useSesion } from '../estado/useSesion'
 import { cn } from '../lib/cn'
@@ -49,8 +51,7 @@ export function Acceso({ acceso }: { acceso?: 'usuario' | 'ti' }) {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [verPoliticas, setVerPoliticas] = useState(false)
-
-  const correoSoporte = 'soporteti@municasma.gob.pe'
+  const [solicitarCuenta, setSolicitarCuenta] = useState(false)
 
   const institution = (publica.data?.institucion ?? 'Municipalidad Provincial de Casma').replace(
     /^Municipalidad(?:\s+de\s+Casma)?$/i,
@@ -327,17 +328,18 @@ export function Acceso({ acceso }: { acceso?: 'usuario' | 'ti' }) {
             </form>
 
             <div className="relative mt-5 space-y-3 border-t border-slate-200 pt-4 text-center dark:border-white/15">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <p className="text-xs text-slate-500 dark:text-slate-300">
-                  ¿Olvidaste tu cuenta o contraseña? Escribe al Equipo TI:
+                  ¿Eres nuevo y aún no tienes cuenta? Solicítala sin acudir presencialmente:
                 </p>
-                <a
-                  href={`mailto:${correoSoporte}?subject=${encodeURIComponent('Solicitud de acceso / restablecimiento de cuenta')}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100 dark:border-cyan-400/35 dark:bg-cyan-400/15 dark:text-cyan-200 dark:hover:border-cyan-300/60 dark:hover:bg-cyan-400/25 dark:hover:text-white"
+                <button
+                  type="button"
+                  onClick={() => setSolicitarCuenta(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100 dark:border-cyan-400/35 dark:bg-cyan-400/15 dark:text-cyan-200 dark:hover:border-cyan-300/60 dark:hover:bg-cyan-400/25 dark:hover:text-white"
                 >
-                  <Mail size={13} aria-hidden="true" />
-                  <span>{correoSoporte}</span>
-                </a>
+                  <UserPlus size={14} aria-hidden="true" />
+                  <span>Solicitar cuenta a OTIC</span>
+                </button>
               </div>
 
               <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-300/90">
@@ -408,16 +410,18 @@ export function Acceso({ acceso }: { acceso?: 'usuario' | 'ti' }) {
             <div>
               <p className="font-bold">4. Soporte de cuentas y restablecimiento</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Si olvidaste tu acceso o necesitas actualizar tus datos del padrón institucional, comunícate con el Equipo TI al correo{' '}
-                <a href={`mailto:${correoSoporte}`} className="font-semibold text-primary-strong underline">
-                  {correoSoporte}
-                </a>
-                .
+                Si eres usuario nuevo, utiliza el botón <strong>Solicitar cuenta a OTIC</strong> en la pantalla de acceso. Si olvidaste tu clave o necesitas actualizar tus datos, comunícate directamente con el Equipo TI (OTIC).
               </p>
             </div>
           </div>
         </div>
       </DialogModal>
+
+      <SolicitarCuentaModal
+        abierto={solicitarCuenta}
+        institucion={institution}
+        alCerrar={() => setSolicitarCuenta(false)}
+      />
     </main>
   )
 }

@@ -197,3 +197,38 @@ async def configuracion_publica() -> dict[str, Any]:
         "zona_horaria": settings.business_timezone,
         "version": "1.0.0",
     }
+
+
+@router.get("/solicitudes-cuenta/oficinas")
+async def oficinas_publicas_solicitud() -> dict[str, Any]:
+    """Lista minima de oficinas activas para el formulario publico de solicitud de cuenta."""
+    from app.core.db import get_db
+
+    docs = await (
+        get_db()["oficinas"]
+        .find({"activa": True}, {"nombre": 1})
+        .sort("nombre", 1)
+        .to_list(None)
+    )
+    return {"items": [{"id": str(d["_id"]), "nombre": d.get("nombre", "")} for d in docs if d.get("nombre")]}
+
+
+@router.post("/solicitudes-cuenta", status_code=201)
+async def crear_solicitud_cuenta_publica(
+    request: Request,
+    _: Annotated[None, Depends(limite_estricto)] = None,
+    datos: dict[str, Any] = Body(...),
+) -> dict[str, Any]:
+    """Permite a personal nuevo solicitar su cuenta a OTIC sin acudir presencialmente."""
+    from pydantic import ValidationError
+    from app.core.errors import Validacion
+    from app.core.serializacion import normalizar
+    from app.schemas.admin import SolicitudCuentaCrear
+    from app.services import solicitud_cuenta_service
+
+    try:
+        validado = SolicitudCuentaCrear.model_validate(datos)
+    except ValidationError as exc:
+        raise Validacion("Revisa los campos del formulario de solicitud de cuenta.") from exc
+    creada = await solicitud_cuenta_service.crear_solicitud(validado.model_dump(), ip=_ip(request))
+    return normalizar(creada)

@@ -52,7 +52,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 
 import { api, ErrorPeticion, erroresDeValidacion } from '../../api/cliente'
 import { useFotoUsuario } from '../../api/fotos'
-import { useOficinas, useUsuarios, useZonas } from '../../api/hooks'
+import { useOficinas, useSolicitudesCuenta, useUsuarios, useZonas } from '../../api/hooks'
 import type { FiltrosUsuarios } from '../../api/tipos'
 import { DataTable, Paginacion, type ColumnaTabla } from '../../componentes/dominio/DataTable'
 import { Button } from '../../componentes/base/Button'
@@ -67,6 +67,7 @@ import { CuerpoPerfilUsuario } from '../../componentes/dominio/CuerpoPerfilUsuar
 import { EditorEspecialidades } from '../../componentes/dominio/EditorEspecialidades'
 import { ImpactoBajaCuenta } from '../../componentes/dominio/EstadoCuentaUsuario'
 import { SelectorOficinaRico, SelectorZonaRico } from '../../componentes/dominio/FiltrosRicos'
+import { SolicitudesCuentaPanel } from '../../componentes/dominio/SolicitudesCuentaPanel'
 import { ROLES, etiquetaRol, numero } from '../../dominio/formato'
 import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
@@ -257,7 +258,15 @@ export function Usuarios() {
   const sesion = useSesion()
   const avisos = useAvisos()
   const invalidar = useQueryClient()
-  const [parametros] = useSearchParams()
+  const [parametros, setParametros] = useSearchParams()
+  const pestana: 'directorio' | 'solicitudes' = parametros.get('pestana') === 'solicitudes' ? 'solicitudes' : 'directorio'
+  const cambiarPestana = (nueva: 'directorio' | 'solicitudes') => {
+    const copia = new URLSearchParams(parametros)
+    if (nueva === 'solicitudes') copia.set('pestana', 'solicitudes')
+    else copia.delete('pestana')
+    setParametros(copia, { replace: true })
+  }
+  const solicitudesPendientes = useSolicitudesCuenta('pendiente', sesion.puede('usuarios.ver'))
   const rolInicial = sesion.esAdmin && parametros.get('crear') === 'tecnico' ? 'tecnico' : 'usuario'
   const zonas = useZonas()
   const oficinas = useOficinas()
@@ -513,6 +522,47 @@ export function Usuarios() {
         }
       />
 
+      <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-border pb-2.5" role="tablist" aria-label="Secciones de usuarios">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={pestana === 'directorio'}
+          onClick={() => cambiarPestana('directorio')}
+          className={cn(
+            'inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors',
+            pestana === 'directorio'
+              ? 'bg-primary-strong text-primary-foreground shadow-xs'
+              : 'bg-surface-2 text-foreground hover:bg-surface-2/80',
+          )}
+        >
+          <Users size={15} aria-hidden="true" />
+          <span>Directorio</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={pestana === 'solicitudes'}
+          onClick={() => cambiarPestana('solicitudes')}
+          className={cn(
+            'inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors',
+            pestana === 'solicitudes'
+              ? 'bg-primary-strong text-primary-foreground shadow-xs'
+              : 'bg-surface-2 text-foreground hover:bg-surface-2/80',
+          )}
+        >
+          <span>Solicitudes de cuenta</span>
+          {(solicitudesPendientes.data?.pendientes ?? 0) > 0 ? (
+            <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
+              {solicitudesPendientes.data?.pendientes}
+            </span>
+          ) : null}
+        </button>
+      </div>
+
+      {pestana === 'solicitudes' ? (
+        <SolicitudesCuentaPanel puedeEditar={sesion.puede('usuarios.editar')} />
+      ) : (
+        <>
       {/* Barra de filtros unificada con pastillas de estado, iconos y selectores ricos */}
       <div className="space-y-3 rounded-[var(--radius-panel)] border border-border bg-surface p-3.5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 pb-3">
@@ -693,6 +743,8 @@ export function Usuarios() {
             porPagina={25}
             alCambiar={setPagina}
           />
+        </>
+      )}
         </>
       )}
 

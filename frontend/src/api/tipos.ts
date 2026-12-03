@@ -481,7 +481,18 @@ export type AuditoriaRespuesta = Omit<Respuestas.RespuestaAuditoria, 'items' | '
 }
 export type MatrizPermisos = Respuestas.RespuestaPermisosMatriz
 export type PermisosTecnicos = Respuestas.RespuestaPermisosTecnicos
-export type PanelConfiguracion = Respuestas.RespuestaConfiguracion
+export type PanelConfiguracion = Omit<Respuestas.RespuestaConfiguracion, 'notificaciones'> & {
+  notificaciones?: Respuestas.RespuestaConfiguracion['notificaciones'] & {
+    email_activo?: boolean
+    correo_destino?: string | null
+    smtp_host?: string | null
+    smtp_puerto?: number | null
+    smtp_usuario?: string | null
+    smtp_tls?: boolean | null
+    smtp_remitente_nombre?: string | null
+    smtp_password_configurada?: boolean
+  }
+}
 export type CatalogosRespuesta = Respuestas.RespuestaConfiguracionCatalogos
 export type CatalogosConfiguracion = CatalogosRespuesta['catalogos']
 export type ItemCatalogo = { valor: string; etiqueta: string; activo: boolean; orden: number }

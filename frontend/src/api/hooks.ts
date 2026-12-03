@@ -667,6 +667,43 @@ export function usePermisosTecnicos() {
   })
 }
 
+export type SolicitudCuentaItem = {
+  id: string
+  nombre: string
+  email: string
+  cargo: string
+  empresa: string
+  oficina_id?: string | null
+  oficina_nombre?: string
+  zona_id?: string | null
+  zona_nombre?: string
+  observacion?: string
+  estado: 'pendiente' | 'aprobada' | 'rechazada'
+  correo_enviado: boolean
+  creado_en: string
+  atendido_en?: string | null
+  atendido_por_nombre?: string | null
+  motivo_rechazo?: string | null
+}
+
+export type ListaSolicitudesCuenta = {
+  items: SolicitudCuentaItem[]
+  total: number
+  pendientes: number
+  pagina: number
+  por_pagina: number
+}
+
+export function useSolicitudesCuenta(estado?: 'pendiente' | 'aprobada' | 'rechazada', habilitado = true) {
+  const qs = estado ? `?estado=${estado}` : ''
+  return useQuery({
+    queryKey: ['solicitudes-cuenta', estado ?? 'todas'],
+    queryFn: () => api.obtener<ListaSolicitudesCuenta>(`/solicitudes-cuenta${qs}`),
+    enabled: habilitado,
+    refetchInterval: 30_000,
+  })
+}
+
 export function useConfiguracion() {
   return useQuery({
     queryKey: claves.configuracion,

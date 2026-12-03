@@ -83,9 +83,22 @@ export function Configuracion() {
   const [guardando, setGuardando] = useState(false)
   const [avisarAfectado, setAvisarAfectado] = useState(true)
   const [avisarReportante, setAvisarReportante] = useState(true)
+  const [emailActivo, setEmailActivo] = useState(false)
+  const [correoDestino, setCorreoDestino] = useState('')
+  const [smtpRemitente, setSmtpRemitente] = useState('Mesa de Ayuda TI — OTIC')
+  const [smtpHost, setSmtpHost] = useState('')
+  const [smtpPuerto, setSmtpPuerto] = useState('587')
+  const [smtpUsuario, setSmtpUsuario] = useState('')
+  const [smtpPassword, setSmtpPassword] = useState('')
+  const [smtpTls, setSmtpTls] = useState(true)
+  const [probandoCorreo, setProbandoCorreo] = useState(false)
   const ultimoFormulario = useRef<string | null>(null)
   const formularioActual = useRef('')
-  formularioActual.current = JSON.stringify([institucion, iaGlobal, iaAprendizaje, iaRecomendaciones, confianzaMinima, avisarAfectado, avisarReportante])
+  formularioActual.current = JSON.stringify([
+    institucion, iaGlobal, iaAprendizaje, iaRecomendaciones, confianzaMinima,
+    avisarAfectado, avisarReportante, emailActivo, correoDestino, smtpRemitente,
+    smtpHost, smtpPuerto, smtpUsuario, smtpPassword, smtpTls,
+  ])
 
   useEffect(() => {
     document.title = 'Configuración · Mesa de Ayuda TI'
@@ -94,14 +107,23 @@ export function Configuracion() {
   useEffect(() => {
     if (!config.data) return
     const actual = formularioActual.current
+    const notif = config.data.notificaciones
     const nuevo = JSON.stringify([
       config.data.institucion?.nombre ?? '',
       config.data.ia?.global_activa ?? false,
       config.data.ia?.aprendizaje_activo ?? false,
       config.data.ia?.recomendaciones_activas ?? false,
       String(config.data.ia?.confianza_minima ?? ''),
-      config.data.notificaciones?.avisar_al_afectado ?? true,
-      config.data.notificaciones?.avisar_al_reportante ?? true,
+      notif?.avisar_al_afectado ?? true,
+      notif?.avisar_al_reportante ?? true,
+      notif?.email_activo ?? false,
+      notif?.correo_destino ?? '',
+      notif?.smtp_remitente_nombre ?? 'Mesa de Ayuda TI — OTIC',
+      notif?.smtp_host ?? '',
+      String(notif?.smtp_puerto ?? 587),
+      notif?.smtp_usuario ?? '',
+      '',
+      notif?.smtp_tls ?? true,
     ])
     const editando = ultimoFormulario.current !== null && actual !== ultimoFormulario.current
     ultimoFormulario.current = nuevo
@@ -111,8 +133,16 @@ export function Configuracion() {
     setIaAprendizaje(config.data.ia?.aprendizaje_activo ?? false)
     setIaRecomendaciones(config.data.ia?.recomendaciones_activas ?? false)
     setConfianzaMinima(String(config.data.ia?.confianza_minima ?? ''))
-    setAvisarAfectado(config.data.notificaciones?.avisar_al_afectado ?? true)
-    setAvisarReportante(config.data.notificaciones?.avisar_al_reportante ?? true)
+    setAvisarAfectado(notif?.avisar_al_afectado ?? true)
+    setAvisarReportante(notif?.avisar_al_reportante ?? true)
+    setEmailActivo(notif?.email_activo ?? false)
+    setCorreoDestino(notif?.correo_destino ?? '')
+    setSmtpRemitente(notif?.smtp_remitente_nombre ?? 'Mesa de Ayuda TI — OTIC')
+    setSmtpHost(notif?.smtp_host ?? '')
+    setSmtpPuerto(String(notif?.smtp_puerto ?? 587))
+    setSmtpUsuario(notif?.smtp_usuario ?? '')
+    setSmtpPassword('')
+    setSmtpTls(notif?.smtp_tls ?? true)
   }, [config.data])
 
   const puedeEditar = sesion.puede('configuracion.editar')
@@ -122,11 +152,27 @@ export function Configuracion() {
       avisos.aviso('Revisa el nombre y la confianza mínima: debe ser un número entre 0 y 1.')
       return
     }
+    const puertoNum = Number(smtpPuerto || '587')
+    if (!Number.isInteger(puertoNum) || puertoNum < 1 || puertoNum > 65535) {
+      avisos.aviso('El puerto SMTP debe ser un número entre 1 y 65535.')
+      return
+    }
     setGuardando(true)
     try {
       await api.editar('/configuracion', {
         negocio: { institucion_nombre: institucion.trim() },
-        notificaciones: { avisar_al_afectado: avisarAfectado, avisar_al_reportante: avisarReportante },
+        notificaciones: {
+          avisar_al_afectado: avisarAfectado,
+          avisar_al_reportante: avisarReportante,
+          email_activo: emailActivo,
+          correo_destino: correoDestino.trim(),
+          smtp_remitente_nombre: smtpRemitente.trim() || 'Mesa de Ayuda TI — OTIC',
+          smtp_host: smtpHost.trim(),
+          smtp_puerto: puertoNum,
+          smtp_usuario: smtpUsuario.trim(),
+          smtp_tls: smtpTls,
+          ...(smtpPassword.trim() ? { smtp_password: smtpPassword.trim() } : {}),
+        },
         ia: {
           global_activa: iaGlobal,
           aprendizaje_activo: iaAprendizaje,
@@ -134,12 +180,25 @@ export function Configuracion() {
           ...(confianzaMinima ? { confianza_minima: Number(confianzaMinima) } : {}),
         },
       })
+      setSmtpPassword('')
       avisos.exito('Configuración guardada')
       await Promise.all([config.refetch(), estadoIa.refetch()])
     } catch (fallo) {
       avisos.desdeError(fallo)
     } finally {
       setGuardando(false)
+    }
+  }
+
+  const probarCorreo = async () => {
+    setProbandoCorreo(true)
+    try {
+      const res = await api.crear<{ ok: boolean; destino: string }>('/configuracion/probar-correo', {})
+      avisos.exito(`Correo de prueba enviado correctamente a ${res.destino}.`)
+    } catch (fallo) {
+      avisos.desdeError(fallo)
+    } finally {
+      setProbandoCorreo(false)
     }
   }
 
@@ -399,34 +458,134 @@ export function Configuracion() {
           {pestana === 'sla' ? <ConfiguracionSla /> : null}
 
           {pestana === 'notificaciones' ? (
-            <Panel
-              titulo="Avisos dentro de la página"
-              descripcion="Las personas reciben avisos en la campana de notificaciones y pueden abrir su ticket para ver los cambios."
-            >
-              <div className="space-y-4">
-                <Nota tono="info">
-                  Estas opciones controlan las notificaciones dentro del sistema. El usuario también puede consultar siempre el estado y el historial en <strong>Mis tickets</strong>.
-                </Nota>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="rounded-xl border border-border bg-surface-2/40 p-3.5">
-                    <Checkbox
-                      etiqueta="Avisar al afectado cuando cambia el estado de su ticket"
-                      valor={avisarAfectado}
-                      disabled={!puedeEditar}
-                      alCambiar={setAvisarAfectado}
-                    />
-                  </div>
-                  <div className="rounded-xl border border-border bg-surface-2/40 p-3.5">
-                    <Checkbox
-                      etiqueta="Avisar a quien reportó, aunque no sea el afectado"
-                      valor={avisarReportante}
-                      disabled={!puedeEditar}
-                      alCambiar={setAvisarReportante}
-                    />
+            <div className="space-y-4">
+              <Panel
+                titulo="Avisos dentro de la página"
+                descripcion="Las personas reciben avisos en la campana de notificaciones y pueden abrir su ticket para ver los cambios."
+              >
+                <div className="space-y-4">
+                  <Nota tono="info">
+                    Estas opciones controlan las notificaciones dentro del sistema. El usuario también puede consultar siempre el estado y el historial en <strong>Mis tickets</strong>.
+                  </Nota>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <div className="rounded-xl border border-border bg-surface-2/40 p-3.5">
+                      <Checkbox
+                        etiqueta="Avisar al afectado cuando cambia el estado de su ticket"
+                        valor={avisarAfectado}
+                        disabled={!puedeEditar}
+                        alCambiar={setAvisarAfectado}
+                      />
+                    </div>
+                    <div className="rounded-xl border border-border bg-surface-2/40 p-3.5">
+                      <Checkbox
+                        etiqueta="Avisar a quien reportó, aunque no sea el afectado"
+                        valor={avisarReportante}
+                        disabled={!puedeEditar}
+                        alCambiar={setAvisarReportante}
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            </Panel>
+              </Panel>
+
+              <Panel
+                titulo="Correo interno de OTIC (solicitudes de cuenta)"
+                descripcion="Recibe por correo las solicitudes enviadas desde el botón «Solicitar cuenta a OTIC» del login. Este correo nunca se muestra en la web pública."
+              >
+                <div className="space-y-4">
+                  <Nota tono="info">
+                    Incluso sin configurar SMTP, todas las solicitudes llegan automáticamente a <strong>Usuarios → Solicitudes de cuenta</strong> y a la campana de avisos. Puedes vincular un correo de prueba o de Gmail/Outlook aquí para recibir también copia por email.
+                  </Nota>
+
+                  <div className="rounded-xl border border-border bg-surface-2/40 p-3.5">
+                    <Checkbox
+                      etiqueta="Activar envío automático de correos (SMTP interno)"
+                      valor={emailActivo}
+                      disabled={!puedeEditar}
+                      alCambiar={setEmailActivo}
+                    />
+                  </div>
+
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    <Input
+                      etiqueta="Correo destino de OTIC"
+                      type="email"
+                      placeholder="Ej. otic@municasma.gob.pe o tu correo de prueba"
+                      ayuda="Aquí llegarán las nuevas solicitudes de cuenta."
+                      value={correoDestino}
+                      disabled={!puedeEditar}
+                      onChange={(e) => setCorreoDestino(e.target.value)}
+                    />
+                    <Input
+                      etiqueta="Nombre visible del remitente"
+                      placeholder="Mesa de Ayuda TI — OTIC"
+                      ayuda="Nombre que aparece al enviar correos."
+                      value={smtpRemitente}
+                      disabled={!puedeEditar}
+                      onChange={(e) => setSmtpRemitente(e.target.value)}
+                    />
+                    <Input
+                      etiqueta="Servidor SMTP"
+                      placeholder="Ej. smtp.gmail.com o smtp.office365.com"
+                      value={smtpHost}
+                      disabled={!puedeEditar}
+                      onChange={(e) => setSmtpHost(e.target.value)}
+                    />
+                    <div className="grid grid-cols-2 gap-3">
+                      <Input
+                        etiqueta="Puerto"
+                        type="number"
+                        placeholder="587"
+                        value={smtpPuerto}
+                        disabled={!puedeEditar}
+                        onChange={(e) => setSmtpPuerto(e.target.value)}
+                      />
+                      <div className="flex items-end pb-2">
+                        <Checkbox
+                          etiqueta="Usar TLS"
+                          valor={smtpTls}
+                          disabled={!puedeEditar}
+                          alCambiar={setSmtpTls}
+                        />
+                      </div>
+                    </div>
+                    <Input
+                      etiqueta="Usuario SMTP (correo emisor)"
+                      type="email"
+                      placeholder="Ej. tu-correo@gmail.com"
+                      value={smtpUsuario}
+                      disabled={!puedeEditar}
+                      onChange={(e) => setSmtpUsuario(e.target.value)}
+                    />
+                    <Input
+                      etiqueta="Contraseña de aplicación SMTP"
+                      type="password"
+                      placeholder={
+                        config.data?.notificaciones?.smtp_password_configurada
+                          ? 'Guardada (déjalo vacío para conservarla)'
+                          : 'Contraseña de aplicación (16 caracteres en Gmail)'
+                      }
+                      value={smtpPassword}
+                      disabled={!puedeEditar}
+                      onChange={(e) => setSmtpPassword(e.target.value)}
+                    />
+                  </div>
+
+                  {puedeEditar ? (
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                      <Button
+                        type="button"
+                        variante="secundario"
+                        cargando={probandoCorreo}
+                        onClick={probarCorreo}
+                      >
+                        Enviar correo de prueba
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              </Panel>
+            </div>
           ) : null}
 
           {pestana === 'permisos' ? <PermisosPorRol /> : null}
