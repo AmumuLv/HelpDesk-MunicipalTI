@@ -110,13 +110,24 @@ class ConfigNotificaciones(Base):
 
 
 class SolicitudCuentaCrear(Base):
+    tipo: Literal["cuenta_nueva", "restablecer_password"] = "cuenta_nueva"
+    dni: str = Field(pattern=r"^\d{8}$")
+    celular: str = Field(pattern=r"^\d{9}$")
     nombre: str = Field(min_length=3, max_length=140)
     email: str = Field(min_length=5, max_length=160)
-    cargo: str = Field(min_length=2, max_length=120)
-    empresa: str = Field(min_length=2, max_length=160)
+    cargo: str = Field(default="", max_length=120)
+    empresa: str = Field(default="", max_length=160)
     oficina_id: IdOpcional = None
     oficina_nombre: str | None = Field(default=None, max_length=140)
     observacion: str | None = Field(default=None, max_length=500)
+    # Campo trampa invisible (honeypot) para frenar bots automatizados
+    sitio_web: str | None = Field(default=None, max_length=120)
+
+
+class TransferirPrincipalSolicitud(Base):
+    nuevo_admin_id: Id
+    password_actual: str = Field(min_length=1, max_length=128)
+    desactivar_anterior: bool = False
 
 
 class SolicitudCuentaAprobar(Base):
@@ -131,6 +142,7 @@ class SolicitudCuentaAprobar(Base):
 
 class SolicitudCuentaRechazar(Base):
     motivo: str = Field(default="", max_length=400)
+    es_spam: bool = False
 
 
 class ConfigGeneral(Base):

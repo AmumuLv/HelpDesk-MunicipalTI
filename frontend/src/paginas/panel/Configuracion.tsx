@@ -47,6 +47,7 @@ import { TEXTOS_IA } from '../../dominio/textos-ia'
 import { useSesion } from '../../estado/useSesion'
 import { Paginacion } from '../../componentes/dominio/DataTable'
 import { ConfiguracionSla } from '../../componentes/dominio/ConfiguracionSla'
+import { TransferirPrincipalPanel } from '../../componentes/dominio/TransferirPrincipalPanel'
 
 type PestanaConfig = 'negocio' | 'ia' | 'sla' | 'notificaciones' | 'permisos' | 'sistema'
 
@@ -591,44 +592,47 @@ export function Configuracion() {
           {pestana === 'permisos' ? <PermisosPorRol /> : null}
 
           {pestana === 'sistema' ? (
-            <Panel titulo="Información del sistema" descripcion="Estado técnico de solo lectura.">
-              <div className="space-y-4">
-                <div className="grid gap-3.5 sm:grid-cols-3">
-                  <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300" aria-hidden="true">
-                      <Tag size={17} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Versión</p>
-                      <p className="mt-0.5 text-sm font-bold text-foreground">{config.data?.sistema?.version ?? '—'}</p>
+            <div className="space-y-4">
+              <Panel titulo="Información del sistema" descripcion="Estado técnico de solo lectura.">
+                <div className="space-y-4">
+                  <div className="grid gap-3.5 sm:grid-cols-3">
+                    <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300" aria-hidden="true">
+                        <Tag size={17} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Versión</p>
+                        <p className="mt-0.5 text-sm font-bold text-foreground">{config.data?.sistema?.version ?? '—'}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300" aria-hidden="true">
+                        <CheckCircle2 size={17} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Primer arranque</p>
+                        <p className="mt-0.5 text-sm font-bold text-foreground">{config.data?.sistema?.primer_arranque_completo ? 'Completado' : 'Pendiente'}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300" aria-hidden="true">
+                        <Database size={17} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Datos de demostración</p>
+                        <p className="mt-0.5 text-sm font-bold text-foreground">{config.data?.sistema?.datos_demo ? 'Cargados' : 'No cargados'}</p>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300" aria-hidden="true">
-                      <CheckCircle2 size={17} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Primer arranque</p>
-                      <p className="mt-0.5 text-sm font-bold text-foreground">{config.data?.sistema?.primer_arranque_completo ? 'Completado' : 'Pendiente'}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300" aria-hidden="true">
-                      <Database size={17} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Datos de demostración</p>
-                      <p className="mt-0.5 text-sm font-bold text-foreground">{config.data?.sistema?.datos_demo ? 'Cargados' : 'No cargados'}</p>
-                    </div>
-                  </div>
+                  <Nota tono="aviso">
+                    <p>
+                      Los datos de demostración se borran con <code>python -m app.scripts.demo eliminar</code>.
+                    </p>
+                  </Nota>
                 </div>
-                <Nota tono="aviso">
-                  <p>
-                    Los datos de demostración se borran con <code>python -m app.scripts.demo eliminar</code>.
-                  </p>
-                </Nota>
-              </div>
-            </Panel>
+              </Panel>
+              <TransferirPrincipalPanel />
+            </div>
           ) : null}
         </div>
       )}

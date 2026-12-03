@@ -669,5 +669,30 @@ async def rechazar_solicitud_cuenta(
             id_requerido(solicitud_id, "solicitud"),
             validado.motivo,
             actor=sesion.como_actor_cuentas(),
+            es_spam=validado.es_spam,
+        )
+    )
+
+
+@router.post("/usuarios/transferir-principal")
+async def transferir_principal(
+    sesion: DependeUsuarioCsrf,
+    datos: dict[str, Any] = Body(...),
+):
+    from pydantic import ValidationError
+    from app.core.errors import Validacion
+    from app.core.ids import id_requerido
+    from app.schemas.admin import TransferirPrincipalSolicitud
+
+    try:
+        validado = TransferirPrincipalSolicitud.model_validate(datos)
+    except ValidationError as exc:
+        raise Validacion("Revisa los datos para transferir la titularidad principal.") from exc
+    return normalizar(
+        await usuario_service.transferir_administrador_principal(
+            sesion.id,
+            id_requerido(validado.nuevo_admin_id, "usuario"),
+            validado.password_actual,
+            desactivar_anterior=validado.desactivar_anterior,
         )
     )

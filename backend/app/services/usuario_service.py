@@ -1045,3 +1045,66 @@ async def archivar_desactivados() -> dict[str, int]:
                             entidad="usuario", entidad_id=cuenta["_id"],
                             resumen=f"Cuenta archivada tras 30 días de baja: {cuenta.get('nombre', '')}")
     return {"archivados": total}
+
+
+async def transferir_administrador_principal(
+    actual_id: ObjectId,
+    nuevo_admin_id: ObjectId,
+    password_actual: str,
+    *,
+    desactivar_anterior: bool = False,
+) -> dict[str, Any]:
+    """Transfiere de forma ordenada la titularidad de Administrador Principal a otro administrador activo."""
+    from app.core.db import get_client
+
+    db = get_db()
+    actual = await db["usuarios"].find_one({"_id": actual_id})
+    if not actual or not es_admin_principal(actual):
+        raise Prohibido("Solo el Administrador Principal actual puede transferir la titularidad.")
+    if actual_id == nuevo_admin_id:
+        raise Validacion("Elige a otro administrador activo para recibir la titularidad.")
+
+    valido = await en_hilo_argon2(verify_password, password_actual, actual.get("password_hash") or "")
+    if not valido:
+        raise Prohibido("La contraseña actual es incorrecta.")
+
+    nuevo = await db["usuarios"].find_one({"_id": nuevo_admin_id})
+    if not nuevo or nuevo.get("activo") is False or nuevo.get("archivado"):
+        raise Validacion("La cuenta seleccionada debe estar activa y no archivada.")
+    if nuevo.get("rol") != ROL_ADMIN:
+        raise Validacion("Solo una cuenta con rol Administrador puede recibir la titularidad principal.")
+
+    ahora = utcnow()
+    cambios_anterior: dict[str, Any] = {
+        "administrador_principal": False,
+        "actualizado_en": ahora,
+    }
+    op_anterior: dict[str, Any] = {"$set": cambios_anterior}
+    if desactivar_anterior:
+        cambios_anterior["activo"] = False
+        cambios_anterior["desactivado_en"] = ahora
+        op_anterior["$inc"] = {"token_version": 1}
+
+    async with get_client().start_session() as session:
+        async with await session.start_transaction():
+            await db["usuarios"].update_one({"_id": actual_id}, op_anterior, session=session)
+            await db["usuarios"].update_one(
+                {"_id": nuevo_admin_id},
+                {"$set": {"administrador_principal": True, "actualizado_en": ahora}},
+                session=session,
+            )
+    await registrar(
+        "admin_principal.transferir",
+        usuario_id=actual_id,
+        usuario_nombre=actual.get("nombre", ""),
+        rol=actual.get("rol", ""),
+        entidad="usuario",
+        entidad_id=nuevo_admin_id,
+        resumen=f"Titularidad principal transferida de {actual.get('nombre', '')} a {nuevo.get('nombre', '')}",
+        contexto={"desactivar_anterior": bool(desactivar_anterior)},
+    )
+    actualizado = await db["usuarios"].find_one({"_id": nuevo_admin_id})
+    return {
+        "nuevo_principal": publico(actualizado) if actualizado else None,
+        "anterior_desactivado": bool(desactivar_anterior),
+    }

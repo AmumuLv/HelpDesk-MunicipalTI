@@ -330,7 +330,7 @@ export function Acceso({ acceso }: { acceso?: 'usuario' | 'ti' }) {
             <div className="relative mt-5 space-y-3 border-t border-slate-200 pt-4 text-center dark:border-white/15">
               <div className="space-y-2">
                 <p className="text-xs text-slate-500 dark:text-slate-300">
-                  ¿Eres nuevo y aún no tienes cuenta? Solicítala sin acudir presencialmente:
+                  ¿Eres nuevo o necesitas cambiar tu contraseña? Envíalo directo a OTIC:
                 </p>
                 <button
                   type="button"
@@ -338,7 +338,7 @@ export function Acceso({ acceso }: { acceso?: 'usuario' | 'ti' }) {
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100 dark:border-cyan-400/35 dark:bg-cyan-400/15 dark:text-cyan-200 dark:hover:border-cyan-300/60 dark:hover:bg-cyan-400/25 dark:hover:text-white"
                 >
                   <UserPlus size={14} aria-hidden="true" />
-                  <span>Solicitar cuenta a OTIC</span>
+                  <span>Solicitar cuenta o cambiar clave</span>
                 </button>
               </div>
 

@@ -669,6 +669,9 @@ export function usePermisosTecnicos() {
 
 export type SolicitudCuentaItem = {
   id: string
+  tipo: 'cuenta_nueva' | 'restablecer_password'
+  dni: string
+  celular: string
   nombre: string
   email: string
   cargo: string
@@ -679,7 +682,22 @@ export type SolicitudCuentaItem = {
   zona_nombre?: string
   observacion?: string
   estado: 'pendiente' | 'aprobada' | 'rechazada'
+  es_spam?: boolean
   correo_enviado: boolean
+  verificacion_inventario?: {
+    encontrado: boolean
+    equipos: number
+    oficinas: string[]
+  }
+  cuenta_existente?: {
+    existe: boolean
+    estado: 'ninguna' | 'activa' | 'desactivada' | 'archivada'
+    usuario_id?: string
+    nombre?: string
+    rol?: string
+    oficina_nombre?: string
+    es_principal?: boolean
+  }
   creado_en: string
   atendido_en?: string | null
   atendido_por_nombre?: string | null
