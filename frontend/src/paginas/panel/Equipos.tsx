@@ -10,7 +10,7 @@ import { etiquetaPropiedad } from '../../dominio/propiedad'
  * registro, para no sacar a nadie del contexto de la lista.
  */
 
-import { Boxes, Building2, Download, Layers, Monitor, MoreHorizontal, Plus, UserRound, Wrench } from 'lucide-react'
+import { Boxes, Building2, Download, FileBarChart2, Layers, Monitor, MoreHorizontal, Plus, UserRound, Wrench } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
@@ -167,7 +167,7 @@ export function Equipos() {
 
   function escribirConsulta(siguientes: URLSearchParams, reemplazar = false) {
     consultaActual.current = siguientes
-    cambiarParametros(siguientes, { replace: reemplazar })
+    cambiarParametros(siguientes, { replace: reemplazar, preventScrollReset: true })
   }
   function actualizarFiltros(cambios: Record<string, string>, reemplazar = false) {
     const siguientes = new URLSearchParams(consultaActual.current)
@@ -184,6 +184,17 @@ export function Equipos() {
     else siguientes.delete('pagina')
     escribirConsulta(siguientes, true)
   }
+  const leerPresencia = (clave: string): 'con' | 'sin' | undefined => {
+    const val = parametros.get(clave)
+    return val === 'con' || val === 'sin' ? val : undefined
+  }
+  const calidadRaw = parametros.get('calidad_datos')
+  const calidadDatos: 'completos' | 'incompletos' | undefined =
+    calidadRaw === 'completos' || calidadRaw === 'incompletos'
+      ? calidadRaw
+      : soloFaltantes
+        ? 'incompletos'
+        : undefined
   const filtros: FiltrosActivos = {
     zona_id: zonaId || undefined,
     oficina_id: oficinaId || undefined,
@@ -196,14 +207,44 @@ export function Equipos() {
     estado: estado || undefined,
     solo_uso_comun: soloUsoComun ? 'true' : undefined,
     solo_faltantes: soloFaltantes || undefined,
+    calidad_datos: calidadDatos,
+    tiene_responsable: leerPresencia('tiene_responsable'),
+    tiene_patrimonial: leerPresencia('tiene_patrimonial'),
+    tiene_mac: leerPresencia('tiene_mac'),
+    tiene_ip: leerPresencia('tiene_ip'),
+    tiene_marca_modelo: leerPresencia('tiene_marca_modelo'),
+    tiene_tickets: leerPresencia('tiene_tickets'),
     responsables_pendientes: marcaFiltro('responsables_pendientes') || undefined,
-    solo_opciones_avanzadas: marcaFiltro('solo_opciones_avanzadas') ? 'true' : undefined,
+    solo_con_tickets_abiertos: marcaFiltro('solo_con_tickets_abiertos') ? 'true' : undefined,
     texto: texto.trim() && textoBusqueda ? textoBusqueda : undefined,
     orden: 'creado_en',
     pagina,
     por_pagina: 25,
   }
   const activos = useActivos(filtros)
+
+  const enlaceReportes = useMemo(() => {
+    const p = new URLSearchParams()
+    p.set('tipo', calidadDatos === 'incompletos' && !filtros.tiene_patrimonial && !filtros.tiene_mac && !filtros.tiene_ip && !filtros.tiene_marca_modelo && !filtros.tiene_responsable && !filtros.tiene_tickets && !filtros.solo_con_tickets_abiertos ? 'pendientes_calidad' : 'inventario')
+    if (zonaId) p.set('zona_id', zonaId)
+    if (oficinaId) p.set('oficina_id', oficinaId)
+    if (tipo) p.set('tipo_activo', tipo)
+    if (estado) p.set('estado', estado)
+    if (filtros.propiedad) p.set('propiedad', filtros.propiedad)
+    if (filtros.responsable_id) p.set('usuario_id', filtros.responsable_id)
+    if (filtros.conjunto_id) p.set('conjunto_id', filtros.conjunto_id)
+    if (filtros.alcance_conjunto) p.set('alcance_conjunto', filtros.alcance_conjunto)
+    if (calidadDatos) p.set('calidad_datos', calidadDatos)
+    if (soloUsoComun) p.set('solo_uso_comun', '1')
+    if (filtros.tiene_responsable) p.set('tiene_responsable', filtros.tiene_responsable)
+    if (filtros.tiene_patrimonial) p.set('tiene_patrimonial', filtros.tiene_patrimonial)
+    if (filtros.tiene_mac) p.set('tiene_mac', filtros.tiene_mac)
+    if (filtros.tiene_ip) p.set('tiene_ip', filtros.tiene_ip)
+    if (filtros.tiene_marca_modelo) p.set('tiene_marca_modelo', filtros.tiene_marca_modelo)
+    if (filtros.tiene_tickets) p.set('tiene_tickets', filtros.tiene_tickets)
+    if (filtros.solo_con_tickets_abiertos) p.set('solo_con_tickets_abiertos', '1')
+    return `/panel/reportes?${p.toString()}`
+  }, [zonaId, oficinaId, tipo, estado, soloUsoComun, calidadDatos, filtros.propiedad, filtros.responsable_id, filtros.conjunto_id, filtros.alcance_conjunto, filtros.tiene_responsable, filtros.tiene_patrimonial, filtros.tiene_mac, filtros.tiene_ip, filtros.tiene_marca_modelo, filtros.tiene_tickets, filtros.solo_con_tickets_abiertos])
 
   /*
     Descargar el inventario en el Excel del municipio.
@@ -220,19 +261,32 @@ export function Equipos() {
   const descargarExcel = async () => {
     setDescargando(true)
     try {
-      const parametros = consulta({
+      const parametrosExcel = consulta({
         zona_id: zonaId || undefined,
         oficina_id: oficinaId || undefined,
+        responsable_id: filtros.responsable_id,
+        conjunto_id: filtros.conjunto_id,
+        alcance_conjunto: filtros.alcance_conjunto,
+        propiedad: filtros.propiedad,
         tipo: tipo || undefined,
         estado: estado || undefined,
         texto: textoBusqueda.trim() || undefined,
         solo_faltantes: soloFaltantes || undefined,
+        calidad_datos: calidadDatos,
         solo_uso_comun: soloUsoComun || undefined,
+        tiene_responsable: filtros.tiene_responsable,
+        tiene_patrimonial: filtros.tiene_patrimonial,
+        tiene_mac: filtros.tiene_mac,
+        tiene_ip: filtros.tiene_ip,
+        tiene_marca_modelo: filtros.tiene_marca_modelo,
+        tiene_tickets: filtros.tiene_tickets,
+        responsables_pendientes: filtros.responsables_pendientes,
+        solo_con_tickets_abiertos: filtros.solo_con_tickets_abiertos,
       })
       const partes = ['inventario']
       const zonaNombre = zonas.data?.items.find((z) => z.id === zonaId)?.nombre
       if (zonaNombre) partes.push(zonaNombre.toLowerCase().replace(/\s+/g, '-'))
-      await descargarDeLaApi(`/activos/excel${parametros}`, nombreDeArchivo(partes.join('-'), 'inventario') + '.xlsx')
+      await descargarDeLaApi(`/activos/excel${parametrosExcel}`, nombreDeArchivo(partes.join('-'), 'inventario') + '.xlsx')
       avisos.exito('Inventario descargado', 'El archivo tiene una hoja por zona y se puede volver a subir.')
     } catch (fallo) {
       avisos.desdeError(fallo)
@@ -453,6 +507,14 @@ export function Equipos() {
               es la acción principal: registrar es lo raro, descargar es lo que se
               hace al entregar el inventario o pasarlo a otra oficina.
             */}
+            {sesion.puede('exportar') ? (
+              <Button asChild variante="secundario">
+                <Link to={enlaceReportes}>
+                  <FileBarChart2 size={16} aria-hidden="true" />
+                  Abrir en Reportes
+                </Link>
+              </Button>
+            ) : null}
             {sesion.puede('equipos.editar') ? (
               <Button
                 variante="secundario"

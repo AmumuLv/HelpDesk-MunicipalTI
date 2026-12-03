@@ -6,6 +6,7 @@ puede quedar vacio (queda "Pendiente" y avisa), marcarse "No aplica" o "No dispo
 
 from __future__ import annotations
 
+import asyncio
 import re
 from datetime import datetime
 from typing import Any
@@ -353,6 +354,30 @@ async def listar_conjuntos(
     if texto:
         consulta["nombre"] = {"$regex": re.escape(normalizar_texto(texto)), "$options": "i"}
     conjuntos = await (db["conjuntos"].find(consulta).sort([("oficina_nombre", 1), ("numero", 1)]).to_list(None))
+    sin_resp_ids = [c["_id"] for c in conjuntos if not (c.get("responsable_nombre") or "").strip()]
+    if sin_resp_ids:
+        cursor_resp = await db["activos"].aggregate([
+            {
+                "$match": {
+                    "conjunto_id": {"$in": sin_resp_ids},
+                    "activo": {"$ne": False},
+                    "responsable_nombre": {"$exists": True, "$nin": [None, "", re.compile(r"^uso com[uú]n$", re.I)]},
+                }
+            },
+            {
+                "$group": {
+                    "_id": "$conjunto_id",
+                    "nombre": {"$first": "$responsable_nombre"},
+                    "resp_id": {"$first": "$responsable_id"},
+                }
+            },
+        ])
+        resp_por_conjunto = {r["_id"]: r async for r in cursor_resp}
+        for c in conjuntos:
+            if not (c.get("responsable_nombre") or "").strip() and c["_id"] in resp_por_conjunto:
+                c["responsable_nombre"] = resp_por_conjunto[c["_id"]]["nombre"]
+                if not c.get("responsable_id"):
+                    c["responsable_id"] = resp_por_conjunto[c["_id"]].get("resp_id")
     if not con_detalle:
         return conjuntos
     for conjunto in conjuntos:
@@ -816,13 +841,154 @@ async def obtener(activo_id: ObjectId) -> dict[str, Any]:
     return activo
 
 
+def _condicion_presencia(campo: str, modo: str | None) -> dict[str, Any] | None:
+    if modo == "con":
+        return {campo: {"$exists": True, "$nin": [None, ""]}}
+    if modo == "sin":
+        return {"$or": [{campo: None}, {campo: ""}, {campo: {"$exists": False}}]}
+    return None
+
+
+async def _construir_consulta_activos(filtros: dict[str, Any]) -> dict[str, Any]:
+    db = get_db()
+    consulta: dict[str, Any] = {"activo": {"$ne": False}}
+    condiciones: list[dict[str, Any]] = []
+    if filtros.get("zona_id"):
+        zona_val = filtros["zona_id"]
+        consulta["zona_id"] = zona_val if isinstance(zona_val, ObjectId) else id_requerido(zona_val, "zona")
+    if filtros.get("oficina_id"):
+        of_val = filtros["oficina_id"]
+        consulta["oficina_id"] = of_val if isinstance(of_val, ObjectId) else id_requerido(of_val, "oficina")
+    if filtros.get("tipo"):
+        consulta["tipo_normalizado"] = clave(filtros["tipo"])
+    if filtros.get("activo_id"):
+        act_val = filtros["activo_id"]
+        consulta["_id"] = act_val if isinstance(act_val, ObjectId) else id_requerido(act_val, "activo")
+    if filtros.get("conjunto_id"):
+        conj_val = filtros["conjunto_id"]
+        consulta["conjunto_id"] = conj_val if isinstance(conj_val, ObjectId) else id_requerido(conj_val, "conjunto")
+    if filtros.get("alcance_conjunto") == "agrupados":
+        condiciones.append({"conjunto_id": {"$type": "objectId"}})
+    elif filtros.get("alcance_conjunto") == "independientes":
+        condiciones.append({"conjunto_id": None})
+    if filtros.get("estado"):
+        est = str(filtros["estado"]).strip()
+        est_norm = clave(est)
+        if est_norm in {"operativo", "operativa"}:
+            consulta["estado"] = {"$regex": r"^operativ[oa]$", "$options": "i"}
+        elif est_norm in {"inoperativo", "inoperativa"}:
+            consulta["estado"] = {"$regex": r"^inoperativ[oa]$", "$options": "i"}
+        else:
+            consulta["estado"] = {"$regex": rf"^{re.escape(est)}$", "$options": "i"}
+    if filtros.get("propiedad"):
+        consulta["propiedad"] = filtros["propiedad"]
+    if filtros.get("solo_uso_comun") or filtros.get("tiene_responsable") == "sin":
+        condiciones.append({
+            "responsable_id": None,
+            "$or": [
+                {"responsable_nombre": {"$in": [None, ""]}},
+                {"responsable_nombre": {"$regex": r"^uso com[uú]n$", "$options": "i"}},
+            ],
+        })
+    elif filtros.get("tiene_responsable") == "con":
+        condiciones.append({
+            "$or": [
+                {"responsable_id": {"$type": "objectId"}},
+                {"responsable_nombre": {"$exists": True, "$nin": [None, "", re.compile(r"^uso com[uú]n$", re.I)]}},
+            ]
+        })
+    if filtros.get("responsables_pendientes"):
+        ids_activos = [u["_id"] async for u in db["usuarios"].find({"activo": True}, {"_id": 1})]
+        condiciones.append({
+            "responsable_nombre": {"$exists": True, "$nin": [None, "", re.compile(r"^uso com[uú]n$", re.I)]},
+            "responsable_id": {"$nin": ids_activos},
+        })
+    calidad = filtros.get("calidad_datos")
+    if calidad == "completos":
+        condiciones.append({"$or": [{"faltantes_count": 0}, {"faltantes_count": None}, {"faltantes_count": {"$exists": False}}]})
+    elif calidad == "incompletos" or filtros.get("solo_faltantes"):
+        consulta["faltantes_count"] = {"$gt": 0}
+    for clave_filtro, campo_db in (
+        ("tiene_patrimonial", "codigo_patrimonial"),
+        ("tiene_mac", "direccion_mac"),
+        ("tiene_ip", "direccion_ip"),
+        ("tiene_nombre_equipo", "nombre_equipo"),
+    ):
+        cond = _condicion_presencia(campo_db, filtros.get(clave_filtro))
+        if cond:
+            condiciones.append(cond)
+    modo_mm = filtros.get("tiene_marca_modelo")
+    if modo_mm == "con":
+        condiciones.append({"marca": {"$exists": True, "$nin": [None, ""]}, "modelo": {"$exists": True, "$nin": [None, ""]}})
+    elif modo_mm == "sin":
+        condiciones.append({
+            "$or": [
+                {"marca": None}, {"marca": ""}, {"marca": {"$exists": False}},
+                {"modelo": None}, {"modelo": ""}, {"modelo": {"$exists": False}},
+            ]
+        })
+    if filtros.get("responsable_id"):
+        resp_val = filtros["responsable_id"]
+        consulta["responsable_id"] = resp_val if isinstance(resp_val, ObjectId) else id_requerido(resp_val, "responsable")
+    if filtros.get("solo_opciones_avanzadas"):
+        consulta["opciones_avanzadas"] = True
+    if filtros.get("solo_con_tickets_abiertos"):
+        abiertos_q = {"estado": {"$nin": ["cerrado"]}, "eliminado": {"$ne": True}}
+        ids_act = [x for x in await db["tickets"].distinct("activo_id", abiertos_q) if isinstance(x, ObjectId)]
+        ids_conj = [x for x in await db["tickets"].distinct("conjunto_id", abiertos_q) if isinstance(x, ObjectId)]
+        or_abiertos: list[dict[str, Any]] = []
+        if ids_act:
+            or_abiertos.append({"_id": {"$in": ids_act}})
+        if ids_conj:
+            or_abiertos.append({"conjunto_id": {"$in": ids_conj}})
+        condiciones.append({"$or": or_abiertos} if or_abiertos else {"_id": None})
+    if filtros.get("tiene_tickets") in ("con", "sin"):
+        hist_q = {"eliminado": {"$ne": True}}
+        ids_act = [x for x in await db["tickets"].distinct("activo_id", hist_q) if isinstance(x, ObjectId)]
+        ids_conj = [x for x in await db["tickets"].distinct("conjunto_id", hist_q) if isinstance(x, ObjectId)]
+        if filtros["tiene_tickets"] == "con":
+            or_hist: list[dict[str, Any]] = []
+            if ids_act:
+                or_hist.append({"_id": {"$in": ids_act}})
+            if ids_conj:
+                or_hist.append({"conjunto_id": {"$in": ids_conj}})
+            condiciones.append({"$or": or_hist} if or_hist else {"_id": None})
+        else:
+            if ids_act:
+                condiciones.append({"_id": {"$nin": ids_act}})
+            if ids_conj:
+                condiciones.append({"conjunto_id": {"$nin": ids_conj}})
+    if filtros.get("texto"):
+        texto = normalizar_texto(filtros["texto"])
+        termino = re.escape(texto)
+        referencia = re.fullmatch(r"(.+?)\s+n\s*[.°ºo]+\s*0*(\d+)", texto, re.I)
+        termino_conjunto = (
+            rf"{re.escape(referencia[1])}\s+n\s*[.°ºo]+\s*0*{referencia[2]}(?!\d)"
+            if referencia else termino
+        )
+        condiciones.append({
+            "$or": [
+                {"codigo_patrimonial": {"$regex": termino, "$options": "i"}},
+                {"nombre_equipo": {"$regex": termino, "$options": "i"}},
+                {"marca": {"$regex": termino, "$options": "i"}},
+                {"modelo": {"$regex": termino, "$options": "i"}},
+                {"direccion_ip": {"$regex": termino, "$options": "i"}},
+                {"direccion_mac": {"$regex": termino.replace(":", ""), "$options": "i"}},
+                {"responsable_nombre": {"$regex": termino, "$options": "i"}},
+                {"conjunto_nombre": {"$regex": termino_conjunto, "$options": "i"}},
+            ]
+        })
+    if condiciones:
+        consulta["$and"] = condiciones
+    return consulta
+
+
 async def exportar_excel(filtros: dict[str, Any] | None = None) -> tuple[bytes, int, str]:
     """
-    El inventario registrado, en el Excel del municipio: **una hoja por zona**.
+    El inventario registrado en el Excel del municipio: una hoja por zona.
 
-    Devuelve el archivo, cuántos equipos tiene y el nombre sugerido. Usa los mismos
-    filtros que el listado —zona, oficina, tipo, estado, búsqueda— para que lo que se
-    descarga sea exactamente lo que se está viendo en pantalla, no «todo» a propósito.
+    Acepta los mismos filtros que el listado, así que lo que se descarga es lo que se
+    está viendo con los filtros puestos y no «todo» por sorpresa.
 
     El formato es el de ida y vuelta: las mismas columnas de la plantilla oficial, para
     que el archivo que sale se pueda volver a subir tal cual.
@@ -831,31 +997,7 @@ async def exportar_excel(filtros: dict[str, Any] | None = None) -> tuple[bytes, 
 
     db = get_db()
     filtros = dict(filtros or {})
-    consulta: dict[str, Any] = {"activo": {"$ne": False}}
-    if filtros.get("zona_id"):
-        consulta["zona_id"] = id_requerido(filtros["zona_id"], "zona")
-    if filtros.get("oficina_id"):
-        consulta["oficina_id"] = id_requerido(filtros["oficina_id"], "oficina")
-    if filtros.get("tipo"):
-        consulta["tipo_normalizado"] = clave(filtros["tipo"])
-    if filtros.get("estado"):
-        consulta["estado"] = filtros["estado"]
-    if filtros.get("propiedad"):
-        consulta["propiedad"] = filtros["propiedad"]
-    if filtros.get("solo_faltantes"):
-        consulta["faltantes_count"] = {"$gt": 0}
-    if filtros.get("solo_uso_comun"):
-        consulta["responsable_id"] = None
-    if filtros.get("texto"):
-        termino = re.escape(normalizar_texto(filtros["texto"]))
-        consulta["$or"] = [
-            {"codigo_patrimonial": {"$regex": termino, "$options": "i"}},
-            {"nombre_equipo": {"$regex": termino, "$options": "i"}},
-            {"marca": {"$regex": termino, "$options": "i"}},
-            {"modelo": {"$regex": termino, "$options": "i"}},
-            {"responsable_nombre": {"$regex": termino, "$options": "i"}},
-            {"conjunto_nombre": {"$regex": termino, "$options": "i"}},
-        ]
+    consulta = await _construir_consulta_activos(filtros)
 
     documentos = await (
         db["activos"]
@@ -904,12 +1046,21 @@ async def opciones_filtros(*, zona_id: ObjectId | None, oficina_id: ObjectId | N
     db = get_db()
     activos = {"activo": {"$ne": False}}
     ubicacion = {campo: valor for campo, valor in (("zona_id", zona_id), ("oficina_id", oficina_id)) if valor}
-    cursor = await db["activos"].aggregate([
-        {"$match": {**activos, **ubicacion, "responsable_id": {"$type": "objectId"}}},
-        {"$group": {"_id": "$responsable_id", "nombre": {"$max": "$responsable_nombre"}}},
-        {"$sort": {"nombre": 1, "_id": 1}},
-    ], collation=Collation(locale="es"))
-    filas_resp = [fila async for fila in cursor]
+
+    async def _cargar_responsables():
+        cursor = await db["activos"].aggregate([
+            {"$match": {**activos, **ubicacion, "responsable_id": {"$type": "objectId"}}},
+            {"$group": {"_id": "$responsable_id", "nombre": {"$max": "$responsable_nombre"}}},
+            {"$sort": {"nombre": 1, "_id": 1}},
+        ], collation=Collation(locale="es"))
+        return [fila async for fila in cursor]
+
+    filas_resp, estados_raw, tipos_raw, props_raw = await asyncio.gather(
+        _cargar_responsables(),
+        db["activos"].distinct("estado", activos),
+        db["activos"].distinct("tipo", activos),
+        db["activos"].distinct("propiedad", activos),
+    )
     ids_resp = [fila["_id"] for fila in filas_resp]
     con_foto: set[ObjectId] = set()
     if ids_resp:
@@ -920,6 +1071,17 @@ async def opciones_filtros(*, zona_id: ObjectId | None, oficina_id: ObjectId | N
                 {"_id": 1},
             )
         }
+    estados_unicos: dict[str, str] = {}
+    for estado in estados_raw:
+        if not estado:
+            continue
+        k = clave(estado)
+        if k in {"operativo", "operativa"}:
+            estados_unicos.setdefault("operativo", "Operativo")
+        elif k in {"inoperativo", "inoperativa"}:
+            estados_unicos.setdefault("inoperativo", "Inoperativo")
+        else:
+            estados_unicos.setdefault(k, estado.strip())
     return {
         "responsables": [
             {
@@ -929,70 +1091,15 @@ async def opciones_filtros(*, zona_id: ObjectId | None, oficina_id: ObjectId | N
             }
             for fila in filas_resp
         ],
-        "tipos": sorted(tipo for tipo in await db["activos"].distinct("tipo", activos) if tipo),
-        "estados": sorted(estado for estado in await db["activos"].distinct("estado", activos) if estado),
-        "propiedades": sorted(propiedad for propiedad in await db["activos"].distinct("propiedad", activos) if propiedad),
+        "tipos": sorted(tipo for tipo in tipos_raw if tipo),
+        "estados": sorted(estados_unicos.values()),
+        "propiedades": sorted(propiedad for propiedad in props_raw if propiedad),
     }
 
 
 async def listar(filtros: dict[str, Any]) -> dict[str, Any]:
     db = get_db()
-    consulta: dict[str, Any] = {"activo": {"$ne": False}}
-    if filtros.get("zona_id"):
-        consulta["zona_id"] = filtros["zona_id"]
-    if filtros.get("oficina_id"):
-        consulta["oficina_id"] = filtros["oficina_id"]
-    if filtros.get("tipo"):
-        consulta["tipo_normalizado"] = clave(filtros["tipo"])
-    condiciones = []
-    if filtros.get("activo_id"):
-        consulta["_id"] = filtros["activo_id"]
-    if filtros.get("conjunto_id"):
-        consulta["conjunto_id"] = filtros["conjunto_id"]
-    if filtros.get("alcance_conjunto") == "agrupados":
-        condiciones.append({"conjunto_id": {"$type": "objectId"}})
-    elif filtros.get("alcance_conjunto") == "independientes":
-        condiciones.append({"conjunto_id": None})
-    if filtros.get("estado"):
-        consulta["estado"] = filtros["estado"]
-    if filtros.get("propiedad"):
-        consulta["propiedad"] = filtros["propiedad"]
-    if filtros.get("solo_uso_comun"):
-        condiciones.append({"responsable_id": None, "$or": [{"responsable_nombre": {"$in": [None, ""]}},
-                                                           {"responsable_nombre": {"$regex": r"^uso com[uú]n$", "$options": "i"}}]})
-    if filtros.get('responsables_pendientes'):
-        # «Pendiente» = el Excel nombra a alguien y ese nombre no esta enlazado a
-        # una cuenta **activa**. Es la misma regla que usa la puesta en marcha
-        # (`db/estado.py`): si la cuenta se dio de baja, el enlace ya no sirve y el
-        # equipo vuelve a estar pendiente de vincular. Se resuelve con una lista
-        # de ids en vez de un $lookup, que hacia el mismo trabajo mas caro.
-        ids_activos = [u['_id'] async for u in db['usuarios'].find({'activo': True}, {'_id': 1})]
-        condiciones.append({'responsable_nombre': {'$exists': True, '$nin': [None, '', re.compile(r'^uso com[uú]n$', re.I)]},
-                            'responsable_id': {'$nin': ids_activos}})
-    if filtros.get('solo_faltantes'):
-        consulta['faltantes_count'] = {'$gt': 0}
-    if filtros.get("responsable_id"):
-        consulta["responsable_id"] = filtros["responsable_id"]
-    if filtros.get("solo_opciones_avanzadas"):
-        consulta["opciones_avanzadas"] = True
-    if filtros.get("texto"):
-        texto = normalizar_texto(filtros["texto"])
-        termino = re.escape(texto)
-        referencia = re.fullmatch(r"(.+?)\s+n\s*[.°ºo]+\s*0*(\d+)", texto, re.I)
-        termino_conjunto = (rf"{re.escape(referencia[1])}\s+n\s*[.°ºo]+\s*0*{referencia[2]}(?!\d)"
-                            if referencia else termino)
-        consulta["$or"] = [
-            {"codigo_patrimonial": {"$regex": termino, "$options": "i"}},
-            {"nombre_equipo": {"$regex": termino, "$options": "i"}},
-            {"marca": {"$regex": termino, "$options": "i"}},
-            {"modelo": {"$regex": termino, "$options": "i"}},
-            {"direccion_ip": {"$regex": termino, "$options": "i"}},
-            {"direccion_mac": {"$regex": termino.replace(":", ""), "$options": "i"}},
-            {"responsable_nombre": {"$regex": termino, "$options": "i"}},
-            {"conjunto_nombre": {"$regex": termino_conjunto, "$options": "i"}},
-        ]
-    if condiciones:
-        consulta['$and'] = condiciones
+    consulta = await _construir_consulta_activos(filtros)
     pagina = int(filtros.get('pagina', 1))
     por_pagina = int(filtros.get('por_pagina', 25))
     if pagina < 1 or not 1 <= por_pagina <= 100:
@@ -1023,10 +1130,10 @@ async def listar(filtros: dict[str, Any]) -> dict[str, Any]:
             )
         }
 
+    completitudes = await asyncio.gather(*(calcular_completitud(activo) for activo in documentos)) if documentos else []
     items: list[dict[str, Any]] = []
     pendientes: list[dict[str, Any]] = []
-    for activo in documentos:
-        completeness = await calcular_completitud(activo)
+    for activo, completeness in zip(documentos, completitudes):
         fila = _resumen_activo(activo, completeness)
         fila["responsable_tiene_foto"] = activo.get("responsable_id") in con_foto
         items.append(fila)
@@ -1046,6 +1153,27 @@ async def listar(filtros: dict[str, Any]) -> dict[str, Any]:
         "total_paginas": math.ceil(total / por_pagina) if por_pagina else 0,
         "pendientes": pendientes,
     }
+
+
+async def listar_todos_para_reporte(filtros: dict[str, Any]) -> list[dict[str, Any]]:
+    """Devuelve todos los activos filtrados en una sola consulta usando `_construir_consulta_activos`."""
+    db = get_db()
+    consulta = await _construir_consulta_activos(filtros)
+    campos_orden = ["zona_nombre", "oficina_nombre", "conjunto_nombre", "tipo", "_id"]
+    pipeline = [
+        {"$match": consulta},
+        {"$sort": {c: 1 for c in campos_orden}},
+        {"$project": {"clave_natural": 0}},
+    ]
+    cursor = await db["activos"].aggregate(
+        pipeline,
+        collation=Collation(locale="es", numericOrdering=True),
+    )
+    documentos = await cursor.to_list(None)
+    if not documentos:
+        return []
+    completitudes = await asyncio.gather(*(calcular_completitud(activo) for activo in documentos))
+    return [_resumen_activo(activo, completeness) for activo, completeness in zip(documentos, completitudes)]
 
 
 def _resumen_activo(activo: dict[str, Any], completeness: dict[str, Any]) -> dict[str, Any]:

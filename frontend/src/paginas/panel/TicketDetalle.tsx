@@ -616,7 +616,7 @@ export function TicketDetalle() {
               cargando={enviandoMensaje}
               onEnviar={enviarMensaje}
               codigoTicket={datos.codigo}
-              usuarioNombre={datos.reportante_nombre}
+              usuarioNombre={datos.afectado_nombre || datos.reportante_nombre}
             />
           ) : (
             /*
@@ -628,8 +628,11 @@ export function TicketDetalle() {
             <p className="flex items-center gap-2 rounded-[var(--radius-panel)] border border-border/70 bg-surface-2/50 px-3 py-2 text-sm text-muted-foreground">
               <MessageSquare size={15} className="shrink-0" aria-hidden="true" />
               <span>
-                Sin conversación: lo registró el equipo TI. El seguimiento queda en el
-                estado y en las notas internas.
+                Sin conversación:{' '}
+                {datos.afectado_id
+                  ? 'la cuenta de la persona afectada no está activa o no tiene acceso al portal.'
+                  : 'incidencia registrada sin una cuenta de usuario vinculada.'}{' '}
+                El seguimiento queda en el estado y en las notas internas.
               </span>
             </p>
           )}

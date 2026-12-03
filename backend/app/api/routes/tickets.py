@@ -460,7 +460,7 @@ async def subir_adjunto(
     archivo: Annotated[UploadFile, File()],
     ambito: str = Query("ticket", pattern="^(ticket|kb|nota)$"),
 ):
-    if ambito == "nota":
+    if ambito in {"nota", "kb"}:
         sesion.exigir_tecnico()
     contenido = await archivo.read()
     if len(contenido) > settings.max_upload_bytes:

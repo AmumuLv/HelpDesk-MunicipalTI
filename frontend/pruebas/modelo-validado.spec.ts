@@ -28,7 +28,7 @@ test('la ficha solo muestra una probabilidad con una versión validada', async (
   })
 
   await page.goto('/panel/equipos/' + EQUIPO)
-  await expect(page.getByText('Alerta preventiva (reglas)', { exact: true })).toBeVisible()
+  await expect(page.getByText('Alerta preventiva', { exact: true })).toBeVisible()
   await expect(page.getByText('Datos insuficientes para predecir', { exact: true })).toBeVisible()
   await expect(page.getByText(/de probabilidad de registrar/)).toHaveCount(0)
 
@@ -39,6 +39,6 @@ test('la ficha solo muestra una probabilidad con una versión validada', async (
 
   estado = 'validado'
   await page.reload()
-  await expect(page.getByText('Predicción validada (modelo)', { exact: true })).toBeVisible()
-  await expect(page.getByText(/42.?% de probabilidad de registrar al menos un ticket/)).toBeVisible()
+  await expect(page.getByText('Predicción IA validada', { exact: true })).toBeVisible()
+  await expect(page.getByText(/42\s*% de probabilidad de registrar un ticket/)).toBeVisible()
 })

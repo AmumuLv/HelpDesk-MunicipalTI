@@ -39,7 +39,7 @@ async def buscar(usuario, texto, ids, contexto):
         campos = [nombre, *descripcion]
         buscables = [nombre, "codigo_patrimonial", "conjunto_nombre", "tipo"] if coleccion == "activos" else [nombre]
         filtro = {"_id": {"$in": ids}} if ids else {"$or": [{campo: patron} for campo in buscables]}
-        proyeccion = {campo: 1 for campo in (*campos, "rol", "conjunto_id", "activo")}
+        proyeccion = {campo: 1 for campo in (*campos, "rol", "conjunto_id", "activo", "foto")}
         pesos = [
             {"$cond": [{"$eq": [f"${campo}", valor]}, 1, 0]}
             for campo, valor in contexto.items() if valor and coleccion not in {"zonas", "oficinas"}
@@ -66,6 +66,7 @@ async def buscar(usuario, texto, ids, contexto):
             salida.append({
                 "id": str(fila["_id"]), "grupo": grupo, "nombre": etiqueta,
                 "detalle": detalle, "ti": fila.get("rol") in ROLES_TI,
+                **({"tiene_foto": bool((fila.get("foto") or {}).get("nombre"))} if coleccion == "usuarios" else {}),
             })
         return salida
 

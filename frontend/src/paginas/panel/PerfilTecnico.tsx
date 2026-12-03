@@ -1,11 +1,15 @@
 import { FechasTicket } from '../../componentes/dominio/FechasTicket'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { BriefcaseBusiness, Building2, ContactRound, Mail, MapPin, Phone } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { BriefcaseBusiness, Building2, ContactRound, Mail, MapPin, Phone, Save, Wrench } from 'lucide-react'
+import { api } from '../../api/cliente'
+import { claves } from '../../api/consultas'
 import { useTecnico, useTickets, useZonas } from '../../api/hooks'
 import { ContenidoTab, ErrorState, ListaTabs, PageHeader, Panel, SkeletonPanel, Tab, TabsPanel } from '../../componentes/base/Estructura'
 import { Button } from '../../componentes/base/Button'
 import { DisponibilidadBadge, EstadoBadge } from '../../componentes/dominio/Badge'
+import { EditorEspecialidades } from '../../componentes/dominio/EditorEspecialidades'
 import { TarjetaPerfil } from '../../componentes/dominio/TarjetaPerfil'
 import { DatoPerfil } from '../../componentes/dominio/DatoPerfil'
 import { EnlaceOficina } from '../../componentes/dominio/EnlaceOficina'
@@ -15,6 +19,7 @@ import { HorarioTecnico } from '../../componentes/dominio/HorarioTecnico'
 import { CalendarioEquipoTi } from '../../componentes/dominio/CalendarioEquipoTi'
 import { Paginacion } from '../../componentes/dominio/DataTable'
 import { fechaCorta } from '../../dominio/formato'
+import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
 
 export function PerfilTecnico() {
@@ -23,17 +28,48 @@ export function PerfilTecnico() {
 }
 function ContenidoPerfil({ id }: { id?: string }) {
   const sesion = useSesion()
+  const avisos = useAvisos()
+  const cache = useQueryClient()
   const perfil = useTecnico(id)
   const zonas = useZonas()
   const [tab, setTab] = useState('resumen')
   const [pagina, setPagina] = useState(1)
+  const [especialidadesEdit, setEspecialidadesEdit] = useState<string[]>([])
+  const [guardandoEsp, setGuardandoEsp] = useState(false)
   const cola = useTickets({ tecnico_id: id, por_pagina: 10, pagina, solo_abiertos: true }, Boolean(id) && tab === 'tickets' && sesion.puede('tickets.operar'))
   useEffect(() => { document.title = `${perfil.data?.nombre || 'Perfil TI'} - Equipo TI` }, [perfil.data?.nombre])
+  const especialidadesGuardadas = perfil.data?.perfil.especialidades
+  useEffect(() => {
+    if (especialidadesGuardadas) setEspecialidadesEdit(especialidadesGuardadas)
+  }, [especialidadesGuardadas])
   if (perfil.isLoading) return <SkeletonPanel />
   if (perfil.isError || !perfil.data) return <ErrorState mensaje="No pudimos cargar el perfil TI." detalle={perfil.error?.message} alReintentar={() => void perfil.refetch()} />
   const t = perfil.data
   const d = t.disponibilidad
   const puedeEditar = t.id === sesion.usuario?.id ? sesion.puede('horarios.editar_propio') : sesion.puede('horarios.editar_todos')
+  const puedeEditarCapacidad = sesion.esAdmin || sesion.puede('horarios.editar_todos')
+  const especialidadesCambio =
+    JSON.stringify(especialidadesEdit) !== JSON.stringify(t.perfil.especialidades ?? [])
+
+  const guardarEspecialidades = async () => {
+    if (!puedeEditarCapacidad || !especialidadesCambio || guardandoEsp) return
+    setGuardandoEsp(true)
+    try {
+      await api.editar(`/equipo-ti/${t.id}/perfil`, { especialidades: especialidadesEdit })
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: claves.tecnico(t.id) }),
+        cache.invalidateQueries({ queryKey: claves.usuario(t.id) }),
+        cache.invalidateQueries({ queryKey: claves.panelEquipo }),
+      ])
+      await perfil.refetch()
+      avisos.exito('Especialidades actualizadas')
+    } catch (fallo) {
+      avisos.desdeError(fallo)
+    } finally {
+      setGuardandoEsp(false)
+    }
+  }
+
   const indiceZona = zonas.data?.items.find((z) => z.id === t.zona_id)?.color_indice
   const colorZona = indiceZona && indiceZona >= 1 && indiceZona <= 8 ? `var(--zona-${indiceZona})` : 'var(--color-muted-foreground)'
   const colorFuerte = `color-mix(in srgb, ${colorZona} 75%, var(--color-foreground))`
@@ -69,17 +105,42 @@ function ContenidoPerfil({ id }: { id?: string }) {
     <TabsPanel valor={tab} alCambiar={setTab} className="flex flex-col gap-4">
       <ListaTabs><Tab valor="resumen">Resumen</Tab>{sesion.puede('tickets.operar') ? <Tab valor="tickets">Trabajo pendiente</Tab> : null}<Tab valor="horario">Horario</Tab><Tab valor="ausencias">Ausencias</Tab><Tab valor="calendario">Calendario</Tab></ListaTabs>
       <ContenidoTab valor="resumen">
-        <Panel titulo="Datos de contacto" descripcion="Estos datos y la foto se mantienen desde Usuarios.">
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <DatoPerfil etiqueta="Correo" icono={Mail}>{t.email || 'Sin correo'}</DatoPerfil>
-            <DatoPerfil etiqueta="Cargo" icono={BriefcaseBusiness}>{t.cargo || 'Sin cargo'}</DatoPerfil>
-            <DatoPerfil etiqueta="Oficina" icono={Building2}><EnlaceOficina id={t.oficina_id} nombre={t.oficina_nombre} zonaId={t.zona_id} /></DatoPerfil>
-            <DatoPerfil etiqueta="Zona" icono={MapPin}><ZonaBadge id={t.zona_id} nombre={t.zona_nombre} /></DatoPerfil>
-            <DatoPerfil etiqueta="Teléfono" icono={Phone}>{t.telefono || 'Sin teléfono'}</DatoPerfil>
-            <DatoPerfil etiqueta="Anexo" icono={ContactRound}>{t.anexo || 'Sin anexo'}</DatoPerfil>
-          </dl>
-          <p className="mt-4 text-sm text-muted-foreground">Especialidades: {t.perfil.especialidades.join(', ') || 'Sin especialidades registradas'}</p>
-        </Panel>
+        <div className="flex flex-col gap-4">
+          <Panel
+            titulo={<span className="flex items-center gap-2"><Wrench size={18} className="text-primary-strong" aria-hidden="true" />Especialidades técnicas</span>}
+            descripcion="Áreas que domina este integrante. Ayudan a recomendarlo al asignar tickets."
+            acciones={
+              puedeEditarCapacidad ? (
+                <Button
+                  variante="primario"
+                  icono={<Save size={15} />}
+                  cargando={guardandoEsp}
+                  disabled={!especialidadesCambio}
+                  onClick={() => void guardarEspecialidades()}
+                >
+                  Guardar especialidades
+                </Button>
+              ) : undefined
+            }
+          >
+            <EditorEspecialidades
+              valor={especialidadesEdit}
+              alCambiar={setEspecialidadesEdit}
+              disabled={!puedeEditarCapacidad || guardandoEsp}
+            />
+          </Panel>
+
+          <Panel titulo="Datos de contacto" descripcion="Estos datos y la foto se mantienen desde Usuarios.">
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <DatoPerfil etiqueta="Correo" icono={Mail}>{t.email || 'Sin correo'}</DatoPerfil>
+              <DatoPerfil etiqueta="Cargo" icono={BriefcaseBusiness}>{t.cargo || 'Sin cargo'}</DatoPerfil>
+              <DatoPerfil etiqueta="Oficina" icono={Building2}><EnlaceOficina id={t.oficina_id} nombre={t.oficina_nombre} zonaId={t.zona_id} /></DatoPerfil>
+              <DatoPerfil etiqueta="Zona" icono={MapPin}><ZonaBadge id={t.zona_id} nombre={t.zona_nombre} /></DatoPerfil>
+              <DatoPerfil etiqueta="Teléfono" icono={Phone}>{t.telefono || 'Sin teléfono'}</DatoPerfil>
+              <DatoPerfil etiqueta="Anexo" icono={ContactRound}>{t.anexo || 'Sin anexo'}</DatoPerfil>
+            </dl>
+          </Panel>
+        </div>
       </ContenidoTab>
       {sesion.puede('tickets.operar') ? <ContenidoTab valor="tickets"><Panel titulo="Trabajo pendiente" descripcion="Tickets abiertos asignados a esta persona." acciones={<Button asChild variante="secundario"><Link to={`/panel/tickets?vista=todos_estados&tecnico_id=${t.id}`}>Ver abiertos y cerrados</Link></Button>}>
         {cola.isError ? <ErrorState mensaje="No pudimos cargar la cola." alReintentar={() => void cola.refetch()} /> : cola.isPending ? <SkeletonPanel /> : !cola.data?.items.length ? <p className="text-sm text-muted-foreground">No hay tickets pendientes asignados.</p> : <>

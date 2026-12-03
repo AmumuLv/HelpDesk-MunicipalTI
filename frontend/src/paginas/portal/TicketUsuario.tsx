@@ -727,7 +727,7 @@ export function TicketUsuario() {
         )
       })() : (
         <Nota tono="info" titulo="Este ticket no tiene conversación" icono={<MessageSquare size={16} aria-hidden="true" />}>
-          Lo registró el equipo TI directamente, así que no hay un canal de chat. El seguimiento está en su estado y solución.
+          El canal de chat no está disponible en este ticket. El seguimiento está en su estado y solución.
         </Nota>
       )}
 

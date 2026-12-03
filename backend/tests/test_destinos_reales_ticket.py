@@ -15,7 +15,10 @@ async def test_perfil_tecnico_solo_desde_ticket_autorizado_y_datos_acotados(db, 
     await db.tecnicos_perfil.update_one({'usuario_id': ObjectId(m['tecnico_id'])}, {'$set': {'especialidades': ['Redes']}}, upsert=True)
     perfil = await api.get(ruta, headers=m['usuario'])
     assert perfil.status_code == 200, perfil.text
-    assert set(perfil.json()) == {'nombre', 'cargo', 'oficina', 'especialidades'}
+    assert set(perfil.json()) == {
+        'nombre', 'rol', 'administrador_principal', 'cargo', 'oficina', 'especialidades',
+        'disponibilidad', 'tickets_resueltos', 'calificacion_promedio', 'total_calificaciones',
+    }
     assert perfil.json()['oficina'] == 'COMUNA'
     assert perfil.json()['especialidades'] == ['Redes']
     ajeno = await _sesion(api, 'companero-perfil-tecnico@prueba.local')

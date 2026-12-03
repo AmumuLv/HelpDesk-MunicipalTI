@@ -23,7 +23,7 @@ test('registrar ticket muestra resumen, valida y guarda la incidencia con su equ
     await page.locator('#resultados-persona button').filter({ hasText: datos.persona.nombre }).first().click()
   }
   await elegir()
-  const seleccionEquipo = page.locator('section').filter({ has: page.getByRole('heading', { name: '¿A quién afecta?' }) })
+  const seleccionEquipo = page.getByRole('group', { name: 'Equipos y conjuntos del usuario' })
   const selector = seleccionEquipo.locator(`button[data-destino="equipo:${datos.equipo.id}"]`)
   await expect(selector).toBeVisible()
   await selector.click()
@@ -33,9 +33,10 @@ test('registrar ticket muestra resumen, valida y guarda la incidencia con su equ
   await selector.click()
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('textbox', { name: 'Asunto', exact: true }).fill('No enciende el monitor de la oficina')
-  await page.getByLabel('Descripción', { exact: true }).fill('La pantalla permanece apagada después de revisar el cable de alimentación.')
-  await page.getByLabel('Categoría', { exact: true }).selectOption('Hardware')
-  await page.getByLabel('Prioridad', { exact: true }).selectOption('alta')
+  await page.getByLabel('Descripción detallada', { exact: true }).fill('La pantalla permanece apagada después de revisar el cable de alimentación.')
+  await page.getByRole('button', { name: 'Sin clasificar', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Hardware', exact: true }).click()
+  await page.getByRole('group', { name: 'Prioridad del ticket' }).getByRole('button', { name: /^Alta/ }).click()
   await page.getByRole('button', { name: 'Continuar' }).click()
   const resumen = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Resumen del ticket', exact: true }) })
   await expect(resumen.getByText('No enciende el monitor de la oficina', { exact: true })).toBeVisible()
@@ -82,7 +83,7 @@ test('ficha del ticket destaca el problema, conserva enlaces y se adapta al móv
   })
   await page.goto(`/panel/tickets/${ticket.id}`)
   const ficha = page.getByRole('region', { name: 'Incidencia reportada', exact: true })
-  await expect(page.getByText('Pantalla sin señal', { exact: true })).toBeVisible()
+  await expect(page.getByTitle('Pantalla sin señal', { exact: true })).toBeVisible()
   await expect(ficha.getByText('Al encender el monitor no aparece imagen.', { exact: false })).toBeVisible()
   await expect(page.getByRole('link', { name: 'MONITOR-OFICINA', exact: true })).toHaveAttribute('href', '/panel/equipos/abcdefabcdefabcdefabcdef')
   await expect(page.locator('dd').and(page.getByTitle(nombreLargo, { exact: true })).locator('.truncate')).toHaveCSS('text-overflow', 'ellipsis')
@@ -97,15 +98,15 @@ test('ficha del ticket destaca el problema, conserva enlaces y se adapta al móv
   for (const ancho of [390, 820]) {
     await page.setViewportSize({ width: ancho, height: 900 })
     await sinDesbordamiento(page, `Ficha del ticket a ${ancho}px`)
-    await expect(page.getByText('Pantalla sin señal', { exact: true })).toBeVisible()
+    await expect(page.getByTitle('Pantalla sin señal', { exact: true })).toBeVisible()
   }
   conTipo = false
   await page.reload()
-  await expect(page.getByText('Pantalla sin señal', { exact: true })).toBeVisible()
+  await expect(page.getByTitle('Pantalla sin señal', { exact: true })).toBeVisible()
   await page.evaluate(() => localStorage.setItem('ma.tema', 'oscuro'))
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.reload()
-  await expect(page.getByText('Pantalla sin señal', { exact: true })).toBeVisible()
+  await expect(page.getByTitle('Pantalla sin señal', { exact: true })).toBeVisible()
   await sinDesbordamiento(page, 'Ficha del ticket en tema oscuro')
   await page.screenshot({ path: '../docs/capturas/ticket-detalle-oscuro.png', fullPage: true })
 })
@@ -175,7 +176,7 @@ test('limpiar archivos e historial requiere confirmar y muestra el resultado', a
     solicitudes.push(new URL(ruta.request().url()).pathname)
     return ruta.fulfill({ json: { eliminados: 2 } })
   })
-  for (const [url, titulo] of [['/panel/reportes', 'Limpiar reportes'], ['/panel/equipos/importar', 'Limpiar historial'], ['/panel/auditoria', 'Vaciar auditoría']]) {
+  for (const [url, titulo] of [['/panel/reportes', 'Limpiar reportes'], ['/panel/equipos/importar', 'Limpiar historial']]) {
     await page.goto(url)
     await page.getByRole('button', { name: titulo, exact: true }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
@@ -187,6 +188,10 @@ test('limpiar archivos e historial requiere confirmar y muestra el resultado', a
     await expect(page.getByRole('dialog')).toBeHidden()
     expect(solicitudes.length).toBe(antes + 1)
   }
+  await page.goto('/panel/auditoria')
+  await expect(page.getByRole('heading', { name: /Auditoría/ }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Vaciar auditoría', exact: true })).toHaveCount(0)
+  expect(solicitudes).not.toContain('/api/auditoria')
 })
 
 test('registro muestra componentes ocupados y sugerencias técnicas sin repetir datos únicos', async ({ page }) => {

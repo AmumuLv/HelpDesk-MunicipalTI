@@ -14,10 +14,11 @@ test('el filtro vacío de archivados permite volver a cuentas activas', async ({
     await ruta.continue()
   })
   await page.goto('/panel/usuarios')
-  await page.getByLabel('Estado de las cuentas').selectOption('archivados')
+  const estados = page.getByRole('group', { name: 'Estado de las cuentas' })
+  await estados.getByRole('button', { name: 'Archivados', exact: true }).click()
   await expect(page.getByText('No hay personas con estos filtros', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Quitar los filtros', exact: true }).click()
-  await expect(page.getByLabel('Estado de las cuentas')).toHaveValue('activos')
+  await expect(estados.getByRole('button', { name: 'Activos', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('table')).toBeVisible()
 })
 
@@ -46,7 +47,7 @@ for (const autorizado of [false, true]) {
     await expect(page.getByText('Fecha de baja', { exact: true })).toBeVisible()
     await expect(page.getByText('Fecha de archivo', { exact: true })).toBeVisible()
     if (!autorizado) {
-      await expect(page.getByRole('tab', { name: 'Cuenta y edición', exact: true })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Cuenta y edición', exact: true })).toHaveCount(0)
       const estado = await page.evaluate(async id => {
         const csrf = document.cookie.split('; ').find(c => c.startsWith('ma_csrf='))?.split('=')[1] ?? ''
         return (await fetch(`/api/usuarios/${id}`, { method: 'PATCH', headers: {
@@ -57,14 +58,17 @@ for (const autorizado of [false, true]) {
       expect(estado).toBe(403)
       return
     }
-    await page.getByRole('tab', { name: 'Cuenta y edición', exact: true }).click()
+    await page.goto('/panel/usuarios')
+    await page.getByRole('group', { name: 'Estado de las cuentas' }).getByRole('button', { name: 'Desactivados', exact: true }).click()
+    await page.getByLabel('Buscar personas').fill(persona.nombre)
+    await page.getByRole('row').filter({ hasText: persona.nombre }).click()
     await page.getByRole('button', { name: 'Reactivar cuenta', exact: true }).click()
     const confirmacion = page.getByRole('dialog', { name: 'Reactivar cuenta', exact: true })
     const guardado = page.waitForResponse(r => r.request().method() === 'PATCH' && r.url().endsWith(`/usuarios/${persona.id}`))
     await confirmacion.getByRole('button', { name: 'Reactivar', exact: true }).click()
     expect((await guardado).status()).toBe(200)
-    await expect(page.getByRole('button', { name: 'Desactivar cuenta', exact: true })).toBeVisible()
-    await page.getByRole('tab', { name: 'Resumen', exact: true }).click()
+    await page.goto(`/panel/usuarios/${persona.id}`)
+    await expect(page.getByText('Activa', { exact: true }).first()).toBeVisible()
     await expect(page.getByText('Archivada', { exact: true })).toHaveCount(0)
     await expect(page.getByText('Fecha de archivo', { exact: true })).toHaveCount(0)
     const final = await (await request.get(`/api/usuarios/${persona.id}`, { headers })).json()

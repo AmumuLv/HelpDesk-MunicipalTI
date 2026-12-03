@@ -132,6 +132,8 @@ export function ArchivoInventarioAnual() {
   )
 
   const [pestanaElegida, setPestanaElegida] = useState<Pestana | null>(null)
+  const [anioBase, setAnioBase] = useState('')
+  const [anioDestino, setAnioDestino] = useState('')
   const pestana: Pestana = pestanaElegida ?? (aniosGuardados.length >= 2 ? 'comparar' : aniosGuardados.length === 1 ? 'consultar' : 'registrar')
 
   const [seleccion, setSeleccion] = useState('')
@@ -434,7 +436,8 @@ export function ArchivoInventarioAnual() {
 
       {/* Pestaña 1: Comparar años */}
       {pestana === 'comparar' ? (
-        <CompararInventarios versiones={lista} irARegistrar={() => setPestanaElegida('registrar')} />
+        <CompararInventarios versiones={lista} irARegistrar={() => setPestanaElegida('registrar')}
+          origen={anioBase} setOrigen={setAnioBase} destino={anioDestino} setDestino={setAnioDestino} />
       ) : null}
 
       {/* Pestaña 2: Registrar archivo anual */}
@@ -832,13 +835,19 @@ export function ArchivoInventarioAnual() {
 function CompararInventarios({
   versiones,
   irARegistrar,
+  origen,
+  setOrigen,
+  destino,
+  setDestino,
 }: {
   versiones: Version[]
   irARegistrar: () => void
+  origen: string
+  setOrigen: (valor: string) => void
+  destino: string
+  setDestino: (valor: string) => void
 }) {
   const anios = useMemo(() => [...new Set(versiones.map((v) => v.anio))].sort((a, b) => a - b), [versiones])
-  const [origen, setOrigen] = useState('')
-  const [destino, setDestino] = useState('')
   const a = anios.includes(Number(origen)) ? origen : String(anios[0] ?? '')
   const b = anios.includes(Number(destino)) ? destino : String(anios.at(-1) ?? '')
   const [pedido, setPedido] = useState<[string, string] | null>(null)

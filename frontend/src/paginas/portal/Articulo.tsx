@@ -14,6 +14,7 @@ import { useSesion } from '../../estado/useSesion'
 import { useArticulo } from '../../api/hooks'
 import { ErrorState, Nota, Panel, SkeletonPanel } from '../../componentes/base/Estructura'
 import { fechaLarga } from '../../dominio/formato'
+import { GaleriaImagenesKb } from '../../componentes/dominio/GaleriaImagenesKb'
 import { ReaccionesArticulo } from '../../componentes/dominio/ReaccionesArticulo'
 
 export function Articulo() {
@@ -78,6 +79,12 @@ export function Articulo() {
                 </li>
               ))}
             </ol>
+          ) : null}
+
+          {datos.imagenes?.length ? (
+            <div className="mt-4">
+              <GaleriaImagenesKb imagenes={datos.imagenes} />
+            </div>
           ) : null}
         </Panel>
 

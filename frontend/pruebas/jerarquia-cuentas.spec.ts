@@ -37,13 +37,17 @@ async function loginCuenta(page: Page, clave: 'admin' | 'tecnico') {
 async function alta(page: Page) {
   await page.goto('/panel/usuarios')
   await page.getByRole('button', { name: 'Nuevo usuario', exact: true }).click()
-  return page.getByRole('dialog').getByLabel('Rol', { exact: true })
+  const selector = page.getByRole('dialog', { name: 'Nuevo usuario' }).getByRole('button', { name: 'Usuario', exact: true })
+  await selector.click()
+  const opciones = await selector.getAttribute('aria-controls')
+  expect(opciones).toBeTruthy()
+  return page.locator(`[id="${opciones}"]`)
 }
 
 test('principal: primera cuenta protegida y autoriza administradores', async ({ page }) => {
   await entrar(page, 'administrador')
   const rol = await alta(page)
-  await expect(rol.locator('option[value="administrador"]')).toHaveCount(1)
+  await expect(rol.getByRole('button', { name: 'Administrador', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.goto(`/panel/usuarios/${ids.principal}`)
   await expect(page.getByText('Administrador principal', { exact: true }).first()).toBeVisible()
@@ -55,8 +59,8 @@ test('principal: primera cuenta protegida y autoriza administradores', async ({ 
 test('administrador: conserva permisos y altas de tecnicos, sin intervenir al principal', async ({ page }) => {
   await loginCuenta(page, 'admin')
   const rol = await alta(page)
-  await expect(rol.locator('option[value="administrador"]')).toHaveCount(0)
-  await expect(rol.locator('option[value="tecnico"]')).toHaveCount(1)
+  await expect(rol.getByRole('button', { name: 'Administrador', exact: true })).toHaveCount(0)
+  await expect(rol.getByRole('button', { name: 'Técnico TI', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.goto(`/panel/usuarios/${ids.principal}`)
   await expect(page.getByRole('tab', { name: 'Cuenta y edición' })).toHaveCount(0)
@@ -70,9 +74,9 @@ test('administrador: conserva permisos y altas de tecnicos, sin intervenir al pr
 test('tecnico con todo: solo alta de usuarios y restablecimiento de usuario', async ({ page }) => {
   await loginCuenta(page, 'tecnico')
   const rol = await alta(page)
-  await expect(rol.locator('option[value="administrador"]')).toHaveCount(0)
-  await expect(rol.locator('option[value="tecnico"]')).toHaveCount(0)
-  await expect(rol.locator('option[value="usuario"]')).toHaveCount(1)
+  await expect(rol.getByRole('button', { name: 'Administrador', exact: true })).toHaveCount(0)
+  await expect(rol.getByRole('button', { name: 'Técnico TI', exact: true })).toHaveCount(0)
+  await expect(rol.getByRole('button', { name: 'Usuario', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.goto('/panel/equipo-ti')
   await expect(page.getByRole('link', { name: 'Registrar técnico', exact: true })).toHaveCount(0)

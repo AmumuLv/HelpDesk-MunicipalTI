@@ -57,7 +57,7 @@ async def _calidad(filtros, campo=None):
     # Se proyectan TODOS los datos que usa calcular_completitud. Proyectar solo
     # marca/modelo produciría falsos faltantes en RAM, procesador, IP, etc.
     proyeccion = {c: 1 for c in CAMPOS_BASE}
-    proyeccion.update({c: 1 for c in ('tipo', 'oficina_id', 'oficina_nombre', 'campos_estado', 'opciones_avanzadas')})
+    proyeccion.update({c: 1 for c in ('tipo', 'oficina_id', 'oficina_nombre', 'responsable_nombre', 'campos_estado', 'opciones_avanzadas')})
     total = esperados = faltantes = incompletos = pendientes_total = 0
     por_campo: Counter = Counter()
     oficinas: dict[str, dict[str, Any]] = {}
@@ -71,17 +71,18 @@ async def _calidad(filtros, campo=None):
         por_campo.update(info['campos_faltantes'])
         llave = str(activo['oficina_id']) if activo.get('oficina_id') else 'sin-id:' + str(activo.get('oficina_nombre') or '')
         oficina = oficinas.setdefault(llave, {'id': str(activo['oficina_id']) if activo.get('oficina_id') else None,
-            'oficina': activo.get('oficina_nombre') or 'Sin oficina registrada', 'total': 0, 'incompletos': 0, 'faltantes': 0, 'esperados': 0})
+            'oficina': activo.get('oficina_nombre') or 'Sin oficina registrada', 'total': 0, 'incompletos': 0, 'faltantes': 0, 'esperados': 0, 'afectados': 0})
         oficina['total'] += 1
         oficina['incompletos'] += int(info['faltantes'] > 0)
         oficina['faltantes'] += info['faltantes']
         oficina['esperados'] += info['esperados']
         if info['faltantes'] and (not campo or campo in info['campos_faltantes']):
             pendientes_total += 1
+            oficina['afectados'] += 1
             pendientes.append({'id': str(activo['_id']), 'nombre': _nombre(activo), 'tipo': activo.get('tipo') or 'Sin tipo',
+                'equipo_id': str(activo['_id']), 'responsable': activo.get('responsable_nombre') or 'Responsable no registrado',
                 'oficina': activo.get('oficina_nombre') or 'Sin oficina registrada', 'faltantes': info['faltantes'],
                 'porcentaje': info['porcentaje'], 'campos': ', '.join(ETIQUETAS.get(c, c.replace('_', ' ')) for c in info['campos_faltantes'])})
-            pendientes.sort(key=lambda f: (-f['faltantes'], f['nombre'], f['id']))
             del pendientes[LIMITE:]
     return {'total': total, 'esperados': esperados, 'faltantes': faltantes, 'incompletos': incompletos,
             'por_campo': por_campo, 'oficinas': list(oficinas.values()), 'pendientes': pendientes, 'pendientes_total': pendientes_total}
@@ -107,8 +108,12 @@ async def equipos_datos_pendientes(filtros, argumentos, *, usuario=None):
     info = await _calidad(filtros, campo)
     asunto = ' con ' + ETIQUETAS[campo].lower() + ' pendiente' if campo else ' con datos por completar'
     texto = f"Hay {info['pendientes_total']} equipos{asunto} entre los {info['total']} dispositivos activos revisados."
-    texto += f"\n\nMuestro hasta {LIMITE}, empezando por los que tienen más datos pendientes. No aplica y No disponible no cuentan como pendientes."
-    return {'texto': texto, 'tabla': _tabla([('nombre', 'Equipo'), ('tipo', 'Tipo'), ('oficina', 'Oficina'), ('faltantes', 'Datos pendientes'), ('campos', 'Qué completar')], info['pendientes']),
+    texto += f"\n\nMuestro hasta {LIMITE}, en orden de registro. No aplica y No disponible no cuentan como pendientes."
+    grafico = _tabla([('oficina', 'Oficina'), ('total', 'Dispositivos afectados')],
+        [{'id': f['id'], 'es_oficina': True, 'oficina': f['oficina'], 'total': f['afectados']}
+         for f in sorted(info['oficinas'], key=lambda f: (-f['afectados'], f['oficina'])) if f['afectados']][:LIMITE])
+    tabla = _tabla([('nombre', 'Equipo'), ('tipo', 'Tipo'), ('oficina', 'Oficina'), ('responsable', 'Responsable'), ('faltantes', 'Datos pendientes'), ('campos', 'Qué completar')], info['pendientes'])
+    return {'texto': texto, 'tabla': {**tabla, 'grafico': grafico}, 'total': info['pendientes_total'],
             'enlaces': _enlaces(info['pendientes']), 'periodo_label': 'Inventario actual'}
 
 

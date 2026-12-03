@@ -76,7 +76,9 @@ test('Aplicar técnico envía su ID a la API real y respeta el permiso de reasig
       } })
     })
     await page.goto(`/panel/tickets/${ticketId}`, { waitUntil: 'domcontentloaded' })
-    const panel = page.getByRole('region', { name: 'Sugerencias IA', exact: true })
+    const abrirSugerencias = () => page.getByRole('button', { name: /^Otras ayudas de IA/ }).click()
+    await abrirSugerencias()
+    const panel = page.getByRole('region', { name: 'Copiloto de análisis IA', exact: true })
     await expect(panel.getByText(cuentas.destino.nombre, { exact: true })).toBeVisible()
     await expect(panel.getByRole('button', { name: 'Aplicar', exact: true })).toHaveCount(0)
     const prohibida = await context.request.post(rutaIA, { headers: actorHeaders, data: {
@@ -87,6 +89,7 @@ test('Aplicar técnico envía su ID a la API real y respeta el permiso de reasig
     await permiso(true)
     puedeAplicar = true
     await page.reload({ waitUntil: 'domcontentloaded' })
+    await abrirSugerencias()
     await expect(panel.getByRole('button', { name: 'Aplicar', exact: true })).toBeVisible()
     await expect(panel.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0)
     const aplicada = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith(rutaIA))

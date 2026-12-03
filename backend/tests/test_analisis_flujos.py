@@ -90,7 +90,7 @@ async def test_asistente_sin_proveedor_conserva_conversacion_fuentes_y_periodo(d
     assert estado.status_code == 200
     assert estado.json()['disponible'] is False
     respuesta = await api.post('/api/ia/asistente', headers=mundo['admin'], json={
-        'pregunta': analitica_chat.PREGUNTAS_SUGERIDAS[0], 'filtros': {'periodo': '365d'},
+        'pregunta': '¿Qué oficina tiene más incidencias en el periodo seleccionado?', 'filtros': {'periodo': '365d'},
     })
     assert respuesta.status_code == 200, respuesta.text
     datos = respuesta.json()

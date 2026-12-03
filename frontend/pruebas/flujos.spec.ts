@@ -9,15 +9,7 @@
  */
 
 import { expect, test } from '@playwright/test'
-
-async function entrar(page: import('@playwright/test').Page, correo: string) {
-  await page.goto('/acceder')
-  await page.getByLabel('Correo institucional').fill(correo)
-  await page.getByLabel('Contraseña', { exact: true }).fill('Demo12345')
-  await page.getByRole('button', { name: 'Entrar' }).click()
-  await page.waitForURL((url) => !url.pathname.includes('/acceder'))
-  await page.waitForTimeout(1200)
-}
+import { entrar } from './utilidades'
 
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => console.log('Error de interfaz:', error.message))
@@ -29,7 +21,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('el usuario reporta un problema para un compañero', async ({ page }) => {
-  await entrar(page, 'usuario1@demo.local')
+  await entrar(page, 'usuario')
 
   await page.goto('/reportar')
   await page.waitForURL('**/reportar')
@@ -62,7 +54,7 @@ test('el usuario reporta un problema para un compañero', async ({ page }) => {
 })
 
 test('el tecnico registra un ticket manual', async ({ page }) => {
-  await entrar(page, 'jorge.castillo@municipalidad.gob.pe')
+  await entrar(page, 'tecnico')
 
   await page.goto('/panel/tickets/nuevo')
   await page.waitForTimeout(1500)

@@ -19,11 +19,12 @@ import { defineConfig, devices } from '@playwright/test'
  * Las pruebas hablan con la API real por el proxy de Vite
  * (`PRUEBA_API_URL`, `127.0.0.1:8100` por defecto, instalación de pruebas separada).
  */
-const PUERTO = 4321
+const PUERTO = Number(process.env.PRUEBA_PUERTO ?? 4321)
 const BASE = `http://127.0.0.1:${PUERTO}`
 const compilado = process.env.PRUEBA_FRONTEND_COMPILADO
 const servidor = compilado ? 'preview' : 'dev'
-const carpetaCompilada = compilado === 'linux' ? ' --outDir node_modules/.cache/helpdesk-sesiones-dist' : ''
+const salida = process.env.PRUEBA_FRONTEND_DIRECTORIO ?? (compilado === 'linux' ? 'node_modules/.cache/helpdesk-sesiones-dist' : '')
+const carpetaCompilada = salida ? ` --outDir "${salida}"` : ''
 
 export default defineConfig({
   testDir: './pruebas',

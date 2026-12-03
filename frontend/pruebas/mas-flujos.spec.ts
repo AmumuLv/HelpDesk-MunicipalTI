@@ -74,13 +74,13 @@ test('notificaciones filtra, pagina y marca un aviso sin abrirlo', async ({ page
   await page.getByRole('button', { name: 'Marcar como leída: Aviso de prueba 1', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Marcar como leída: Aviso de prueba 1', exact: true })).toHaveCount(0)
   expect(page.url()).toBe(direccion)
-  await page.getByRole('button', { name: 'Sin leer', exact: true }).click()
+  await page.getByRole('button', { name: /^Sin leer\b/ }).click()
   await expect(page.getByText('Aviso de prueba 1', { exact: true })).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
-test('Biblioteca muestra cuatro artículos por página y un lector organizado', async ({ page }) => {
+test('Biblioteca muestra seis artículos por página y un lector organizado', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await entrar(page, 'administrador')
   let articuloBase: Record<string, unknown> | undefined
@@ -92,16 +92,16 @@ test('Biblioteca muestra cuatro artículos por página y un lector organizado', 
     expect(base).toBeTruthy()
     const items = Array.from({ length: 8 }, (_, indice) => ({ ...base, id: String(indice).padStart(24, '0'), titulo: `Tutorial de monitor ${indice + 1}`, resumen: 'Comprueba los cables y selecciona la entrada de video correcta.', categoria: 'Tutoriales' }))
     const parametros = new URL(ruta.request().url()).searchParams
-    expect(parametros.get('por_pagina')).toBe('4')
+    expect(parametros.get('por_pagina')).toBe('6')
     const pagina = Number(parametros.get('pagina') ?? 1)
-    await ruta.fulfill({ response: respuesta, json: { ...datos, items: items.slice((pagina - 1) * 4, pagina * 4), pagina, por_pagina: 4, total: 8, total_paginas: 2 } })
+    await ruta.fulfill({ response: respuesta, json: { ...datos, items: items.slice((pagina - 1) * 6, pagina * 6), pagina, por_pagina: 6, total: 8, total_paginas: 2 } })
   })
   await page.goto('/panel/conocimiento')
   const tarjetas = page.getByRole('list', { name: 'Artículos de la biblioteca' }).getByRole('listitem')
-  await expect(tarjetas).toHaveCount(4)
+  await expect(tarjetas).toHaveCount(6)
   await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
-  await expect(tarjetas.first()).toContainText('Tutorial de monitor 5')
-  await expect(tarjetas).toHaveCount(4)
+  await expect(tarjetas.first()).toContainText('Tutorial de monitor 7')
+  await expect(tarjetas).toHaveCount(2)
   await page.getByRole('button', { name: 'Anterior', exact: true }).click()
   await expect(tarjetas.first()).toContainText('Tutorial de monitor 1')
   for (const tarjeta of await tarjetas.all()) {

@@ -31,15 +31,16 @@ for (const clave of ['sin_permiso', 'con_permiso']) {
     await page.goto('/acceder/ti')
     await page.getByLabel('Correo institucional').fill(cuentas[clave].correo)
     await page.getByLabel('Contraseña', { exact: true }).fill('Demo12345')
-    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+    await page.getByRole('button', { name: 'Ingresar al panel TI', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Resumen', exact: true })).toBeVisible()
     await page.goto(`/panel/usuarios/${cuentas[clave].id}`)
     await page.getByRole('button', { name: 'Editar datos', exact: true }).click()
-    await expect(page.getByLabel('Zona', { exact: true })).toBeDisabled()
-    await expect(page.getByLabel('Oficina', { exact: true })).toBeDisabled()
+    const selector = (nombre: string) => page.getByRole('group', { name: nombre, exact: true }).getByRole('button')
+    await expect(selector('Zona')).toBeDisabled()
+    await expect(selector('Oficina')).toBeDisabled()
     await page.getByLabel('Anexo', { exact: true }).fill('456')
     const guardado = page.waitForResponse(r => r.request().method() === 'PATCH' && r.url().endsWith(`/usuarios/${cuentas[clave].id}`))
-    await page.getByRole('button', { name: 'Guardar datos', exact: true }).click()
+    await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click()
     const respuesta = await guardado
     expect(respuesta.status()).toBe(200)
     expect(respuesta.request().postDataJSON()).not.toHaveProperty('oficina_id')
@@ -51,8 +52,8 @@ for (const clave of ['sin_permiso', 'con_permiso']) {
     if (clave === 'con_permiso') {
       await page.goto(`/panel/usuarios/${cuentas.usuario.id}`)
       await page.getByRole('button', { name: 'Editar datos', exact: true }).click()
-      await expect(page.getByLabel('Zona', { exact: true })).toBeEnabled()
-      await expect(page.getByLabel('Oficina', { exact: true })).toBeEnabled()
+      await expect(selector('Zona')).toBeEnabled()
+      await expect(selector('Oficina')).toBeEnabled()
     }
   })
 }

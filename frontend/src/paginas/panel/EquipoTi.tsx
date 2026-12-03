@@ -21,10 +21,15 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
+  Gauge,
+  Info,
   Layers,
   Mail,
+  Minus,
   Plus,
+  Save,
   Shield,
+  SlidersHorizontal,
   Star,
   Ticket,
   Trash2,
@@ -64,7 +69,7 @@ import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
 import { cn } from '../../lib/cn'
 
-type PestanaEquipo = 'disponibilidad' | 'horarios' | 'ausencias' | 'calendario'
+type PestanaEquipo = 'disponibilidad' | 'horarios' | 'ausencias' | 'calendario' | 'capacidad'
 type FiltroEquipo = 'todos' | 'disponibles' | 'pendientes' | 'ausentes'
 type OrdenEquipo = 'carga' | 'nombre'
 
@@ -101,7 +106,10 @@ export function EquipoTi() {
 
   const tabSolicitado = parametros.get('tab') || 'disponibilidad'
   const pestana: PestanaEquipo =
-    tabSolicitado === 'horarios' || tabSolicitado === 'ausencias' || tabSolicitado === 'calendario'
+    tabSolicitado === 'horarios' ||
+    tabSolicitado === 'ausencias' ||
+    tabSolicitado === 'calendario' ||
+    tabSolicitado === 'capacidad'
       ? tabSolicitado
       : 'disponibilidad'
 
@@ -185,6 +193,75 @@ export function EquipoTi() {
   }
 
   const personas = useMemo(() => panel.data?.items ?? [], [panel.data?.items])
+  const puedeEditarCapacidad = sesion.esAdmin || puedeEditarTodos
+  const [capacidadesEdit, setCapacidadesEdit] = useState<Record<string, string>>({})
+  const [capacidadMasiva, setCapacidadMasiva] = useState('8')
+  const [guardandoCapacidades, setGuardandoCapacidades] = useState(false)
+
+  useEffect(() => {
+    if (!personas.length) return
+    setCapacidadesEdit((prev) => {
+      const siguiente: Record<string, string> = {}
+      for (const p of personas) {
+        siguiente[p.tecnico_id] = prev[p.tecnico_id] ?? String(p.capacidad_diaria || 8)
+      }
+      return siguiente
+    })
+  }, [personas])
+
+  const cambiosCapacidad = useMemo(() => {
+    const lista: { id: string; valor: number }[] = []
+    let hayInvalidos = false
+    for (const p of personas) {
+      const raw = capacidadesEdit[p.tecnico_id]
+      if (raw === undefined) continue
+      const num = Number(raw)
+      if (!Number.isInteger(num) || num < 1 || num > 40) {
+        hayInvalidos = true
+        continue
+      }
+      if (num !== (p.capacidad_diaria || 8)) {
+        lista.push({ id: p.tecnico_id, valor: num })
+      }
+    }
+    return { lista, hayInvalidos }
+  }, [personas, capacidadesEdit])
+
+  const aplicarATodos = () => {
+    const num = Number(capacidadMasiva)
+    if (!Number.isInteger(num) || num < 1 || num > 40) {
+      avisos.aviso('Ingresa un número entero entre 1 y 40.')
+      return
+    }
+    const siguiente: Record<string, string> = {}
+    for (const p of personas) siguiente[p.tecnico_id] = String(num)
+    setCapacidadesEdit(siguiente)
+  }
+
+  const guardarCapacidades = async () => {
+    if (!puedeEditarCapacidad || guardandoCapacidades || cambiosCapacidad.hayInvalidos || !cambiosCapacidad.lista.length) return
+    setGuardandoCapacidades(true)
+    try {
+      await Promise.all(
+        cambiosCapacidad.lista.map((item) =>
+          api.editar(`/equipo-ti/${item.id}/perfil`, { capacidad_diaria: item.valor }),
+        ),
+      )
+      await Promise.all([
+        refrescar(),
+        invalidar.invalidateQueries({ queryKey: ['analitica', 'resumen'] }),
+      ])
+      avisos.exito(
+        cambiosCapacidad.lista.length === 1
+          ? 'Capacidad diaria actualizada'
+          : `Capacidad diaria actualizada para ${cambiosCapacidad.lista.length} integrantes`,
+      )
+    } catch (fallo) {
+      avisos.desdeError(fallo)
+    } finally {
+      setGuardandoCapacidades(false)
+    }
+  }
   const filtroParam = parametros.get('filtro')
   const filtroEquipo: FiltroEquipo =
     filtroParam === 'disponibles' || filtroParam === 'ausentes' || filtroParam === 'pendientes'
@@ -333,6 +410,7 @@ export function EquipoTi() {
     { valor: 'horarios', etiqueta: 'Horarios', icono: Clock },
     { valor: 'ausencias', etiqueta: 'Ausencias', icono: CalendarOff, contador: ausenciasVigentes.length },
     { valor: 'calendario', etiqueta: 'Calendario semanal', icono: CalendarDays },
+    { valor: 'capacidad', etiqueta: 'Capacidad', icono: Gauge },
   ]
 
   return (
@@ -500,6 +578,7 @@ export function EquipoTi() {
                     <button
                       key={op.valor}
                       type="button"
+                      aria-pressed={activo}
                       onClick={() => filtrarEquipo(op.valor)}
                       className={cn(
                         'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
@@ -1106,6 +1185,347 @@ export function EquipoTi() {
           descripcion="Planificación diaria de horas disponibles, ausencias y vencimientos próximos."
         >
           <CalendarioEquipoTi />
+        </Panel>
+      ) : null}
+
+      {/* ══ PESTAÑA CAPACIDAD ════════════════════════════════════ */}
+      {pestana === 'capacidad' ? (
+        <Panel
+          titulo={
+            <span className="flex items-center gap-2">
+              <Gauge size={18} className="text-primary-strong" aria-hidden="true" />
+              <span>Capacidad de tickets por integrante</span>
+            </span>
+          }
+          descripcion="Referencia de tickets activos en simultáneo (1 a 40) para medir carga y sugerir asignaciones."
+          acciones={
+            puedeEditarCapacidad ? (
+              <div className="flex items-center gap-2">
+                {cambiosCapacidad.lista.length > 0 ? (
+                  <Button
+                    variante="secundario"
+                    disabled={guardandoCapacidades}
+                    onClick={() => {
+                      const restaurado: Record<string, string> = {}
+                      for (const p of personas) restaurado[p.tecnico_id] = String(p.capacidad_diaria || 8)
+                      setCapacidadesEdit(restaurado)
+                    }}
+                  >
+                    Descartar
+                  </Button>
+                ) : null}
+                <Button
+                  variante="primario"
+                  icono={<Save size={15} aria-hidden="true" />}
+                  cargando={guardandoCapacidades}
+                  disabled={cambiosCapacidad.hayInvalidos || !cambiosCapacidad.lista.length}
+                  onClick={() => void guardarCapacidades()}
+                >
+                  {cambiosCapacidad.lista.length > 0
+                    ? `Guardar cambios (${cambiosCapacidad.lista.length})`
+                    : 'Guardar cambios'}
+                </Button>
+              </div>
+            ) : undefined
+          }
+        >
+          {(() => {
+            const capacidadTotal = personas.reduce((acc, p) => {
+              const v = Number(capacidadesEdit[p.tecnico_id] ?? p.capacidad_diaria ?? 8)
+              return acc + (Number.isInteger(v) && v >= 1 && v <= 40 ? v : p.capacidad_diaria || 8)
+            }, 0)
+            const activosTotal = personas.reduce((acc, p) => acc + p.carga_asignados, 0)
+            const pctGlobal = capacidadTotal > 0 ? Math.round((activosTotal / capacidadTotal) * 100) : 0
+            const promedioCap = personas.length ? Math.round((capacidadTotal / personas.length) * 10) / 10 : 0
+
+            return (
+              <div className="flex flex-col gap-5">
+                {/* Resumen global de capacidad */}
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-2/40 px-4 py-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-300" aria-hidden="true">
+                      <Gauge size={18} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Capacidad del equipo</p>
+                      <p className="mt-0.5 text-lg font-extrabold tabular-nums text-foreground">
+                        {numero(capacidadTotal)} <span className="text-xs font-semibold text-muted-foreground">tickets</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-2/40 px-4 py-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" aria-hidden="true">
+                      <Activity size={18} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Carga actual</p>
+                        <span className="text-xs font-bold tabular-nums text-emerald-600 dark:text-emerald-300">{pctGlobal}%</span>
+                      </div>
+                      <p className="mt-0.5 text-sm font-bold tabular-nums text-foreground">
+                        {numero(activosTotal)} / {numero(capacidadTotal)} activos
+                      </p>
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface">
+                        <div
+                          className={cn(
+                            'h-full rounded-full transition-all duration-300',
+                            pctGlobal >= 100 ? 'bg-danger-strong' : pctGlobal >= 70 ? 'bg-warning-strong' : 'bg-emerald-500',
+                          )}
+                          style={{ width: `${Math.min(100, pctGlobal)}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-2/40 px-4 py-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300" aria-hidden="true">
+                      <Users size={18} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Promedio por técnico</p>
+                      <p className="mt-0.5 text-lg font-extrabold tabular-nums text-foreground">
+                        {promedioCap.toLocaleString('es-PE')} <span className="text-xs font-semibold text-muted-foreground">tickets</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Barra de ajuste masivo con accesos rápidos */}
+                {puedeEditarCapacidad && personas.length > 1 ? (
+                  <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary-strong" aria-hidden="true">
+                        <SlidersHorizontal size={16} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-foreground">Ajuste rápido para todo el equipo</p>
+                        <p className="text-xs text-muted-foreground">
+                          Elige un valor base común o personaliza cada tarjeta abajo.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-1 rounded-lg border border-border bg-surface p-1">
+                        {[6, 8, 10, 12].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            disabled={guardandoCapacidades}
+                            onClick={() => {
+                              setCapacidadMasiva(String(preset))
+                              const siguiente: Record<string, string> = {}
+                              for (const p of personas) siguiente[p.tecnico_id] = String(preset)
+                              setCapacidadesEdit(siguiente)
+                            }}
+                            className={cn(
+                              'rounded-md px-2.5 py-1 text-xs font-bold tabular-nums transition-colors',
+                              capacidadMasiva === String(preset)
+                                ? 'bg-primary text-primary-foreground shadow-2xs'
+                                : 'text-muted-foreground hover:bg-surface-2 hover:text-foreground',
+                            )}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        aria-label="Capacidad base para todos"
+                        type="number"
+                        min={1}
+                        max={40}
+                        step={1}
+                        inputMode="numeric"
+                        disabled={guardandoCapacidades}
+                        value={capacidadMasiva}
+                        onChange={(e) => setCapacidadMasiva(e.target.value)}
+                        className="h-9 w-16 rounded-[var(--radius-control)] border border-input bg-surface px-2 text-center text-sm font-bold tabular-nums text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      />
+                      <Button variante="secundario" disabled={guardandoCapacidades} onClick={aplicarATodos}>
+                        Aplicar a todos
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Grilla de tarjetas por integrante */}
+                {!personas.length ? (
+                  <EmptyState
+                    titulo="No hay integrantes TI activos"
+                    descripcion="Cuando registres técnicos o administradores TI aparecerán aquí."
+                  />
+                ) : (
+                  <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+                    {personas.map((t) => {
+                      const base = t.capacidad_diaria || 8
+                      const valorTexto = capacidadesEdit[t.tecnico_id] ?? String(base)
+                      const valorNum = Number(valorTexto)
+                      const valido = Number.isInteger(valorNum) && valorNum >= 1 && valorNum <= 40
+                      const modificado = valido && valorNum !== base
+                      const capVista = valido ? valorNum : base
+                      const pct = capVista > 0 ? Math.round((t.carga_asignados / capVista) * 100) : 0
+                      const barraTono =
+                        pct >= 100 ? 'bg-danger-strong' : pct >= 70 ? 'bg-warning-strong' : 'bg-emerald-500'
+                      const badgeTono =
+                        pct >= 100
+                          ? 'bg-danger-soft text-danger-strong'
+                          : pct >= 70
+                            ? 'bg-warning-soft text-warning-strong'
+                            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+
+                      return (
+                        <article
+                          key={t.tecnico_id}
+                          className={cn(
+                            'flex flex-col overflow-hidden rounded-2xl border bg-surface transition-all',
+                            modificado
+                              ? 'border-primary/60 ring-2 ring-primary/15'
+                              : 'border-border hover:border-primary/35',
+                          )}
+                        >
+                          {/* Acento superior por nivel de carga */}
+                          <div className={cn('h-1 w-full', barraTono)} />
+
+                          <div className="flex flex-1 flex-col gap-4 p-4">
+                            {/* Cabecera del integrante */}
+                            <div className="flex items-start justify-between gap-2.5">
+                              <div className="flex min-w-0 items-center gap-3">
+                                <AvatarTecnico
+                                  id={t.tecnico_id}
+                                  nombre={t.tecnico_nombre}
+                                  tieneFoto={t.tiene_foto}
+                                  tamano="md"
+                                />
+                                <div className="min-w-0">
+                                  <Link
+                                    to={`/panel/usuarios/${t.tecnico_id}`}
+                                    className="block truncate text-sm font-bold text-foreground hover:text-primary-strong hover:underline"
+                                  >
+                                    {t.tecnico_nombre}
+                                  </Link>
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                    <span className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-1.5 py-0.5 text-[10.5px] font-semibold text-muted-foreground">
+                                      {t.rol === 'administrador' ? <Shield size={10} /> : <Wrench size={10} />}
+                                      {t.rol === 'administrador' ? 'Admin' : 'Técnico'}
+                                    </span>
+                                    <DisponibilidadBadge estado={t.estado} etiqueta={t.etiqueta} />
+                                  </div>
+                                </div>
+                              </div>
+                              {modificado ? (
+                                <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[10.5px] font-bold text-primary-strong">
+                                  Editado
+                                </span>
+                              ) : null}
+                            </div>
+
+                            {/* Medidor de carga */}
+                            <div className="space-y-1.5">
+                              <div className="flex items-baseline justify-between gap-2">
+                                <span className="text-xs font-medium text-muted-foreground">
+                                  <strong className="text-base font-extrabold tabular-nums text-foreground">
+                                    {numero(t.carga_asignados)}
+                                  </strong>{' '}
+                                  / {numero(capVista)} activos
+                                  {t.carga_espera > 0 ? ` · ${numero(t.carga_espera)} en espera` : ''}
+                                </span>
+                                <span className={cn('rounded-full px-2 py-0.5 text-xs font-bold tabular-nums', badgeTono)}>
+                                  {pct}%
+                                </span>
+                              </div>
+                              <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
+                                <div
+                                  className={cn('h-full rounded-full transition-all duration-300', barraTono)}
+                                  style={{ width: `${Math.min(100, pct)}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Pie con control de capacidad */}
+                          <div className="flex items-center justify-between gap-3 border-t border-border/80 bg-surface-2/40 px-4 py-3">
+                            <div>
+                              <p className="text-xs font-semibold text-foreground">Capacidad</p>
+                              <p className="text-[11px] text-muted-foreground">Tickets simultáneos</p>
+                            </div>
+
+                            {puedeEditarCapacidad ? (
+                              <div className="flex flex-col items-end gap-1">
+                                <div className="flex items-center rounded-xl border border-input bg-surface p-0.5 shadow-2xs">
+                                  <button
+                                    type="button"
+                                    aria-label={`Disminuir capacidad de ${t.tecnico_nombre}`}
+                                    disabled={guardandoCapacidades || !valido || valorNum <= 1}
+                                    onClick={() =>
+                                      setCapacidadesEdit((prev) => ({
+                                        ...prev,
+                                        [t.tecnico_id]: String(Math.max(1, (valido ? valorNum : base) - 1)),
+                                      }))
+                                    }
+                                    className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-40"
+                                  >
+                                    <Minus size={14} />
+                                  </button>
+                                  <input
+                                    aria-label={`Capacidad diaria de ${t.tecnico_nombre}`}
+                                    type="number"
+                                    min={1}
+                                    max={40}
+                                    step={1}
+                                    inputMode="numeric"
+                                    disabled={guardandoCapacidades}
+                                    value={valorTexto}
+                                    onChange={(e) =>
+                                      setCapacidadesEdit((prev) => ({
+                                        ...prev,
+                                        [t.tecnico_id]: e.target.value,
+                                      }))
+                                    }
+                                    className="h-8 w-12 bg-transparent text-center text-sm font-extrabold tabular-nums text-foreground focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                  />
+                                  <button
+                                    type="button"
+                                    aria-label={`Aumentar capacidad de ${t.tecnico_nombre}`}
+                                    disabled={guardandoCapacidades || !valido || valorNum >= 40}
+                                    onClick={() =>
+                                      setCapacidadesEdit((prev) => ({
+                                        ...prev,
+                                        [t.tecnico_id]: String(Math.min(40, (valido ? valorNum : base) + 1)),
+                                      }))
+                                    }
+                                    className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-40"
+                                  >
+                                    <Plus size={14} />
+                                  </button>
+                                </div>
+                                {!valido ? (
+                                  <span className="text-[11px] font-medium text-danger-strong">Entre 1 y 40</span>
+                                ) : null}
+                              </div>
+                            ) : (
+                              <span className="rounded-lg bg-surface px-3 py-1.5 text-sm font-extrabold tabular-nums text-foreground">
+                                {numero(base)}
+                              </span>
+                            )}
+                          </div>
+                        </article>
+                      )
+                    })}
+                  </div>
+                )}
+
+                {/* Nota explicativa clara */}
+                <div className="flex items-start gap-2.5 rounded-xl border border-border/80 bg-surface-2/35 px-3.5 py-2.5 text-xs text-muted-foreground">
+                  <Info size={15} className="mt-0.5 shrink-0 text-primary-strong" aria-hidden="true" />
+                  <p>
+                    Se contabilizan los tickets asignados en estado <strong className="text-foreground">Nuevo</strong>,{' '}
+                    <strong className="text-foreground">En progreso</strong> o <strong className="text-foreground">En espera</strong>.
+                    Se descuentan automáticamente al <strong className="text-foreground">cerrarlos</strong> o reasignarlos; esta referencia no bloquea asignaciones manuales.
+                  </p>
+                </div>
+              </div>
+            )
+          })()}
         </Panel>
       ) : null}
 

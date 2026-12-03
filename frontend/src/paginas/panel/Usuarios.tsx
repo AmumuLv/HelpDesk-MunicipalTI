@@ -64,6 +64,7 @@ import { ConfirmDialog, DialogModal, PopoverSimple } from '../../componentes/bas
 import { Avatar, EmptyState, ErrorState, Nota, PageHeader } from '../../componentes/base/Estructura'
 import { ControlFoto } from '../../componentes/dominio/ControlFoto'
 import { CuerpoPerfilUsuario } from '../../componentes/dominio/CuerpoPerfilUsuario'
+import { EditorEspecialidades } from '../../componentes/dominio/EditorEspecialidades'
 import { ImpactoBajaCuenta } from '../../componentes/dominio/EstadoCuentaUsuario'
 import { SelectorOficinaRico, SelectorZonaRico } from '../../componentes/dominio/FiltrosRicos'
 import { ROLES, etiquetaRol, numero } from '../../dominio/formato'
@@ -287,6 +288,7 @@ export function Usuarios() {
   const [confirmacionPassword, setConfirmacionPassword] = useState('')
   const [rolNuevo, setRolNuevo] = useState(rolInicial)
   const [oficinaNueva, setOficinaNueva] = useState('')
+  const [especialidadesNuevas, setEspecialidadesNuevas] = useState<string[]>([])
   const [guardando, setGuardando] = useState(false)
   const [errores, setErrores] = useState<Record<string, string>>({})
   /* El motivo del rechazo del servidor, para escribirlo **dentro** del diálogo y no
@@ -398,7 +400,7 @@ export function Usuarios() {
     setErrorGeneral(null)
     setGuardando(true)
     try {
-      await api.crear('/usuarios', {
+      const creado = await api.crear<{ id?: string }>('/usuarios', {
         nombre: nombre.trim(),
         email: email.trim(),
         telefono: telefono.trim() || undefined,
@@ -409,6 +411,13 @@ export function Usuarios() {
         ...(zonaNueva ? { zona_id: zonaNueva } : {}),
         ...(oficinaNueva ? { oficina_id: oficinaNueva } : {}),
       })
+      if ((rolNuevo === 'tecnico' || rolNuevo === 'administrador') && especialidadesNuevas.length > 0 && creado?.id) {
+        try {
+          await api.editar(`/equipo-ti/${creado.id}/perfil`, { especialidades: especialidadesNuevas })
+        } catch {
+          avisos.aviso('Usuario creado, pero no se pudieron guardar las especialidades. Puedes editarlas en su perfil.')
+        }
+      }
       avisos.exito('Usuario creado', email.trim())
       await invalidar.invalidateQueries({ queryKey: ['instalacion'] })
       await invalidar.invalidateQueries({ queryKey: ['equipo-ti'] })
@@ -423,6 +432,7 @@ export function Usuarios() {
       setConfirmacionPassword('')
       setRolNuevo(rolInicial)
       setOficinaNueva('')
+      setEspecialidadesNuevas([])
       setErrores({})
       await usuarios.refetch()
     } catch (fallo) {
@@ -913,6 +923,24 @@ export function Usuarios() {
             />
           </div>
           </section>
+          {rolNuevo === 'tecnico' || rolNuevo === 'administrador' ? (
+            <section className="rounded-xl border border-border bg-surface-2/30 p-4">
+              <div className="mb-3">
+                <h3 className="flex items-center gap-2 font-semibold">
+                  <Wrench size={17} className="text-primary" aria-hidden="true" />
+                  Especialidades técnicas (opcional)
+                </h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Se muestran en su perfil TI y ayudan a sugerir al técnico adecuado en cada ticket.
+                </p>
+              </div>
+              <EditorEspecialidades
+                valor={especialidadesNuevas}
+                alCambiar={setEspecialidadesNuevas}
+                disabled={guardando}
+              />
+            </section>
+          ) : null}
           </fieldset>
         </form>
       </DialogModal>

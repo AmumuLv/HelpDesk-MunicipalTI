@@ -181,6 +181,7 @@ export function HorarioTecnico({ id, nombre, puedeEditar }: { id: string; nombre
                       <div key={n} className="flex min-w-0 items-end gap-2 rounded-lg border border-border bg-surface-2/40 p-2">
                         <Input
                           etiqueta={`Entrada ${n + 1}`}
+                          aria-label={`Entrada ${dia} ${n + 1}`}
                           type="time"
                           requerido
                           value={tramo.entrada}
@@ -192,6 +193,7 @@ export function HorarioTecnico({ id, nombre, puedeEditar }: { id: string; nombre
                         />
                         <Input
                           etiqueta={`Salida ${n + 1}`}
+                          aria-label={`Salida ${dia} ${n + 1}`}
                           type="time"
                           requerido
                           value={tramo.salida}

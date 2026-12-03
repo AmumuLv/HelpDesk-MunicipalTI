@@ -28,11 +28,46 @@ CATALOGOS_EDITABLES = (
 )
 
 
+_ESTADOS_ACTIVO_CANONICOS: dict[str, str] = {
+    "operativo": "Operativo",
+    "operativa": "Operativo",
+    "inoperativo": "Inoperativo",
+    "inoperativa": "Inoperativo",
+    "en reparacion": "En reparación",
+    "dado de baja": "Dado de baja",
+    "baja": "Dado de baja",
+    "en almacen": "En almacén",
+    "prestado": "Prestado",
+    "prestada": "Prestado",
+    "no localizado": "No localizado",
+    "no localizada": "No localizado",
+}
+
+
+def _normalizar_estado_activo(valor: str) -> str:
+    limpio = normalizar_texto(valor)
+    if not limpio:
+        return ""
+    k = clave(limpio).lower()
+    return _ESTADOS_ACTIVO_CANONICOS.get(k, limpio)
+
+
 async def listar(clave_cat: str) -> list[str]:
     doc = await get_db()["catalogos"].find_one({"clave": clave_cat})
     if doc is None:
         raise NoEncontrado(f"El catalogo '{clave_cat}' no existe.")
-    return [v["valor"] if isinstance(v, dict) else str(v) for v in doc.get("valores", [])]
+    valores = [v["valor"] if isinstance(v, dict) else str(v) for v in doc.get("valores", [])]
+    if clave_cat != "estados_activo":
+        return valores
+    vistos: set[str] = set()
+    salida: list[str] = []
+    for v in valores:
+        canon = _normalizar_estado_activo(v)
+        k = clave(canon)
+        if canon and k not in vistos:
+            vistos.add(k)
+            salida.append(canon)
+    return salida
 
 
 async def listar_detallado(clave_cat: str) -> list[dict[str, Any]]:
@@ -41,18 +76,30 @@ async def listar_detallado(clave_cat: str) -> list[dict[str, Any]]:
         raise NoEncontrado(f"El catalogo '{clave_cat}' no existe.")
     salida: list[dict[str, Any]] = []
     for posicion, valor in enumerate(doc.get("valores", [])):
-        if isinstance(valor, dict):
-            salida.append(
-                {
-                    "valor": valor.get("valor"),
-                    "etiqueta": valor.get("etiqueta") or valor.get("valor"),
-                    "activo": valor.get("activo", True),
-                    "orden": valor.get("orden", posicion),
-                }
-            )
-        else:
-            salida.append({"valor": str(valor), "etiqueta": str(valor), "activo": True, "orden": posicion})
-    return sorted(salida, key=lambda item: (not item["activo"], item["orden"], str(item["valor"])))
+        item = (
+            {
+                "valor": valor.get("valor"),
+                "etiqueta": valor.get("etiqueta") or valor.get("valor"),
+                "activo": valor.get("activo", True),
+                "orden": valor.get("orden", posicion),
+            }
+            if isinstance(valor, dict)
+            else {"valor": str(valor), "etiqueta": str(valor), "activo": True, "orden": posicion}
+        )
+        if clave_cat == "estados_activo":
+            canon = _normalizar_estado_activo(str(item["valor"] or ""))
+            if not canon:
+                continue
+            item["valor"] = canon
+            item["etiqueta"] = canon
+        salida.append(item)
+    salida.sort(key=lambda item: (not item["activo"], item["orden"], str(item["valor"])))
+    if clave_cat == "estados_activo":
+        por_estado = {}
+        for item in salida:
+            por_estado.setdefault(clave(item["valor"]), item)
+        return list(por_estado.values())
+    return salida
 
 
 async def todos() -> dict[str, list[dict[str, Any]]]:
@@ -71,6 +118,8 @@ async def actualizar_catalogo(
     vistos: set[str] = set()
     for orden, item in enumerate(valores):
         valor = normalizar_texto(item.get("valor"))
+        if clave_cat == "estados_activo":
+            valor = _normalizar_estado_activo(valor)
         if not valor:
             continue
         k = clave(valor)

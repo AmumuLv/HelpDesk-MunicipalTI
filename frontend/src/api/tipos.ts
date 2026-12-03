@@ -132,6 +132,7 @@ export type SugerenciaTicket = {
   nombre: string
   detalle: string
   ti?: boolean
+  tiene_foto?: boolean
 }
 export type TicketResumen = Respuestas.RespuestaTickets['items'][number] & {
   equipo_diagnosticado?: { id: string; nombre?: string | null; codigo?: string | null }
@@ -212,6 +213,15 @@ export type FiltrosActivos = Omit<Respuestas.ConsultaActivos, 'orden'> & {
   conjunto_id?: string
   activo_id?: string
   alcance_conjunto?: 'agrupados' | 'independientes'
+  calidad_datos?: 'completos' | 'incompletos'
+  tiene_responsable?: 'con' | 'sin'
+  tiene_patrimonial?: 'con' | 'sin'
+  tiene_mac?: 'con' | 'sin'
+  tiene_ip?: 'con' | 'sin'
+  tiene_marca_modelo?: 'con' | 'sin'
+  tiene_nombre_equipo?: 'con' | 'sin'
+  tiene_tickets?: 'con' | 'sin'
+  solo_con_tickets_abiertos?: boolean | string
   orden?: 'ubicacion' | 'nombre_equipo' | 'tipo' | 'marca' | 'estado' | 'actualizado_en' | 'creado_en'
 }
 export type EstadoPrediccion = 'datos_insuficientes' | 'no_validado' | 'validado'

@@ -165,7 +165,8 @@ async def test_usa_modelo_real_del_prompt_once_y_suprime_probabilidad_sin_public
     assert 'Fecha de evaluación' in publicado['texto']
     assert 'Error Brier' in publicado['texto']
     proyeccion = _resultado(await _preguntar(api, cab, '¿Cuál es la proyección de tickets?'))
-    assert 'Datos insuficientes' in proyeccion['texto']
+    assert 'Todavía no se puede proyectar' in proyeccion['texto']
+    assert proyeccion['suficiente_datos'] is False
     assert not proyeccion['tabla']
     hoy = local_date()
     await _tickets(db, [
@@ -173,7 +174,8 @@ async def test_usa_modelo_real_del_prompt_once_y_suprime_probabilidad_sin_public
         for d in range(1, 205, 7)
     ])
     validada = _resultado(await _preguntar(api, cab, '¿Cuál es la proyección de tickets?'))
-    assert 'Proyección validada retrospectivamente' in validada['texto']
+    assert 'pronóstico validado' in validada['texto']
+    assert validada['suficiente_datos'] is True
     assert len(validada['tabla']['filas']) == 30
     assert validada['tabla']['filas'][0]['fecha'] == hoy.isoformat()
 

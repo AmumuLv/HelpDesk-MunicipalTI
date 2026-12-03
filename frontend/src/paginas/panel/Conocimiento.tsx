@@ -1,6 +1,9 @@
 import { ReaccionesArticulo } from '../../componentes/dominio/ReaccionesArticulo'
 import { ESTILOS_ANUNCIO, type AnuncioGlobal } from '../../componentes/dominio/AnuncioGlobalModal'
-import { BuscadorMini, FiltroRicoPopover, OpcionFila } from '../../componentes/dominio/FiltrosRicos'
+import { FiltroRicoPopover, OpcionFila } from '../../componentes/dominio/FiltrosRicos'
+import { SelectorCategoriaRico } from '../../componentes/dominio/SelectorCategoriaUnificado'
+import { GaleriaImagenesKb } from '../../componentes/dominio/GaleriaImagenesKb'
+import { estiloCategoria } from '../../dominio/categorias'
 /**
  * Base de conocimiento: artículos y respuestas rápidas.
  *
@@ -10,7 +13,6 @@ import { BuscadorMini, FiltroRicoPopover, OpcionFila } from '../../componentes/d
  */
 
 import {
-  AppWindow,
   ArrowRight,
   BookOpen,
   Calendar,
@@ -19,27 +21,18 @@ import {
   Eye,
   FileText,
   Globe,
-  KeyRound,
   ListOrdered,
   Lock,
-  Mail,
   Megaphone,
   MessageSquareQuote,
-  Monitor,
   Pause,
   Pencil,
   Play,
   Plus,
-  Power,
-  Printer,
   ShieldCheck,
-  Tag,
   Trash2,
   Users,
-  Wifi,
-  Wrench,
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -87,151 +80,8 @@ function textoVigenciaAnuncio(desde?: string | null, hasta?: string | null): str
   return 'Sin límite de fechas'
 }
 
-type EstiloCategoriaKb = {
-  Icono: LucideIcon
-  chip: string
-  iconoBox: string
-  borde: string
-}
-
-function estiloCategoriaKb(categoria: string): EstiloCategoriaKb {
-  const c = categoria.toLowerCase()
-  if (/acceso|permiso|clave|contrase|cuenta|usuario|sesion|sesi[oó]n/.test(c)) {
-    return {
-      Icono: KeyRound,
-      chip: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800/60',
-      iconoBox: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
-      borde: 'border-l-indigo-500',
-    }
-  }
-  if (/impresora|esc[aá]ner|papel|t[oó]ner/.test(c)) {
-    return {
-      Icono: Printer,
-      chip: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800/60',
-      iconoBox: 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300',
-      borde: 'border-l-orange-500',
-    }
-  }
-  if (/internet|red|wifi|vpn|cable|conexi/.test(c)) {
-    return {
-      Icono: Wifi,
-      chip: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/50 dark:text-cyan-300 dark:border-cyan-800/60',
-      iconoBox: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/50 dark:text-cyan-300',
-      borde: 'border-l-cyan-500',
-    }
-  }
-  if (/enciende|energ[ií]a|apaga|bater[ií]a|corriente|falla/.test(c)) {
-    return {
-      Icono: Power,
-      chip: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60',
-      iconoBox: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300',
-      borde: 'border-l-rose-500',
-    }
-  }
-  if (/correo|email|outlook|mensaj/.test(c)) {
-    return {
-      Icono: Mail,
-      chip: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800/60',
-      iconoBox: 'bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300',
-      borde: 'border-l-teal-500',
-    }
-  }
-  if (/software|programa|sistema|office|app|instal/.test(c)) {
-    return {
-      Icono: AppWindow,
-      chip: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800/60',
-      iconoBox: 'bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300',
-      borde: 'border-l-violet-500',
-    }
-  }
-  if (/equipo|pc|computadora|monitor|hardware|teclado|mouse|laptop/.test(c)) {
-    return {
-      Icono: Monitor,
-      chip: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60',
-      iconoBox: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
-      borde: 'border-l-blue-500',
-    }
-  }
-  if (/soporte|mantenimiento|t[eé]cnic/.test(c)) {
-    return {
-      Icono: Wrench,
-      chip: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
-      iconoBox: 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300',
-      borde: 'border-l-amber-500',
-    }
-  }
-  return {
-    Icono: BookOpen,
-    chip: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800/60',
-    iconoBox: 'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300',
-    borde: 'border-l-sky-500',
-  }
-}
-
-function SelectorCategoriaKb({
-  valor,
-  categorias,
-  alCambiar,
-}: {
-  valor: string
-  categorias: string[]
-  alCambiar: (v: string) => void
-}) {
-  const [abierto, setAbierto] = useState(false)
-  const [buscar, setBuscar] = useState('')
-  const filtradas = buscar.trim()
-    ? categorias.filter(c => c.toLowerCase().includes(buscar.trim().toLowerCase()))
-    : categorias
-  const estiloActivo = valor ? estiloCategoriaKb(valor) : null
-
-  return (
-    <FiltroRicoPopover
-      etiqueta="Categoría"
-      abierto={abierto}
-      alCambiar={e => { setAbierto(e); if (!e) setBuscar('') }}
-      ancho="w-72"
-      activo={Boolean(valor)}
-      contenidoDisparador={
-        valor && estiloActivo ? (
-          <span className="flex min-w-0 items-center gap-2">
-            <estiloActivo.Icono size={14} className="shrink-0 text-primary" aria-hidden />
-            <span className="truncate font-medium text-foreground">{valor}</span>
-          </span>
-        ) : (
-          <span className="flex min-w-0 items-center gap-2">
-            <Tag size={14} className="shrink-0 text-muted-foreground" aria-hidden />
-            <span className="truncate">Todas las categorías</span>
-          </span>
-        )
-      }
-    >
-      <div className="space-y-2">
-        {categorias.length > 5 ? <BuscadorMini valor={buscar} alCambiar={setBuscar} placeholder="Buscar categoría…" /> : null}
-        <div className="sin-barra max-h-64 space-y-0.5 overflow-y-auto">
-          {!buscar ? (
-            <OpcionFila elegido={!valor} alElegir={() => { alCambiar(''); setAbierto(false) }}>
-              <span>Todas las categorías</span>
-            </OpcionFila>
-          ) : null}
-          {filtradas.map(c => {
-            const est = estiloCategoriaKb(c)
-            const Ico = est.Icono
-            return (
-              <OpcionFila key={c} elegido={valor === c} alElegir={() => { alCambiar(c); setAbierto(false) }}>
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className={`grid size-5 shrink-0 place-items-center rounded-md ${est.iconoBox}`} aria-hidden>
-                    <Ico size={12} />
-                  </span>
-                  <span className="truncate">{c}</span>
-                </span>
-              </OpcionFila>
-            )
-          })}
-          {filtradas.length === 0 ? <p className="px-2.5 py-2 text-xs text-muted-foreground">Sin coincidencias.</p> : null}
-        </div>
-      </div>
-    </FiltroRicoPopover>
-  )
+function estiloCategoriaKb(categoria: string) {
+  return estiloCategoria(categoria)
 }
 
 const OPCIONES_VISIBILIDAD = [
@@ -309,7 +159,7 @@ export function Conocimiento() {
     retry: false,
   })
 
-  const [editando, setEditando] = useState<{ id?: string; titulo: string; cuerpo: string; resumen: string; categoria: string; pasos?: string; visibilidad?: 'todos' | 'equipo_ti'; visibilidadOriginal?: 'todos' | 'equipo_ti'; pin?: string } | null>(null)
+  const [editando, setEditando] = useState<{ id?: string; titulo: string; cuerpo: string; resumen: string; categoria: string; pasos?: string; imagenes?: string[]; visibilidad?: 'todos' | 'equipo_ti'; visibilidadOriginal?: 'todos' | 'equipo_ti'; pin?: string } | null>(null)
   const [articuloAbierto, setArticuloAbierto] = useState<string | null>(null)
   const [editarAlCargar, setEditarAlCargar] = useState(false)
   const [guardando, setGuardando] = useState(false)
@@ -439,6 +289,7 @@ export function Conocimiento() {
       resumen: detalleArticulo.data.resumen,
       categoria: detalleArticulo.data.categoria,
       pasos: (detalleArticulo.data.pasos ?? []).join('\n'),
+      imagenes: (detalleArticulo.data.imagenes ?? []).filter((x): x is string => typeof x === 'string'),
       visibilidad: detalleArticulo.data.visibilidad ?? 'todos',
       visibilidadOriginal: detalleArticulo.data.visibilidad ?? 'todos',
     })
@@ -480,6 +331,7 @@ export function Conocimiento() {
         categoria: editando.categoria.trim() || 'General',
         visibilidad: editando.visibilidad ?? 'todos',
         pasos: (editando.pasos ?? '').split('\n').map((paso) => paso.trim()).filter(Boolean),
+        imagenes: editando.imagenes ?? [],
       }
       if (editando.id) await api.editar(`/kb/articulos/${editando.id}`, requierePin ? { ...cuerpo, pin_visibilidad: editando.pin } : cuerpo)
       else await api.crear('/kb/articulos', cuerpo)
@@ -526,6 +378,7 @@ export function Conocimiento() {
                     cuerpo: '',
                     resumen: '',
                     categoria: listaCategorias[0] ?? 'Otros',
+                    imagenes: [],
                   })
                 }
               >
@@ -630,7 +483,7 @@ export function Conocimiento() {
                   placeholder="Título, tema o palabra clave…"
                 />
               </div>
-              <SelectorCategoriaKb
+              <SelectorCategoriaRico
                 valor={categoria}
                 categorias={listaCategorias}
                 alCambiar={(valor) => { setCategoria(valor); setPagina(1) }}
@@ -1202,6 +1055,12 @@ export function Conocimiento() {
               </ol>
               </section>
             ) : null}
+            {detalleArticulo.data.imagenes?.length ? (
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">Imágenes de referencia</h3>
+                <GaleriaImagenesKb imagenes={detalleArticulo.data.imagenes} />
+              </section>
+            ) : null}
             <ReaccionesArticulo key={detalleArticulo.data.id} articulo={detalleArticulo.data} />
           </article>
         ) : null}
@@ -1248,13 +1107,17 @@ export function Conocimiento() {
                 error={errores.titulo}
                 onChange={(evento) => setEditando({ ...editando, titulo: evento.target.value })}
               />
-              <Select
-                etiqueta="Categoría"
-                value={editando.categoria}
-                error={errores.categoria}
-                onChange={(evento) => setEditando({ ...editando, categoria: evento.target.value })}
-                opciones={[...new Set([...listaCategorias, editando.categoria])].filter(Boolean).map((c) => ({ valor: c, etiqueta: c }))}
-              />
+              <div className="space-y-1">
+                <SelectorCategoriaRico
+                  etiqueta="Categoría"
+                  valor={editando.categoria}
+                  categorias={listaCategorias}
+                  placeholder="Elige una categoría"
+                  incluirTodos={false}
+                  alCambiar={(valor) => setEditando({ ...editando, categoria: valor })}
+                />
+                {errores.categoria ? <p className="text-xs text-destructive-strong">{errores.categoria}</p> : null}
+              </div>
               <Input
                 etiqueta="Resumen"
                 value={editando.resumen}
@@ -1277,6 +1140,12 @@ export function Conocimiento() {
                 ayuda="Explica la solución, tutorial o recomendación. Puedes incluir enlaces completos; usa solo fuentes confiables. Mínimo 10 caracteres."
               />
               <div className="rounded-lg border border-border p-3"><p className="mb-2 flex items-center gap-2 text-xs text-muted-foreground"><ListOrdered size={16} aria-hidden="true" />Instrucciones en orden</p><Textarea etiqueta="Pasos (opcional)" filas={4} value={editando.pasos ?? ''} onChange={(evento) => setEditando({ ...editando, pasos: evento.target.value })} ayuda="Un paso por línea. Se mostrarán numerados al leer el artículo." /></div>
+              <GaleriaImagenesKb
+                editable
+                imagenes={editando.imagenes ?? []}
+                deshabilitado={guardando}
+                alCambiar={(imagenes) => setEditando({ ...editando, imagenes })}
+              />
             </section>
           </div>
         ) : null}

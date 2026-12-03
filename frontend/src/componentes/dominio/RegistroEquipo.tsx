@@ -1,5 +1,6 @@
 import { etiquetaPropiedad } from '../../dominio/propiedad'
 import { Button } from '../base/Button'
+import { SelectorEstadoEquipoRico } from './FiltrosRicos'
 import { CampoTecnicoSugerido } from './CampoTecnicoSugerido'
 import { DisponibilidadConjuntos } from './DisponibilidadConjuntos'
 /**
@@ -318,11 +319,11 @@ export function RegistroEquipo({ alGuardar }: { alCerrar: () => void; alGuardar:
               ) : null}
               {camposDinamicos.map((campo) => (
                 campo === 'estado' ? (
-                  <Select
+                  <SelectorEstadoEquipoRico
                     key={campo}
                     etiqueta={ETIQUETAS_CAMPOS[campo]}
-                    value={campos[campo] ?? ''}
-                    onChange={(evento) => setCampos((actual) => ({ ...actual, [campo]: evento.target.value }))}
+                    valor={campos[campo] ?? ''}
+                    alCambiar={(valor) => setCampos((actual) => ({ ...actual, [campo]: valor }))}
                     placeholder="Sin definir"
                     opciones={(catalogos.data?.estados_activo ?? []).map((item) => ({
                       valor: item.valor,

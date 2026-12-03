@@ -169,7 +169,7 @@ async def tickets_pendientes(filtros, argumentos, *, usuario=None):
 
 async def resumen_equipo(filtros, argumentos, *, usuario=None):
     _autorizar(usuario, 'equipo_ti.ver')
-    limite = _argumentos(argumentos, {'limite'})
+    limite = _argumentos(argumentos, {'limite', 'pagina'})
     seguros = _filtros(filtros)
     desde, hasta, _, _ = analitica_service.resolver_periodo(seguros)
     consulta = await analitica_service._match(seguros, desde, hasta, usuario=usuario)
@@ -190,26 +190,38 @@ async def resumen_equipo(filtros, argumentos, *, usuario=None):
     ])
     actual = await analitica_service._match({**seguros, 'solo_abiertos': True}, None, None, usuario=usuario)
     actual.setdefault('$and', []).append({'tecnico_id': {'$ne': None}})
-    pendientes = await agregar('tickets', [{'$match': actual}, {'$group': {'_id': '$tecnico_id', 'total': {'$sum': 1}}}])
+    plazo_vencido = {'$and': [{'$eq': [{'$type': '$_plazo_activo'}, 'date']},
+                              {'$lte': ['$_plazo_activo', utcnow()]}]}
+    pendientes = await agregar('tickets', [
+        {'$match': actual},
+        {'$set': {'_plazo_activo': sla_service.expresion_plazo_activo()}},
+        {'$group': {'_id': '$tecnico_id', 'total': {'$sum': 1},
+                    'vencidos': {'$sum': {'$cond': [plazo_vencido, 1, 0]}}}},
+    ])
     ids = {fila['_id'] for fila in grupos + pendientes}
     consulta_usuarios = {'rol': {'$in': ['administrador', 'tecnico']}, '$or': [{'activo': True}, {'_id': {'$in': list(ids)}}]}
     if seguros.get('tecnico_id'):
         consulta_usuarios['_id'] = seguros['tecnico_id']
-    personas = await get_db()['usuarios'].find(consulta_usuarios, {'nombre': 1, 'activo': 1}).to_list(None)
+    personas = await get_db()['usuarios'].find(consulta_usuarios, {'nombre': 1, 'activo': 1, 'archivado': 1}).to_list(None)
     por_periodo = {fila['_id']: fila for fila in grupos}
     por_actual = {fila['_id']: fila['total'] for fila in pendientes}
+    vencidos = {fila['_id']: fila['vencidos'] for fila in pendientes}
     # Los casos ligados a una identidad técnica que ya no existe siguen contados.
     conocidos = {p['_id'] for p in personas}
     personas.extend({'_id': identificador, 'nombre': 'Cuenta técnica no disponible'} for identificador in ids - conocidos)
-    personas.sort(key=lambda p: (-por_actual.get(p['_id'], 0), -por_periodo.get(p['_id'], {}).get('asignados', 0), p.get('nombre') or ''))
+    personas.sort(key=lambda p: (-por_actual.get(p['_id'], 0), -por_periodo.get(p['_id'], {}).get('asignados', 0), p.get('nombre') or '', str(p['_id'])))
     filas, enlaces = [], [{'texto': 'Ver equipo TI', 'href': '/panel/equipo-ti'}]
-    for persona in personas[:limite]:
+    inicio = (argumentos.get('pagina', 1) - 1) * limite
+    for persona in personas[inicio:inicio + limite]:
         identificador = persona['_id']
         dato = por_periodo.get(identificador, {})
         muestras_t = dato.get('muestras_tiempo', 0)
         muestras_v = dato.get('muestras_valoracion', 0)
         horas = await horario_service.horas_laborables(identificador, desde, hasta)
         filas.append({
+            'id': str(identificador),
+            'estado_cuenta': 'Archivado' if persona.get('archivado') else 'Activo' if persona.get('activo') else 'No disponible',
+            'vencidos_actuales': vencidos.get(identificador, 0),
             'tecnico': _texto(persona.get('nombre')), 'pendientes_actuales': por_actual.get(identificador, 0),
             'asignados_periodo': dato.get('asignados', 0), 'cerrados': dato.get('cerrados', 0),
             'tiempo_medio_min': round(dato.get('suma_tiempo', 0) / muestras_t, 1) if muestras_t else None,
@@ -232,30 +244,39 @@ async def resumen_equipo(filtros, argumentos, *, usuario=None):
 
 async def horarios_manana(filtros, argumentos, *, usuario=None):
     _autorizar(usuario, 'horarios.ver_todos')
-    limite = _argumentos(argumentos, {'limite'})
+    limite = _argumentos(argumentos, {'limite', 'pagina', 'fecha'})
     seguros = _filtros(filtros)
-    if any(seguros.get(campo) for campo in ('oficina_id', 'zona_id', 'categoria', 'tipo_activo', 'equipo_id', 'desde', 'hasta')):
-        raise Validacion('La programación de mañana no admite filtros de tickets, oficinas ni otras fechas. Puedes seleccionar un técnico.')
-    manana = local_date() + timedelta(days=1)
+    try:
+        manana = date.fromisoformat(argumentos['fecha']) if argumentos.get('fecha') else local_date() + timedelta(days=1)
+    except ValueError as exc:
+        raise Validacion('Selecciona una fecha de programación válida.') from exc
+    fechas = [seguros[campo] for campo in ('desde', 'hasta') if seguros.get(campo)]
+    if (
+        any(seguros.get(campo) for campo in ('oficina_id', 'zona_id', 'categoria', 'tipo_activo', 'equipo_id'))
+        or (fechas and (not argumentos.get('fecha') or any(dia != manana for dia in fechas)))
+    ):
+        raise Validacion('La programación admite un técnico y una sola fecha, sin filtros de tickets u oficinas.')
     calendario = await horario_service.calendario_equipo(manana, manana)
     if seguros.get('tecnico_id'):
         calendario = [fila for fila in calendario if fila['tecnico_id'] == seguros['tecnico_id']]
     calendario.sort(key=lambda fila: (-float(fila.get('horas_disponibles') or 0), fila.get('tecnico_nombre') or ''))
     filas = []
-    for fila in calendario[:limite]:
+    inicio = (argumentos.get('pagina', 1) - 1) * limite
+    for fila in calendario[inicio:inicio + limite]:
         tramos = fila.get('tramos') or []
         horario = ', '.join(f"{tramo.get('entrada', '?')}–{tramo.get('salida', '?')}" for tramo in tramos)
         estado = 'Ausencia registrada' if fila.get('ausencia') else 'Feriado' if fila.get('feriado') else 'Sin jornada programada' if not tramos else 'Jornada programada'
         filas.append({'tecnico': _texto(fila.get('tecnico_nombre')), 'fecha': _fecha(manana),
                       'horario': horario or 'Sin jornada programada', 'estado': estado,
+                      'oficina': fila.get('oficina_nombre') or 'Sin oficina registrada', 'disponibilidad': estado,
                       'horas_programadas': round(float(fila.get('horas_disponibles') or 0), 2),
                       'pendientes_hoy': fila.get('carga_pendiente', 0), 'vencimientos': fila.get('vencimientos', 0)})
-    texto = f"Programación registrada para mañana, {_fecha(manana)}. Muestro {len(filas)} de {len(calendario)} técnicos."
+    texto = f"Programación registrada para el {_fecha(manana)}. Muestro {len(filas)} de {len(calendario)} técnicos."
     texto += '\n\nEs el horario previsto, con ausencias y feriados registrados. No garantiza que el técnico esté libre mañana. Los pendientes son los de hoy; los vencimientos son fechas límite ya registradas. El periodo de tickets seleccionado no cambia esta fecha.'
-    return {'texto': texto, 'tabla': _tabla([
-        ('tecnico', 'Técnico'), ('fecha', 'Fecha'), ('horario', 'Horario programado'), ('estado', 'Programación'),
+    return {'texto': texto, 'tabla': {'fecha_consulta': manana.isoformat(), **_tabla([
+        ('tecnico', 'Técnico'), ('oficina', 'Oficina'), ('fecha', 'Fecha'), ('horario', 'Horario programado'), ('estado', 'Programación'),
         ('horas_programadas', 'Horas programadas'), ('pendientes_hoy', 'Pendientes actuales'), ('vencimientos', 'Vencimientos registrados'),
-    ], filas), 'enlaces': [{'texto': 'Ver equipo TI', 'href': '/panel/equipo-ti'}], 'total': len(calendario), 'mostrados': len(filas),
+    ], filas)}, 'enlaces': [{'texto': 'Ver equipo TI', 'href': '/panel/equipo-ti'}], 'total': len(calendario), 'mostrados': len(filas),
         'periodo_label': f'Programación del {_fecha(manana)}',
         'seguimientos': ['¿Qué técnico está disponible ahora?', '¿Cómo está la carga del equipo TI?']}
 
@@ -274,14 +295,14 @@ CONSULTAS = {
     'resumen_equipo_ti': {
         'funcion': resumen_equipo, 'descripcion': 'Carga actual y métricas del periodo por técnico, con tamaños de muestra, reaperturas y horas programadas; no mide horas realmente trabajadas.',
         'permiso': 'equipo_ti.ver', 'grupo': 'Equipo TI', 'ambito': 'periodo',
-        'esquema': {'type': 'object', 'additionalProperties': False, 'properties': {'limite': {'type': 'integer', 'minimum': 1, 'maximum': MAXIMO}}},
+        'esquema': {'type': 'object', 'additionalProperties': False, 'properties': {'limite': {'type': 'integer', 'minimum': 1, 'maximum': MAXIMO}, 'pagina': {'type': 'integer', 'minimum': 1, 'maximum': 500}}},
         'lectura': ('Distingue los pendientes actuales de los tickets creados en el periodo y sus métricas.', 'Revisa los tamaños de muestra, la complejidad del trabajo y los horarios antes de distribuir casos.', 'Las horas programadas no son tiempo efectivo de atención. Una muestra pequeña no permite valorar el desempeño de una persona.'),
         'preguntas': ['¿Cómo está la carga del equipo TI?', '¿Qué tiempos, valoraciones y reaperturas tiene cada técnico?'],
     },
     'horarios_manana': {
         'funcion': horarios_manana, 'descripcion': 'Horarios programados para mañana, ausencias sin motivos privados y vencimientos conocidos; no predice disponibilidad.',
         'permiso': 'horarios.ver_todos', 'grupo': 'Equipo TI', 'ambito': 'actual',
-        'esquema': {'type': 'object', 'additionalProperties': False, 'properties': {'limite': {'type': 'integer', 'minimum': 1, 'maximum': MAXIMO}}},
+        'esquema': {'type': 'object', 'additionalProperties': False, 'properties': {'limite': {'type': 'integer', 'minimum': 1, 'maximum': MAXIMO}, 'pagina': {'type': 'integer', 'minimum': 1, 'maximum': 500}, 'fecha': {'type': 'string', 'pattern': r'\d{4}-\d{2}-\d{2}'}}},
         'lectura': ('Consulta la programación de mañana y los vencimientos ya registrados para esa fecha.', 'Confirma los cambios de horario y la carga antes de asignar una incidencia.', 'No garantiza disponibilidad futura; no publica motivos privados de ausencia ni predice casos nuevos.'),
         'preguntas': ['¿Qué técnicos tienen horario mañana?'],
     },
@@ -290,8 +311,11 @@ CONSULTAS = {
 
 def detectar(pregunta):
     texto = clave(pregunta).lower()
-    if re.search(r'\bmanana\b', texto) and re.search(r'tecnic|equipo ti|horario|jornada|turno|disponib', texto):
-        return 'horarios_manana', {}
+    fecha = re.search(r'\b\d{4}-\d{2}-\d{2}\b', pregunta)
+    if (fecha and re.search(r'horario|jornada|turno', texto)) or (
+        re.search(r'\bmanana\b', texto) and re.search(r'tecnic|equipo ti|horario|jornada|turno|disponib', texto)
+    ):
+        return 'horarios_manana', {'fecha': fecha.group()} if fecha else {}
     if re.search(r'tecnic|equipo ti', texto) and re.search(r'carga|reapertur|valoraciones|tiempos.*cada|mas pendientes|rendimiento detallado', texto):
         return 'resumen_equipo_ti', {}
     if not re.search(r'ticket|caso|incidencia|pendiente', texto):

@@ -85,7 +85,7 @@ test('importar un relevo muestra el cambio y conserva el equipo al crear un solo
   await expect(fila).toHaveCount(1)
   await expect(fila.getByText('Se actualizará', { exact: true })).toBeVisible()
   await expect(fila.getByText(`${nombreAnterior} → ${nombreNuevo}`, { exact: true })).toBeVisible()
-  const crearPerfil = page.getByRole('checkbox', { name: /Crear los perfiles que faltan y asignarles sus equipos/ })
+  const crearPerfil = page.getByRole('checkbox', { name: /Crear automáticamente los perfiles faltantes y asignarles sus equipos/ })
   await expect(crearPerfil).not.toBeChecked()
   await crearPerfil.check()
   const confirmacionRecibida = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/confirmar'))

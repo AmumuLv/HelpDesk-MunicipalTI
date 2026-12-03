@@ -187,16 +187,19 @@ async def _agrupar(
 
 
 async def pendientes_exportables(filtros: dict[str, Any]) -> list[dict[str, Any]]:
-    """Lista completa de pendientes para exportar a Excel."""
-    consulta: dict[str, Any] = {}
-    if filtros.get("zona_id"):
-        consulta["zona_id"] = filtros["zona_id"]
-    if filtros.get("oficina_id"):
-        consulta["oficina_id"] = filtros["oficina_id"]
-    if filtros.get("tipo"):
-        consulta["tipo"] = filtros["tipo"]
+    """Lista completa de pendientes para exportar a Excel o PDF, reutilizando la consulta unificada de inventario."""
+    from app.services import inventario_service
+
+    consulta = await inventario_service._construir_consulta_activos(filtros)
     info = await _analizar(consulta, limite_pendientes=100000)
-    return info["pendientes"]
+    pendientes = info["pendientes"]
+    campo = filtros.get("campo_faltante")
+    if campo:
+        if campo == "marca_modelo":
+            pendientes = [p for p in pendientes if "marca" in p["campos_faltantes"] or "modelo" in p["campos_faltantes"]]
+        else:
+            pendientes = [p for p in pendientes if campo in p["campos_faltantes"]]
+    return pendientes
 
 
 async def esquema_de(tipo: str) -> dict[str, list[str]]:

@@ -367,18 +367,70 @@ async def informe_consolidado(
     )
 
 
-async def inventario(filas: list[dict[str, Any]], *, titulo: str = "Inventario de equipos", generado_por: str, filtros_texto: str = "Situacion actual") -> bytes:
+async def inventario(
+    filas: list[dict[str, Any]],
+    *,
+    titulo: str = "Inventario de equipos",
+    generado_por: str,
+    filtros_texto: str = "Situacion actual",
+    tipo_equipo: str | None = None,
+) -> bytes:
     from collections import defaultdict
     institucion = await config_service.nombre_institucion()
     zonas = defaultdict(list)
     for fila in filas:
         zonas[fila.get('zona_nombre') or 'Sin zona'].append(fila)
+    t = (tipo_equipo or '').strip().lower()
+    es_computo = bool(t) and any(k in t for k in ('cpu', 'laptop', 'notebook', 'all in one', 'all-in-one', 'aio', 'servidor', 'server', 'pc', 'computadora'))
+    es_pantalla = bool(t) and any(k in t for k in ('monitor', 'pantalla', 'televisor', 'tv', 'proyector'))
+    es_red = bool(t) and any(k in t for k in ('impresora', 'escaner', 'escáner', 'scanner', 'multifuncional', 'router', 'switch', 'access point', 'ap', 'camara', 'cámara', 'telefono', 'teléfono', 'biometrico', 'biométrico', 'reloj', 'nas', 'plotter', 'fotocopiadora'))
     cuerpo = []
     for zona, equipos in sorted(zonas.items()):
-        tabla = [[f.get('oficina_nombre') or 'Sin oficina', f"{f.get('tipo') or '-'}\n{f.get('nombre_equipo') or '-'}", f.get('codigo_patrimonial') or 'Sin codigo', f.get('conjunto_nombre') or '-', f"{f.get('marca') or '-'} / {f.get('modelo') or '-'}", f.get('estado'), f.get('responsable_nombre') or 'Uso comun'] for f in equipos]
+        if es_computo:
+            cabeceras = ['Oficina', 'Equipo', 'Patrimonio', 'Hardware / Red', 'Marca / modelo', 'Estado', 'Responsable']
+            anchos = [17, 15, 11, 24, 12, 8, 13]
+            tabla = [[
+                f.get('oficina_nombre') or 'Sin oficina',
+                f"{f.get('nombre_equipo') or '-'}\n{f.get('conjunto_nombre') or 'Suelto'}",
+                f.get('codigo_patrimonial') or 'Sin codigo',
+                ' · '.join(v for v in (f.get('procesador'), f.get('memoria_ram'), f.get('almacenamiento')) if v)
+                + (f"\nIP: {f.get('direccion_ip')}" if f.get('direccion_ip') else '')
+                + (f" · MAC: {f.get('direccion_mac')}" if f.get('direccion_mac') else '') or 'Sin datos tecnicos',
+                f"{f.get('marca') or '-'} / {f.get('modelo') or '-'}",
+                f.get('estado'),
+                f.get('responsable_nombre') or 'Uso comun',
+            ] for f in equipos]
+        elif es_pantalla:
+            cabeceras = ['Oficina', 'Equipo / conjunto', 'Patrimonio', 'Pantalla', 'Marca / modelo', 'Estado', 'Responsable']
+            anchos = [20, 20, 13, 10, 15, 9, 13]
+            tabla = [[
+                f.get('oficina_nombre') or 'Sin oficina',
+                f"{f.get('nombre_equipo') or f.get('tipo') or '-'}\n{f.get('conjunto_nombre') or 'Suelto'}",
+                f.get('codigo_patrimonial') or 'Sin codigo',
+                f.get('tamano_pantalla') or 'Sin dato',
+                f"{f.get('marca') or '-'} / {f.get('modelo') or '-'}",
+                f.get('estado'),
+                f.get('responsable_nombre') or 'Uso comun',
+            ] for f in equipos]
+        elif es_red:
+            cabeceras = ['Oficina', 'Equipo / conjunto', 'Patrimonio', 'IP / MAC', 'Marca / modelo', 'Estado', 'Responsable']
+            anchos = [18, 17, 11, 20, 13, 8, 13]
+            tabla = [[
+                f.get('oficina_nombre') or 'Sin oficina',
+                f"{f.get('nombre_equipo') or f.get('tipo') or '-'}\n{f.get('conjunto_nombre') or 'Suelto'}",
+                f.get('codigo_patrimonial') or 'Sin codigo',
+                f"IP: {f.get('direccion_ip') or '-'}\nMAC: {f.get('direccion_mac') or '-'}",
+                f"{f.get('marca') or '-'} / {f.get('modelo') or '-'}",
+                f.get('estado'),
+                f.get('responsable_nombre') or 'Uso comun',
+            ] for f in equipos]
+        else:
+            cabeceras = ['Oficina', 'Equipo / tipo', 'Patrimonio', 'Conjunto', 'Marca / modelo', 'Estado', 'Responsable']
+            anchos = [21, 22, 12, 12, 12, 8, 13]
+            tabla = [[f.get('oficina_nombre') or 'Sin oficina', f"{f.get('tipo') or '-'}\n{f.get('nombre_equipo') or '-'}", f.get('codigo_patrimonial') or 'Sin codigo', f.get('conjunto_nombre') or '-', f"{f.get('marca') or '-'} / {f.get('modelo') or '-'}", f.get('estado'), f.get('responsable_nombre') or 'Uso comun'] for f in equipos]
         cuerpo.append('<section class="zona-inventario">')
         cuerpo.append(f"<h2>{_esc(zona)} | {len(equipos)} equipos</h2>")
-        cuerpo.append(_tabla(['Oficina', 'Equipo / tipo', 'Patrimonio', 'Conjunto', 'Marca / modelo', 'Estado', 'Responsable'], tabla, anchos=[21, 22, 12, 12, 12, 8, 13]))
+        cuerpo.append(_tabla(cabeceras, tabla, anchos=anchos))
         cuerpo.append('</section>')
     if not filas:
         cuerpo.append('<p class="vacio">No hay equipos que cumplan los filtros.</p>')

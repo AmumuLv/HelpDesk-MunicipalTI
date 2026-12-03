@@ -198,7 +198,7 @@ async def websocket_ticket(websocket: WebSocket, ticket_id: str) -> None:
         await websocket.send_json(
             {
                 "tipo": "sin_chat",
-                "mensaje": "Este ticket fue registrado por el equipo de soporte, por eso no tiene chat.",
+                "mensaje": "Este ticket no tiene chat habilitado porque la persona afectada no tiene una cuenta activa.",
             }
         )
         await websocket.close(code=4400, reason="sin_chat")

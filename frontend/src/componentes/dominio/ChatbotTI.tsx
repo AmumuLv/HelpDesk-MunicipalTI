@@ -148,7 +148,6 @@ export function ChatbotTI() {
     } catch (fallo) { if (cuenta.current === propietario) setError(fallo instanceof Error ? fallo.message : 'No se pudo eliminar la conversación.') }
     finally { if (cuenta.current === propietario) setCargandoChat(false) }
   }
-  if (!permitido) return null
   const enviar = async (texto: string) => {
     const limpia = texto.trim()
     if (bloqueo.current || cargandoChat || agotado || limpia.length < 2 || limpia.length > 1500 || !estado.data?.configurado) return
@@ -210,6 +209,8 @@ export function ChatbotTI() {
       document.removeEventListener('keydown', alTecla, true)
     }
   }, [menuChatsAbierto])
+
+  if (!permitido) return null
 
   const seleccionarConversacion = (id: string) => {
     setMenuChatsAbierto(false)

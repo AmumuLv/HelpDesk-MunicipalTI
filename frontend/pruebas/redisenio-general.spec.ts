@@ -138,7 +138,7 @@ test('reporte en dos pasos, chat, campana y solicitud de cambio de contraseña',
   const cabeceraAdmin = await page.evaluate(() => ({ Authorization: `Bearer ${sessionStorage.getItem('ma.acceso')}`, 'X-CSRF-Token': document.cookie.split('; ').find(p => p.startsWith('ma_csrf='))?.split('=')[1] || '' }))
   await page.context().clearCookies()
   await page.evaluate(() => sessionStorage.clear())
-  await page.goto('/acceder')
+  await page.goto('/acceder/usuarios')
   await page.getByLabel('Correo institucional').fill(correo)
   await page.getByLabel('Contraseña', { exact: true }).fill('Inicial987!')
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()

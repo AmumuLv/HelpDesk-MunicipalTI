@@ -1,14 +1,12 @@
+import { normalizarFiltro } from '../../dominio/texto-filtro'
 import { useId, useState, type ReactNode } from 'react'
 import {
   Building2,
-  Check,
   ChevronDown,
   CircleAlert,
   Layers3,
-  ListChecks,
   MapPin,
   SlidersHorizontal,
-  Sparkles,
   UserRound,
   X,
 } from 'lucide-react'
@@ -17,7 +15,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, consulta } from '../../api/cliente'
 import { useActivos, useCatalogoEquipos, useConjuntos, useOficinas, useZonas } from '../../api/hooks'
 import type { FiltrosActivos } from '../../api/tipos'
-import { disponibilidadDe } from '../../dominio/estados'
+import { disponibilidadDe, normalizarListaEstadosEquipo } from '../../dominio/estados'
 import { etiquetasConjunto } from '../../dominio/identidadConjunto'
 import { cn } from '../../lib/cn'
 import '../../paginas/panel/Bandeja.css'
@@ -26,6 +24,7 @@ import { SearchInput } from '../base/Campo'
 import { PopoverSimple } from '../base/Sobreposiciones'
 import { AvatarTecnico } from './AvatarTecnico'
 import { BuscadorMini, colorDeZona, OpcionFila } from './FiltrosRicos'
+import { CAMPOS_PRESENCIA_INVENTARIO, PanelFiltrosAvanzadosInventario } from './FiltrosAvanzadosInventario'
 import { IconoTipoEquipo } from './IconoTipoEquipo'
 
 type Opcion = { valor: string; etiqueta: string; detalle?: string }
@@ -38,14 +37,7 @@ type Facetas = {
 }
 
 function normalizar(texto: string) {
-  return texto
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replace(/\bn\s*[.°ºo]+\s*(?=\d)/gu, 'n ')
-    .replace(/\b0+(?=\d)/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return normalizarFiltro(texto, true)
 }
 
 function sinRepetir(valores: string[]): Opcion[] {
@@ -113,22 +105,24 @@ export function FiltrosEquipos({
   const facetas = useQuery({
     queryKey: ['activos-opciones-filtros', ubicacion],
     queryFn: () => api.obtener<Facetas>(`/activos/opciones-filtros${consulta(ubicacion)}`),
+    staleTime: 60_000,
     retry: false,
   })
 
-  const conjuntos = useConjuntos({ resumen: true }, true)
+  const textoConsulta = filtros.texto ?? ''
+  const mostrarSugerencias = sugerir && textoConsulta.length > 2 && texto.trim() === textoConsulta
+  const necesitaConjuntos = abiertoConj || Boolean(filtros.conjunto_id) || mostrarSugerencias
+  const conjuntos = useConjuntos({ resumen: true }, necesitaConjuntos)
   const hayContexto = Boolean(ubicacion.zona_id || ubicacion.oficina_id || filtros.responsable_id)
   const conjuntosCompatibles = useConjuntos(
     { resumen: true, ...ubicacion, responsable_id: filtros.responsable_id || undefined },
-    hayContexto,
+    necesitaConjuntos && hayContexto,
   )
   const fuenteConjuntos = hayContexto ? conjuntosCompatibles : conjuntos
   const etiquetas = etiquetasConjunto(conjuntos.data?.items ?? fuenteConjuntos.data?.items ?? [])
   const idsCompatibles = new Set((fuenteConjuntos.data?.items ?? []).map(item => item.id))
   const listaConjuntos = etiquetas.filter(item => idsCompatibles.has(item.valor))
 
-  const textoConsulta = filtros.texto ?? ''
-  const mostrarSugerencias = sugerir && textoConsulta.length > 2 && texto.trim() === textoConsulta
   const sugerencias = useActivos({ ...filtros, pagina: 1, por_pagina: 6 }, mostrarSugerencias, false)
   const exacto = useActivos({ activo_id: filtros.activo_id, por_pagina: 1 }, Boolean(filtros.activo_id), false)
 
@@ -148,7 +142,7 @@ export function FiltrosEquipos({
     ...(catalogo.data?.tipos_dispositivo ?? []).map(t => t.valor),
     ...(facetas.data?.tipos ?? []),
   ])
-  const opcionesEstado: Opcion[] = sinRepetir([
+  const opcionesEstado: Opcion[] = normalizarListaEstadosEquipo([
     ...(catalogo.data?.estados_activo ?? []).map(e => e.valor),
     ...(facetas.data?.estados ?? []),
   ])
@@ -187,9 +181,16 @@ export function FiltrosEquipos({
   const activosAvanzados = [
     Boolean(filtros.solo_uso_comun),
     Boolean(filtros.responsables_pendientes),
-    Boolean(filtros.solo_faltantes),
-    Boolean(filtros.solo_opciones_avanzadas),
+    Boolean(filtros.calidad_datos || filtros.solo_faltantes),
+    Boolean(filtros.solo_con_tickets_abiertos),
     Boolean(filtros.propiedad),
+    Boolean(filtros.alcance_conjunto),
+    Boolean(filtros.tiene_responsable),
+    Boolean(filtros.tiene_patrimonial),
+    Boolean(filtros.tiene_mac),
+    Boolean(filtros.tiene_ip),
+    Boolean(filtros.tiene_marca_modelo),
+    Boolean(filtros.tiene_tickets),
   ].filter(Boolean).length
 
   const equipoExacto = exacto.data?.items[0]
@@ -221,10 +222,27 @@ export function FiltrosEquipos({
     chips.push({ clave: 'conjunto', etiqueta: 'Conjunto', valor: etConjunto, limpiarCambio: { conjunto_id: '', alcance_conjunto: '' } })
   }
   if (filtros.solo_uso_comun) chips.push({ clave: 'solo_uso_comun', etiqueta: 'Asignación', valor: 'Compartidos de oficina', limpiarCambio: { solo_uso_comun: '' } })
+  if (filtros.tiene_responsable) chips.push({ clave: 'tiene_responsable', etiqueta: 'Responsable', valor: filtros.tiene_responsable === 'con' ? 'Con responsable' : 'Sin responsable', limpiarCambio: { tiene_responsable: '' } })
   if (filtros.responsables_pendientes) chips.push({ clave: 'responsables_pendientes', etiqueta: 'Responsable Excel', valor: 'Sin cuenta vinculada', limpiarCambio: { responsables_pendientes: '' } })
   if (filtros.propiedad) chips.push({ clave: 'propiedad', etiqueta: 'Propiedad', valor: etiquetaPropiedadFiltro(filtros.propiedad), limpiarCambio: { propiedad: '' } })
-  if (filtros.solo_faltantes) chips.push({ clave: 'solo_faltantes', etiqueta: 'Datos', valor: 'Incompletos', limpiarCambio: { solo_faltantes: '' } })
-  if (filtros.solo_opciones_avanzadas) chips.push({ clave: 'solo_opciones_avanzadas', etiqueta: 'Opciones', valor: 'Avanzadas', limpiarCambio: { solo_opciones_avanzadas: '' } })
+  if (filtros.calidad_datos === 'completos') {
+    chips.push({ clave: 'calidad_datos', etiqueta: 'Datos', valor: 'Completos', limpiarCambio: { calidad_datos: '', solo_faltantes: '' } })
+  } else if (filtros.calidad_datos === 'incompletos' || filtros.solo_faltantes) {
+    chips.push({ clave: 'calidad_datos', etiqueta: 'Datos', valor: 'Incompletos', limpiarCambio: { calidad_datos: '', solo_faltantes: '' } })
+  }
+  for (const campo of CAMPOS_PRESENCIA_INVENTARIO) {
+    const val = filtros[campo.clave]
+    if (val) {
+      chips.push({
+        clave: campo.clave,
+        etiqueta: campo.etiqueta,
+        valor: val === 'con' ? 'Con dato' : 'Sin dato',
+        limpiarCambio: { [campo.clave]: '' },
+      })
+    }
+  }
+  if (filtros.tiene_tickets) chips.push({ clave: 'tiene_tickets', etiqueta: 'Historial tickets', valor: filtros.tiene_tickets === 'con' ? 'Con tickets' : 'Sin tickets', limpiarCambio: { tiene_tickets: '' } })
+  if (filtros.solo_con_tickets_abiertos) chips.push({ clave: 'solo_con_tickets_abiertos', etiqueta: 'Incidencias', valor: 'Con tickets abiertos', limpiarCambio: { solo_con_tickets_abiertos: '' } })
 
   const oficinaIncompatible = Boolean(filtros.oficina_id && filtros.zona_id && oficinas.isSuccess && !opcionesOficina.some(o => o.valor === filtros.oficina_id))
   const conjuntoIncompatible = Boolean(filtros.conjunto_id && fuenteConjuntos.isSuccess && !idsCompatibles.has(filtros.conjunto_id))
@@ -705,69 +723,27 @@ export function FiltrosEquipos({
             </button>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className="space-y-2.5 rounded-[var(--radius-control)] border border-border bg-surface p-3 dark:border-slate-700/70 dark:bg-[#141F33]">
-              <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                <UserRound size={13} className="text-primary" aria-hidden />
-                <span>Asignación y propiedad</span>
-              </h3>
-              <div className="space-y-2">
-                <TarjetaFiltroAvanzado
-                  activo={Boolean(filtros.solo_uso_comun)}
-                  icono={<Building2 size={14} aria-hidden />}
-                  titulo="Equipos compartidos de oficina"
-                  descripcion="Sin un único responsable; los usa toda el área (impresoras, routers, PCs comunes)."
-                  alAlternar={() => aplicar({ solo_uso_comun: filtros.solo_uso_comun ? '' : '1' })}
-                />
-                <TarjetaFiltroAvanzado
-                  activo={Boolean(filtros.responsables_pendientes)}
-                  icono={<UserRound size={14} aria-hidden />}
-                  titulo="Responsable solo en Excel"
-                  descripcion="Tienen nombre importado del Excel, pero aún no están enlazados a una cuenta."
-                  alAlternar={() => aplicar({ responsables_pendientes: filtros.responsables_pendientes ? '' : '1' })}
-                />
-              </div>
-              {opcionesPropiedad.length > 0 ? (
-                <div className="space-y-1.5 border-t border-border/70 pt-2.5">
-                  <span className="block text-[11px] font-semibold text-muted-foreground">Propiedad del equipo</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {opcionesPropiedad.map(prop => (
-                      <PillFiltro
-                        key={prop.valor}
-                        activo={filtros.propiedad === prop.valor}
-                        icono={prop.etiqueta.toLowerCase().includes('personal') ? <UserRound size={12} aria-hidden /> : <Building2 size={12} aria-hidden />}
-                        etiqueta={etiquetaPropiedadFiltro(prop.etiqueta)}
-                        alAlternar={() => aplicar({ propiedad: filtros.propiedad === prop.valor ? '' : prop.valor })}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-
-            <div className="space-y-2.5 rounded-[var(--radius-control)] border border-border bg-surface p-3 dark:border-slate-700/70 dark:bg-[#141F33]">
-              <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                <ListChecks size={13} className="text-cyan-600 dark:text-cyan-400" aria-hidden />
-                <span>Calidad de registro y datos técnicos</span>
-              </h3>
-              <div className="space-y-2">
-                <TarjetaFiltroAvanzado
-                  activo={Boolean(filtros.solo_faltantes)}
-                  icono={<ListChecks size={14} aria-hidden />}
-                  titulo="Con datos incompletos"
-                  descripcion="Les falta código patrimonial, marca, modelo u otro dato clave para el inventario."
-                  alAlternar={() => aplicar({ solo_faltantes: filtros.solo_faltantes ? '' : '1' })}
-                />
-                <TarjetaFiltroAvanzado
-                  activo={Boolean(filtros.solo_opciones_avanzadas)}
-                  icono={<Sparkles size={14} aria-hidden />}
-                  titulo="Con ficha técnica avanzada"
-                  descripcion="Equipos que tienen registrados campos técnicos extra (IP, MAC o especificaciones)."
-                  alAlternar={() => aplicar({ solo_opciones_avanzadas: filtros.solo_opciones_avanzadas ? '' : '1' })}
-                />
-              </div>
-            </div>
-          </div>
+          <PanelFiltrosAvanzadosInventario
+            valores={{
+              alcance_conjunto: filtros.alcance_conjunto ?? '',
+              tiene_responsable: filtros.tiene_responsable ?? '',
+              solo_uso_comun: Boolean(filtros.solo_uso_comun),
+              responsables_pendientes: Boolean(filtros.responsables_pendientes),
+              propiedad: filtros.propiedad ?? '',
+              calidad_datos: filtros.calidad_datos ?? (filtros.solo_faltantes ? 'incompletos' : ''),
+              solo_faltantes: Boolean(filtros.solo_faltantes),
+              solo_con_tickets_abiertos: Boolean(filtros.solo_con_tickets_abiertos),
+              tiene_patrimonial: filtros.tiene_patrimonial ?? '',
+              tiene_mac: filtros.tiene_mac ?? '',
+              tiene_ip: filtros.tiene_ip ?? '',
+              tiene_marca_modelo: filtros.tiene_marca_modelo ?? '',
+              tiene_tickets: filtros.tiene_tickets ?? '',
+            }}
+            opcionesPropiedad={opcionesPropiedad}
+            tipoEquipo={filtros.tipo}
+            tieneUsuarioElegido={Boolean(filtros.responsable_id)}
+            alCambiar={aplicar}
+          />
         </div>
       ) : null}
 
@@ -861,75 +837,5 @@ function FiltroPopover({
         contenido={children}
       />
     </div>
-  )
-}
-
-function TarjetaFiltroAvanzado({
-  activo,
-  icono,
-  titulo,
-  descripcion,
-  alAlternar,
-}: {
-  activo: boolean
-  icono: ReactNode
-  titulo: string
-  descripcion: string
-  alAlternar: () => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={activo}
-      onClick={alAlternar}
-      className={cn(
-        'flex w-full items-start gap-2.5 rounded-[var(--radius-control)] border p-2.5 text-left transition-all',
-        activo
-          ? 'border-primary bg-primary-soft ring-1 ring-primary/40'
-          : 'border-border bg-surface-2/50 hover:border-primary-borde hover:bg-primary-soft/35 dark:border-slate-700/70 dark:bg-[#1A2842]/70',
-      )}
-    >
-      <span
-        className={cn(
-          'grid size-7 shrink-0 place-items-center rounded-lg transition-colors',
-          activo ? 'bg-primary text-white' : 'bg-muted text-muted-foreground',
-        )}
-      >
-        {activo ? <Check size={14} strokeWidth={2.8} aria-hidden /> : icono}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className={cn('block text-xs font-bold', activo ? 'text-primary-strong' : 'text-foreground')}>{titulo}</span>
-        <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{descripcion}</span>
-      </span>
-    </button>
-  )
-}
-
-function PillFiltro({
-  activo,
-  icono,
-  etiqueta,
-  alAlternar,
-}: {
-  activo: boolean
-  icono?: ReactNode
-  etiqueta: string
-  alAlternar: () => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={activo}
-      onClick={alAlternar}
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
-        activo
-          ? 'border-primary bg-primary-soft text-primary-strong ring-1 ring-primary/40'
-          : 'border-border bg-surface-2/60 text-foreground hover:border-primary-borde hover:bg-primary-soft/40 dark:border-slate-600/60 dark:bg-[#1A2842]',
-      )}
-    >
-      {activo ? <Check size={12} strokeWidth={2.8} aria-hidden /> : icono}
-      <span>{etiqueta}</span>
-    </button>
   )
 }

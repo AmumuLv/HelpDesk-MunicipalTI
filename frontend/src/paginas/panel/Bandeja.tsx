@@ -11,7 +11,7 @@
  */
 
 import { useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowUpDown, Bookmark, BookmarkPlus, Check, ChevronDown, Clock, Download, ChartNoAxesColumn, Flame, Inbox, ListChecks, Plus, RotateCw, SlidersHorizontal, TicketCheck, Trash2, UserCheck, UserMinus, UserRound, Wrench, X } from 'lucide-react'
+import { AlertTriangle, ArrowUpDown, Bookmark, BookmarkPlus, Check, ChevronDown, Clock, Download, FileBarChart2, ChartNoAxesColumn, Flame, Inbox, ListChecks, Plus, RotateCw, SlidersHorizontal, TicketCheck, Trash2, UserCheck, UserMinus, UserRound, Wrench, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -392,13 +392,15 @@ export function Bandeja() {
   }, [])
 
   function aplicarFiltros(cambios: Record<string, string[]>) {
-    const nuevos = new URLSearchParams(parametros)
+    // El buscador puede recibir otra acción antes de que React termine de
+    // renderizar los filtros que ya quedaron escritos en la URL.
+    const nuevos = new URLSearchParams(window.location.search)
     for (const [clave, valores] of Object.entries(cambios)) {
       nuevos.delete(clave)
       valores.filter(Boolean).forEach(valor => nuevos.append(clave, valor))
     }
     if (!nuevos.has('historial_usuario_id')) nuevos.delete('relacion_historial')
-    const legado = parametros.get('fecha_por') === 'cierre' ? 'cierre_' : 'creado_'
+    const legado = nuevos.get('fecha_por') === 'cierre' ? 'cierre_' : 'creado_'
     if (Object.keys(cambios).some(campo => campo.startsWith(legado))) {
       nuevos.delete('fecha_por')
       nuevos.delete('fecha_desde')
@@ -421,7 +423,7 @@ export function Bandeja() {
   }
 
   function seleccionar(clave: string, valor: string) {
-    const anteriores = CRITERIO_POR_CLAVE[clave]?.multiple ? parametros.getAll(clave) : []
+    const anteriores = CRITERIO_POR_CLAVE[clave]?.multiple ? new URLSearchParams(window.location.search).getAll(clave) : []
     aplicarFiltros({ [clave]: [...new Set([...anteriores, valor])].slice(0, 20) })
   }
 
@@ -446,6 +448,7 @@ export function Bandeja() {
     if (vistaActiva !== 'todos_estados') nuevos.set('vista', vistaActiva)
     setParametros(nuevos, { preventScrollReset: true })
     setColumnasDeVista(null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function regreso(): RegresoExplorador {
@@ -817,10 +820,48 @@ export function Bandeja() {
   const secundarias = VISTAS_RAPIDAS.filter(item => !['todos_estados', 'abiertos', 'cerrados', 'mios'].includes(item.clave))
   const nombreVistaActiva = VISTAS_RAPIDAS.find(vista => vista.clave === vistaActiva)?.texto ?? 'Tickets'
   const puedeDescargar = vistaActiva === 'cerrados' && sesion.puede('exportar')
+  const enlaceReportes = useMemo(() => {
+    const p = new URLSearchParams()
+    p.set('tipo', 'tickets')
+    const estadoUrl = parametros.get('estado')
+    if (estadoUrl) p.set('estado', estadoUrl)
+    else if (vistaActiva === 'abiertos') p.set('estado', 'abiertos')
+    else if (vistaActiva === 'cerrados') p.set('estado', 'cerrado')
+    if (parametros.get('prioridad')) p.set('prioridad', parametros.get('prioridad')!)
+    if (parametros.get('categoria')) p.set('categoria', parametros.get('categoria')!)
+    if (parametros.get('zona_id')) p.set('zona_id', parametros.get('zona_id')!)
+    if (parametros.get('oficina_id')) p.set('oficina_id', parametros.get('oficina_id')!)
+    if (parametros.get('conjunto_id')) p.set('conjunto_id', parametros.get('conjunto_id')!)
+    if (parametros.get('activo_id')) p.set('activo_id', parametros.get('activo_id')!)
+    if (parametros.get('afectado_id')) p.set('usuario_id', parametros.get('afectado_id')!)
+    if (parametros.get('sin_asignar') || vistaActiva === 'sin_asignar') p.set('tecnico_id', 'sin_asignar')
+    else if (parametros.get('tecnico_id')) p.set('tecnico_id', parametros.get('tecnico_id')!)
+    else if (vistaActiva === 'mios' && sesion.usuario?.id) p.set('tecnico_id', sesion.usuario.id)
+    if (parametros.get('sla')) p.set('sla', parametros.get('sla')!)
+    if (parametros.get('falla_fisica_confirmada')) p.set('falla_fisica_confirmada', '1')
+    if (parametros.get('alcance')) p.set('alcance', parametros.get('alcance')!)
+    if (parametros.get('tipo_activo')) p.set('tipo_activo', parametros.get('tipo_activo')!)
+    if (parametros.get('sistema_afectado')) p.set('sistema_afectado', parametros.get('sistema_afectado')!)
+    if (parametros.get('origen')) p.set('origen', parametros.get('origen')!)
+    if (parametros.get('diagnostico')) p.set('diagnostico', parametros.get('diagnostico')!)
+    if (parametros.get('con_valoracion')) p.set('con_valoracion', '1')
+    const fechaDesde = parametros.get('fecha_desde') || parametros.get('cerrado_desde')
+    const fechaHasta = parametros.get('fecha_hasta') || parametros.get('cerrado_hasta')
+    if (fechaDesde) p.set('desde', fechaDesde)
+    if (fechaHasta) p.set('hasta', fechaHasta)
+    if (parametros.get('cerrado_desde') || parametros.get('cerrado_hasta')) p.set('fecha_por', 'cierre')
+    return `/panel/reportes?${p.toString()}`
+  }, [parametros, vistaActiva, sesion.usuario?.id])
+
   return (
     <div className="explorador-tickets min-w-0 space-y-3">
       <PageHeader titulo="Gestión de tickets"
         acciones={<>
+          {sesion.puede('exportar') ? (
+            <Button variante="secundario" icono={<FileBarChart2 size={16} aria-hidden />} onClick={() => navegar(enlaceReportes)}>
+              Abrir en Reportes
+            </Button>
+          ) : null}
           {puedeDescargar ? <Button icono={<Download size={16} aria-hidden />}
             onClick={() => { guardarFoco(); setMostrarDescargas(true) }}>Descargas</Button> : null}
           <Button variante="secundario" icono={<RotateCw size={16} aria-hidden />} onClick={() => void refrescar()}>Actualizar</Button>

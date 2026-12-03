@@ -484,3 +484,43 @@ export const URGENCIAS = [
 ] as const
 
 export type ClaveUrgencia = (typeof URGENCIAS)[number]['clave']
+
+/* ── Normalización canónica de estados de equipo (0 repetidos) ── */
+
+const ESTADOS_EQUIPO_CANONICOS: Record<string, string> = {
+  operativo: 'Operativo',
+  operativa: 'Operativo',
+  inoperativo: 'Inoperativo',
+  inoperativa: 'Inoperativo',
+  en_reparacion: 'En reparación',
+  dado_de_baja: 'Dado de baja',
+  baja: 'Dado de baja',
+  en_almacen: 'En almacén',
+  prestado: 'Prestado',
+  prestada: 'Prestado',
+  no_localizado: 'No localizado',
+  no_localizada: 'No localizado',
+}
+
+export function normalizarEstadoEquipo(estado?: string | null): string {
+  const limpio = (estado ?? '').trim()
+  if (!limpio) return ''
+  return ESTADOS_EQUIPO_CANONICOS[claveNormalizada(limpio)] ?? limpio
+}
+
+export function normalizarListaEstadosEquipo(
+  valores: ReadonlyArray<string | { valor: string; etiqueta?: string }>,
+): { valor: string; etiqueta: string }[] {
+  const vistos = new Set<string>()
+  const salida: { valor: string; etiqueta: string }[] = []
+  for (const item of valores) {
+    const bruto = typeof item === 'string' ? item : item.valor
+    const canon = normalizarEstadoEquipo(bruto)
+    if (!canon) continue
+    const k = claveNormalizada(canon)
+    if (vistos.has(k)) continue
+    vistos.add(k)
+    salida.push({ valor: canon, etiqueta: canon })
+  }
+  return salida
+}

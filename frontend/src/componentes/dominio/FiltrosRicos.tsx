@@ -1,3 +1,4 @@
+import { normalizarFiltro as normalizar } from '../../dominio/texto-filtro'
 import { useState, type ReactNode } from 'react'
 import {
   AlertTriangle,
@@ -20,21 +21,13 @@ import {
 } from 'lucide-react'
 
 import { cn } from '../../lib/cn'
-import { disponibilidadDe } from '../../dominio/estados'
+import { disponibilidadDe, normalizarEstadoEquipo, normalizarListaEstadosEquipo } from '../../dominio/estados'
 import { etiquetaPropiedad } from '../../dominio/propiedad'
 import { PopoverSimple } from '../base/Sobreposiciones'
 import { AvatarTecnico } from './AvatarTecnico'
 import { IconoTipoEquipo } from './IconoTipoEquipo'
 
-function normalizar(texto: string) {
-  return texto
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
+// eslint-disable-next-line react-refresh/only-export-components
 export function colorDeZona(indice?: number | null): string {
   return indice && indice >= 1 && indice <= 8 ? `var(--zona-${indice})` : 'var(--color-muted-foreground)'
 }
@@ -685,6 +678,10 @@ export function SelectorEstadoEquipoRico({
   alCambiar: (valor: string) => void
 }) {
   const [abierto, setAbierto] = useState(false)
+  const valorCanon = normalizarEstadoEquipo(valor)
+  const opcionesLimpias = normalizarListaEstadosEquipo(
+    valorCanon ? [...opciones, { valor: valorCanon, etiqueta: valorCanon }] : opciones,
+  )
 
   return (
     <div className={disabled ? 'pointer-events-none opacity-60' : undefined}>
@@ -693,12 +690,12 @@ export function SelectorEstadoEquipoRico({
         abierto={abierto}
         alCambiar={setAbierto}
         ancho="w-60"
-        activo={Boolean(valor)}
+        activo={Boolean(valorCanon)}
         contenidoDisparador={
-          valor ? (
+          valorCanon ? (
             <span className="flex min-w-0 items-center gap-2">
-              <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorDotEquipo(valor) }} aria-hidden />
-              <span className="truncate font-medium text-foreground">{valor}</span>
+              <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorDotEquipo(valorCanon) }} aria-hidden />
+              <span className="truncate font-medium text-foreground">{valorCanon}</span>
             </span>
           ) : (
             <span className="truncate">{placeholder}</span>
@@ -706,11 +703,11 @@ export function SelectorEstadoEquipoRico({
         }
       >
         <div className="space-y-0.5">
-          <OpcionFila elegido={!valor} alElegir={() => { alCambiar(''); setAbierto(false) }}>
+          <OpcionFila elegido={!valorCanon} alElegir={() => { alCambiar(''); setAbierto(false) }}>
             <span>{placeholder}</span>
           </OpcionFila>
-          {opciones.map(op => (
-            <OpcionFila key={op.valor} elegido={valor === op.valor} alElegir={() => { alCambiar(op.valor); setAbierto(false) }}>
+          {opcionesLimpias.map(op => (
+            <OpcionFila key={op.valor} elegido={valorCanon === op.valor} alElegir={() => { alCambiar(op.valor); setAbierto(false) }}>
               <span className="flex min-w-0 items-center gap-2">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorDotEquipo(op.valor) }} aria-hidden />
                 <span className="truncate">{op.etiqueta}</span>

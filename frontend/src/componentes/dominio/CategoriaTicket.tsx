@@ -5,8 +5,8 @@ import { api } from '../../api/cliente'
 import { useSesion } from '../../estado/useSesion'
 import { usePreferenciaIa } from '../../api/hooks'
 import { Button } from '../base/Button'
-import { Select } from '../base/Campo'
 import { PopoverSimple } from '../base/Sobreposiciones'
+import { SelectorCategoriaRico } from './SelectorCategoriaUnificado'
 
 export type DecisionCategoriaIA = { categoria: string; version?: string; decision: 'aceptada' | 'descartada' | 'ignorada' }
 
@@ -61,22 +61,18 @@ export function CategoriaTicket({ categorias, valor, alCambiar, asunto, descripc
     alEvaluar?.({ categoria: nueva, version: propuesta?.version, decision })
     setDetalle(false)
   }
-  const opciones = [...new Set([...categorias, ...(valor ? [valor] : [])])]
-    .map(item => ({ valor: item, etiqueta: item }))
-  const familias = [
-    { etiqueta: 'Equipos y mantenimiento', categorias: ['Equipo lento', 'Formateo', 'Hardware', 'Impresora', 'No enciende'] },
-    { etiqueta: 'Red y acceso', categorias: ['Accesos y permisos', 'Correo / Cuenta', 'Internet / Red', 'Red / Conectividad'] },
-    { etiqueta: 'Programas', categorias: ['Sistema / Programa', 'Software instalado'] },
-  ]
-  const grupos = [
-    ...familias.map(grupo => ({ etiqueta: grupo.etiqueta, opciones: opciones.filter(item => grupo.categorias.includes(item.valor)) })),
-    { etiqueta: 'Otras categorías', opciones: opciones.filter(item => !familias.some(grupo => grupo.categorias.includes(item.valor))) },
-  ].filter(grupo => grupo.opciones.length)
   const mostrarSugerencia = Boolean(habilitado && categoria && categoria !== valor && categorias.includes(categoria))
 
   return <div className="space-y-2.5">
     <div className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-      <Select etiqueta="Categoría" value={valor} grupos={grupos} placeholder="Sin clasificar" onChange={e => alCambiar(e.target.value)} />
+      <SelectorCategoriaRico
+        etiqueta="Categoría"
+        valor={valor}
+        categorias={categorias}
+        placeholder="Sin clasificar"
+        incluirTodos
+        alCambiar={alCambiar}
+      />
       {habilitado && !mostrarSugerencia ? (
         <PopoverSimple
           abierto={detalle}

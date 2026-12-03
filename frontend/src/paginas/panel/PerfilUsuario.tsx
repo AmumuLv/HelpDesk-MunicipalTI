@@ -32,6 +32,7 @@ import {
   Monitor,
   Pencil,
   Phone,
+  Save,
   Settings2,
   Shield,
   ShieldAlert,
@@ -67,6 +68,7 @@ import { DisponibilidadBadge } from '../../componentes/dominio/Badge'
 import { ControlFoto } from '../../componentes/dominio/ControlFoto'
 import { Paginacion } from '../../componentes/dominio/DataTable'
 import { DispositivosCuenta } from '../../componentes/dominio/DispositivosCuenta'
+import { EditorEspecialidades } from '../../componentes/dominio/EditorEspecialidades'
 import { EquipoEnVistaRapida } from '../../componentes/dominio/EquipoEnVistaRapida'
 import { EstadoCuentaUsuario } from '../../componentes/dominio/EstadoCuentaUsuario'
 import { EtiquetaEstadoActivo } from '../../componentes/dominio/EtiquetaActivo'
@@ -203,6 +205,9 @@ function ContenidoPerfilUsuario({ id }: { id?: string }) {
     tabInicial === 'tickets' || tabInicial === 'equipos' || tabInicial === 'cuenta' ? tabInicial : 'resumen',
   )
   const [editando, setEditando] = useState(false)
+  const [editandoEsp, setEditandoEsp] = useState(false)
+  const [especialidadesEdit, setEspecialidadesEdit] = useState<string[]>([])
+  const [guardandoEsp, setGuardandoEsp] = useState(false)
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
@@ -943,31 +948,98 @@ function ContenidoPerfilUsuario({ id }: { id?: string }) {
             >
               <div className="flex flex-col gap-4">
                 {/* Especialidades + carga activa */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-2/50 px-4 py-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                      <Tag size={13} className="text-primary-strong" aria-hidden="true" />
-                      Especialidades:
-                    </span>
-                    {datos.especiales?.length ? (
-                      datos.especiales.map((esp) => (
-                        <span
-                          key={esp}
-                          className="inline-flex items-center gap-1 rounded-full border border-primary-borde bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-strong"
+                <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2/50 px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">
+                        <Tag size={13} className="text-primary-strong" aria-hidden="true" />
+                        Especialidades:
+                      </span>
+                      {!editandoEsp ? (
+                        datos.especiales?.length ? (
+                          datos.especiales.map((esp) => (
+                            <span
+                              key={esp}
+                              className="inline-flex items-center gap-1 rounded-full border border-primary-borde bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-strong"
+                            >
+                              <Wrench size={11} aria-hidden="true" />
+                              {esp}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs italic text-muted-foreground">Sin especialidades registradas</span>
+                        )
+                      ) : null}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-borde bg-primary-soft px-3 py-1 text-xs font-bold text-primary-strong">
+                        <Clock size={13} aria-hidden="true" />
+                        {plural(datos.carga_actual ?? 0, 'ticket asignado activo', 'tickets asignados activos')}
+                      </span>
+                      {(sesion.esAdmin || sesion.puede('horarios.editar_todos')) && !editandoEsp ? (
+                        <Button
+                          variante="secundario"
+                          tamano="sm"
+                          icono={<Pencil size={13} aria-hidden="true" />}
+                          onClick={() => {
+                            setEspecialidadesEdit(datos.especiales ?? [])
+                            setEditandoEsp(true)
+                          }}
                         >
-                          <Wrench size={11} aria-hidden="true" />
-                          {esp}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-xs italic text-muted-foreground">Sin especialidades registradas</span>
-                    )}
+                          Editar especialidades
+                        </Button>
+                      ) : null}
+                    </div>
                   </div>
 
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-borde bg-primary-soft px-3 py-1 text-xs font-bold text-primary-strong">
-                    <Clock size={13} aria-hidden="true" />
-                    {plural(datos.carga_actual ?? 0, 'ticket asignado activo', 'tickets asignados activos')}
-                  </span>
+                  {editandoEsp ? (
+                    <div className="flex flex-col gap-3 border-t border-border/80 pt-3">
+                      <EditorEspecialidades
+                        valor={especialidadesEdit}
+                        alCambiar={setEspecialidadesEdit}
+                        disabled={guardandoEsp}
+                      />
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variante="secundario"
+                          tamano="sm"
+                          disabled={guardandoEsp}
+                          onClick={() => setEditandoEsp(false)}
+                        >
+                          Cancelar
+                        </Button>
+                        <Button
+                          variante="primario"
+                          tamano="sm"
+                          icono={<Save size={14} aria-hidden="true" />}
+                          cargando={guardandoEsp}
+                          onClick={async () => {
+                            setGuardandoEsp(true)
+                            try {
+                              await api.editar(`/equipo-ti/${datos.id}/perfil`, {
+                                especialidades: especialidadesEdit,
+                              })
+                              await Promise.all([
+                                invalidar.invalidateQueries({ queryKey: claves.usuario(datos.id) }),
+                                invalidar.invalidateQueries({ queryKey: claves.tecnico(datos.id) }),
+                                invalidar.invalidateQueries({ queryKey: claves.panelEquipo }),
+                              ])
+                              await perfil.refetch()
+                              setEditandoEsp(false)
+                              avisos.exito('Especialidades actualizadas')
+                            } catch (fallo) {
+                              avisos.desdeError(fallo)
+                            } finally {
+                              setGuardandoEsp(false)
+                            }
+                          }}
+                        >
+                          Guardar especialidades
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
 
                 {/* Grilla de 7 días */}
@@ -1345,7 +1417,7 @@ function ContenidoPerfilUsuario({ id }: { id?: string }) {
                         </div>
                       </div>
 
-                      <div className={!puedeEditarUbicacion || guardando ? 'pointer-events-none opacity-60' : undefined}>
+                      <fieldset aria-label="Zona" disabled={!puedeEditarUbicacion || guardando} className="min-w-0 disabled:opacity-60">
                         <SelectorZonaRico
                           etiqueta="Zona"
                           valor={zonaId}
@@ -1356,9 +1428,9 @@ function ContenidoPerfilUsuario({ id }: { id?: string }) {
                             setOficinaId('')
                           }}
                         />
-                      </div>
+                      </fieldset>
 
-                      <div className={!puedeEditarUbicacion || guardando ? 'pointer-events-none opacity-60' : undefined}>
+                      <fieldset aria-label="Oficina" disabled={!puedeEditarUbicacion || guardando} className="min-w-0 disabled:opacity-60">
                         <SelectorOficinaRico
                           etiqueta="Oficina"
                           valor={oficinaId}
@@ -1371,7 +1443,7 @@ function ContenidoPerfilUsuario({ id }: { id?: string }) {
                             if (nuevaOficina?.zona_id) setZonaId(nuevaOficina.zona_id)
                           }}
                         />
-                      </div>
+                      </fieldset>
 
                       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4 sm:col-span-2">
                         <Button

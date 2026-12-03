@@ -115,13 +115,14 @@ export async function entrar(pagina: Page, rol: ClaveRol): Promise<void> {
   // Vite puede seguir compilando el árbol inicial aunque ya responda HTTP 200.
   // Dar el mismo margen de preparación de 180 s solo a este primer acceso;
   // las navegaciones siguientes conservan 60 s y los controles sus aserciones.
-  await pagina.goto('/acceder', { waitUntil: 'domcontentloaded', timeout: 180_000 })
+  const acceso = rol === 'usuario' ? '/acceder/usuarios' : '/acceder/ti'
+  await pagina.goto(acceso, { waitUntil: 'domcontentloaded', timeout: 180_000 })
   await pagina.getByLabel('Correo institucional').fill(correo)
   await pagina.getByLabel('Contraseña', { exact: true }).fill(password)
-  await pagina.getByRole('button', { name: 'Entrar' }).click()
+  await pagina.getByRole('button', { name: rol === 'usuario' ? 'Entrar' : 'Ingresar al panel TI', exact: true }).click()
   await pagina.waitForURL((url) => !url.pathname.includes('/acceder'), { timeout: 30_000 })
   // Esperar también el destino evita competir con la navegación del login.
-  await expect(pagina.getByRole('heading', { name: rol === 'usuario' ? '¿Algo no funciona?' : 'Resumen', exact: true })).toBeVisible()
+  await expect(pagina.getByRole('heading', { name: rol === 'usuario' ? '¿Algo no funciona?' : 'Resumen', exact: true })).toBeVisible({ timeout: 60_000 })
   // El portal mantiene consultas en vivo; esperar a que toda la red esté ociosa
   // no representa que el formulario o la sesión estén listos.
   await expect(pagina.locator('main')).toBeVisible()

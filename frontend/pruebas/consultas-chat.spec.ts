@@ -277,7 +277,7 @@ test('una conversación inexistente muestra el error sin bloquear la navegación
   await expect(nueva).toBeEnabled()
   await nueva.click()
   await expect(page).not.toHaveURL(/conversacion=/)
-  await expect(page.getByRole('heading', { name: 'Tus datos, fáciles de entender', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tu IA local de datos municipales', exact: true })).toBeVisible()
   await expect(page.getByLabel('Tu pregunta', { exact: true })).toBeEnabled()
   await page.getByRole('button', { name: 'Abrir conversación: Inventario de impresoras', exact: true }).click()
   await expect(page.getByRole('log')).toContainText('Hay 4 impresoras activas.')

@@ -34,6 +34,7 @@ from app.schemas.admin import (
     ConfigRespuesta,
     ConversacionIA,
     EditarPreguntaIA,
+    ExploracionIA,
     RenombrarConversacionIA,
     RegenerarRespuestaIA,
     ExportarSolicitud,
@@ -50,6 +51,7 @@ from app.schemas.admin import (
 )
 from app.services import (
     analitica_chat,
+    analisis_exploracion,
     analitica_service,
     campana_service,
     catalogo_service,
@@ -771,6 +773,19 @@ async def preguntar(datos: PreguntaIA, sesion: DependeUsuarioCsrf, _: DependeAna
     analitica_service.resolver_periodo(filtros)
     return await analitica_chat.procesar_turno(datos.pregunta, usuario=sesion.usuario,
         filtros=filtros, conversacion_id=datos.conversacion_id, version=datos.version, solicitud_id=datos.solicitud_id)
+
+
+@ia_router.post("/ia/asistente/explorar")
+async def explorar_asistente(datos: ExploracionIA, sesion: DependeUsuarioCsrf, _: DependeAnalitica):
+    sesion.exigir_tecnico()
+    if datos.herramienta not in analisis_exploracion.HERRAMIENTAS:
+        raise Validacion("Esta consulta no tiene un desglose disponible.")
+    opciones = datos.model_dump(exclude_none=True)
+    if datos.fecha is not None:
+        opciones["fecha"] = datos.fecha.isoformat()
+    if datos.filtros is not None:
+        analitica_service.resolver_periodo(opciones["filtros"])
+    return await analisis_exploracion.explorar(opciones, sesion.usuario)
 
 
 @ia_router.get("/ia/asistente/conversaciones")

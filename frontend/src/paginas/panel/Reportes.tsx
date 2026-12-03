@@ -1,8 +1,11 @@
 import { LimpiarRegistros } from '../../componentes/dominio/LimpiarRegistros'
+import { IconoTipoEquipo } from '../../componentes/dominio/IconoTipoEquipo'
+import { SelectorCategoriaRico } from '../../componentes/dominio/SelectorCategoriaUnificado'
 import {
   BuscadorMini,
   FiltroRicoPopover,
   OpcionFila,
+  SelectorEstadoEquipoRico,
   SelectorEstadoTicketRico,
   SelectorOficinaRico,
   SelectorPeriodoRico,
@@ -12,7 +15,10 @@ import {
   SelectorZonaRico,
 } from '../../componentes/dominio/FiltrosRicos'
 import {
+  Activity,
+  AlertTriangle,
   BarChart3,
+  Boxes,
   Building2,
   Calendar,
   Check,
@@ -20,33 +26,48 @@ import {
   ChevronDown,
   ChevronUp,
   Clock3,
+  Cpu,
   Download,
   FileSpreadsheet,
   FileText,
   Filter,
+  Globe,
+  Inbox,
+  ListChecks,
   MapPin,
   Monitor,
   RefreshCw,
   ShieldCheck,
   SlidersHorizontal,
+  Star,
   Table2,
   Tag,
   Ticket,
   User,
+  UserX,
   Wrench,
   X,
 } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { api } from '../../api/cliente'
+import { api, consulta } from '../../api/cliente'
 import { descargarDeLaApi, nombreDeArchivo } from '../../api/descarga'
 import type { Conjunto } from '../../api/tipos'
-import { useCategoriasTicket, useConjuntos, useExportaciones, useOficinas, useTecnicos, useUsuarios, useZonas } from '../../api/hooks'
+import { useActivos, useCatalogoEquipos, useCategoriasTicket, useConjuntos, useExportaciones, useOficinas, useTecnicos, useUsuarios, useZonas } from '../../api/hooks'
 import { Button } from '../../componentes/base/Button'
 import { Input } from '../../componentes/base/Campo'
 import { EmptyState, ErrorState, NoPermission, Nota, PageHeader, Panel, SkeletonPanel } from '../../componentes/base/Estructura'
-import { ESTADOS, PRIORIDADES } from '../../dominio/estados'
+import {
+  CAMPOS_PRESENCIA_INVENTARIO,
+  equipoSoportaRed,
+  PanelFiltrosAvanzadosInventario,
+  type ValorAlcanceConjunto,
+  type ValorCalidadDatos,
+  type ValorPresencia,
+} from '../../componentes/dominio/FiltrosAvanzadosInventario'
+import { ESTADOS, normalizarListaEstadosEquipo, PRIORIDADES } from '../../dominio/estados'
 import { fechaHora, fechaNumerica, hoy, sumarDias, tamano } from '../../dominio/formato'
 import { useAvisos } from '../../estado/useAvisos'
 import { useSesion } from '../../estado/useSesion'
@@ -58,7 +79,7 @@ type ConfigReporte = {
   detalle: string
   incluye: string[]
   Icono: LucideIcon
-  tono: 'azul' | 'indigo' | 'teal' | 'violeta' | 'ambar'
+  tono: 'azul' | 'indigo' | 'teal' | 'violeta' | 'ambar' | 'rosa'
 }
 
 const REPORTES: ConfigReporte[] = [
@@ -93,10 +114,19 @@ const REPORTES: ConfigReporte[] = [
     valor: 'inventario',
     etiqueta: 'Inventario por zona',
     resumenCorto: 'Foto actual de equipos y responsables',
-    detalle: 'Muestra los equipos registrados al día de hoy, su ubicación y quién los tiene a cargo. No requiere seleccionar fechas.',
-    incluye: ['Equipos, marcas, modelos y código patrimonial', 'Responsable asignado o uso compartido', 'Excel en hojas por zona · PDF ordenado por zona'],
+    detalle: 'Muestra los equipos registrados al día de hoy, su ubicación, calidad de datos y quién los tiene a cargo. No requiere seleccionar fechas.',
+    incluye: ['Equipos, marcas, modelos y código patrimonial', 'Filtros por datos completos/incompletos y campos Con/Sin', 'Excel en hojas por zona · PDF ordenado por zona'],
     Icono: Monitor,
     tono: 'violeta',
+  },
+  {
+    valor: 'pendientes_calidad',
+    etiqueta: 'Datos pendientes de inventario',
+    resumenCorto: 'Equipos con campos faltantes por completar',
+    detalle: 'Lista solo los equipos a los que les falta código patrimonial, MAC, IP, marca, modelo o responsable. Ideal para verificación en campo.',
+    incluye: ['Detalle exacto de los campos faltantes por equipo', 'Filtro por dato faltante específico (patrimonial, MAC, IP…)', 'Porcentaje de completitud listo para Excel, CSV o PDF'],
+    Icono: AlertTriangle,
+    tono: 'rosa',
   },
   {
     valor: 'auditoria',
@@ -161,6 +191,11 @@ const TONO_CARD: Record<ConfigReporte['tono'], { activo: string; icono: string; 
     activo: 'border-amber-500 bg-amber-50/70 ring-2 ring-amber-500/20 dark:border-amber-400 dark:bg-amber-950/35',
     icono: 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300',
     check: 'bg-amber-600 text-white',
+  },
+  rosa: {
+    activo: 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-500/20 dark:border-rose-400 dark:bg-rose-950/35',
+    icono: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300',
+    check: 'bg-rose-600 text-white',
   },
 }
 
@@ -254,11 +289,13 @@ function SelectorListaRico({
 function SelectorConjuntoRico({
   valor,
   conjuntos,
+  nombreUsuario,
   disabled,
   alCambiar,
 }: {
   valor: string
   conjuntos: Conjunto[]
+  nombreUsuario?: string
   disabled?: boolean
   alCambiar: (valor: string) => void
 }) {
@@ -302,7 +339,9 @@ function SelectorConjuntoRico({
               </span>
             </span>
           ) : (
-            <span className="truncate">Todos los conjuntos</span>
+            <span className="truncate">
+              {nombreUsuario ? `Solo equipos de ${nombreUsuario}` : 'Todos los conjuntos'}
+            </span>
           )
         }
       >
@@ -313,7 +352,7 @@ function SelectorConjuntoRico({
           <div className="sin-barra max-h-72 space-y-2 overflow-y-auto pr-0.5">
             {!buscar ? (
               <OpcionFila elegido={!valor} alElegir={() => { alCambiar(''); setAbierto(false) }}>
-                <span>Todos los conjuntos</span>
+                <span>{nombreUsuario ? `Todos los conjuntos de ${nombreUsuario}` : 'Todos los conjuntos'}</span>
               </OpcionFila>
             ) : null}
             {grupos.map(([oficina, items]) => (
@@ -350,7 +389,121 @@ function SelectorConjuntoRico({
                 ))}
               </div>
             ))}
-            {grupos.length === 0 ? <p className="px-2.5 py-2 text-xs text-muted-foreground">Sin coincidencias.</p> : null}
+            {grupos.length === 0 ? (
+              <p className="px-2.5 py-2 text-xs text-muted-foreground">
+                {nombreUsuario && !buscar
+                  ? `${nombreUsuario} no tiene conjuntos asignados.`
+                  : 'Sin coincidencias.'}
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </FiltroRicoPopover>
+    </div>
+  )
+}
+
+function SelectorEquipoRico({
+  valor,
+  zonaId,
+  oficinaId,
+  usuarioId,
+  tipoEquipo,
+  nombreUsuario,
+  disabled,
+  alCambiar,
+}: {
+  valor: string
+  zonaId?: string
+  oficinaId?: string
+  usuarioId?: string
+  tipoEquipo?: string
+  nombreUsuario?: string
+  disabled?: boolean
+  alCambiar: (valor: string, resumen?: { nombre_equipo?: string | null; tipo: string; codigo_patrimonial?: string | null }) => void
+}) {
+  const [abierto, setAbierto] = useState(false)
+  const [buscar, setBuscar] = useState('')
+  const consulta = useActivos(
+    {
+      zona_id: zonaId || undefined,
+      oficina_id: oficinaId || undefined,
+      responsable_id: usuarioId || undefined,
+      tipo: tipoEquipo || undefined,
+      texto: buscar.trim() || undefined,
+      por_pagina: 40,
+      pagina: 1,
+    },
+    abierto || Boolean(valor),
+  )
+  const items = useMemo(() => consulta.data?.items ?? [], [consulta.data?.items])
+  const activo = items.find((a) => a.id === valor)
+
+  return (
+    <div className={disabled ? 'pointer-events-none opacity-60' : undefined}>
+      <FiltroRicoPopover
+        etiqueta="Equipo específico"
+        abierto={abierto}
+        alCambiar={(e) => { setAbierto(e); if (!e) setBuscar('') }}
+        ancho="w-80"
+        activo={Boolean(valor)}
+        contenidoDisparador={
+          activo ? (
+            <span className="flex min-w-0 items-center gap-2">
+              <IconoTipoEquipo tipo={activo.tipo} tamano={14} />
+              <span className="truncate font-medium text-foreground">
+                {activo.nombre_equipo || activo.tipo}{activo.codigo_patrimonial ? ` · ${activo.codigo_patrimonial}` : ''}
+              </span>
+            </span>
+          ) : valor ? (
+            <span className="flex min-w-0 items-center gap-2">
+              <Monitor size={14} className="shrink-0 text-primary" aria-hidden />
+              <span className="truncate font-medium text-foreground">Equipo seleccionado</span>
+            </span>
+          ) : (
+            <span className="truncate">
+              {nombreUsuario ? `Todos los equipos de ${nombreUsuario}` : 'Todos los equipos'}
+            </span>
+          )
+        }
+      >
+        <div className="space-y-2">
+          <BuscadorMini valor={buscar} alCambiar={setBuscar} placeholder="Buscar por nombre, patrimonio, marca…" />
+          <div className="sin-barra max-h-72 space-y-0.5 overflow-y-auto pr-0.5">
+            {!buscar ? (
+              <OpcionFila elegido={!valor} alElegir={() => { alCambiar(''); setAbierto(false) }}>
+                <span>{nombreUsuario ? `Todos los equipos de ${nombreUsuario}` : 'Todos los equipos'}</span>
+              </OpcionFila>
+            ) : null}
+            {consulta.isLoading ? (
+              <p className="px-2.5 py-2 text-xs text-muted-foreground">Cargando equipos…</p>
+            ) : items.length === 0 ? (
+              <p className="px-2.5 py-2 text-xs text-muted-foreground">
+                {buscar
+                  ? 'Sin coincidencias. Puedes dejar «Todos los equipos».'
+                  : 'No hay equipos registrados para este filtro (se incluirán todos).'}
+              </p>
+            ) : (
+              items.map((a) => (
+                <OpcionFila
+                  key={a.id}
+                  elegido={valor === a.id}
+                  alElegir={() => { alCambiar(a.id, a); setAbierto(false) }}
+                >
+                  <span className="flex min-w-0 items-start gap-2 py-0.5">
+                    <span className="mt-0.5 shrink-0"><IconoTipoEquipo tipo={a.tipo} tamano={14} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-foreground">
+                        {a.nombre_equipo || a.tipo}
+                      </span>
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        {[a.tipo, a.codigo_patrimonial ? `Pat. ${a.codigo_patrimonial}` : null, a.oficina_nombre].filter(Boolean).join(' · ')}
+                      </span>
+                    </span>
+                  </span>
+                </OpcionFila>
+              ))
+            )}
           </div>
         </div>
       </FiltroRicoPopover>
@@ -391,10 +544,50 @@ export function Reportes() {
   const [categoria, setCategoria] = useState(parametros.get('categoria') ?? '')
   const [prioridad, setPrioridad] = useState(parametros.get('prioridad') ?? '')
   const [conjuntoId, setConjuntoId] = useState(parametros.get('conjunto_id') ?? '')
+  const [activoId, setActivoId] = useState(parametros.get('activo_id') ?? '')
+  const [activoEtiqueta, setActivoEtiqueta] = useState('')
   const [tecnicoId, setTecnicoId] = useState(
     parametros.get('tecnico_id') === 'sin_asignar' ? '__sin_asignar__' : (parametros.get('tecnico_id') ?? ''),
   )
   const [estado, setEstado] = useState(parametros.get('estado') ?? '')
+  const [tipoActivo, setTipoActivo] = useState(parametros.get('tipo_activo') ?? '')
+  const [propiedadEquipo, setPropiedadEquipo] = useState(parametros.get('propiedad') ?? '')
+  const [alcanceConjunto, setAlcanceConjunto] = useState<ValorAlcanceConjunto>(
+    parametros.get('alcance_conjunto') === 'agrupados' || parametros.get('alcance_conjunto') === 'independientes'
+      ? (parametros.get('alcance_conjunto') as ValorAlcanceConjunto)
+      : '',
+  )
+  const [calidadDatos, setCalidadDatos] = useState<ValorCalidadDatos>(
+    parametros.get('calidad_datos') === 'completos' || parametros.get('calidad_datos') === 'incompletos'
+      ? (parametros.get('calidad_datos') as ValorCalidadDatos)
+      : '',
+  )
+  const [soloUsoComun, setSoloUsoComun] = useState(parametros.get('solo_uso_comun') === '1')
+  const leerPres = (k: string): ValorPresencia =>
+    parametros.get(k) === 'con' || parametros.get(k) === 'sin' ? (parametros.get(k) as ValorPresencia) : ''
+  const [tieneResponsable, setTieneResponsable] = useState<ValorPresencia>(leerPres('tiene_responsable'))
+  const [tienePatrimonial, setTienePatrimonial] = useState<ValorPresencia>(leerPres('tiene_patrimonial'))
+  const [tieneMac, setTieneMac] = useState<ValorPresencia>(leerPres('tiene_mac'))
+  const [tieneIp, setTieneIp] = useState<ValorPresencia>(leerPres('tiene_ip'))
+  const [tieneMarcaModelo, setTieneMarcaModelo] = useState<ValorPresencia>(leerPres('tiene_marca_modelo'))
+  const [tieneTickets, setTieneTickets] = useState<ValorPresencia>(leerPres('tiene_tickets'))
+  const [soloConTicketsAbiertos, setSoloConTicketsAbiertos] = useState(parametros.get('solo_con_tickets_abiertos') === '1')
+  const [campoFaltante, setCampoFaltante] = useState(parametros.get('campo_faltante') ?? '')
+  const [slaFiltro, setSlaFiltro] = useState(
+    ['vencido', 'riesgo', 'en_tiempo', 'incumplido'].includes(parametros.get('sla') ?? '') ? (parametros.get('sla') ?? '') : '',
+  )
+  const [soloFallaFisica, setSoloFallaFisica] = useState(['1', 'true'].includes(parametros.get('falla_fisica_confirmada') ?? ''))
+  const [alcanceTicket, setAlcanceTicket] = useState(
+    ['equipo', 'conjunto', 'programa', 'servicio'].includes(parametros.get('alcance') ?? '') ? (parametros.get('alcance') ?? '') : '',
+  )
+  const [sistemaAfectado, setSistemaAfectado] = useState(parametros.get('sistema_afectado') ?? '')
+  const [origenTicket, setOrigenTicket] = useState(
+    ['usuario', 'usuario_por_companero', 'tecnico', 'administrador'].includes(parametros.get('origen') ?? '') ? (parametros.get('origen') ?? '') : '',
+  )
+  const [diagnosticoTicket, setDiagnosticoTicket] = useState(
+    parametros.get('diagnostico') === 'con' || parametros.get('diagnostico') === 'sin' ? (parametros.get('diagnostico') ?? '') : '',
+  )
+  const [soloValorados, setSoloValorados] = useState(['1', 'true'].includes(parametros.get('con_valoracion') ?? ''))
   const [fechaPor, setFechaPor] = useState(parametros.get('fecha_por') === 'cierre' ? 'cierre' : 'creacion')
   const [conNotas, setConNotas] = useState(false)
   const [avanzadosAbiertos, setAvanzadosAbiertos] = useState(
@@ -402,9 +595,29 @@ export function Reportes() {
       parametros.get('categoria')
       || parametros.get('prioridad')
       || parametros.get('conjunto_id')
+      || parametros.get('activo_id')
       || parametros.get('tecnico_id')
       || parametros.get('usuario_id')
-      || parametros.get('fecha_por') === 'cierre',
+      || parametros.get('sla')
+      || parametros.get('falla_fisica_confirmada')
+      || parametros.get('alcance')
+      || parametros.get('sistema_afectado')
+      || parametros.get('origen')
+      || parametros.get('diagnostico')
+      || parametros.get('con_valoracion')
+      || parametros.get('fecha_por') === 'cierre'
+      || parametros.get('tipo_activo')
+      || parametros.get('propiedad')
+      || parametros.get('alcance_conjunto')
+      || parametros.get('calidad_datos')
+      || parametros.get('solo_uso_comun')
+      || parametros.get('tiene_responsable')
+      || parametros.get('tiene_patrimonial')
+      || parametros.get('tiene_mac')
+      || parametros.get('tiene_ip')
+      || parametros.get('tiene_marca_modelo')
+      || parametros.get('tiene_nombre_equipo')
+      || parametros.get('campo_faltante'),
     ),
   )
   const [pidiendo, setPidiendo] = useState(false)
@@ -413,11 +626,32 @@ export function Reportes() {
 
   const filtraTickets = tipo === 'tickets' || tipo === 'analitica'
   const esInventario = tipo === 'inventario'
+  const esPendientes = tipo === 'pendientes_calidad'
+  const esFotoInventario = esInventario || esPendientes
   const esAuditoria = tipo === 'auditoria'
   const soportaUsuario = (tipo === 'tickets' || esInventario || esAuditoria) && sesion.puede('usuarios.ver')
 
   const categorias = useCategoriasTicket(filtraTickets)
-  const conjuntos = useConjuntos({ resumen: true, incluir_inactivos: true, zona_id: zonaId || undefined, oficina_id: oficinaId || undefined }, filtraTickets)
+  const catalogoEquipos = useCatalogoEquipos()
+  const facetasEquipos = useQuery({
+    queryKey: ['activos-opciones-filtros', { zona_id: zonaId || undefined, oficina_id: oficinaId || undefined }],
+    queryFn: () =>
+      api.obtener<{ tipos: string[]; estados: string[]; propiedades: string[] }>(
+        '/activos/opciones-filtros' + consulta({ zona_id: zonaId, oficina_id: oficinaId }),
+      ),
+    enabled: esFotoInventario || tipo === 'tickets',
+    retry: false,
+  })
+  const conjuntos = useConjuntos(
+    {
+      resumen: true,
+      incluir_inactivos: true,
+      zona_id: zonaId || undefined,
+      oficina_id: oficinaId || undefined,
+      responsable_id: (tipo === 'tickets' || esInventario) && usuarioId ? usuarioId : undefined,
+    },
+    filtraTickets || esInventario,
+  )
   const tecnicos = useTecnicos()
   const zonas = useZonas()
   const oficinas = useOficinas(zonaId ? { zona_id: zonaId } : {})
@@ -427,23 +661,132 @@ export function Reportes() {
   const listaOficinas = useMemo(() => oficinas.data?.items ?? [], [oficinas.data?.items])
   const listaTecnicos = useMemo(() => tecnicos.data?.items ?? [], [tecnicos.data?.items])
   const listaUsuarios = useMemo(() => usuarios.data?.items ?? [], [usuarios.data?.items])
-  const opcionesCategorias = useMemo(
-    () => [
-      ...(categorias.data?.items ?? []).map(valor => ({ valor, etiqueta: valor })),
-      { valor: '__sin_categoria__', etiqueta: 'Sin clasificar' },
-    ],
-    [categorias.data?.items],
+  const usuarioSeleccionadoNombre = useMemo(
+    () => (usuarioId ? listaUsuarios.find((u) => u.id === usuarioId)?.nombre : undefined),
+    [usuarioId, listaUsuarios],
   )
+  const cambiarUsuario = (nuevoId: string) => {
+    setUsuarioId(nuevoId)
+    setConjuntoId('')
+    setActivoId('')
+    setActivoEtiqueta('')
+    if (esInventario && nuevoId) {
+      setTieneResponsable('')
+      setSoloUsoComun(false)
+    }
+  }
+  const opcionesTipoEquipo = useMemo(() => {
+    const vistos = new Set<string>()
+    const lista: { valor: string; etiqueta: string }[] = []
+    for (const v of [
+      ...(catalogoEquipos.data?.tipos_dispositivo ?? []).map((t) => t.valor),
+      ...(facetasEquipos.data?.tipos ?? []),
+    ]) {
+      const k = v.trim().toLowerCase()
+      if (!k || vistos.has(k)) continue
+      vistos.add(k)
+      lista.push({ valor: v, etiqueta: v })
+    }
+    return lista
+  }, [catalogoEquipos.data?.tipos_dispositivo, facetasEquipos.data?.tipos])
+  const opcionesEstadoEquipo = useMemo(
+    () =>
+      normalizarListaEstadosEquipo([
+        ...(catalogoEquipos.data?.estados_activo ?? []).map((e) => e.valor),
+        ...(facetasEquipos.data?.estados ?? []),
+      ]),
+    [catalogoEquipos.data?.estados_activo, facetasEquipos.data?.estados],
+  )
+  const opcionesPropiedadEquipo = useMemo(
+    () => (facetasEquipos.data?.propiedades ?? []).map((valor) => ({ valor, etiqueta: valor })),
+    [facetasEquipos.data?.propiedades],
+  )
+  const listaCategorias = useMemo(() => categorias.data?.items ?? [], [categorias.data?.items])
   const listaConjuntos = useMemo(() => conjuntos.data?.items ?? [], [conjuntos.data?.items])
 
   const elegido = REPORTES.find(r => r.valor === tipo) || REPORTES[0]
   const formatoElegido = FORMATOS.find(f => f.valor === formato) || FORMATOS[0]
-  const fechasInvalidas = !esInventario && (!desde || !hasta || hasta < desde)
+  const fechasInvalidas = !esFotoInventario && (!desde || !hasta || hasta < desde)
   const opciones = REPORTES
     .filter(r => r.valor !== 'analitica' || sesion.puede('analitica.ver'))
     .filter(r => r.valor !== 'auditoria' || sesion.esAdmin)
 
   useEffect(() => { document.title = 'Reportes · Mesa de Ayuda TI' }, [])
+
+  const soportaTipoEquipoTicket = tipo === 'tickets' && (alcanceTicket === '' || alcanceTicket === 'equipo')
+  const soportaConjuntoTicket = tipo === 'tickets' ? (alcanceTicket === '' || alcanceTicket === 'conjunto') : filtraTickets
+  const soportaFallaFisicaTicket = tipo === 'tickets' && (alcanceTicket === '' || alcanceTicket === 'equipo')
+  const soportaSistemaAfectadoTicket = tipo === 'tickets' && alcanceTicket === 'programa'
+  const esEstadoAbiertoTicket = tipo === 'tickets' && ['abiertos', 'nuevo', 'en_progreso', 'en_espera'].includes(estado)
+  const esEstadoCerradoTicket = tipo === 'tickets' && estado === 'cerrado'
+  const esEstadoEnEsperaTicket = tipo === 'tickets' && estado === 'en_espera'
+  const soportaFechaCierre = !esEstadoAbiertoTicket
+  const soportaValoracion = !esEstadoAbiertoTicket
+  const soportaSlaActivo = !esEstadoCerradoTicket && !esEstadoEnEsperaTicket
+
+  const cambiarTipoReporte = (nuevoTipo: string) => {
+    if (nuevoTipo === tipo) return
+    const esInvActual = tipo === 'inventario' || tipo === 'pendientes_calidad'
+    const esInvNuevo = nuevoTipo === 'inventario' || nuevoTipo === 'pendientes_calidad'
+    const esTicketActual = tipo === 'tickets' || tipo === 'analitica'
+    const esTicketNuevo = nuevoTipo === 'tickets' || nuevoTipo === 'analitica'
+    if (esInvActual !== esInvNuevo || esTicketActual !== esTicketNuevo) {
+      setEstado('')
+    }
+    if (!esInvNuevo && nuevoTipo !== 'tickets') {
+      setTipoActivo('')
+      setConjuntoId('')
+      setActivoId('')
+      setActivoEtiqueta('')
+    }
+    if (nuevoTipo !== 'pendientes_calidad') {
+      setCampoFaltante('')
+    }
+    setTipo(nuevoTipo)
+    setConNotas(false)
+    setError(null)
+  }
+
+  const cambiarEstadoTicket = (nuevoEstado: string) => {
+    setEstado(nuevoEstado)
+    const esAbierto = ['abiertos', 'nuevo', 'en_progreso', 'en_espera'].includes(nuevoEstado)
+    if (esAbierto) {
+      setFechaPor('creacion')
+      setSoloValorados(false)
+    }
+    if ((nuevoEstado === 'cerrado' || nuevoEstado === 'en_espera') && ['vencido', 'riesgo', 'en_tiempo'].includes(slaFiltro)) {
+      setSlaFiltro('')
+    }
+  }
+
+  const cambiarAlcanceTicket = (nuevo: string) => {
+    setAlcanceTicket(nuevo)
+    if (nuevo === 'equipo') {
+      setConjuntoId('')
+      setSistemaAfectado('')
+    } else if (nuevo === 'conjunto') {
+      setTipoActivo('')
+      setActivoId('')
+      setActivoEtiqueta('')
+      setSoloFallaFisica(false)
+      setSistemaAfectado('')
+    } else if (nuevo === 'programa') {
+      setTipoActivo('')
+      setActivoId('')
+      setActivoEtiqueta('')
+      setConjuntoId('')
+      setSoloFallaFisica(false)
+    } else if (nuevo === 'servicio') {
+      setTipoActivo('')
+      setActivoId('')
+      setActivoEtiqueta('')
+      setConjuntoId('')
+      setSoloFallaFisica(false)
+      setSistemaAfectado('')
+    } else {
+      setSistemaAfectado('')
+    }
+  }
 
   const filtrosAvanzadosActivos = useMemo(() => {
     if (!filtraTickets) return 0
@@ -452,27 +795,120 @@ export function Reportes() {
     if (prioridad) n++
     if (tecnicoId) n++
     if (conjuntoId) n++
+    if (tipo === 'tickets' && activoId) n++
     if (tipo === 'tickets' && usuarioId) n++
     if (tipo === 'analitica' && estado) n++
     if (tipo === 'tickets' && fechaPor === 'cierre') n++
     if (tipo === 'tickets' && conNotas) n++
+    if (tipo === 'tickets' && slaFiltro) n++
+    if (tipo === 'tickets' && soloFallaFisica) n++
+    if (tipo === 'tickets' && alcanceTicket) n++
+    if (tipo === 'tickets' && tipoActivo) n++
+    if (tipo === 'tickets' && sistemaAfectado.trim()) n++
+    if (tipo === 'tickets' && origenTicket) n++
+    if (tipo === 'tickets' && diagnosticoTicket) n++
+    if (tipo === 'tickets' && soloValorados) n++
     return n
-  }, [filtraTickets, categoria, prioridad, tecnicoId, conjuntoId, tipo, usuarioId, estado, fechaPor, conNotas])
+  }, [filtraTickets, categoria, prioridad, tecnicoId, conjuntoId, activoId, tipo, usuarioId, estado, fechaPor, conNotas, slaFiltro, soloFallaFisica, alcanceTicket, tipoActivo, sistemaAfectado, origenTicket, diagnosticoTicket, soloValorados])
 
   const limpiarAvanzados = () => {
     setCategoria('')
     setPrioridad('')
     setTecnicoId('')
     setConjuntoId('')
-    if (tipo === 'tickets') setUsuarioId('')
+    setActivoId('')
+    setActivoEtiqueta('')
+    if (tipo === 'tickets') {
+      setUsuarioId('')
+      setTipoActivo('')
+      setAlcanceTicket('')
+      setSistemaAfectado('')
+      setOrigenTicket('')
+      setDiagnosticoTicket('')
+      setSoloValorados(false)
+    }
     if (tipo === 'analitica') setEstado('')
+    setSlaFiltro('')
+    setSoloFallaFisica(false)
     setFechaPor('creacion')
     setConNotas(false)
   }
 
+  const cambiarTipoActivo = (nuevoTipo: string) => {
+    setTipoActivo(nuevoTipo)
+    if (!equipoSoportaRed(nuevoTipo)) {
+      setTieneMac('')
+      setTieneIp('')
+      if (campoFaltante === 'direccion_mac' || campoFaltante === 'direccion_ip') {
+        setCampoFaltante('')
+      }
+    }
+  }
+
+  const aplicarAvanzadoInventario = (cambios: Record<string, string>) => {
+    if ('alcance_conjunto' in cambios) setAlcanceConjunto((cambios.alcance_conjunto as ValorAlcanceConjunto) || '')
+    if ('tiene_responsable' in cambios) {
+      const v = (cambios.tiene_responsable as ValorPresencia) || ''
+      setTieneResponsable(v)
+      if (v === 'sin') setUsuarioId('')
+    }
+    if ('solo_uso_comun' in cambios) {
+      const activo = cambios.solo_uso_comun === '1'
+      setSoloUsoComun(activo)
+      if (activo) setUsuarioId('')
+    }
+    if ('propiedad' in cambios) setPropiedadEquipo(cambios.propiedad || '')
+    if ('calidad_datos' in cambios) setCalidadDatos((cambios.calidad_datos as ValorCalidadDatos) || '')
+    if ('tiene_patrimonial' in cambios) setTienePatrimonial((cambios.tiene_patrimonial as ValorPresencia) || '')
+    if ('tiene_mac' in cambios) setTieneMac((cambios.tiene_mac as ValorPresencia) || '')
+    if ('tiene_ip' in cambios) setTieneIp((cambios.tiene_ip as ValorPresencia) || '')
+    if ('tiene_marca_modelo' in cambios) setTieneMarcaModelo((cambios.tiene_marca_modelo as ValorPresencia) || '')
+    if ('tiene_tickets' in cambios) setTieneTickets((cambios.tiene_tickets as ValorPresencia) || '')
+    if ('solo_con_tickets_abiertos' in cambios) setSoloConTicketsAbiertos(cambios.solo_con_tickets_abiertos === '1')
+  }
+
+  const filtrosInventarioActivos = useMemo(() => {
+    if (!esFotoInventario) return 0
+    return [
+      Boolean(tipoActivo),
+      Boolean(estado),
+      Boolean(propiedadEquipo),
+      Boolean(alcanceConjunto),
+      Boolean(esInventario && calidadDatos),
+      Boolean(esInventario && soloUsoComun),
+      Boolean(esInventario && tieneResponsable),
+      Boolean(esInventario && tienePatrimonial),
+      Boolean(esInventario && tieneMac),
+      Boolean(esInventario && tieneIp),
+      Boolean(esInventario && tieneMarcaModelo),
+      Boolean(esInventario && tieneTickets),
+      Boolean(esInventario && soloConTicketsAbiertos),
+      Boolean(esInventario && conjuntoId),
+      Boolean(esPendientes && campoFaltante),
+    ].filter(Boolean).length
+  }, [esFotoInventario, esInventario, esPendientes, tipoActivo, estado, propiedadEquipo, alcanceConjunto, calidadDatos, soloUsoComun, tieneResponsable, tienePatrimonial, tieneMac, tieneIp, tieneMarcaModelo, tieneTickets, soloConTicketsAbiertos, conjuntoId, campoFaltante])
+
+  const limpiarFiltrosInventario = () => {
+    setTipoActivo('')
+    setEstado('')
+    setPropiedadEquipo('')
+    setAlcanceConjunto('')
+    setCalidadDatos('')
+    setSoloUsoComun(false)
+    setTieneResponsable('')
+    setTienePatrimonial('')
+    setTieneMac('')
+    setTieneIp('')
+    setTieneMarcaModelo('')
+    setTieneTickets('')
+    setSoloConTicketsAbiertos(false)
+    setConjuntoId('')
+    setCampoFaltante('')
+  }
+
   const chipsAlcance = useMemo(() => {
     const chips: { texto: string; Icono: LucideIcon }[] = []
-    if (esInventario) {
+    if (esFotoInventario) {
       chips.push({ texto: `Foto al ${fechaNumerica(hoy())}`, Icono: Clock3 })
     } else {
       chips.push({ texto: `${fechaNumerica(desde)} → ${fechaNumerica(hasta)}`, Icono: Calendar })
@@ -483,6 +919,34 @@ export function Reportes() {
       if (oNombre) chips.push({ texto: `Oficina: ${oNombre}`, Icono: MapPin })
       else if (zNombre) chips.push({ texto: `Zona: ${zNombre}`, Icono: MapPin })
       else chips.push({ texto: 'Todas las ubicaciones', Icono: MapPin })
+    }
+    if (esFotoInventario && tipoActivo) chips.push({ texto: `Tipo: ${tipoActivo}`, Icono: Monitor })
+    if (esFotoInventario && estado) chips.push({ texto: `Estado: ${estado}`, Icono: SlidersHorizontal })
+    if (esFotoInventario && propiedadEquipo) chips.push({ texto: `Propiedad: ${propiedadEquipo}`, Icono: Building2 })
+    if (esFotoInventario && alcanceConjunto) chips.push({ texto: alcanceConjunto === 'agrupados' ? 'Solo en conjunto (PC)' : 'Solo independientes', Icono: Boxes })
+    if (esInventario && calidadDatos) chips.push({ texto: calidadDatos === 'completos' ? 'Datos completos' : 'Datos incompletos', Icono: ListChecks })
+    if (esInventario && (soloUsoComun || tieneResponsable === 'sin')) chips.push({ texto: 'Uso compartido (oficina)', Icono: Building2 })
+    else if (esInventario && tieneResponsable === 'con') chips.push({ texto: 'Asignado a persona', Icono: User })
+    if (esInventario) {
+      const presencias: Record<string, ValorPresencia> = {
+        tiene_patrimonial: tienePatrimonial,
+        tiene_mac: tieneMac,
+        tiene_ip: tieneIp,
+        tiene_marca_modelo: tieneMarcaModelo,
+      }
+      for (const c of CAMPOS_PRESENCIA_INVENTARIO) {
+        const v = presencias[c.clave]
+        if (v) chips.push({ texto: `${v === 'con' ? 'Con' : 'Sin'} ${c.etiqueta.toLowerCase()}`, Icono: c.Icono })
+      }
+      if (tieneTickets) chips.push({ texto: tieneTickets === 'con' ? 'Con historial de tickets' : 'Sin historial de tickets', Icono: Ticket })
+      if (soloConTicketsAbiertos) chips.push({ texto: 'Con tickets abiertos', Icono: Ticket })
+    }
+    if (esPendientes && campoFaltante) {
+      const infoCampo = CAMPOS_PRESENCIA_INVENTARIO.find(c => c.campoBackend === campoFaltante)
+      chips.push({
+        texto: campoFaltante === 'responsable_nombre' ? 'Sin responsable' : `Sin ${infoCampo?.etiqueta.toLowerCase() ?? campoFaltante}`,
+        Icono: infoCampo?.Icono ?? AlertTriangle,
+      })
     }
     if (soportaUsuario && usuarioId) {
       const uNombre = listaUsuarios.find(u => u.id === usuarioId)?.nombre
@@ -499,7 +963,7 @@ export function Reportes() {
     if (filtraTickets && categoria) {
       chips.push({ texto: `Categoría: ${categoria === '__sin_categoria__' ? 'Sin clasificar' : categoria}`, Icono: Tag })
     }
-    if (filtraTickets && conjuntoId) {
+    if ((filtraTickets || esInventario) && conjuntoId) {
       const c = listaConjuntos.find(item => item.id === conjuntoId)
       if (c) chips.push({ texto: `PC: ${c.nombre} · ${c.oficina_nombre || 'Sin oficina'}`, Icono: Monitor })
     }
@@ -507,11 +971,37 @@ export function Reportes() {
       const tNombre = tecnicoId === '__sin_asignar__' ? 'Sin asignar' : listaTecnicos.find(t => t.id === tecnicoId)?.nombre
       if (tNombre) chips.push({ texto: `TI: ${tNombre}`, Icono: Wrench })
     }
+    if (tipo === 'tickets' && alcanceTicket) {
+      const etAlc: Record<string, string> = { equipo: 'Equipo específico', conjunto: 'Conjunto / PC', programa: 'Programa / sistema', servicio: 'Servicio general' }
+      chips.push({ texto: `Alcance: ${etAlc[alcanceTicket] || alcanceTicket}`, Icono: Globe })
+    }
+    if (tipo === 'tickets' && tipoActivo && soportaTipoEquipoTicket) {
+      chips.push({ texto: `Tipo: ${tipoActivo}`, Icono: Monitor })
+    }
+    if (tipo === 'tickets' && activoId && soportaTipoEquipoTicket) {
+      chips.push({ texto: `Equipo: ${activoEtiqueta || 'Seleccionado'}`, Icono: Monitor })
+    }
+    if (tipo === 'tickets' && sistemaAfectado.trim() && soportaSistemaAfectadoTicket) {
+      chips.push({ texto: `Sistema: ${sistemaAfectado.trim()}`, Icono: Globe })
+    }
+    if (tipo === 'tickets' && origenTicket) {
+      const etOr: Record<string, string> = { usuario: 'Usuario', usuario_por_companero: 'Por compañero', tecnico: 'Técnico TI', administrador: 'Administrador TI' }
+      chips.push({ texto: `Origen: ${etOr[origenTicket] || origenTicket}`, Icono: Inbox })
+    }
+    if (tipo === 'tickets' && diagnosticoTicket) {
+      chips.push({ texto: diagnosticoTicket === 'con' ? 'Con diagnóstico' : 'Sin diagnóstico', Icono: Activity })
+    }
+    if (tipo === 'tickets' && slaFiltro) {
+      const etSla: Record<string, string> = { vencido: 'SLA vencido', riesgo: 'SLA por vencer', en_tiempo: 'SLA en plazo', incumplido: 'Incumplió SLA' }
+      chips.push({ texto: etSla[slaFiltro] || slaFiltro, Icono: Clock3 })
+    }
+    if (tipo === 'tickets' && soloFallaFisica) chips.push({ texto: 'Solo falla física confirmada', Icono: Cpu })
+    if (tipo === 'tickets' && soloValorados) chips.push({ texto: 'Solo con valoración', Icono: Star })
     if (tipo === 'tickets' && fechaPor === 'cierre') chips.push({ texto: 'Por fecha de cierre', Icono: Calendar })
     if (tipo === 'tickets' && conNotas) chips.push({ texto: 'Con notas internas', Icono: FileText })
     if (esAuditoria && parametros.get('accion')) chips.push({ texto: `Acción: ${parametros.get('accion')}`, Icono: ShieldCheck })
     return chips
-  }, [esInventario, desde, hasta, esAuditoria, listaZonas, zonaId, listaOficinas, oficinaId, soportaUsuario, usuarioId, listaUsuarios, filtraTickets, estado, prioridad, categoria, conjuntoId, listaConjuntos, tecnicoId, listaTecnicos, tipo, fechaPor, conNotas, parametros])
+  }, [esFotoInventario, esInventario, esPendientes, desde, hasta, esAuditoria, listaZonas, zonaId, listaOficinas, oficinaId, tipoActivo, activoId, activoEtiqueta, estado, propiedadEquipo, alcanceConjunto, calidadDatos, soloUsoComun, tieneResponsable, tienePatrimonial, tieneMac, tieneIp, tieneMarcaModelo, tieneTickets, soloConTicketsAbiertos, campoFaltante, soportaUsuario, usuarioId, listaUsuarios, filtraTickets, prioridad, categoria, conjuntoId, listaConjuntos, tecnicoId, listaTecnicos, tipo, alcanceTicket, soportaTipoEquipoTicket, soportaSistemaAfectadoTicket, sistemaAfectado, origenTicket, diagnosticoTicket, slaFiltro, soloFallaFisica, soloValorados, fechaPor, conNotas, parametros])
 
   const presetsPeriodo = useMemo(() => {
     const h = hoy()
@@ -535,20 +1025,45 @@ export function Reportes() {
         tipo,
         formato,
         filtros: {
-          ...(!esInventario ? { fecha_desde: desde, fecha_hasta: hasta } : {}),
+          ...(!esFotoInventario ? { fecha_desde: desde, fecha_hasta: hasta } : {}),
           ...(!esAuditoria && zonaId ? { zona_id: zonaId } : {}),
           ...(!esAuditoria && oficinaId ? { oficina_id: oficinaId } : {}),
           ...(esAuditoria && parametros.get('accion') ? { accion: parametros.get('accion') } : {}),
           ...(esAuditoria && usuarioId ? { usuario_id: usuarioId } : {}),
           ...(esInventario && usuarioId ? { responsable_id: usuarioId } : {}),
+          ...(esFotoInventario && tipoActivo ? { tipo: tipoActivo } : {}),
+          ...(esFotoInventario && estado ? { estado } : {}),
+          ...(esFotoInventario && propiedadEquipo ? { propiedad: propiedadEquipo } : {}),
+          ...(esFotoInventario && alcanceConjunto ? { alcance_conjunto: alcanceConjunto } : {}),
+          ...(esInventario && conjuntoId ? { conjunto_id: conjuntoId } : {}),
+          ...(esInventario && calidadDatos ? { calidad_datos: calidadDatos } : {}),
+          ...(esInventario && calidadDatos === 'incompletos' ? { solo_faltantes: true } : {}),
+          ...(esInventario && soloUsoComun ? { solo_uso_comun: true } : {}),
+          ...(esInventario && tieneResponsable ? { tiene_responsable: tieneResponsable } : {}),
+          ...(esInventario && tienePatrimonial ? { tiene_patrimonial: tienePatrimonial } : {}),
+          ...(esInventario && tieneMac ? { tiene_mac: tieneMac } : {}),
+          ...(esInventario && tieneIp ? { tiene_ip: tieneIp } : {}),
+          ...(esInventario && tieneMarcaModelo ? { tiene_marca_modelo: tieneMarcaModelo } : {}),
+          ...(esInventario && tieneTickets ? { tiene_tickets: tieneTickets } : {}),
+          ...(esInventario && soloConTicketsAbiertos ? { solo_con_tickets_abiertos: true } : {}),
+          ...(esPendientes && campoFaltante ? { campo_faltante: campoFaltante } : {}),
           ...(tipo === 'tickets' && usuarioId ? { usuario_id: usuarioId } : {}),
           ...(filtraTickets && categoria ? { categoria } : {}),
           ...(filtraTickets && prioridad ? { prioridad } : {}),
-          ...(filtraTickets && conjuntoId ? { conjunto_id: conjuntoId } : {}),
+          ...(filtraTickets && conjuntoId && soportaConjuntoTicket ? { conjunto_id: conjuntoId } : {}),
           ...(filtraTickets && tecnicoId ? (tecnicoId === '__sin_asignar__' ? { sin_asignar: true } : { tecnico_id: tecnicoId }) : {}),
           ...(filtraTickets && estado === 'abiertos' ? { solo_abiertos: true } : {}),
           ...(filtraTickets && estado && estado !== 'abiertos' ? { estado } : {}),
-          ...(tipo === 'tickets' && fechaPor === 'cierre' ? { fecha_por: 'cierre' } : {}),
+          ...(tipo === 'tickets' && alcanceTicket ? { alcance: alcanceTicket } : {}),
+          ...(tipo === 'tickets' && tipoActivo && soportaTipoEquipoTicket ? { tipo_activo: tipoActivo } : {}),
+          ...(tipo === 'tickets' && activoId && soportaTipoEquipoTicket ? { activo_id: activoId } : {}),
+          ...(tipo === 'tickets' && sistemaAfectado.trim() && soportaSistemaAfectadoTicket ? { sistema_afectado: sistemaAfectado.trim() } : {}),
+          ...(tipo === 'tickets' && origenTicket ? { origen: origenTicket } : {}),
+          ...(tipo === 'tickets' && diagnosticoTicket ? { diagnostico: diagnosticoTicket } : {}),
+          ...(tipo === 'tickets' && slaFiltro && (soportaSlaActivo || slaFiltro === 'incumplido') ? { sla: slaFiltro } : {}),
+          ...(tipo === 'tickets' && soloFallaFisica && soportaFallaFisicaTicket ? { falla_fisica_confirmada: true } : {}),
+          ...(tipo === 'tickets' && soloValorados && soportaValoracion ? { con_valoracion: true } : {}),
+          ...(tipo === 'tickets' && fechaPor === 'cierre' && soportaFechaCierre ? { fecha_por: 'cierre' } : {}),
         },
         incluir_notas_internas: tipo === 'tickets' && conNotas,
       })
@@ -590,7 +1105,7 @@ export function Reportes() {
           <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">1. ¿Qué reporte necesitas?</p>
           <span className="text-xs text-muted-foreground">{opciones.length} informes disponibles</span>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {opciones.map((opcion) => {
             const activo = opcion.valor === tipo
             const estilos = TONO_CARD[opcion.tono]
@@ -601,11 +1116,7 @@ export function Reportes() {
                 type="button"
                 disabled={pidiendo}
                 aria-pressed={activo}
-                onClick={() => {
-                  setTipo(opcion.valor)
-                  setConNotas(false)
-                  setError(null)
-                }}
+                onClick={() => cambiarTipoReporte(opcion.valor)}
                 className={`group relative flex flex-col items-start gap-2.5 rounded-2xl border p-3.5 text-left transition-all ${
                   activo
                     ? estilos.activo
@@ -672,8 +1183,8 @@ export function Reportes() {
               </div>
             </div>
 
-            {/* Periodo (solo si no es Inventario) */}
-            {!esInventario ? (
+            {/* Periodo (solo si no es foto de inventario) */}
+            {!esFotoInventario ? (
               <div className="rounded-xl border border-border bg-surface-2/40 p-3.5">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -715,11 +1226,59 @@ export function Reportes() {
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-3 rounded-xl border border-violet-200 bg-violet-50/70 px-3.5 py-3 text-xs text-violet-900 dark:border-violet-800/60 dark:bg-violet-950/30 dark:text-violet-200">
-                <Clock3 size={16} className="shrink-0 text-violet-600 dark:text-violet-300" aria-hidden="true" />
-                <span>
-                  <strong>Foto actual del inventario ({fechaNumerica(hoy())}):</strong> este informe refleja el estado de hoy y no requiere seleccionar un rango de fechas.
-                </span>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 rounded-xl border border-violet-200 bg-violet-50/70 px-3.5 py-3 text-xs text-violet-900 dark:border-violet-800/60 dark:bg-violet-950/30 dark:text-violet-200">
+                  <Clock3 size={16} className="shrink-0 text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                  <span>
+                    <strong>Foto actual del inventario ({fechaNumerica(hoy())}):</strong> los filtros y columnas del reporte se adaptan automáticamente al tipo de equipo que elijas.
+                  </span>
+                </div>
+
+                {/* Primera línea: ¿Todos los equipos o un tipo en específico? */}
+                <div className="rounded-xl border border-primary/25 bg-surface-2/40 p-3.5">
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      <Monitor size={13} className="text-primary-strong" aria-hidden="true" />
+                      Tipo de equipo del reporte
+                    </span>
+                    {tipoActivo ? (
+                      <button
+                        type="button"
+                        onClick={() => cambiarTipoActivo('')}
+                        className="text-xs font-semibold text-primary-strong hover:underline"
+                      >
+                        Volver a todos los equipos
+                      </button>
+                    ) : null}
+                  </div>
+                  <div className="grid items-end gap-3 sm:grid-cols-2">
+                    <SelectorListaRico
+                      etiqueta="¿Qué equipos incluir?"
+                      valor={tipoActivo}
+                      opciones={opcionesTipoEquipo}
+                      placeholder="Todos los tipos de equipo"
+                      placeholderBusqueda="Buscar tipo (CPU, Laptop, Monitor, Impresora…)"
+                      Icono={Monitor}
+                      disabled={pidiendo || catalogoEquipos.isPending}
+                      alCambiar={cambiarTipoActivo}
+                    />
+                    <SelectorEstadoEquipoRico
+                      etiqueta="Estado del equipo"
+                      valor={estado}
+                      opciones={opcionesEstadoEquipo}
+                      placeholder="Todos los estados"
+                      disabled={pidiendo || catalogoEquipos.isPending}
+                      alCambiar={setEstado}
+                    />
+                  </div>
+                  {tipoActivo ? (
+                    <p className="mt-2 text-[11px] text-muted-foreground">
+                      {equipoSoportaRed(tipoActivo)
+                        ? `Reporte personalizado para ${tipoActivo}: incluye sus campos técnicos y de red correspondientes.`
+                        : `Reporte personalizado para ${tipoActivo}: solo muestra sus atributos propios (sin columnas de IP, MAC, CPU ni RAM).`}
+                    </p>
+                  ) : null}
+                </div>
               </div>
             )}
 
@@ -736,7 +1295,7 @@ export function Reportes() {
                         type="button"
                         disabled={pidiendo}
                         aria-pressed={activo}
-                        onClick={() => setEstado(item.valor)}
+                        onClick={() => cambiarEstadoTicket(item.valor)}
                         className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
                           activo
                             ? 'bg-primary text-primary-foreground shadow-xs'
@@ -761,7 +1320,7 @@ export function Reportes() {
                   {(zonaId || oficinaId) ? (
                     <button
                       type="button"
-                      onClick={() => { setZonaId(''); setOficinaId(''); setConjuntoId('') }}
+                      onClick={() => { setZonaId(''); setOficinaId(''); setConjuntoId(''); setActivoId(''); setActivoEtiqueta('') }}
                       className="text-xs font-semibold text-primary-strong hover:underline"
                     >
                       Limpiar ubicación
@@ -772,13 +1331,13 @@ export function Reportes() {
                   <SelectorZonaRico
                     valor={zonaId}
                     zonas={listaZonas}
-                    alCambiar={(id) => { setZonaId(id); setOficinaId(''); setConjuntoId('') }}
+                    alCambiar={(id) => { setZonaId(id); setOficinaId(''); setConjuntoId(''); setActivoId(''); setActivoEtiqueta('') }}
                   />
                   <SelectorOficinaRico
                     valor={oficinaId}
                     oficinas={listaOficinas}
                     zonas={listaZonas}
-                    alCambiar={(id) => { setOficinaId(id); setConjuntoId('') }}
+                    alCambiar={(id) => { setOficinaId(id); setConjuntoId(''); setActivoId(''); setActivoEtiqueta('') }}
                   />
                 </div>
               </div>
@@ -807,7 +1366,7 @@ export function Reportes() {
                   personas={listaUsuarios}
                   placeholder="Todos los usuarios"
                   disabled={pidiendo || usuarios.isPending}
-                  alCambiar={setUsuarioId}
+                  alCambiar={cambiarUsuario}
                 />
               </div>
             ) : null}
@@ -830,6 +1389,134 @@ export function Reportes() {
                 >
                   Quitar filtro
                 </Button>
+              </div>
+            ) : null}
+
+            {/* Filtros de Inventario y Datos pendientes (mismos controles e iconos que Equipos) */}
+            {esFotoInventario ? (
+              <div className="space-y-3.5 rounded-xl border border-border bg-surface-2/35 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    <SlidersHorizontal size={13} className="text-primary-strong" aria-hidden="true" />
+                    <span>Filtros de equipos</span>
+                    {filtrosInventarioActivos > 0 ? (
+                      <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-bold text-primary-strong">
+                        {filtrosInventarioActivos} activo{filtrosInventarioActivos === 1 ? '' : 's'}
+                      </span>
+                    ) : null}
+                  </span>
+                  {filtrosInventarioActivos > 0 ? (
+                    <button
+                      type="button"
+                      onClick={limpiarFiltrosInventario}
+                      className="text-xs font-semibold text-primary-strong hover:underline"
+                    >
+                      Limpiar filtros
+                    </button>
+                  ) : null}
+                </div>
+
+                {/* Conjunto específico (en Inventario) */}
+                {esInventario ? (
+                  <SelectorConjuntoRico
+                    valor={conjuntoId}
+                    conjuntos={listaConjuntos}
+                    nombreUsuario={usuarioSeleccionadoNombre}
+                    disabled={pidiendo || conjuntos.isPending}
+                    alCambiar={setConjuntoId}
+                  />
+                ) : null}
+
+                {/* Bloque compartido de filtros avanzados (adaptado al tipo de equipo) */}
+                {esInventario ? (
+                  <PanelFiltrosAvanzadosInventario
+                    unaColumna
+                    tipoEquipo={tipoActivo}
+                    tieneUsuarioElegido={Boolean(usuarioId)}
+                    valores={{
+                      alcance_conjunto: alcanceConjunto,
+                      tiene_responsable: tieneResponsable,
+                      solo_uso_comun: soloUsoComun,
+                      propiedad: propiedadEquipo,
+                      calidad_datos: calidadDatos,
+                      solo_con_tickets_abiertos: soloConTicketsAbiertos,
+                      tiene_patrimonial: tienePatrimonial,
+                      tiene_mac: tieneMac,
+                      tiene_ip: tieneIp,
+                      tiene_marca_modelo: tieneMarcaModelo,
+                      tiene_tickets: tieneTickets,
+                    }}
+                    opcionesPropiedad={opcionesPropiedadEquipo}
+                    mostrarSoloExcel={false}
+                    disabled={pidiendo}
+                    alCambiar={aplicarAvanzadoInventario}
+                  />
+                ) : (
+                  /* Selector de dato faltante específico para Datos pendientes de inventario */
+                  <div className="space-y-3 rounded-[var(--radius-control)] border border-border bg-surface p-3.5 dark:border-slate-700/70 dark:bg-[#141F33]">
+                    <div>
+                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        <AlertTriangle size={13} className="text-rose-500" aria-hidden="true" />
+                        <span>Dato faltante específico</span>
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        Deja «Cualquier dato faltante» para traer todos los incompletos, o elige un campo aplicable{tipoActivo ? ` a ${tipoActivo}` : ''}.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        disabled={pidiendo}
+                        aria-pressed={!campoFaltante}
+                        onClick={() => setCampoFaltante('')}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+                          !campoFaltante
+                            ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
+                            : 'border-border bg-surface-2/60 text-foreground hover:border-primary/40'
+                        }`}
+                      >
+                        <ListChecks size={13} aria-hidden="true" />
+                        <span>Cualquier dato faltante</span>
+                      </button>
+                      {CAMPOS_PRESENCIA_INVENTARIO.filter((c) => !c.requiereRed || equipoSoportaRed(tipoActivo)).map(({ campoBackend, etiqueta, Icono, tonoIcono }) => {
+                        const activo = campoFaltante === campoBackend
+                        return (
+                          <button
+                            key={campoBackend}
+                            type="button"
+                            disabled={pidiendo}
+                            aria-pressed={activo}
+                            onClick={() => setCampoFaltante(activo ? '' : campoBackend)}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+                              activo
+                                ? 'border-rose-500 bg-rose-600 text-white shadow-2xs'
+                                : 'border-border bg-surface-2/60 text-foreground hover:border-rose-400/50'
+                            }`}
+                          >
+                            <Icono size={13} className={activo ? 'text-white' : tonoIcono} aria-hidden="true" />
+                            <span>Sin {etiqueta.toLowerCase()}</span>
+                          </button>
+                        )
+                      })}
+                      <button
+                        type="button"
+                        disabled={pidiendo}
+                        aria-pressed={campoFaltante === 'responsable_nombre'}
+                        onClick={() =>
+                          setCampoFaltante(campoFaltante === 'responsable_nombre' ? '' : 'responsable_nombre')
+                        }
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+                          campoFaltante === 'responsable_nombre'
+                            ? 'border-rose-500 bg-rose-600 text-white shadow-2xs'
+                            : 'border-border bg-surface-2/60 text-foreground hover:border-rose-400/50'
+                        }`}
+                      >
+                        <UserX size={13} className={campoFaltante === 'responsable_nombre' ? 'text-white' : 'text-amber-600 dark:text-amber-400'} aria-hidden="true" />
+                        <span>Sin responsable</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : null}
 
@@ -869,6 +1556,53 @@ export function Reportes() {
 
                 {avanzadosAbiertos ? (
                   <div className="flex flex-col gap-3.5 border-t border-border p-3.5">
+                    {tipo === 'tickets' ? (
+                      <div className="space-y-2 rounded-lg border border-border/80 bg-surface-2/40 p-3">
+                        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                          <Globe size={12} className="text-primary-strong" aria-hidden="true" />
+                          <span>Enfoque del reporte (general o por tipo de incidencia)</span>
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {[
+                            { valor: '', etiqueta: 'Todos los tickets' },
+                            { valor: 'equipo', etiqueta: 'Equipo específico' },
+                            { valor: 'conjunto', etiqueta: 'Conjunto / PC' },
+                            { valor: 'programa', etiqueta: 'Programa / sistema' },
+                            { valor: 'servicio', etiqueta: 'Servicio general' },
+                          ].map((op) => {
+                            const activo = alcanceTicket === op.valor
+                            return (
+                              <button
+                                key={op.etiqueta}
+                                type="button"
+                                disabled={pidiendo}
+                                aria-pressed={activo}
+                                onClick={() => cambiarAlcanceTicket(op.valor)}
+                                className={`rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
+                                  activo
+                                    ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
+                                    : 'border-border bg-surface text-foreground hover:border-primary/40'
+                                }`}
+                              >
+                                {op.etiqueta}
+                              </button>
+                            )
+                          })}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {alcanceTicket === 'equipo'
+                            ? 'Solo incidencias de un equipo o componente individual: aplica tipo de equipo y fallas físicas.'
+                            : alcanceTicket === 'conjunto'
+                              ? 'Solo incidencias de una estación completa (Conjunto / PC): se ocultan tipo de equipo individual y falla física de componente.'
+                              : alcanceTicket === 'programa'
+                                ? 'Solo incidencias de programas o sistemas (SIAF, SIGA, Correo, etc.): se ocultan los filtros de hardware.'
+                                : alcanceTicket === 'servicio'
+                                  ? 'Solo incidencias de servicios generales (red, internet, energía, accesos): se ocultan los filtros de hardware y programas.'
+                                  : 'Reporte general completo: incluye tickets de equipos, conjuntos, programas y servicios.'}
+                        </p>
+                      </div>
+                    ) : null}
+
                     <div className="grid items-end gap-3 sm:grid-cols-2">
                       <SelectorTecnicoRico
                         valor={tecnicoId}
@@ -886,32 +1620,110 @@ export function Reportes() {
                           personas={listaUsuarios}
                           placeholder="Todos los usuarios"
                           disabled={pidiendo || usuarios.isPending}
-                          alCambiar={setUsuarioId}
+                          alCambiar={cambiarUsuario}
                         />
                       ) : null}
-                      <SelectorListaRico
+                      <SelectorCategoriaRico
                         etiqueta="Categoría"
                         valor={categoria}
-                        opciones={opcionesCategorias}
+                        categorias={listaCategorias}
                         placeholder="Todas las categorías"
-                        placeholderBusqueda="Buscar categoría…"
-                        Icono={Tag}
+                        incluirTodos
+                        incluirSinClasificar
                         disabled={pidiendo || categorias.isPending}
                         alCambiar={setCategoria}
                       />
-                      <SelectorConjuntoRico
-                        valor={conjuntoId}
-                        conjuntos={listaConjuntos}
-                        disabled={pidiendo || conjuntos.isPending}
-                        alCambiar={setConjuntoId}
-                      />
-                      {tipo === 'tickets' ? (
-                        <SelectorPeriodoRico
-                          etiqueta="Filtrar fecha por"
-                          valor={fechaPor}
-                          opciones={OPCIONES_FECHA_TICKET}
-                          alCambiar={(v) => setFechaPor(v === 'cierre' ? 'cierre' : 'creacion')}
+                      {soportaTipoEquipoTicket ? (
+                        <>
+                          <SelectorListaRico
+                            etiqueta="Tipo de equipo"
+                            valor={tipoActivo}
+                            opciones={opcionesTipoEquipo}
+                            placeholder="Todos los tipos"
+                            placeholderBusqueda="Buscar tipo de equipo…"
+                            Icono={Monitor}
+                            disabled={pidiendo}
+                            alCambiar={(v) => { setTipoActivo(v); setActivoId(''); setActivoEtiqueta('') }}
+                          />
+                          <SelectorEquipoRico
+                            valor={activoId}
+                            zonaId={zonaId}
+                            oficinaId={oficinaId}
+                            usuarioId={usuarioId}
+                            tipoEquipo={tipoActivo}
+                            nombreUsuario={usuarioSeleccionadoNombre}
+                            disabled={pidiendo}
+                            alCambiar={(id, item) => {
+                              setActivoId(id)
+                              setActivoEtiqueta(item ? `${item.nombre_equipo || item.tipo}${item.codigo_patrimonial ? ` · ${item.codigo_patrimonial}` : ''}` : '')
+                            }}
+                          />
+                        </>
+                      ) : null}
+                      {soportaConjuntoTicket ? (
+                        <SelectorConjuntoRico
+                          valor={conjuntoId}
+                          conjuntos={listaConjuntos}
+                          nombreUsuario={tipo === 'tickets' ? usuarioSeleccionadoNombre : undefined}
+                          disabled={pidiendo || conjuntos.isPending}
+                          alCambiar={setConjuntoId}
                         />
+                      ) : null}
+                      {soportaSistemaAfectadoTicket ? (
+                        <div className="flex flex-col gap-1">
+                          <label htmlFor="reporte-sistema-afectado" className="text-xs font-semibold text-muted-foreground">
+                            Programa o sistema afectado
+                          </label>
+                          <input
+                            id="reporte-sistema-afectado"
+                            type="text"
+                            value={sistemaAfectado}
+                            disabled={pidiendo}
+                            onChange={(e) => setSistemaAfectado(e.target.value)}
+                            placeholder="Ej. SIAF, SIGA, Correo, VPN…"
+                            className="h-9 rounded-[var(--radius-control)] border border-border bg-surface px-3 text-sm text-foreground outline-none transition-colors focus:border-primary"
+                          />
+                        </div>
+                      ) : null}
+                      {tipo === 'tickets' ? (
+                        <>
+                          <SelectorListaRico
+                            etiqueta="Origen del reporte"
+                            valor={origenTicket}
+                            opciones={[
+                              { valor: 'usuario', etiqueta: 'Reportado por usuario' },
+                              { valor: 'usuario_por_companero', etiqueta: 'Reportado por compañero' },
+                              { valor: 'tecnico', etiqueta: 'Registrado por técnico TI' },
+                              { valor: 'administrador', etiqueta: 'Registrado por admin TI' },
+                            ]}
+                            placeholder="Todos los orígenes"
+                            placeholderBusqueda="Buscar origen…"
+                            Icono={Inbox}
+                            disabled={pidiendo}
+                            alCambiar={setOrigenTicket}
+                          />
+                          <SelectorListaRico
+                            etiqueta="Diagnóstico técnico"
+                            valor={diagnosticoTicket}
+                            opciones={[
+                              { valor: 'con', etiqueta: 'Con diagnóstico registrado' },
+                              { valor: 'sin', etiqueta: 'Sin diagnóstico registrado' },
+                            ]}
+                            placeholder="Todos"
+                            placeholderBusqueda="Buscar…"
+                            Icono={Activity}
+                            disabled={pidiendo}
+                            alCambiar={setDiagnosticoTicket}
+                          />
+                          {soportaFechaCierre ? (
+                            <SelectorPeriodoRico
+                              etiqueta="Filtrar fecha por"
+                              valor={fechaPor}
+                              opciones={OPCIONES_FECHA_TICKET}
+                              alCambiar={(v) => setFechaPor(v === 'cierre' ? 'cierre' : 'creacion')}
+                            />
+                          ) : null}
+                        </>
                       ) : (
                         <SelectorEstadoTicketRico
                           valor={estado}
@@ -921,19 +1733,104 @@ export function Reportes() {
                     </div>
 
                     {tipo === 'tickets' ? (
-                      <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border/80 bg-surface-2/50 p-2.5 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={conNotas}
-                          disabled={pidiendo}
-                          onChange={(e) => setConNotas(e.target.checked)}
-                          className="mt-0.5 size-4 accent-primary"
-                        />
-                        <span>
-                          <span className="font-medium">Incluir notas internas del equipo TI</span>
-                          <span className="block text-xs text-muted-foreground">Recomendado solo para documentos de trabajo interno.</span>
-                        </span>
-                      </label>
+                      <div className="space-y-3 border-t border-border/70 pt-3">
+                        <div>
+                          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                            <Clock3 size={12} className="text-primary-strong" aria-hidden="true" />
+                            <span>Estado de SLA</span>
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {[
+                              { valor: '', etiqueta: 'Todos', tono: '', soloActivo: false },
+                              { valor: 'vencido', etiqueta: 'Vencido', tono: 'border-rose-500 bg-rose-600 text-white shadow-2xs', soloActivo: true },
+                              { valor: 'riesgo', etiqueta: 'Por vencer (< 8h)', tono: 'border-amber-500 bg-amber-600 text-white shadow-2xs', soloActivo: true },
+                              { valor: 'en_tiempo', etiqueta: 'En plazo', tono: 'border-emerald-500 bg-emerald-600 text-white shadow-2xs', soloActivo: true },
+                              { valor: 'incumplido', etiqueta: 'Incumplió SLA', tono: 'border-rose-600 bg-rose-700 text-white shadow-2xs', soloActivo: false },
+                            ]
+                              .filter((op) => !op.soloActivo || soportaSlaActivo)
+                              .map((op) => {
+                                const activo = slaFiltro === op.valor
+                                return (
+                                  <button
+                                    key={op.etiqueta}
+                                    type="button"
+                                    disabled={pidiendo}
+                                    aria-pressed={activo}
+                                    onClick={() => setSlaFiltro(op.valor)}
+                                    className={`rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
+                                      activo
+                                        ? op.tono || 'border-primary bg-primary text-primary-foreground shadow-2xs'
+                                        : 'border-border bg-surface-2/60 text-foreground hover:border-primary/40'
+                                    }`}
+                                  >
+                                    {op.etiqueta}
+                                  </button>
+                                )
+                              })}
+                          </div>
+                          {!soportaSlaActivo ? (
+                            <p className="mt-1.5 text-[11px] text-muted-foreground">
+                              {esEstadoCerradoTicket
+                                ? 'En tickets cerrados el reloj ya finalizó: solo aplica filtrar si incumplieron el SLA.'
+                                : 'En tickets en espera el reloj de SLA está pausado.'}
+                            </p>
+                          ) : null}
+                        </div>
+
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          {soportaFallaFisicaTicket ? (
+                            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border/80 bg-surface-2/50 p-2.5 text-sm">
+                              <input
+                                type="checkbox"
+                                checked={soloFallaFisica}
+                                disabled={pidiendo}
+                                onChange={(e) => setSoloFallaFisica(e.target.checked)}
+                                className="mt-0.5 size-4 accent-primary"
+                              />
+                              <span>
+                                <span className="flex items-center gap-1.5 font-medium">
+                                  <Cpu size={13} className="text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+                                  Solo fallas físicas confirmadas
+                                </span>
+                                <span className="block text-xs text-muted-foreground">Ideal para sustentar compra de repuestos o bajas.</span>
+                              </span>
+                            </label>
+                          ) : null}
+
+                          {soportaValoracion ? (
+                            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border/80 bg-surface-2/50 p-2.5 text-sm">
+                              <input
+                                type="checkbox"
+                                checked={soloValorados}
+                                disabled={pidiendo}
+                                onChange={(e) => setSoloValorados(e.target.checked)}
+                                className="mt-0.5 size-4 accent-primary"
+                              />
+                              <span>
+                                <span className="flex items-center gap-1.5 font-medium">
+                                  <Star size={13} className="text-amber-500" aria-hidden="true" />
+                                  Solo tickets con valoración
+                                </span>
+                                <span className="block text-xs text-muted-foreground">Casos que ya tienen calificación de satisfacción del usuario.</span>
+                              </span>
+                            </label>
+                          ) : null}
+
+                          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border/80 bg-surface-2/50 p-2.5 text-sm sm:col-span-2">
+                            <input
+                              type="checkbox"
+                              checked={conNotas}
+                              disabled={pidiendo}
+                              onChange={(e) => setConNotas(e.target.checked)}
+                              className="mt-0.5 size-4 accent-primary"
+                            />
+                            <span>
+                              <span className="font-medium">Incluir notas internas del equipo TI</span>
+                              <span className="block text-xs text-muted-foreground">Recomendado solo para documentos de trabajo interno.</span>
+                            </span>
+                          </label>
+                        </div>
+                      </div>
                     ) : null}
                   </div>
                 ) : null}

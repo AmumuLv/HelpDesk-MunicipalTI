@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import DependeUsuario, DependeUsuarioCsrf, id_opcional, requiere
-from app.core.errors import Prohibido, Validacion
+from app.core.errors import Validacion
 from app.core.ids import id_requerido
 from app.core.serializacion import normalizar
 from app.domain.constants import (
@@ -125,13 +124,7 @@ async def crear_activo(datos: ActivoCrear, sesion: DependeUsuarioCsrf, _: Depend
 async def descargar_activos_excel(
     sesion: DependeUsuario,
     _: DependeEditarEquipo,
-    zona_id: str | None = None,
-    oficina_id: str | None = None,
-    tipo: str | None = None,
-    estado: str | None = None,
-    texto: str | None = None,
-    solo_faltantes: bool = False,
-    solo_uso_comun: bool = False,
+    filtros: Annotated[FiltrosInventario, Query()],
 ):
     """
     El inventario registrado en el Excel del municipio: una hoja por zona.
@@ -140,17 +133,7 @@ async def descargar_activos_excel(
     está viendo con los filtros puestos y no «todo» por sorpresa. El archivo usa las
     columnas de la plantilla oficial, de modo que se puede volver a subir tal cual.
     """
-    contenido, total, nombre = await inventario_service.exportar_excel(
-        {
-            "zona_id": zona_id,
-            "oficina_id": oficina_id,
-            "tipo": tipo,
-            "estado": estado,
-            "texto": texto,
-            "solo_faltantes": solo_faltantes,
-            "solo_uso_comun": solo_uso_comun,
-        }
-    )
+    contenido, total, nombre = await inventario_service.exportar_excel(filtros.model_dump())
     return Response(
         content=contenido,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

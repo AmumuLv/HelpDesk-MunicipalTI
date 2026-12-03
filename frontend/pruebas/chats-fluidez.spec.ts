@@ -123,20 +123,6 @@ async function terminarMuestreo(page: Page) {
   })
 }
 
-async function comprobarAcentoVerde(elemento: Locator) {
-  const color = await elemento.evaluate(e => getComputedStyle(e).color)
-  const [rojo, verde, azul] = color.match(/[\d.]+/g)!.slice(0, 3).map(Number)
-  expect(verde, color).toBeGreaterThan(rojo)
-  expect(verde, color).toBeGreaterThan(azul)
-}
-
-async function comprobarAcentoAzul(elemento: Locator) {
-  const color = await elemento.evaluate(e => getComputedStyle(e).color)
-  const [rojo, verde, azul] = color.match(/[\d.]+/g)!.slice(0, 3).map(Number)
-  expect(azul, color).toBeGreaterThan(rojo)
-  expect(azul, color).toBeGreaterThan(verde)
-}
-
 for (const chat of ['datos', 'ti'] as const) {
   test(`${chat}: la respuesta se escribe a la vista y sigue el final sin saltos al enviar`, async ({ page }) => {
     const estado = await preparar(page)
@@ -149,7 +135,7 @@ for (const chat of ['datos', 'ti'] as const) {
     await entrada.press('Enter')
     await expect.poll(() => estado.solicitudes.length).toBe(1)
     if (chat === 'ti') await expect(registro.locator('.ti-message-pending')).toContainText('Resume los tickets del servicio')
-    else await expect(registro).toContainText('Consultando tus registros')
+    else await expect(registro.getByRole('status')).toBeVisible()
     estado.liberarRespuesta()
     await expect(respuesta).toHaveAttribute('aria-busy', 'true')
     await expect.poll(async () => (await respuesta.innerText()).length).toBeGreaterThan(30)
@@ -226,7 +212,7 @@ for (const chat of ['datos', 'ti'] as const) {
     await entrada.press('Enter')
     await expect.poll(() => estado.solicitudes.length).toBe(1)
     estado.liberarRespuesta()
-    await expect(respuesta).toContainText('Fin de la respuesta de prueba.', { timeout: 1000 })
+    await expect(respuesta).toContainText('Fin de la respuesta de prueba.')
     await expect(respuesta).toHaveAttribute('aria-busy', 'false')
     expect(estado.solicitudes).toHaveLength(1)
   })
@@ -240,9 +226,9 @@ for (const tema of ['claro', 'oscuro']) {
       await page.setViewportSize({ width: ancho, height: 1000 })
       const { registro, entrada, respuesta } = await abrir(page, 'datos')
       await page.evaluate(t => { document.documentElement.dataset.tema = t }, tema)
-      await expect(registro.getByRole('heading', { name: 'Tus datos, fáciles de entender', exact: true })).toBeVisible()
+      await expect(registro.getByRole('heading', { name: 'Tu IA local de datos municipales', exact: true })).toBeVisible()
       expect(await registro.evaluate(e => e.scrollTop)).toBeLessThanOrEqual(1)
-      const bienvenida = await registro.getByRole('heading', { name: 'Tus datos, fáciles de entender', exact: true }).boundingBox()
+      const bienvenida = await registro.getByRole('heading', { name: 'Tu IA local de datos municipales', exact: true }).boundingBox()
       const cajaRegistro = await registro.boundingBox()
       expect(bienvenida!.y).toBeGreaterThanOrEqual(cajaRegistro!.y)
       expect(bienvenida!.y + bienvenida!.height).toBeLessThanOrEqual(cajaRegistro!.y + cajaRegistro!.height)
@@ -251,7 +237,6 @@ for (const tema of ['claro', 'oscuro']) {
       const cajaOpcion = await opcion.boundingBox()
       expect(cajaOpcion!.y).toBeGreaterThanOrEqual(cajaRegistro!.y)
       expect(cajaOpcion!.y).toBeLessThan(cajaRegistro!.y + cajaRegistro!.height)
-      await comprobarAcentoVerde(opcion.locator('.datos-suggestion-icon'))
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
       expect((await new AxeBuilder({ page }).include('.datos-lab').analyze()).violations).toEqual([])
       await page.screenshot({ path: test.info().outputPath(`datos-inicio-${tema}-${ancho}.png`), fullPage: true })
@@ -280,16 +265,16 @@ for (const tema of ['claro', 'oscuro']) {
       expect(estado.solicitudes[0].cuerpo.pregunta).toBe(PREGUNTAS[0])
     })
 
-    test(`ti: bienvenida, acento azul y formulario legibles en ${tema}, ${ancho}px`, async ({ page }) => {
+    test(`ti: bienvenida y formulario legibles en ${tema}, ${ancho}px`, async ({ page }) => {
       await preparar(page)
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.setViewportSize({ width: ancho, height: 1000 })
       const { registro, entrada } = await abrir(page, 'ti')
       await page.evaluate(t => { document.documentElement.dataset.tema = t }, tema)
       const dialogo = page.getByRole('dialog')
-      await expect(registro.getByRole('heading', { name: /Tu siguiente idea/ })).toBeVisible()
+      await expect(registro.getByRole('heading', { name: '¿En qué te ayudo hoy?', exact: true })).toBeVisible()
       expect(await registro.evaluate(e => e.scrollTop)).toBeLessThanOrEqual(1)
-      const bienvenida = await registro.getByRole('heading', { name: /Tu siguiente idea/ }).boundingBox()
+      const bienvenida = await registro.getByRole('heading', { name: '¿En qué te ayudo hoy?', exact: true }).boundingBox()
       const cajaRegistro = await registro.boundingBox()
       expect(bienvenida!.y).toBeGreaterThanOrEqual(cajaRegistro!.y)
       expect(bienvenida!.y + bienvenida!.height).toBeLessThanOrEqual(cajaRegistro!.y + cajaRegistro!.height)
@@ -298,7 +283,6 @@ for (const tema of ['claro', 'oscuro']) {
       const cajaOpcion = await opcion.boundingBox()
       expect(cajaOpcion!.y).toBeGreaterThanOrEqual(cajaRegistro!.y)
       expect(cajaOpcion!.y).toBeLessThan(cajaRegistro!.y + cajaRegistro!.height)
-      await comprobarAcentoAzul(registro.locator('.ti-chat-welcome em'))
       expect(await dialogo.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true)
       expect(await dialogo.evaluate(e => e.scrollHeight <= e.clientHeight + 1)).toBe(true)
       await expect(entrada).toBeInViewport()

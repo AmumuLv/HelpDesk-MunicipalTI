@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import ConfigDict, Field, SecretStr, field_validator, model_validator
 
 from app.domain.constants import ROLES
 from app.schemas.common import Base, Id, IdOpcional
@@ -507,6 +507,28 @@ class FiltrosAnalitica(Base):
     tecnico_id: Id | None = None
     equipo_id: Id | None = None
     conjunto_id: Id | None = None
+
+
+class ExploracionIA(Base):
+    model_config = ConfigDict(extra="forbid")
+
+    herramienta: str = Field(min_length=1, max_length=64)
+    filtros: FiltrosAnalitica | None = None
+    argumentos: dict[str, str | int | bool] = Field(default_factory=dict)
+    pagina: int = Field(default=1, ge=1, le=500)
+    vista: Literal["resumen", "detalle"] | None = None
+    orden: Literal["cantidad", "porcentaje"] | None = None
+    texto: str | None = Field(default=None, max_length=250)
+    tipo: str | None = Field(default=None, max_length=250)
+    oficina: str | None = Field(default=None, max_length=250)
+    responsable: str | None = Field(default=None, max_length=250)
+    campo: str | None = Field(default=None, max_length=64)
+    grupo: str | None = Field(default=None, max_length=64)
+    oficina_id: Id | None = None
+    responsable_id: Id | None = None
+    equipo_id: Id | None = None
+    fecha: date | None = None
+    incluir_inactivos: bool | None = None
 
 
 class PreguntaIA(Base):

@@ -5,13 +5,11 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, field_validator
 
 from app.core.ids import normalizar_texto
 from app.domain.constants import (
     CAMPOS_CON_ESTADO,
-    CAMPO_NO_APLICA,
-    CAMPO_NO_DISPONIBLE,
     CAMPO_PENDIENTE,
     ESTADOS_CAMPO,
     ESTADOS_ACTIVO_INICIALES,
@@ -564,9 +562,18 @@ class FiltrosInventario(Base):
     solo_uso_comun: bool | None = None
     responsables_pendientes: bool | None = None
     solo_faltantes: bool | None = None
+    calidad_datos: Literal['completos', 'incompletos'] | None = None
     solo_opciones_avanzadas: bool | None = None
+    solo_con_tickets_abiertos: bool | None = None
     conjunto_id: IdFiltro = None
     alcance_conjunto: Literal['agrupados', 'independientes'] | None = None
+    tiene_responsable: Literal['con', 'sin'] | None = None
+    tiene_patrimonial: Literal['con', 'sin'] | None = None
+    tiene_mac: Literal['con', 'sin'] | None = None
+    tiene_ip: Literal['con', 'sin'] | None = None
+    tiene_marca_modelo: Literal['con', 'sin'] | None = None
+    tiene_nombre_equipo: Literal['con', 'sin'] | None = None
+    tiene_tickets: Literal['con', 'sin'] | None = None
     activo_id: IdFiltro = None
     texto: str | None = None
     pagina: int = Field(default=1, ge=1)

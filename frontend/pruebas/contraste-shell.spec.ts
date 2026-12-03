@@ -5,12 +5,23 @@ import { entrar } from './utilidades'
 async function contraste(texto: Locator, fondo: Locator) {
   const color = await texto.evaluate((e) => getComputedStyle(e).color)
   const base = await fondo.evaluate((e) => getComputedStyle(e).backgroundColor)
-  const luminancia = (valor: string) => {
-    const canales = valor.match(/[\d.]+/g)!.slice(0, 3).map(Number).map((n) => { const c = n / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+  const [textoRGB, fondoRGB] = await fondo.evaluate((_, [frente, base]) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1
+    const contexto = canvas.getContext('2d')!
+    contexto.fillStyle = base
+    contexto.fillRect(0, 0, 1, 1)
+    const baseRGB = Array.from(contexto.getImageData(0, 0, 1, 1).data).slice(0, 3)
+    contexto.fillStyle = frente
+    contexto.fillRect(0, 0, 1, 1)
+    return [Array.from(contexto.getImageData(0, 0, 1, 1).data).slice(0, 3), baseRGB]
+  }, [color, base])
+  const luminancia = (rgb: number[]) => {
+    const canales = rgb.map((n) => { const c = n / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
     return canales[0] * 0.2126 + canales[1] * 0.7152 + canales[2] * 0.0722
   }
-  const a = luminancia(color)
-  const b = luminancia(base)
+  const a = luminancia(textoRGB)
+  const b = luminancia(fondoRGB)
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }
 
@@ -36,10 +47,11 @@ for (const tema of ['claro', 'oscuro'] as const) {
     for (const enlace of await nav.getByRole('link').all()) {
       if (await enlace.isVisible()) expect(await contraste(enlace.locator('svg'), nav)).toBeGreaterThanOrEqual(4.5)
     }
-    await usuarios.hover()
+    await usuarios.focus()
     const tooltip = page.getByRole('tooltip', { name: 'Usuarios', exact: true })
     await expect(tooltip).toBeVisible()
-    expect(await contraste(tooltip, tooltip.locator('..'))).toBeGreaterThanOrEqual(4.5)
+    const cajaTooltip = tooltip.locator('xpath=ancestor::*[contains(@class,"bg-surface")][1]')
+    expect(await contraste(cajaTooltip, cajaTooltip)).toBeGreaterThanOrEqual(4.5)
     await page.mouse.move(500, 150)
     const tickets = nav.getByRole('button', { name: 'Tickets', exact: true })
     await tickets.hover()

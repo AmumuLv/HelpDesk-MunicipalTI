@@ -72,11 +72,13 @@ def _unificar_guias(consulta):
 
 
 async def guias_consultadas(filtros, argumentos, *, usuario=None):
-    argumentos = _argumentos(argumentos, {'periodo_explicito'})
+    argumentos = _argumentos(argumentos, {'periodo_explicito', 'pagina', 'limite'})
+    limite = argumentos.get('limite', LIMITE)
+    inicio = (argumentos.get('pagina', 1) - 1) * limite
     consulta = _consulta_guias(filtros, usuario, argumentos)
     resultado = await agregar('articulos_kb', _unificar_guias(consulta) + [
         {'$facet': {'items': [
-            {'$sort': {'visualizaciones': -1, '_id': -1}}, {'$limit': LIMITE},
+            {'$sort': {'visualizaciones': -1, '_id': -1}}, {'$skip': inicio}, {'$limit': limite},
             {'$project': {'titulo': 1, 'categoria': 1, 'visualizaciones': {'$ifNull': ['$visualizaciones', 0]}}},
         ], 'conteo': [{'$count': 'total'}]}},
     ])
@@ -85,16 +87,19 @@ async def guias_consultadas(filtros, argumentos, *, usuario=None):
     total = (bloque.get('conteo') or [{}])[0].get('total', 0)
     filas = [{'guia': f.get('titulo') or 'Sin título', 'categoria': f.get('categoria') or 'Sin categoría',
               'lecturas': f.get('visualizaciones', 0)} for f in items]
-    return {'texto': f'Hay {total} guías activas y visibles. Muestro hasta {LIMITE}, ordenadas por sus lecturas acumuladas.'
+    return {'texto': f'Hay {total} guías activas y visibles. Muestro hasta {limite}, ordenadas por sus lecturas acumuladas.'
                     '\n\nLas lecturas no equivalen a problemas resueltos ni al número de visitas repetidas de una persona.',
             'tabla': _tabla([('guia', 'Guía'), ('categoria', 'Categoría'), ('lecturas', 'Lecturas acumuladas')], filas),
+            'total': total,
             'enlaces': [{'texto': f.get('titulo') or 'Abrir guía', 'href': f"/panel/ayuda/{f['_id']}"} for f in items],
             'alcance': 'Guías activas visibles para tu cuenta', 'periodo_label': 'Lecturas acumuladas',
             'seguimientos': ['¿Qué guías están mejor valoradas?', '¿Qué problemas frecuentes no tienen una guía?']}
 
 
 async def guias_valoradas(filtros, argumentos, *, usuario=None):
-    argumentos = _argumentos(argumentos, {'periodo_explicito'})
+    argumentos = _argumentos(argumentos, {'periodo_explicito', 'pagina', 'limite'})
+    limite = argumentos.get('limite', LIMITE)
+    inicio = (argumentos.get('pagina', 1) - 1) * limite
     consulta = _consulta_guias(filtros, usuario, argumentos)
     resultado = await agregar('articulos_kb', _unificar_guias(consulta) + [
         {'$lookup': {'from': 'articulos_kb_valoraciones', 'let': {'articulo': '$_id'}, 'pipeline': [
@@ -106,7 +111,7 @@ async def guias_valoradas(filtros, argumentos, *, usuario=None):
         {'$unwind': '$estadistica'},
         {'$set': {'porcentaje': {'$round': [{'$multiply': [100, {'$divide': ['$estadistica.utiles', '$estadistica.votos']}]}, 1]}}},
         {'$facet': {'items': [
-            {'$sort': {'porcentaje': -1, 'estadistica.votos': -1, '_id': -1}}, {'$limit': LIMITE},
+            {'$sort': {'porcentaje': -1, 'estadistica.votos': -1, '_id': -1}}, {'$skip': inicio}, {'$limit': limite},
             {'$project': {'titulo': 1, 'porcentaje': 1, 'votos': '$estadistica.votos', 'utiles': '$estadistica.utiles'}},
         ], 'conteo': [{'$count': 'total'}]}},
     ])
@@ -115,10 +120,11 @@ async def guias_valoradas(filtros, argumentos, *, usuario=None):
     total = (bloque.get('conteo') or [{}])[0].get('total', 0)
     filas = [{'guia': f.get('titulo') or 'Sin título', 'porcentaje_util': f['porcentaje'], 'valoraciones': f['votos'],
               'utiles': f['utiles'], 'muestra': 'Pocas valoraciones' if f['votos'] < 5 else '5 o más valoraciones'} for f in items]
-    return {'texto': (f'{total} guías activas y visibles tienen valoraciones. Muestro hasta {LIMITE}, ordenadas por el porcentaje de votos útiles.' if total else
+    return {'texto': (f'{total} guías activas y visibles tienen valoraciones. Muestro hasta {limite}, ordenadas por el porcentaje de votos útiles.' if total else
                      'No hay valoraciones registradas en las guías activas y visibles. Esto no equivale a una valoración de cero.')
                     + '\n\nUna valoración por persona y guía: se toma su decisión más reciente. Con pocas valoraciones el porcentaje puede ser poco representativo.',
             'tabla': _tabla([('guia', 'Guía'), ('porcentaje_util', 'Utilidad (%)'), ('valoraciones', 'Valoraciones'), ('utiles', 'Votos útiles'), ('muestra', 'Muestra')], filas),
+            'total': total,
             'enlaces': [{'texto': f.get('titulo') or 'Abrir guía', 'href': f"/panel/ayuda/{f['_id']}"} for f in items],
             'alcance': 'Guías activas visibles para tu cuenta', 'periodo_label': 'Valoraciones acumuladas',
             'suficiente_datos': bool(items), 'seguimientos': ['¿Qué guías son las más consultadas?']}
@@ -254,13 +260,13 @@ def detectar(pregunta):
 CONSULTAS = {
     'guias_consultadas': {
         'funcion': guias_consultadas, 'descripcion': 'Guías activas visibles, ordenadas por lecturas acumuladas, sin registrar nuevas lecturas.',
-        'permiso': 'kb.ver', 'esquema': {'type': 'object', 'properties': {'periodo_explicito': {'type': 'boolean'}}},
+        'permiso': 'kb.ver', 'esquema': {'type': 'object', 'properties': {'periodo_explicito': {'type': 'boolean'}, 'pagina': {'type': 'integer', 'minimum': 1, 'maximum': 500}, 'limite': {'type': 'integer', 'minimum': 1, 'maximum': 20}}},
         'lectura': ('Ordena guías activas y visibles por sus lecturas acumuladas.', 'Abre las guías y revisa si necesitan actualizarse.', 'Las lecturas no miden problemas resueltos ni tienen un desglose histórico por día.'),
         'preguntas': ['¿Qué guías son las más consultadas?'], 'grupo': 'Entender', 'ambito': 'actual',
     },
     'guias_valoradas': {
         'funcion': guias_valoradas, 'descripcion': 'Utilidad de guías según la última valoración por persona, mostrando tamaño de muestra.',
-        'permiso': 'kb.ver', 'esquema': {'type': 'object', 'properties': {'periodo_explicito': {'type': 'boolean'}}},
+        'permiso': 'kb.ver', 'esquema': {'type': 'object', 'properties': {'periodo_explicito': {'type': 'boolean'}, 'pagina': {'type': 'integer', 'minimum': 1, 'maximum': 500}, 'limite': {'type': 'integer', 'minimum': 1, 'maximum': 20}}},
         'lectura': ('Compara el porcentaje de valoraciones útiles, incluyendo cuántas personas valoraron.', 'Revisa especialmente las guías con pocas valoraciones antes de concluir.', 'Una guía sin votos no tiene una valoración de cero. La utilidad percibida no demuestra resolución de tickets.'),
         'preguntas': ['¿Qué guías están mejor valoradas?'], 'grupo': 'Entender', 'ambito': 'actual',
     },

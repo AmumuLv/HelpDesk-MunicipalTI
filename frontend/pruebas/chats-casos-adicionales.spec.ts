@@ -208,7 +208,7 @@ for (const chat of ['datos', 'ti'] as const) {
     await expect(log).toContainText('Respuesta comprobada de la consulta.')
     await expect(log.getByText('Consulta enviada una sola vez', { exact: true })).toHaveCount(1)
     expect(estado.solicitudes).toHaveLength(1)
-    if (chat === 'ti') await expect(page.getByLabel('Consumo de esta conversación')).toContainText('1 consulta')
+    if (chat === 'ti') await expect(page.getByLabel('Consumo de esta conversación')).toContainText(/1(?:\/15)?\s+consulta/)
   })
 }
 
@@ -228,7 +228,7 @@ test('cerrar el chatbot mientras responde conserva el resultado y consumo al vol
   await page.getByRole('button', { name: 'Abrir asistente TI', exact: true }).click()
   await expect(page.getByRole('log')).toContainText('Respuesta comprobada de la consulta.')
   await expect(page.locator('.ti-answer-progressive')).toHaveAttribute('aria-busy', 'false')
-  await expect(page.getByLabel('Consumo de esta conversación')).toContainText('1 consulta')
+  await expect(page.getByLabel('Consumo de esta conversación')).toContainText(/1(?:\/15)?\s+consulta/)
   await expect(entrada).toHaveValue('')
   expect(estado.solicitudes).toHaveLength(1)
 })

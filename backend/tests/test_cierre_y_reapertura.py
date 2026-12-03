@@ -640,7 +640,10 @@ async def test_cerrar_avisa_una_sola_vez(db, api):
     campana = await api.get("/api/notificaciones", headers=mundo["persona"])
     assert campana.status_code == 200, campana.text
 
-    avisos = [item for item in campana.json()["items"] if item.get("ticket_id") == ticket_id]
+    def es_aviso_de_cierre(item):
+        return item.get("ticket_id") == ticket_id and item["titulo"].startswith("Problema resuelto:")
+
+    avisos = [item for item in campana.json()["items"] if es_aviso_de_cierre(item)]
     assert len(avisos) == 1, f"un cierre debe dejar un aviso, y dejaron {len(avisos)}"
 
     # Y cerrarlo otra vez —o intentar— no puede añadir un segundo aviso.
@@ -653,7 +656,7 @@ async def test_cerrar_avisa_una_sola_vez(db, api):
     tras = [
         item
         for item in (await api.get("/api/notificaciones", headers=mundo["persona"])).json()["items"]
-        if item.get("ticket_id") == ticket_id
+        if es_aviso_de_cierre(item)
     ]
     assert len(tras) == 1, f"volver a cerrar no puede añadir otro aviso, y hay {len(tras)}"
 

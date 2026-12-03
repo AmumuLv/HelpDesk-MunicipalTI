@@ -27,7 +27,7 @@ from app.services.categorias_ticket_service import categoria_reporte, categorias
 from app.core.db import agregar, get_db
 from app.core.errors import Conflicto, NoEncontrado, Prohibido, Validacion
 from app.core.ids import a_id, codigo_ticket, id_requerido, normalizar_texto, nuevo_id
-from app.core.time import business_tz, local_date, utcnow
+from app.core.time import local_date, utcnow
 from app.domain.constants import (
     ESTADO_ASIGNADO_LEGADO,
     ESTADO_CERRADO,
@@ -48,7 +48,7 @@ from app.domain.constants import (
 )
 from app.domain.permissions import tiene_permiso
 from app.domain.schemas_db import CONTADOR_TICKETS
-from app.services import config_service, inventario_service, notificaciones_service, sla_service
+from app.services import inventario_service, notificaciones_service, sla_service
 
 CAMPOS_VISIBLES_USUARIO = {
     "codigo", "asunto", "descripcion", "estado", "prioridad", "categoria", "origen",
@@ -162,17 +162,60 @@ async def _siguiente_codigo() -> str:
     )
 
 
-def tiene_chat(ticket: dict[str, Any]) -> bool:
-    """Unico lugar donde se decide si el chat existe.
+def usuario_tiene_cuenta_activa(usuario: dict[str, Any] | None) -> bool:
+    """Devuelve True si el usuario o trabajador tiene cuenta activa con acceso al sistema."""
+    if not usuario:
+        return False
+    return bool(
+        usuario.get("activo")
+        and not usuario.get("archivado")
+        and usuario.get("email")
+        and usuario.get("password_hash")
+    )
 
-    Existe si lo reporto un usuario (para si o para un companero) o si un usuario
-    con cuenta lo confirmo despues, momento en el que queda habilitado.
+
+def tiene_chat(ticket: dict[str, Any]) -> bool:
+    """Unico lugar donde se decide si el chat existe a partir del documento del ticket.
+
+    Existe si lo reporto un usuario (para si o para un companero), si un usuario
+    con cuenta lo confirmo despues, o si fue registrado por TI para un trabajador
+    con cuenta activa (``chat_habilitado``).
     """
     if not ticket.get("conversacion_id"):
         return False
     if ticket.get("origen") in ORIGENES_CON_CHAT:
         return True
-    return bool(ticket.get("origen_adopcion"))
+    return bool(ticket.get("origen_adopcion") or ticket.get("chat_habilitado"))
+
+
+async def _resolver_estado_chat(ticket: dict[str, Any]) -> bool:
+    """Evalua si el chat esta activo para un ticket, verificando en vivo la cuenta
+    del afectado cuando el ticket fue creado por TI."""
+    if ticket.get("origen") in ORIGENES_CON_CHAT:
+        return tiene_chat(ticket)
+    if ticket.get("origen_adopcion"):
+        return tiene_chat(ticket)
+    afectado_id = ticket.get("afectado_id")
+    if not afectado_id:
+        return False
+    db = get_db()
+    afectado = await db["usuarios"].find_one(
+        {"_id": afectado_id},
+        {"activo": 1, "archivado": 1, "email": 1, "password_hash": 1},
+    )
+    if not usuario_tiene_cuenta_activa(afectado):
+        return False
+    # Si la cuenta del afectado esta activa pero el ticket (ej. creado antes de esta
+    # regla o antes de activar su cuenta) aun no tenia conversacion_id, la creamos.
+    if not ticket.get("conversacion_id") or not ticket.get("chat_habilitado"):
+        conversacion_id = ticket.get("conversacion_id") or nuevo_id()
+        await db["tickets"].update_one(
+            {"_id": ticket["_id"]},
+            {"$set": {"conversacion_id": conversacion_id, "chat_habilitado": True}},
+        )
+        ticket["conversacion_id"] = conversacion_id
+        ticket["chat_habilitado"] = True
+    return True
 
 
 async def _registrar_evento(
@@ -631,6 +674,8 @@ async def crear_manual(datos: dict[str, Any], *, usuario: dict[str, Any], ip: st
         tecnico_id = tecnico_elegido or usuario["_id"]
     tecnico = await _tecnico_disponible(tecnico_id) if tecnico_id else {}
 
+    chat_activo = usuario_tiene_cuenta_activa(afectado)
+
     documento: dict[str, Any] = {
         "asunto": normalizar_texto(datos.get("asunto"))[:200],
         "descripcion": normalizar_texto(datos.get("descripcion")) or None,
@@ -639,7 +684,8 @@ async def crear_manual(datos: dict[str, Any], *, usuario: dict[str, Any], ip: st
         "prioridad": datos.get("prioridad", "media"),
         "urgencia": None,
         "origen": origen,
-        "conversacion_id": None,  # sin chat: lo registro el equipo TI
+        "conversacion_id": nuevo_id() if chat_activo else None,
+        "chat_habilitado": chat_activo,
         "reportante_id": usuario["_id"],
         "reportante_nombre": usuario.get("nombre"),
         "afectado_id": afectado["_id"] if afectado else None,
@@ -693,8 +739,13 @@ async def crear_manual(datos: dict[str, Any], *, usuario: dict[str, Any], ip: st
             visible_usuario=True,
             detalle={
                 "detectado_por_tecnico": detectado_por_tecnico,
-                "sin_chat": True,
-                "nota": "Registrado por el equipo TI: no hay chat, solo notas internas y nota de resolucion.",
+                "sin_chat": not chat_activo,
+                "chat_habilitado": chat_activo,
+                "nota": (
+                    "Registrado por el equipo TI con chat habilitado (cuenta del usuario activa)."
+                    if chat_activo
+                    else "Registrado por el equipo TI: sin chat porque la persona afectada no tiene una cuenta activa."
+                ),
             },
             session=session,
         )
@@ -714,7 +765,7 @@ async def crear_manual(datos: dict[str, Any], *, usuario: dict[str, Any], ip: st
     documento, nuevo = await _guardar_alta(documento, solicitud_original, usuario, "manual", registrar_alta)
     if not nuevo:
         return documento
-    documento["tiene_chat"] = False
+    documento["tiene_chat"] = chat_activo
 
     # El alta manual la hace el propio equipo TI: si el caso se le asigna a otra
     # persona, esa persona tiene que enterarse. Antes no se le avisaba.
@@ -1029,8 +1080,9 @@ def _etapas_orden(orden, direccion):
     return [*pipeline, {"$sort": orden_mongo}]
 
 
-async def _consulta_explorador(filtros, consulta, ahora, pagina, por_pagina, orden, direccion):
-    etapas = [{"$match": consulta}]
+def _etapas_filtros_avanzados(filtros: dict[str, Any], consulta: dict[str, Any]) -> list[dict[str, Any]]:
+    """Etapas comunes de agregación para filtros que requieren cruce con eventos o activos."""
+    etapas: list[dict[str, Any]] = [{"$match": consulta}]
     for filtro, solucion in (("participante_id", False), ("solucion_por_id", True)):
         if filtros.get(filtro):
             criterio = {"actor.id": _igual_o_lista(filtros[filtro]), "actor.rol": {"$in": ["tecnico", "administrador"]}}
@@ -1053,6 +1105,20 @@ async def _consulta_explorador(filtros, consulta, ahora, pagina, por_pagina, ord
                                 {"activo_codigo_patrimonial": {"$in": [None, ""]}, "_activo.0": {"$exists": True}}]}},
             {"$unset": "_activo"},
         ]
+    return etapas
+
+
+async def exportar_documentos(filtros: dict[str, Any], *, usuario: dict[str, Any]) -> list[dict[str, Any]]:
+    """Devuelve exactamente los mismos tickets que la bandeja web para exportar en PDF/Excel/CSV."""
+    consulta = await consulta_lectura(filtros, usuario=usuario)
+    if any(filtros.get(clave) for clave in ("participante_id", "solucion_por_id", "codigo_patrimonial")):
+        etapas = [*_etapas_filtros_avanzados(filtros, consulta), {"$sort": {"creado_en": 1, "_id": 1}}]
+        return await agregar("tickets", etapas, maxTimeMS=15000)
+    return await get_db()["tickets"].find(consulta).sort([("creado_en", 1), ("_id", 1)]).to_list(None)
+
+
+async def _consulta_explorador(filtros, consulta, ahora, pagina, por_pagina, orden, direccion):
+    etapas = _etapas_filtros_avanzados(filtros, consulta)
     cerrados = {"$in": ["$estado", list(ESTADOS_CERRADOS)]}
     agregados = {"conteo": [{"$group": {"_id": None, "total": {"$sum": 1},
                                        "cerrados": {"$sum": {"$cond": [cerrados, 1, 0]}}}}]}
@@ -1418,11 +1484,11 @@ async def obtener_autorizado(ticket_id: ObjectId, *, usuario: dict[str, Any]) ->
 async def obtener(ticket_id: ObjectId, *, usuario: dict[str, Any]) -> dict[str, Any]:
     db = get_db()
     ticket = await obtener_autorizado(ticket_id, usuario=usuario)
+    chat = await _resolver_estado_chat(ticket)
     salida = await _resumen(ticket)
     salida['descripcion'] = ticket.get('descripcion')
-    chat = tiene_chat(ticket)
     salida["tiene_chat"] = chat
-    salida["conversacion_id"] = ticket.get("conversacion_id")
+    salida["conversacion_id"] = ticket.get("conversacion_id") if chat else None
     salida["resuelto_en"] = ticket.get("resuelto_en")
     salida["nota_resolucion"] = ticket.get("nota_resolucion")
     salida["resultado_cierre"] = ticket.get("resultado_cierre")
@@ -1585,6 +1651,11 @@ async def actualizar(ticket_id: ObjectId, datos: dict[str, Any], *, usuario: dic
             reporte_para="oficina" if oficina else "propio" if persona_id == ticket.get("reportante_id") else "companero",
             vinculo_origen=None,
         )
+        if ticket.get("origen") not in ORIGENES_CON_CHAT and not ticket.get("origen_adopcion"):
+            chat_activo = usuario_tiene_cuenta_activa(persona)
+            cambios["chat_habilitado"] = chat_activo
+            if chat_activo and not ticket.get("conversacion_id"):
+                cambios["conversacion_id"] = nuevo_id()
         virtual = {**ticket, **cambios, "activo_id": None, "conjunto_id": None}
         if datos.get("activo_id") or datos.get("conjunto_id"):
             cambios.update(await resolver(virtual, {**datos, "corregir_origen": True}, usuario))
@@ -1941,6 +2012,11 @@ async def _guardar_intervencion(ticket, datos, usuario, cambios=None):
         resultado = await db.tickets.update_one(filtro, {"$set": {**actualizacion, **campos}}, session=session)
         if not resultado.matched_count:
             raise Conflicto("El ticket cambió durante el guardado.")
+        equipo_intervenido = detalle.get("equipo")
+        if equipo_intervenido and equipo_intervenido["despues"] == "Dado de baja":
+            await inventario_service.eliminar_activo(
+                equipo_intervenido["id"], usuario=usuario, motivo=equipo_intervenido["motivo"], session=session,
+            )
         await _registrar_evento(ticket, "intervencion", "Intervención registrada por TI", actor=usuario, detalle=detalle, session=session)
         if detalle.get("equipo"):
             await registrar(
@@ -2206,10 +2282,9 @@ async def enviar_mensaje(ticket_id: ObjectId, cuerpo: str, adjuntos: list[str], 
     # Primero el acceso y despues el estado del chat: al reves, un trabajador
     # distinguia un ticket ajeno (que existe) de uno inventado por la respuesta.
     _verificar_acceso(ticket, usuario)
-    if not tiene_chat(ticket):
+    if not await _resolver_estado_chat(ticket):
         raise Prohibido(
-            "Este ticket fue registrado por el equipo de soporte, asi que no tiene chat. "
-            "La comunicacion queda registrada en la linea de tiempo y las notas internas.",
+            "Este ticket no tiene chat habilitado porque la persona afectada no tiene una cuenta activa en el sistema.",
             codigo="sin_chat",
         )
     texto = normalizar_texto(cuerpo)
@@ -2304,7 +2379,7 @@ async def mensajes(ticket_id: ObjectId, *, usuario: dict[str, Any], desde: Any =
     # El acceso se comprueba antes de decir si hay chat; si no, la respuesta
     # vacia confirmaba la existencia de tickets ajenos.
     _verificar_acceso(ticket, usuario)
-    if not tiene_chat(ticket):
+    if not await _resolver_estado_chat(ticket):
         return []
     consulta: dict[str, Any] = {"ticket_id": ticket_id}
     if desde:

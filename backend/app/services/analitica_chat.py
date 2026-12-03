@@ -304,7 +304,7 @@ INTENCIONES: list[tuple[str, str]] = [
 
 
 def _detectar_intencion(pregunta: str) -> tuple[str | None, dict[str, Any]]:
-    nueva = analisis_catalogo.detectar(pregunta)
+    nueva = analisis_predictivo_chat.detectar(pregunta) or analisis_catalogo.detectar(pregunta)
     if nueva:
         return nueva
     ampliada = analisis_consultas.detectar(pregunta)
@@ -570,11 +570,11 @@ def _enrutamiento_local(pregunta, pregunta_sin_filtros, continuacion):
         return None, {}
     partes = re.split(r'\n+|\s+y\s+(?=(?:muestra|dime|cu[aá]ntos?|qu[eé]|qui[eé]n|lista)\b)', pregunta_sin_filtros, flags=re.I)
     if len(partes) > 1:
-        intenciones = [analisis_predictivo_chat.detectar(p) or _detectar_intencion(p) for p in partes]
+        intenciones = [_detectar_intencion(p) for p in partes]
         reconocidas = {(nombre, args.get('modo')) for nombre, args in intenciones if nombre}
         if len(reconocidas) > 1:
             return None, {}
-    directa = analisis_predictivo_chat.detectar(pregunta_sin_filtros) or _detectar_intencion(pregunta_sin_filtros)
+    directa = _detectar_intencion(pregunta_sin_filtros)
     if directa[0] or continuacion:
         return directa
     modelo = analisis_intenciones.cargar(frozenset(HERRAMIENTAS) | analisis_intenciones.ESPECIALES)
@@ -690,6 +690,8 @@ async def responder(
     if conocida in {'equipos_con_fallas', 'disponibilidad_equipo', 'equipos_de_usuario', 'tickets_de_usuario'} and (filtros.get('oficina_id') or filtros.get('zona_id')):
         raise Validacion('Esta consulta no admite filtros por ubicación. Consulta sin ese filtro o elige el resumen, los estados, las causas o los plazos de una oficina.')
     herramienta, argumentos = conocida, argumentos_directos
+    if herramienta in {'tickets_pendientes_detalle', 'resumen_equipo_ti', 'horarios_manana', 'guias_consultadas', 'guias_valoradas'}:
+        argumentos = {'limite': 20, **argumentos}
     try:
         datos = await ejecutar_herramienta(herramienta, argumentos, filtros=filtros, usuario=usuario)
     except Prohibido:
@@ -727,6 +729,26 @@ async def responder(
         "alcance_consulta": ambito,
     }
     respuesta['contexto_consulta']['ubicacion'] = {campo: str(filtros[campo]) for campo in ('oficina_id', 'zona_id') if filtros.get(campo)}
+    from app.services import analisis_exploracion
+
+    if (
+        respuesta["tabla"] is not None
+        and herramienta in analisis_exploracion.HERRAMIENTAS
+        and argumentos.get("pagina", 1) == 1
+        and argumentos.get("limite", 20) == 20
+    ):
+        contexto = respuesta["contexto_consulta"]
+        descriptor = {
+            "herramienta": herramienta,
+            "argumentos": argumentos,
+            "filtros": (
+                {campo: contexto["filtros"][campo] for campo in ("tecnico_id",) if campo in contexto["filtros"]}
+                if herramienta == "horarios_manana" else contexto["filtros"]
+            ),
+        }
+        respuesta["tabla"] = {**respuesta["tabla"], "exploracion": descriptor}
+        if "total" in datos:
+            respuesta["tabla"]["total"] = datos["total"]
     if datos.get('lectura'):
         respuesta['contexto_consulta']['lectura'] = datos['lectura']
     if herramienta == 'ranking_oficinas' and datos.get('top'):
@@ -860,7 +882,11 @@ def _resumir_respuesta(respuesta):
     tabla = respuesta.get('tabla')
     if tabla:
         claves = {c['clave'] for c in tabla['columnas']}
+        if tabla.get("exploracion"):
+            claves.update({"id", "oficina_id", "equipo_id", "es_oficina", "seleccionable"})
         respuesta['tabla'] = {
+            **{campo: tabla[campo] for campo in ('total', 'grafico', 'indicadores', 'exploracion', 'fecha_consulta')
+               if campo in tabla},
             'columnas': tabla['columnas'],
             'filas': [
                 {k: v[:250] if isinstance(v, str) else v for k, v in fila.items() if k in claves}
