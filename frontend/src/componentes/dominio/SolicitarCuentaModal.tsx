@@ -1,14 +1,15 @@
-import { CheckCircle2, KeyRound, Send, ShieldCheck, UserPlus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Building2, CheckCircle2, KeyRound, MapPin, Send, UserPlus } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { api, ErrorPeticion } from '../../api/cliente'
 import { cn } from '../../lib/cn'
 import { Button } from '../base/Button'
-import { Input, Select, Textarea } from '../base/Campo'
+import { Input, Select } from '../base/Campo'
 import { Nota } from '../base/Estructura'
 import { DialogModal } from '../base/Sobreposiciones'
 
-type OficinaPublica = { id: string; nombre: string }
+type ZonaPublica = { id: string; nombre: string }
+type OficinaPublica = { id: string; nombre: string; zona_id?: string | null; zona_nombre?: string }
 type TipoSolicitud = 'cuenta_nueva' | 'restablecer_password'
 
 export function SolicitarCuentaModal({
@@ -21,16 +22,16 @@ export function SolicitarCuentaModal({
   alCerrar: () => void
 }) {
   const [tipo, setTipo] = useState<TipoSolicitud>('cuenta_nueva')
-  const [dni, setDni] = useState('')
   const [celular, setCelular] = useState('')
   const [nombre, setNombre] = useState('')
   const [email, setEmail] = useState('')
   const [cargo, setCargo] = useState('')
   const [empresa, setEmpresa] = useState(institucion)
+  const [zonaId, setZonaId] = useState('')
   const [oficinaId, setOficinaId] = useState('')
   const [oficinaOtra, setOficinaOtra] = useState('')
-  const [observacion, setObservacion] = useState('')
   const [sitioWeb, setSitioWeb] = useState('')
+  const [zonas, setZonas] = useState<ZonaPublica[]>([])
   const [oficinas, setOficinas] = useState<OficinaPublica[]>([])
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -41,54 +42,75 @@ export function SolicitarCuentaModal({
     setEmpresa((actual) => actual || institucion)
     let activo = true
     api
-      .obtener<{ items: OficinaPublica[] }>('/solicitudes-cuenta/oficinas')
+      .obtener<{ zonas?: ZonaPublica[]; items: OficinaPublica[] }>('/solicitudes-cuenta/oficinas')
       .then((res) => {
-        if (activo) setOficinas(res.items ?? [])
+        if (!activo) return
+        setZonas(res.zonas ?? [])
+        setOficinas(res.items ?? [])
       })
       .catch(() => {
-        if (activo) setOficinas([])
+        if (!activo) return
+        setZonas([])
+        setOficinas([])
       })
     return () => {
       activo = false
     }
   }, [abierto, institucion])
 
+  const oficinasFiltradas = useMemo(() => {
+    if (!zonaId) return oficinas
+    return oficinas.filter((o) => o.zona_id === zonaId)
+  }, [oficinas, zonaId])
+
   function reiniciarYCerrar() {
     setTipo('cuenta_nueva')
-    setDni('')
     setCelular('')
     setNombre('')
     setEmail('')
     setCargo('')
     setEmpresa(institucion)
+    setZonaId('')
     setOficinaId('')
     setOficinaOtra('')
-    setObservacion('')
     setSitioWeb('')
     setError(null)
     setEnviado(false)
     alCerrar()
   }
 
+  function cambiarZona(nuevaZona: string) {
+    setZonaId(nuevaZona)
+    if (oficinaId && oficinaId !== '__otra__') {
+      const actual = oficinas.find((o) => o.id === oficinaId)
+      if (nuevaZona && actual?.zona_id !== nuevaZona) {
+        setOficinaId('')
+      }
+    }
+  }
+
+  function cambiarOficina(nuevaOficina: string) {
+    setOficinaId(nuevaOficina)
+    if (nuevaOficina && nuevaOficina !== '__otra__') {
+      const elegida = oficinas.find((o) => o.id === nuevaOficina)
+      if (elegida?.zona_id) setZonaId(elegida.zona_id)
+    }
+  }
+
   async function enviar(evento: React.FormEvent) {
     evento.preventDefault()
     setError(null)
-    const dniLimpio = dni.replace(/\D+/g, '')
     const celLimpio = celular.replace(/\D+/g, '')
-    if (dniLimpio.length !== 8) {
-      setError('Ingresa tu DNI de 8 dígitos para que OTIC verifique tu identidad.')
-      return
-    }
-    if (celLimpio.length !== 9) {
-      setError('Ingresa un número de celular válido de 9 dígitos.')
-      return
-    }
     if (nombre.trim().length < 3) {
       setError('Ingresa tu nombre completo.')
       return
     }
     if (!email.trim() || !email.includes('@')) {
       setError('Ingresa un correo electrónico válido.')
+      return
+    }
+    if (celLimpio.length !== 9) {
+      setError('Ingresa un número de celular válido de 9 dígitos.')
       return
     }
     if (tipo === 'cuenta_nueva') {
@@ -101,20 +123,32 @@ export function SolicitarCuentaModal({
         return
       }
     }
+    if (zonas.length > 0 && !zonaId) {
+      setError('Selecciona tu zona o sede.')
+      return
+    }
+    const esOtra = oficinaId === '__otra__'
+    if (!oficinaId) {
+      setError('Selecciona tu oficina o área.')
+      return
+    }
+    if (esOtra && oficinaOtra.trim().length < 2) {
+      setError('Escribe el nombre de tu oficina o área.')
+      return
+    }
+
     setEnviando(true)
     try {
-      const esOtra = oficinaId === '__otra__'
       await api.crear('/solicitudes-cuenta', {
         tipo,
-        dni: dniLimpio,
         celular: celLimpio,
         nombre: nombre.trim(),
         email: email.trim().toLowerCase(),
         cargo: tipo === 'cuenta_nueva' ? cargo.trim() : '',
         empresa: tipo === 'cuenta_nueva' ? empresa.trim() : '',
-        oficina_id: !esOtra && oficinaId ? oficinaId : null,
+        zona_id: zonaId || null,
+        oficina_id: !esOtra ? oficinaId : null,
         oficina_nombre: esOtra ? oficinaOtra.trim() : undefined,
-        observacion: observacion.trim() || undefined,
         sitio_web: sitioWeb || undefined,
       })
       setEnviado(true)
@@ -130,7 +164,7 @@ export function SolicitarCuentaModal({
       abierto={abierto}
       alCerrar={reiniciarYCerrar}
       titulo="Solicitar cuenta o cambiar clave"
-      descripcion="OTIC verificará tus datos antes de crear tu cuenta o restablecer tu contraseña."
+      descripcion="Todos los campos son obligatorios. OTIC verificará tus datos antes de atender tu solicitud."
       tamano="md"
     >
       {enviado ? (
@@ -141,7 +175,7 @@ export function SolicitarCuentaModal({
           <div className="space-y-1">
             <h3 className="text-base font-bold text-foreground">Solicitud recibida por OTIC</h3>
             <p className="text-sm text-muted-foreground">
-              El Equipo TI verificará tu identidad con los datos proporcionados y se comunicará contigo por celular o correo cuando esté lista.
+              El Equipo TI verificará tus datos y se comunicará contigo a tu celular o correo cuando tu acceso esté listo.
             </p>
           </div>
           <div className="pt-2">
@@ -201,61 +235,48 @@ export function SolicitarCuentaModal({
             </label>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Input
-              etiqueta="DNI (8 dígitos)"
-              required
-              inputMode="numeric"
-              maxLength={8}
-              placeholder="Ej. 74125896"
-              ayuda="Solo para verificación de OTIC; no se muestra en tu perfil."
-              value={dni}
-              onChange={(e) => setDni(e.target.value.replace(/\D+/g, '').slice(0, 8))}
-            />
-            <Input
-              etiqueta="Número de celular (9 dígitos)"
-              required
-              inputMode="numeric"
-              maxLength={9}
-              placeholder="Ej. 987654321"
-              ayuda="Obligatorio para validar y entregarte tu acceso."
-              value={celular}
-              onChange={(e) => setCelular(e.target.value.replace(/\D+/g, '').slice(0, 9))}
-            />
-          </div>
-
           <Input
             etiqueta="Nombre completo"
-            required
+            requerido
             placeholder="Ej. María Pérez López"
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             autoComplete="name"
           />
 
-          <Input
-            etiqueta={tipo === 'cuenta_nueva' ? 'Correo electrónico' : 'Correo de tu cuenta'}
-            required
-            type="email"
-            placeholder="Ej. mperez@municasma.gob.pe"
-            ayuda={tipo === 'cuenta_nueva' ? 'Será tu usuario para ingresar a la Mesa de Ayuda TI.' : 'Indica el correo con el que ingresabas al sistema.'}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              etiqueta={tipo === 'cuenta_nueva' ? 'Correo electrónico' : 'Correo de tu cuenta'}
+              requerido
+              type="email"
+              placeholder="Ej. mperez@municasma.gob.pe"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+            />
+            <Input
+              etiqueta="Número de celular (9 dígitos)"
+              requerido
+              inputMode="numeric"
+              maxLength={9}
+              placeholder="Ej. 987654321"
+              value={celular}
+              onChange={(e) => setCelular(e.target.value.replace(/\D+/g, '').slice(0, 9))}
+            />
+          </div>
 
           {tipo === 'cuenta_nueva' ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <Input
                 etiqueta="Cargo"
-                required
+                requerido
                 placeholder="Ej. Asistente Administrativo"
                 value={cargo}
                 onChange={(e) => setCargo(e.target.value)}
               />
               <Input
                 etiqueta="Empresa o entidad"
-                required
+                requerido
                 placeholder="Ej. Municipalidad Provincial de Casma"
                 value={empresa}
                 onChange={(e) => setEmpresa(e.target.value)}
@@ -263,37 +284,53 @@ export function SolicitarCuentaModal({
             </div>
           ) : null}
 
-          <Select
-            etiqueta="Oficina / Área"
-            placeholder="Seleccionar oficina (opcional)"
-            opciones={[
-              ...oficinas.map((o) => ({ valor: o.id, etiqueta: o.nombre })),
-              { valor: '__otra__', etiqueta: 'Otra oficina / escribir manualmente' },
-            ]}
-            value={oficinaId}
-            onChange={(e) => setOficinaId(e.target.value)}
-          />
+          {/* Bloque visual de Ubicación: Zona + Oficina filtrada */}
+          <div className="space-y-3 rounded-xl border border-border bg-surface-2/50 p-3.5">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <MapPin size={14} className="text-primary-strong" aria-hidden="true" />
+              <span>Ubicación institucional</span>
+            </div>
 
-          {oficinaId === '__otra__' ? (
-            <Input
-              etiqueta="Nombre de tu oficina o área"
-              placeholder="Ej. Subgerencia de Rentas"
-              value={oficinaOtra}
-              onChange={(e) => setOficinaOtra(e.target.value)}
-            />
-          ) : null}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Select
+                etiqueta="Zona / Sede"
+                requerido
+                placeholder="Seleccionar zona…"
+                opciones={zonas.map((z) => ({ valor: z.id, etiqueta: z.nombre }))}
+                value={zonaId}
+                onChange={(e) => cambiarZona(e.target.value)}
+              />
 
-          <Textarea
-            etiqueta="Observación adicional (opcional)"
-            filas={2}
-            placeholder={tipo === 'cuenta_nueva' ? 'Ej. Anexo telefónico o detalle breve para OTIC' : 'Ej. Olvidé mi clave o cambié de equipo'}
-            value={observacion}
-            onChange={(e) => setObservacion(e.target.value)}
-          />
+              <Select
+                etiqueta="Oficina / Área"
+                requerido
+                placeholder={zonaId ? 'Seleccionar oficina…' : 'Primero elige una zona…'}
+                opciones={[
+                  ...oficinasFiltradas.map((o) => ({
+                    valor: o.id,
+                    etiqueta: !zonaId && o.zona_nombre ? `${o.nombre} · ${o.zona_nombre}` : o.nombre,
+                  })),
+                  { valor: '__otra__', etiqueta: 'Otra oficina / escribir manualmente' },
+                ]}
+                value={oficinaId}
+                onChange={(e) => cambiarOficina(e.target.value)}
+              />
+            </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-2/60 px-3 py-2 text-xs text-muted-foreground">
-            <ShieldCheck size={15} className="shrink-0 text-primary-strong" aria-hidden="true" />
-            <span>Tu DNI se usa solo para verificar tu identidad en OTIC y nunca aparece en tu perfil.</span>
+            {oficinaId === '__otra__' ? (
+              <Input
+                etiqueta="Nombre de tu oficina o área"
+                requerido
+                placeholder="Ej. Subgerencia de Rentas"
+                value={oficinaOtra}
+                onChange={(e) => setOficinaOtra(e.target.value)}
+              />
+            ) : null}
+
+            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <Building2 size={12} className="shrink-0 text-primary-strong" aria-hidden="true" />
+              Al elegir tu zona se filtran automáticamente las oficinas correspondientes.
+            </p>
           </div>
 
           <div className="flex flex-wrap justify-end gap-2 pt-1">

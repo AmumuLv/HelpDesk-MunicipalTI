@@ -4,7 +4,6 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  IdCard,
   KeyRound,
   Mail,
   Phone,
@@ -259,12 +258,6 @@ export function SolicitudesCuentaPanel({ puedeEditar }: { puedeEditar: boolean }
 
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <strong className="text-foreground">{item.email}</strong>
-                      {item.dni ? (
-                        <span className="inline-flex items-center gap-1 font-mono text-foreground">
-                          <IdCard size={12} className="text-primary-strong" aria-hidden="true" />
-                          DNI: {item.dni}
-                        </span>
-                      ) : null}
                       {item.celular ? (
                         <span className="inline-flex items-center gap-1 font-mono text-foreground">
                           <Phone size={12} className="text-emerald-600" aria-hidden="true" />
@@ -278,6 +271,7 @@ export function SolicitudesCuentaPanel({ puedeEditar }: { puedeEditar: boolean }
                       {item.empresa ? <><span>·</span><span>{item.empresa}</span></> : null}
                       <span className="inline-flex items-center gap-1">
                         <Building2 size={12} aria-hidden="true" />
+                        {item.zona_nombre ? `${item.zona_nombre} · ` : ''}
                         {item.oficina_nombre || 'Oficina no especificada'}
                       </span>
                       <span>·</span>
@@ -370,10 +364,13 @@ export function SolicitudesCuentaPanel({ puedeEditar }: { puedeEditar: boolean }
             {errorModal ? <Nota tono="peligro">{errorModal}</Nota> : null}
             <div className="space-y-1 rounded-xl border border-border bg-surface-2/60 p-3 text-xs">
               <p><strong>Nombre:</strong> {aprobando.nombre}</p>
-              <p><strong>DNI (solo verificación):</strong> {aprobando.dni || '—'} · <strong>Celular:</strong> {aprobando.celular || '—'}</p>
-              <p><strong>Correo:</strong> {aprobando.email}</p>
+              <p><strong>Celular:</strong> {aprobando.celular || '—'} · <strong>Correo:</strong> {aprobando.email}</p>
               {aprobando.empresa ? <p><strong>Empresa:</strong> {aprobando.empresa}</p> : null}
-              {aprobando.oficina_nombre ? <p><strong>Oficina indicada:</strong> {aprobando.oficina_nombre}</p> : null}
+              <p>
+                <strong>Ubicación:</strong>{' '}
+                {aprobando.zona_nombre ? `${aprobando.zona_nombre} · ` : ''}
+                {aprobando.oficina_nombre || 'No especificada'}
+              </p>
             </div>
 
             {aprobando.tipo === 'cuenta_nueva' ? (

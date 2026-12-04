@@ -111,15 +111,14 @@ class ConfigNotificaciones(Base):
 
 class SolicitudCuentaCrear(Base):
     tipo: Literal["cuenta_nueva", "restablecer_password"] = "cuenta_nueva"
-    dni: str = Field(pattern=r"^\d{8}$")
     celular: str = Field(pattern=r"^\d{9}$")
     nombre: str = Field(min_length=3, max_length=140)
     email: str = Field(min_length=5, max_length=160)
     cargo: str = Field(default="", max_length=120)
     empresa: str = Field(default="", max_length=160)
+    zona_id: IdOpcional = None
     oficina_id: IdOpcional = None
     oficina_nombre: str | None = Field(default=None, max_length=140)
-    observacion: str | None = Field(default=None, max_length=500)
     # Campo trampa invisible (honeypot) para frenar bots automatizados
     sitio_web: str | None = Field(default=None, max_length=120)
 

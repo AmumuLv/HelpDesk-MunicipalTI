@@ -1,8 +1,9 @@
-"""Pruebas integrales de solicitudes (DNI privado, celular, inventario, cambio clave, anti-spam) y relevo principal."""
+"""Pruebas integrales de solicitudes (celular, zona+oficina, inventario, cambio clave, anti-spam) y relevo principal."""
 
 from __future__ import annotations
 
 import pytest
+from bson import ObjectId
 
 from tests.conftest import PASSWORD, cabeceras, crear_admin, token_de
 
@@ -27,8 +28,6 @@ async def test_flujo_completo_solicitud_inventario_reset_antispam_y_relevo(db, a
     assert oficina.status_code == 201, oficina.text
     oficina_id = oficina.json()["id"]
 
-    from bson import ObjectId
-
     await db["activos"].insert_one({
         "tipo": "CPU",
         "oficina_id": ObjectId(oficina_id),
@@ -38,17 +37,24 @@ async def test_flujo_completo_solicitud_inventario_reset_antispam_y_relevo(db, a
         "activo": True,
     })
 
+    # Endpoint publico devuelve zonas y oficinas con su zona
+    pub = await api.get("/api/solicitudes-cuenta/oficinas")
+    assert pub.status_code == 200
+    assert any(z["id"] == zona_id for z in pub.json()["zonas"])
+    assert any(o["id"] == oficina_id and o["zona_id"] == zona_id for o in pub.json()["items"])
+
     # 2. Honeypot anti-bot: devuelve respuesta neutra 201 pero NO inserta nada en BD
     bot = await api.post(
         "/api/solicitudes-cuenta",
         json={
             "tipo": "cuenta_nueva",
-            "dni": "11112222",
             "celular": "999888777",
             "nombre": "Bot Spam",
             "email": "bot@spam.test",
             "cargo": "Bot",
             "empresa": "Spam",
+            "zona_id": zona_id,
+            "oficina_id": oficina_id,
             "sitio_web": "https://spam.example",
         },
     )
@@ -56,17 +62,17 @@ async def test_flujo_completo_solicitud_inventario_reset_antispam_y_relevo(db, a
     assert bot.json()["recibida"] is True
     assert await db["solicitudes_cuenta"].count_documents({"email": "bot@spam.test"}) == 0
 
-    # 3. Solicitud valida con DNI (8 digitos) y celular (9 digitos) -> respuesta publica neutra
+    # 3. Solicitud valida sin DNI (celular + zona + oficina obligatorios) -> respuesta publica neutra
     nueva = await api.post(
         "/api/solicitudes-cuenta",
         json={
             "tipo": "cuenta_nueva",
-            "dni": "74125896",
             "celular": "987654321",
             "nombre": "Carlos Mendoza Ruiz",
             "email": "cmendoza@municasma.gob.pe",
             "cargo": "Especialista en Rentas",
             "empresa": "Municipalidad Provincial de Casma",
+            "zona_id": zona_id,
             "oficina_id": oficina_id,
         },
     )
@@ -79,27 +85,29 @@ async def test_flujo_completo_solicitud_inventario_reset_antispam_y_relevo(db, a
         "/api/solicitudes-cuenta",
         json={
             "tipo": "cuenta_nueva",
-            "dni": "74125896",
             "celular": "987654321",
             "nombre": "Carlos Mendoza Ruiz",
             "email": "cmendoza@municasma.gob.pe",
             "cargo": "Especialista en Rentas",
             "empresa": "Municipalidad Provincial de Casma",
+            "zona_id": zona_id,
+            "oficina_id": oficina_id,
         },
     )
     assert dup.status_code == 201
     assert await db["solicitudes_cuenta"].count_documents({"email": "cmendoza@municasma.gob.pe"}) == 1
 
-    # 4. OTIC lista pendientes: ve DNI, celular e insignia verde de inventario
+    # 4. OTIC lista pendientes: ve celular, zona+oficina e insignia verde de inventario
     lista = await api.get("/api/solicitudes-cuenta", params={"estado": "pendiente"}, headers=admin_headers)
     assert lista.status_code == 200
     sol = next(i for i in lista.json()["items"] if i["email"] == "cmendoza@municasma.gob.pe")
-    assert sol["dni"] == "74125896"
     assert sol["celular"] == "987654321"
+    assert sol["zona_nombre"] == "Palacio Municipal"
+    assert sol["oficina_nombre"] == "Subgerencia de Rentas"
     assert sol["verificacion_inventario"]["encontrado"] is True
     assert sol["verificacion_inventario"]["equipos"] == 1
 
-    # 5. OTIC aprueba -> crea cuenta con telefono=celular y SIN campo dni en perfil
+    # 5. OTIC aprueba -> crea cuenta con telefono=celular
     aprobada = await api.post(
         f"/api/solicitudes-cuenta/{sol['id']}/aprobar",
         headers=admin_headers,
@@ -109,11 +117,7 @@ async def test_flujo_completo_solicitud_inventario_reset_antispam_y_relevo(db, a
     clave_1 = aprobada.json()["password_temporal"]
     usuario_creado = aprobada.json()["usuario"]
     assert usuario_creado["telefono"] == "987654321"
-    assert "dni" not in usuario_creado
-    doc_usuario = await db["usuarios"].find_one({"email": "cmendoza@municasma.gob.pe"})
-    assert "dni" not in doc_usuario
 
-    # Login con clave temporal funciona
     login1 = await api.post(
         "/api/auth/login",
         json={"correo": "cmendoza@municasma.gob.pe", "password": clave_1, "acceso": "usuario"},
@@ -125,10 +129,11 @@ async def test_flujo_completo_solicitud_inventario_reset_antispam_y_relevo(db, a
         "/api/solicitudes-cuenta",
         json={
             "tipo": "restablecer_password",
-            "dni": "74125896",
             "celular": "987654321",
             "nombre": "Carlos Mendoza Ruiz",
             "email": "cmendoza@municasma.gob.pe",
+            "zona_id": zona_id,
+            "oficina_id": oficina_id,
         },
     )
     assert req_reset.status_code == 201
@@ -155,12 +160,13 @@ async def test_flujo_completo_solicitud_inventario_reset_antispam_y_relevo(db, a
         "/api/solicitudes-cuenta",
         json={
             "tipo": "cuenta_nueva",
-            "dni": "99998888",
             "celular": "911222333",
             "nombre": "Desconocido Externo",
             "email": "falso@externo.com",
             "cargo": "Ninguno",
             "empresa": "Externa",
+            "zona_id": zona_id,
+            "oficina_id": oficina_id,
         },
     )
     assert falsa.status_code == 201

@@ -135,17 +135,13 @@ async def crear_solicitud(datos: dict[str, Any], *, ip: str | None = None) -> di
         return _respuesta_publica_neutra()
 
     tipo = datos.get("tipo") if datos.get("tipo") in TIPOS_SOLICITUD else "cuenta_nueva"
-    dni = re.sub(r"\D+", "", str(datos.get("dni") or ""))
     celular = re.sub(r"\D+", "", str(datos.get("celular") or ""))
     nombre = normalizar_texto(datos.get("nombre") or "")
     email = normalizar_texto(datos.get("email") or "").lower()
     cargo = normalizar_texto(datos.get("cargo") or "")
     empresa = normalizar_texto(datos.get("empresa") or "")
-    observacion = normalizar_texto(datos.get("observacion") or "")
     oficina_texto = normalizar_texto(datos.get("oficina_nombre") or "")
 
-    if len(dni) != 8:
-        raise Validacion("Ingresa un DNI válido de 8 dígitos.")
     if len(celular) != 9:
         raise Validacion("Ingresa un número de celular válido de 9 dígitos.")
     if not nombre or len(nombre) < 3:
@@ -157,6 +153,8 @@ async def crear_solicitud(datos: dict[str, Any], *, ip: str | None = None) -> di
             raise Validacion("Indica tu cargo.")
         if not empresa or len(empresa) < 2:
             raise Validacion("Indica tu empresa o entidad.")
+    if not datos.get("oficina_id") and len(oficina_texto) < 2:
+        raise Validacion("Selecciona tu zona y oficina.")
 
     # 2. Proteccion anti-spam por IP (maximo 6 solicitudes por hora desde la misma IP)
     if ip:
@@ -178,14 +176,20 @@ async def crear_solicitud(datos: dict[str, Any], *, ip: str | None = None) -> di
     zona_id: ObjectId | None = None
     zona_nombre = ""
     oficina_nombre = oficina_texto
+    if datos.get("zona_id"):
+        zid = id_requerido(datos["zona_id"], "zona")
+        zdoc = await db["zonas"].find_one({"_id": zid}, {"nombre": 1})
+        if zdoc:
+            zona_id = zdoc["_id"]
+            zona_nombre = zdoc.get("nombre", "")
     if datos.get("oficina_id"):
         oid = id_requerido(datos["oficina_id"], "oficina")
         oficina = await db["oficinas"].find_one({"_id": oid, "activa": True})
         if oficina:
             oficina_id = oficina["_id"]
             oficina_nombre = oficina.get("nombre", oficina_nombre)
-            zona_id = oficina.get("zona_id")
-            if zona_id:
+            zona_id = oficina.get("zona_id") or zona_id
+            if zona_id and not zona_nombre:
                 zona = await db["zonas"].find_one({"_id": zona_id}, {"nombre": 1})
                 zona_nombre = (zona or {}).get("nombre", "")
 
@@ -195,7 +199,6 @@ async def crear_solicitud(datos: dict[str, Any], *, ip: str | None = None) -> di
 
     documento = {
         "tipo": tipo,
-        "dni": dni,
         "celular": celular,
         "nombre": nombre,
         "email": email,
@@ -205,7 +208,7 @@ async def crear_solicitud(datos: dict[str, Any], *, ip: str | None = None) -> di
         "oficina_nombre": oficina_nombre,
         "zona_id": zona_id,
         "zona_nombre": zona_nombre,
-        "observacion": observacion,
+        "observacion": "",
         "estado": "pendiente",
         "es_spam": False,
         "correo_enviado": False,
@@ -248,16 +251,14 @@ async def crear_solicitud(datos: dict[str, Any], *, ip: str | None = None) -> di
         cuerpo = (
             f"Se recibió una solicitud de {etiqueta_tipo} en la Mesa de Ayuda TI ({institucion}):\n\n"
             f"- Tipo: {etiqueta_tipo}\n"
-            f"- DNI (solo verificación): {dni}\n"
             f"- Celular: {celular}\n"
             f"- Nombre: {nombre}\n"
             f"- Correo: {email}\n"
             f"- Cargo: {cargo or 'No especificado'}\n"
             f"- Empresa / Entidad: {empresa or 'No especificada'}\n"
-            f"- Oficina / Área: {oficina_nombre or 'No especificada'}\n"
+            f"- Zona / Oficina: {f'{zona_nombre} · ' if zona_nombre else ''}{oficina_nombre or 'No especificada'}\n"
             f"- Verificación en inventario: {inv_texto}\n"
-            f"- Estado previo de cuenta: {cuenta_existente['estado']}\n"
-            f"- Observación: {observacion or 'Ninguna'}\n\n"
+            f"- Estado previo de cuenta: {cuenta_existente['estado']}\n\n"
             "Verifica la identidad del solicitante en Panel TI -> Usuarios -> Solicitudes de cuenta antes de aprobar."
         )
         enviado = await correo_service.enviar_correo(

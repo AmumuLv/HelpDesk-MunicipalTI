@@ -201,16 +201,31 @@ async def configuracion_publica() -> dict[str, Any]:
 
 @router.get("/solicitudes-cuenta/oficinas")
 async def oficinas_publicas_solicitud() -> dict[str, Any]:
-    """Lista minima de oficinas activas para el formulario publico de solicitud de cuenta."""
+    """Lista minima de zonas y oficinas activas para el formulario publico de solicitud de cuenta."""
     from app.core.db import get_db
 
-    docs = await (
-        get_db()["oficinas"]
-        .find({"activa": True}, {"nombre": 1})
+    db = get_db()
+    zonas_docs = await db["zonas"].find({"activa": {"$ne": False}}, {"nombre": 1}).sort("nombre", 1).to_list(None)
+    zonas_mapa = {d["_id"]: d.get("nombre", "") for d in zonas_docs if d.get("nombre")}
+    oficinas_docs = await (
+        db["oficinas"]
+        .find({"activa": True}, {"nombre": 1, "zona_id": 1})
         .sort("nombre", 1)
         .to_list(None)
     )
-    return {"items": [{"id": str(d["_id"]), "nombre": d.get("nombre", "")} for d in docs if d.get("nombre")]}
+    return {
+        "zonas": [{"id": str(z["_id"]), "nombre": z.get("nombre", "")} for z in zonas_docs if z.get("nombre")],
+        "items": [
+            {
+                "id": str(d["_id"]),
+                "nombre": d.get("nombre", ""),
+                "zona_id": str(d["zona_id"]) if d.get("zona_id") else None,
+                "zona_nombre": zonas_mapa.get(d.get("zona_id"), ""),
+            }
+            for d in oficinas_docs
+            if d.get("nombre")
+        ],
+    }
 
 
 @router.post("/solicitudes-cuenta", status_code=201)

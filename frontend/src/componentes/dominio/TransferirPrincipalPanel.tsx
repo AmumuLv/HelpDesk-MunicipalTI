@@ -1,4 +1,4 @@
-import { Crown, ShieldAlert } from 'lucide-react'
+import { Crown, ShieldAlert, Terminal } from 'lucide-react'
 import { useState } from 'react'
 
 import { api, ErrorPeticion } from '../../api/cliente'
@@ -8,6 +8,7 @@ import { useSesion } from '../../estado/useSesion'
 import { Button } from '../base/Button'
 import { Checkbox, Input, Select } from '../base/Campo'
 import { Nota, Panel } from '../base/Estructura'
+import { ConfirmDialog } from '../base/Sobreposiciones'
 
 export function TransferirPrincipalPanel() {
   const sesion = useSesion()
@@ -17,6 +18,7 @@ export function TransferirPrincipalPanel() {
   const [nuevoAdminId, setNuevoAdminId] = useState('')
   const [passwordActual, setPasswordActual] = useState('')
   const [desactivarAnterior, setDesactivarAnterior] = useState(false)
+  const [confirmarAbierto, setConfirmarAbierto] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -25,8 +27,9 @@ export function TransferirPrincipalPanel() {
   const candidatos = (admins.data?.items ?? []).filter(
     (u) => u.id !== sesion.usuario?.id && u.activo !== false && !u.archivado,
   )
+  const elegido = candidatos.find((u) => u.id === nuevoAdminId)
 
-  async function transferir(evento: React.FormEvent) {
+  function solicitarConfirmacion(evento: React.FormEvent) {
     evento.preventDefault()
     setError(null)
     if (!nuevoAdminId) {
@@ -37,6 +40,12 @@ export function TransferirPrincipalPanel() {
       setError('Ingresa tu contraseña actual para confirmar la transferencia.')
       return
     }
+    setConfirmarAbierto(true)
+  }
+
+  async function ejecutarTransferencia() {
+    setConfirmarAbierto(false)
+    setError(null)
     setEnviando(true)
     try {
       await api.crear('/usuarios/transferir-principal', {
@@ -62,29 +71,50 @@ export function TransferirPrincipalPanel() {
   return (
     <Panel
       titulo="Titularidad de Administrador Principal (relevo de cargo)"
-      descripcion="Transfiere el rol de Administrador Principal a otra cuenta de administrador activa sin borrar ni alterar tu historial de auditoría."
+      descripcion="Cede el cargo de Administrador Principal a otra cuenta de administrador activa manteniendo intacta tu auditoría."
     >
       <div className="space-y-4">
-        <Nota tono="aviso">
-          <div className="flex items-start gap-2">
-            <Crown size={16} className="mt-0.5 shrink-0 text-amber-600" aria-hidden="true" />
-            <span>
-              Crea primero la cuenta individual del nuevo Jefe de OTIC con rol <strong>Administrador</strong> en <strong>Usuarios</strong> y luego transfiérele la titularidad desde aquí. En emergencias sin acceso a la web, el especialista del servidor puede ejecutar <code>python -m app.scripts.relevar_principal --nuevo-correo correo@entidad</code>.
-            </span>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="rounded-xl border border-amber-500/30 bg-amber-50/70 p-3.5 text-xs dark:border-amber-400/25 dark:bg-amber-950/30">
+            <p className="mb-2 flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200">
+              <Crown size={15} aria-hidden="true" />
+              Relevo ordenado (desde la web)
+            </p>
+            <ol className="list-decimal space-y-1 pl-4 leading-relaxed text-amber-950/90 dark:text-amber-100/90">
+              <li>
+                Crea primero la cuenta individual del nuevo Jefe de OTIC con rol <strong>Administrador</strong> en{' '}
+                <strong>Usuarios</strong>.
+              </li>
+              <li>Selecciónala en el formulario de abajo y confirma con tu contraseña actual.</li>
+            </ol>
           </div>
-        </Nota>
+
+          <div className="rounded-xl border border-border bg-surface-2/60 p-3.5 text-xs">
+            <p className="mb-2 flex items-center gap-1.5 font-bold text-foreground">
+              <Terminal size={14} className="text-primary-strong" aria-hidden="true" />
+              Relevo de emergencia (sin acceso a la web)
+            </p>
+            <p className="mb-2 leading-relaxed text-muted-foreground">
+              Si el titular anterior salió sin entregar su clave, el especialista del servidor puede ejecutar:
+            </p>
+            <code className="block overflow-x-auto rounded-lg border border-border bg-surface px-2.5 py-2 font-mono text-[11px] text-foreground">
+              docker compose exec api python -m app.scripts.relevar_principal --nuevo-correo correo@entidad
+            </code>
+          </div>
+        </div>
 
         {candidatos.length === 0 ? (
           <Nota tono="info">
             No hay otro administrador activo disponible. Crea primero la nueva cuenta con rol <strong>Administrador</strong> para poder transferir la titularidad.
           </Nota>
         ) : (
-          <form onSubmit={transferir} className="space-y-3.5">
+          <form onSubmit={solicitarConfirmacion} className="space-y-3.5">
             {error ? <Nota tono="peligro">{error}</Nota> : null}
 
             <div className="grid gap-3.5 sm:grid-cols-2">
               <Select
                 etiqueta="Nuevo Administrador Principal"
+                requerido
                 placeholder="Seleccionar administrador activo…"
                 opciones={candidatos.map((u) => ({ valor: u.id, etiqueta: `${u.nombre} (${u.email})` }))}
                 value={nuevoAdminId}
@@ -93,6 +123,7 @@ export function TransferirPrincipalPanel() {
 
               <Input
                 etiqueta="Tu contraseña actual (confirmación)"
+                requerido
                 type="password"
                 placeholder="Confirma con tu clave actual"
                 value={passwordActual}
@@ -122,6 +153,24 @@ export function TransferirPrincipalPanel() {
           </form>
         )}
       </div>
+
+      <ConfirmDialog
+        abierto={confirmarAbierto}
+        alCerrar={() => setConfirmarAbierto(false)}
+        alConfirmar={() => { void ejecutarTransferencia() }}
+        titulo="¿Estás seguro de transferir la titularidad principal?"
+        mensaje={
+          elegido
+            ? `La cuenta de ${elegido.nombre} (${elegido.email}) pasará a ser el nuevo Administrador Principal.${
+                desactivarAnterior
+                  ? ' Tu cuenta actual se desactivará y tu sesión se cerrará inmediatamente.'
+                  : ' Tu cuenta actual quedará como administrador secundario.'
+              } Esta acción queda registrada en Auditoría.`
+            : 'Esta acción transferirá el control de Administrador Principal y quedará registrada en Auditoría.'
+        }
+        textoConfirmar="Sí, transferir titularidad"
+        peligro
+      />
     </Panel>
   )
 }
